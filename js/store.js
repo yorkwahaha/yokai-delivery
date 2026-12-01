@@ -53,7 +53,12 @@
   const ownEvents = [];
   let eventSequence = 0;
   let journalSignatures = new Map();
+  const damagedSegments = new Set();
   let journalNeedsRefresh = false;
+  let lastAppliedEvent = null;
+  const compareEvents = (a, b) => count(a.at) - count(b.at)
+    || String(a.tab || "").localeCompare(String(b.tab || ""))
+    || count(a.seq) - count(b.seq);
   // Immutable/unchanged segments are expensive to JSON.parse repeatedly when
   // a single active tab writes one more answer. Cache their decoded rows.
   // This reduces replay parsing without rewriting old storage or changing the
@@ -190,10 +195,42 @@
       }
     }
   };
+  // A normal append extends the reconciled in-memory state. A changed base, rewritten
+  // segment or late event still takes the canonical chronological replay path.
+  const applyJournalAppends = (segments, size) => {
+    const appended = [];
+    let newKeys = 0;
+    for (const [key, raw] of segments) {
+      if (damagedSegments.has(key)) return false;
+      const previous = journalSignatures.get(key);
+      let suffix = raw;
+      if (previous === undefined) newKeys++;
+      else if (previous !== "[]") {
+        if (!previous?.endsWith("]") || !raw?.startsWith(previous.slice(0,-1) + ",")) return false;
+        suffix = "[" + raw.slice(previous.length);
+      }
+      try {
+        const rows = JSON.parse(suffix);
+        if (!Array.isArray(rows)) return false;
+        for (const row of rows) {
+          const event = decodeEvent(row, key);
+          if (event) appended.push(event);
+        }
+      } catch { return false; }
+    }
+    if (journalSignatures.size + newKeys !== size) return false;
+    appended.sort(compareEvents);
+    if (appended.length && lastAppliedEvent && compareEvents(appended[0], lastAppliedEvent) < 0) return false;
+    for (const event of appended) {
+      applyJournalEvent(event);
+      lastAppliedEvent = event;
+    }
+    return true;
+  };
   const syncJournal = () => {
     if (!journalSupported) return;
     const signatures = new Map();
-    let changed = journalNeedsRefresh;
+    const edits = [];
     try {
       // A future opt-in checkpoint/compaction can advance the migration base.
       // Existing open tabs must observe that BEFORE replaying remaining keys;
@@ -205,7 +242,7 @@
         if (isRecord(parsed) && isRecord(parsed.m)) {
           baselineText = currentBase;
           initialState = JSON.stringify(decodeBaseline(currentBase));
-          journalNeedsRefresh = changed = true;
+          journalNeedsRefresh = true;
         }
       }
       for (let i = 0; i < storage.length; i++) {
@@ -213,7 +250,7 @@
         if (!key?.startsWith(JOURNAL_PREFIX)) continue;
         const value = storage.getItem(key);
         signatures.set(key, value);
-        if (journalSignatures.get(key) !== value) changed = true;
+        if (journalSignatures.get(key) !== value) edits.push([key, value]);
       }
       if (storage.getItem(JOURNAL_BASE) !== currentBase) {
         journalNeedsRefresh = true;
@@ -222,8 +259,15 @@
     } catch { return; }
     // Hot read path (overworld nodes call this often): do not parse or replay
     // any journal when the strings and this tab's pending events are unchanged.
-    if (!changed && signatures.size === journalSignatures.size) return;
+    if (!journalNeedsRefresh) {
+      if (!edits.length && signatures.size === journalSignatures.size) return;
+      if (applyJournalAppends(edits, signatures.size)) {
+        journalSignatures = signatures;
+        return;
+      }
+    }
     const all = [];
+    damagedSegments.clear();
     let persistedCount = 0;
     const nextDecoded = new Map();
     const keepSegment = (key, segment) => {
@@ -241,7 +285,7 @@
       }
       try {
         const events = JSON.parse(value);
-        if (!Array.isArray(events)) continue;
+        if (!Array.isArray(events)) { damagedSegments.add(key); continue; }
         const decoded = [];
         for (const item of events) {
           const event = decodeEvent(item, key);
@@ -251,6 +295,7 @@
       } catch {
         // One damaged segment must not block progress from other tabs.
         // Preserve its key and raw value for later diagnostics/recovery.
+        damagedSegments.add(key);
         continue;
       }
     }
@@ -259,9 +304,8 @@
     journalNeedsRefresh = false;
     // A pending debounced answer is still part of this tab's state.
     for (let i = persistedCount; i < ownEvents.length; i++) all.push(ownEvents[i]);
-    all.sort((a, b) => (count(a.at) - count(b.at))
-      || String(a.tab || "").localeCompare(String(b.tab || ""))
-      || count(a.seq) - count(b.seq));
+    all.sort(compareEvents);
+    lastAppliedEvent = all.at(-1) || null;
     const base = JSON.parse(initialState);
     d.m = Object.assign(Object.create(null), base.m);
     d.best = base.best;
@@ -274,10 +318,12 @@
     };
     for (const event of all) applyJournalEvent(event);
   };
-  const record = (type, fields) => {
+  const record = (type, fields, at = Date.now()) => {
     if (!journalSupported) return;
-    ownEvents.push({ type, ...fields, at: Date.now(), tab: tabId, seq: ++eventSequence });
-    journalNeedsRefresh = true;
+    const event = { type, ...fields, at, tab: tabId, seq: ++eventSequence };
+    ownEvents.push(event);
+    if (lastAppliedEvent && compareEvents(event, lastAppliedEvent) < 0) journalNeedsRefresh = true;
+    else lastAppliedEvent = event;
   };
 
   let saveFailed = !storage;
@@ -286,6 +332,7 @@
   const save = () => {
     if (saveTimer !== null) { clearTimeout(saveTimer); saveTimer = null; }
     savePending = true;
+    let journalCommitted = false;
     try {
       if (journalSupported) {
         // The projection must never be written before its immutable migration base.
@@ -301,6 +348,7 @@
           ownEvents.splice(0, count);
           journalKey = JOURNAL_PREFIX + tabId + ":" + (++journalSegment);
         }
+        journalCommitted = true;
         // Refresh the readable v1 snapshot from all committed journals, not
         // from this tab's potentially older in-memory snapshot.
         syncJournal();
@@ -308,8 +356,9 @@
       storage.setItem(K, JSON.stringify(d));
       saveFailed = false;
       savePending = false;
+      return true;
     }
-    catch { saveFailed = true; }
+    catch { saveFailed = true; return journalCommitted; }
   };
   // 答題類高頻寫入改 500ms 去抖；關卡開始/結算仍立即寫。flush() 立刻寫出待存資料。
   const flush = () => { if (savePending) save(); };
@@ -351,15 +400,15 @@
   const isStageCompleted = stageId => { syncJournal(); return d.progress.completed[stageId] === true; };
   const skillClearStage = Object.freeze({ ink_trail: "night-town", seal_nail: "rain-port", shikigami: "sakura-pass" });
   const expansionRelease = id => root.GAME_SKILL_EXPANSION?.releases[id];
+  const publicSkillPool = K === OFFICIAL_KEY || root.DEV_MODE?.isDeliveryTrial?.(root.location) === true;
   function isExpansionSkillQualified(id) {
-    // All published skills are available in the official game from a fresh save.
-    return expansionRelease(id)?.published === true && K === OFFICIAL_KEY;
+    return expansionRelease(id)?.published === true && publicSkillPool;
   }
   function isActiveSkillUnlocked(skillId) {
     const candidate = expansionRelease(skillId);
     if (candidate) return candidate.published && isExpansionSkillQualified(skillId);
     if (!Object.hasOwn(skillClearStage, skillId)) return false;
-    if (K === OFFICIAL_KEY) return true;
+    if (publicSkillPool) return true;
     if (skillId === "shikigami" && !root.DEV_MODE?.isShikigamiEnabled?.(root.location)) return false;
     const stageId = skillClearStage[skillId];
     // Explicit ephemeral Stage3 DEV preview; never alters official clears or
@@ -426,17 +475,18 @@
   function rec(jp, c) {
     syncJournal();
     const m = get(jp);
+    const at = Date.now();
     if (c) {
       m.ok++;
       m.box = Math.min(4, m.box + 1);
-      m.lastSeen = Date.now();
+      m.lastSeen = at;
       m.missBoost = 1;
     } else {
       m.ng++;
       m.box = Math.max(0, m.box - 1);
       m.missBoost = 2.5;
     }
-    record("rec", { jp, correct: !!c });
+    record("rec", { jp, correct: !!c }, at);
     saveSoon();
   }
 
@@ -445,7 +495,7 @@
     const m = get(jp);
     m.ok++;
     m.lastSeen = Date.now();
-    record("assisted", { jp });
+    record("assisted", { jp }, m.lastSeen);
     saveSoon();
   }
 
@@ -460,7 +510,7 @@
       m.ok++;
       m.lastSeen = Date.now();
       m.missBoost = 1;
-      record("recall", { jp });
+      record("recall", { jp }, m.lastSeen);
       saveSoon();
       return;
     }
@@ -573,10 +623,17 @@
     awardCoins(amount) {
       const earned = Math.min(10000, count(amount));
       if (!earned) return 0;
+      if (savePending && !save()) return 0;
       syncJournal();
-      d.coins = count(d.coins + earned);
+      if (!Number.isSafeInteger(d.coins + earned)) return 0;
+      d.coins += earned;
       record("coins", { score: earned });
-      save();
+      if (!save()) {
+        // No reward was committed. A later flush or a different card must not pay it.
+        if (journalSupported) { ownEvents.pop(); journalNeedsRefresh = true; }
+        d.coins -= earned;
+        return 0;
+      }
       return earned;
     },
     get: jp => { syncJournal(); return get(jp); },
@@ -584,7 +641,7 @@
     isStageUnlocked,
     isStageCompleted,
     isActiveSkillUnlocked,
-    activeSkillClearStage: id => K === OFFICIAL_KEY ? null : skillClearStage[id] || expansionRelease(id)?.stage || null,
+    activeSkillClearStage: id => publicSkillPool ? null : skillClearStage[id] || expansionRelease(id)?.stage || null,
     isExpansionSkillQualified,
     pendingSkillIntroduction,
     rotateSkillIntroduction,

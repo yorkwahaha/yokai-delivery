@@ -364,6 +364,7 @@
       const completion = el("div", "yc-completion");
       const completeText = el("span", "", "收藏 " + result.opened + " / " + result.count);
       label(completeText);
+      completeText.title = "前兩印為文字配送，後兩印為無提示聽辨配送";
       const progress = el("progress");
       progress.max = result.count || 1;
       progress.value = result.opened;

@@ -72,6 +72,7 @@ window.GAME_SHIKIGAMI = (() => {
     if (species === "hound") {
       const frames = pose => [1, 2, 3, 4].map(n => loadImage(houndPath(pose, n)));
       const art = { hound: loadImage(ART_PATHS.hound), run: frames("run"), bite: frames("attack") };
+      art.idle=[art.hound,loadImage(houndPath("idle",2))];
       art.whiteBite = wolfFrames("white-bite");
       art.summon = loadImage("assets/img/vfx/skills/shikigami/shikigami__summon.webp");
       art.vanish = loadImage("assets/img/vfx/skills/shikigami/shikigami__departure.webp");
@@ -389,10 +390,11 @@ window.GAME_SHIKIGAMI = (() => {
         const index=biting ? Math.min(3,Math.max(0,Math.floor((BITE_HOLD-pose.biteRemaining)/(BITE_HOLD/4))))
           : Math.floor(pose.walkTime*11)%4;
         const black=pose.coat==="black" && art.black;
+        const idleIndex=Math.floor(Math.max(0,(pose.maxLife??pose.life)-pose.life)*2+(black ? .25 : 0))%2;
         const realBlack=black && (biting ? black.bite[index] : pose.walkTime>0 ? black.run[index]
-          : black.idle[Math.floor(Math.max(0,pose.maxLife-pose.life)*2)%2]);
+          : black.idle[idleIndex]);
         const whiteBite=biting && art.whiteBite?.[index];
-        const frame=biting ? (whiteBite?.naturalWidth ? whiteBite : art.bite[index]) : pose.walkTime>0 ? art.run[index] : null;
+        const frame=biting ? (whiteBite?.naturalWidth ? whiteBite : art.bite[index]) : pose.walkTime>0 ? art.run[index] : art.idle?.[idleIndex];
         if(frame?.naturalWidth)sprite=frame;
         if(realBlack?.naturalWidth)sprite=realBlack;
         else if(pose.coat==="black" && sprite?.naturalWidth)sprite=blackSprite(sprite);

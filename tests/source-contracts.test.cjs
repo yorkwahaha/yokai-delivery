@@ -34,11 +34,15 @@ test("the active level-up renderer and pointer hitboxes use the same layout API"
   assert.match(trial,/L\.cards\.forEach\(\(r,k\)=>drawChoice\(ctx,choices\[k\],r,/);
 });
 
-test("retired paid listening hints cannot be triggered via the mobile UI", () => {
-  assert.match(game,/function triggerHint\(\) \{ return false; \}/,
-    "all paid hint paths are disabled, including mobile pointer input");
-  assert.match(ui,/const HINT_BTN = \{ x: 532, y: 20, w: 78, h: 40 \}/,
-    "kept as an internal layout anchor only, not a paid hint action");
+test("listening delivery offers one automatic prompt and no replay or reveal controls", () => {
+  const listeningUI = fs.readFileSync("js/ui-delivery-listening.js", "utf8");
+  assert.doesNotMatch(game, /replayDelivery|triggerHint|voiceAttempt|parcel\.revealed/);
+  assert.doesNotMatch(listeningUI, /重聽|看提示|actions\.(replay|hint)/);
+  assert.doesNotMatch(html, /聽辨時 R 重聽/);
+  const calls = [...game.matchAll(/\bplayDeliveryPrompt\(/g)];
+  assert.equal(calls.length, 2, "one definition and one call");
+  assert.ok(calls[1].index > game.indexOf("function interact()"));
+  assert.ok(calls[1].index < game.indexOf("const nearestPickup"));
 });
 
 test("interface fonts keep one full Noto answer face plus subset decorative faces", () => {
@@ -57,6 +61,23 @@ test("answer pads paint on the ground before the player and monsters", () => {
   const pad = game.indexOf("ctx.arc(p.x, p.y, 36, 0, 6.28)");
   const actors = game.indexOf("actors.sort");
   assert.ok(pad > 0 && actors > pad);
+});
+
+test("listening answers use the same ground pads and dwell as text deliveries", () => {
+  const listeningUI = fs.readFileSync("js/ui-delivery-listening.js", "utf8");
+  assert.doesNotMatch(listeningUI, /delivery-listening-choices|actions\.answer/);
+  assert.match(game, /if \(deliveryPadsReady\(\) && job\.lock <= 0 && toDist < 270\)/);
+  assert.match(game, /if \(job\.hold >= READ_DWELL\) resolve\(idx\)/);
+  assert.match(game, /listening\.drawPicture\(ctx, picture, p\.x, p\.y - 10, 70\)/);
+});
+
+test("the listening parcel uses one carry anchor and the delivery reading pose remains opaque", () => {
+  const cargo = game.slice(game.indexOf("function drawCargo"), game.indexOf("function drawShiomeWave"));
+  assert.doesNotMatch(cargo, /barrierTimer|\.reading|readClosed/);
+  assert.equal([...cargo.matchAll(/listening\.drawCrate/g)].length, 1);
+  assert.match(game, /const combatBlink = job\?\.reading \? 0 : P\.inv/);
+  assert.match(game, /RENDERER\.drawPlayer\(P, dashT > 0, combatBlink,/);
+  assert.match(game, /if \(!safeRead\) P\.inv = Math\.max\(0, P\.inv - dt\)/);
 });
 
 test("dormant reverse-delivery rendering retains its text branch; live orders stay forward", () => {

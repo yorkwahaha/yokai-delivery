@@ -47,7 +47,8 @@ const V3_ONLY_MODULES = ['game-seal-nail','boss-roster-trial','boss-sakura','bos
 // 注入 game.js 的 fixture。snapshot 以 typeof 守衛讀取 V3 新狀態；
 // 現行 da98b4b 下這些欄位為 undefined，測試會如實看到「未實作」。
 const FIXTURE = `window.fixture = {
-  start, update, frame, makeOrder, hurt, offerUp, triggerHint, resolve, spawnEnemy, weapons, answerChoices,
+  start, update, frame, makeOrder, hurt, offerUp, resolve, spawnEnemy, weapons, answerChoices,
+  triggerHint: typeof triggerHint === 'function' ? triggerHint : () => false,
   answerBoss, mkQ,
   configureStage: id => configureStage(id),
   weaponChoices: () => choices.filter(c=>c.type==='weapon'),
@@ -382,6 +383,26 @@ const FIXTURE = `window.fixture = {
     buildRevision++;
   },
   rerollUpgradeForTest: () => reroll(),
+  lateDraftForTest: {
+    caps: () => PASSIVE_MAX_STACKS,
+    passiveTiersLeft: ids => {
+      const fields = {shield:"shieldPicks",dmg:"dmgUp",oil_heal:"heals"};
+      for (const id of ids) {
+        if (id === "oil_max") b.oilRegen = .06;
+        else b[fields[id] || id] = PASSIVE_MAX_STACKS[id]-1;
+      }
+    },
+    xpFor: levels => fixture.xpSpentTotal(level+levels)-fixture.xpSpentTotal(level),
+    choose: (id, revision) => applyChoice(id,revision),
+    rerolls: () => rerolls,
+    stats: () => ({bonus:{...lateStats}, damage:getEffectiveDmg(), speed:getEffectiveMoveSpeed(),
+      magnet:getEffectiveMagnetRadius(), maxOil, oil, rate:getEffectiveRate(), reach:getEffectiveReachMultiplier()}),
+    spec: (id,rank=WL[id]) => resolveAttackSpec(id,rank,getBuildState()),
+    setLateBonuses: values => { Object.assign(lateStats,values); buildRevision++; },
+    resetOrdinaryRate: () => { b.rate = 0; },
+    quit: () => returnHome(),
+    seedDraw: seed => { Math.random = window.GAME_SKILL_EXPANSION.randomFor(seed); }
+  },
   setBuildMutations: ids => { buildMutations = [...ids]; buildRevision++; },
     // 讓已持有的武器立刻可用（wT[id]=0），用於測試實際施放而非被 Infinity 冷卻擋住。
     armWeapons: () => { for(const k of Object.keys(WL)) if (WL[k]>0) wT[k]=0; },
@@ -674,6 +695,7 @@ const c = vm.createContext(env);
   }
   for (const name of (revision ? MODULE_ORDER : CURRENT_MODULE_ORDER))
     runSource(c, reader(`${name}.js`), name, revision, srcRoot);
+  if (options.deliveryListening) runSource(c, reader("delivery-listening.js"), "delivery-listening", revision, srcRoot);
   if (!revision) {
     for (const name of ["card-collection", "card-delivery-bridge", "card-gallery-model", "card-gallery-ui"]) {
       const file = path.join(srcRoot, `${name}.js`);
@@ -723,14 +745,14 @@ const c = vm.createContext(env);
   c.UI = new Proxy({
     ...uiStatics,
     bossQuizLayout: c.UI.bossQuizLayout, bossReadingBarLayout: c.UI.bossReadingBarLayout, codexButtons: c.UI.codexButtons,
-    codexRows: c.UI.codexRows, pauseButtons: c.UI.pauseButtons,
+    codexRows: c.UI.codexRows, pauseButtons: c.UI.pauseButtons, endScreenButtons: c.UI.endScreenButtons,
     wordGallery: c.UI.wordGallery, wordGalleryViewport: c.UI.wordGalleryViewport,
     HINT_BTN: { x: 532, y: 20, w: 78, h: 40 },
     readableFont: () => '20px sans-serif'
   }, { get: (o, k) => o[k] || (() => {}) });
   if (options.phase42 && !revision) runSource(c, reader('ui-upgrade-trial.js'), 'ui-upgrade-trial', null, srcRoot);
 
-  const source = reader('game.js');
+  const source = options.gameSource ?? reader('game.js');
   const end = source.lastIndexOf('})();');
   runSource(c, source.slice(0, end) + FIXTURE + source.slice(end), 'game.js', revision, srcRoot);
 

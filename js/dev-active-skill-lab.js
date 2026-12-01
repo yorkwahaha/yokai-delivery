@@ -1,8 +1,9 @@
 "use strict";
 
 window.DEV_ACTIVE_SKILL_LAB = {
-  mount(api, actions) {
+  mount(api, actions, catalog) {
     api.loadArt();
+    const silkTrial=new URLSearchParams(location.search).get("skill")==="spider_silk";
     const stylesheet=document.createElement("link");
     stylesheet.rel="stylesheet";
     stylesheet.href="js/dev-active-skill-lab.css?v=20261127-f1";
@@ -14,10 +15,11 @@ window.DEV_ACTIVE_SKILL_LAB = {
     panel.innerHTML=`
       <summary>DEV 秘術演練</summary>
       <form>
-        <p>妖刀固定起手。可搭配一至三招候選秘術。</p>
+        <p>妖刀固定起手。七招秘術任選一至三招。毒香與封印釘須移動布置，測試時建議取消固定敵人位置。 </p>
         <div class="lab-config">
           <label>敵群 <select name="scene">
-            <option value="normal">普通妖怪</option><option value="tank">重甲妖怪</option>
+            <option value="normal">普通妖怪</option><option value="solo">單隻小怪</option>
+            <option value="tank">重甲妖怪</option>
             <option value="boss">單首領</option><option value="bosses">三首領</option>
             <option value="crowd">高密度怪群</option>
           </select></label>
@@ -32,25 +34,30 @@ window.DEV_ACTIVE_SKILL_LAB = {
           <button type="submit">開始／重置</button>
           <button type="button" data-action="pause">暫停／繼續</button>
           <button type="button" data-action="draw">測試抽卡</button>
+          <button type="button" data-action="late">測試後期發卡</button>
           <button type="button" data-action="build">本局構築</button>
         </div>
       </form>`;
     const form=panel.querySelector("form"), fields=form.elements;
     const loadouts=panel.querySelector(".lab-loadouts"), message=panel.querySelector(".lab-message");
     const sets=new Map();
-    for (const id of api.ids) {
+    for (const id of catalog.ids) {
       const field=document.createElement("fieldset");
-      const name=api.cards[id].zh;
+      const name=catalog.cards[id].zh;
       field.innerHTML=`<legend>${name}</legend>
         <label>等級 <select aria-label="${name}等級">
-          <option value="0">未裝備</option>${api.upgrades[id].map((_,i)=>`<option value="${i+1}">Lv${i+1}</option>`).join("")}
+          <option value="0">未裝備</option>${catalog.upgrades[id].map((_,i)=>`<option value="${i+1}">Lv${i+1}</option>`).join("")}
         </select></label>
-        <div class="lab-variants">${Object.values(api.mutations).filter(card=>card.skillId===id).map(card=>
+        <div class="lab-variants">${Object.values(catalog.mutations).filter(card=>card.skillId===id && card.inPool===true).map(card=>
           `<label><input type="checkbox" value="${card.id}"> ${card.n}</label>`).join("")}</div>`;
       loadouts.append(field);
       sets.set(id,field);
     }
-    sets.values().next().value.querySelector("select").value="5";
+    sets.get(silkTrial ? "spider_silk" : "hamaya").querySelector("select").value=silkTrial ? "1" : "5";
+    if (silkTrial) {
+      fields.scene.value="solo";
+      fields.diagnostics.checked=false;
+    }
     function refresh() {
       const equipped=[...sets.values()].filter(field=>Number(field.querySelector("select").value)>0);
       for (const field of sets.values()) {
@@ -85,8 +92,12 @@ window.DEV_ACTIVE_SKILL_LAB = {
       panel.open=false;
     });
     for (const button of form.querySelectorAll("[data-action]")) button.addEventListener("click",()=>{
-      actions[button.dataset.action]();
+      actions[button.dataset.action](Number(fields.seed.value),Number(fields.tilt.value));
       panel.open=false;
+    });
+    // A collapsed DEV panel must not keep focus on its summary or hidden controls.
+    panel.addEventListener("toggle",()=>{
+      if (!panel.open && panel.contains(document.activeElement)) actions.focusGame?.();
     });
     for (const name of ["keydown","keyup"]) panel.addEventListener(name,event=>event.stopPropagation());
     document.body.append(panel);

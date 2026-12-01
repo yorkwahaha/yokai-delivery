@@ -285,6 +285,14 @@ function stepPolicy2Refined(probe, now, targetPos) {
   }
 
   const spd = Math.hypot(vx, vy);
+  // Delivery repulsion packs the exits with enemies. Use the real dash in
+  // the selected movement direction when the immediate path is threatened.
+  if (!boss && spd > 0 && nearestMobDist < 65 && probe.getDashCd() <= 0) {
+    const attackAngle = P.faceAng;
+    P.faceAng = Math.atan2(vy,vx);
+    probe.dash();
+    P.faceAng = attackAngle;
+  }
   if (spd > 220) { vx = (vx / spd) * 220; vy = (vy / spd) * 220; }
   P.x = Math.max(300, Math.min(1500, P.x + vx * 0.05));
   P.y = Math.max(300, Math.min(1200, P.y + vy * 0.05));

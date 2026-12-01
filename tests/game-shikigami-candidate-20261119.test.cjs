@@ -354,7 +354,7 @@ test("缺少式神 raster 不繪畫，提供真圖時才使用世界腳點",()=>
   assert.deepEqual(painted,[[-30,28],"image"]);
 });
 
-test("白狼讀齊九格畫面並用相同腳點繪製，狐狸仍沿用原選配圖片",()=>{
+test("白狼讀齊十格畫面（含雙待機幀）並用相同腳點繪製，狐狸仍沿用原選配圖片",()=>{
   const missing=boot();
   assert.equal(Object.keys(missing.loadArt("fox")).length,0);
   const paths=[];
@@ -363,8 +363,10 @@ test("白狼讀齊九格畫面並用相同腳點繪製，狐狸仍沿用原選�
   }
   const skill=boot({Image});
   const wolf=skill.loadArt("hound");
-  assert.equal(paths.filter(path=>path.includes("__hound-")).length,9);
-  assert.equal(paths.length,15);
+  assert.equal(paths.filter(path=>path.includes("__hound-")).length,10);
+  assert.equal(paths.length,16);
+  assert.equal(wolf.idle.length,2);
+  assert.equal(wolf.idle[0],wolf.hound);
   assert.equal(wolf.hound.path,skill.ART_PATHS.hound);
   assert.equal(skill.CARD_ART_PATH,"assets/img/skills/shikigami/cards/shikigami__card.webp");
   assert.ok(fs.existsSync(skill.CARD_ART_PATH));

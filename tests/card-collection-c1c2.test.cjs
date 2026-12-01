@@ -20,6 +20,20 @@ function deliver(jp, id, extra) {
   return { id, jp, kind: "delivery", ok: true, stageId: "rain-port", ...extra };
 }
 
+test('Yomi review favors unfinished words continuously across the entire 140-word pool', () => {
+  const words = pool(140);
+  let previous = 100;
+  for (let c = 1; c < words.length; c++) {
+    const table = cards.deliveryWeights(words, fullMarks(c));
+    const remaining = table.u * table.pu;
+    assert.ok(table.pu > table.pc && table.pu <= 20);
+    assert.ok(remaining <= previous + 1e-8);
+    near(table.sum, 100);
+    if (c >= 98 && c <= 100) assert.ok(remaining > 80 && remaining < 84);
+    previous = remaining;
+  }
+});
+
 test("N=25 matches the roadmap table and each N stays inside the formula", () => {
   const words = pool(25);
   const expectRow = (c, pu, pc) => {

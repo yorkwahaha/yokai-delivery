@@ -36,6 +36,7 @@ const currentExact=new Set([
   'game-upgrade-cooldown-20261121.test.cjs',
   'game-new-skill-visibility-20261124.test.cjs',
   'late-skill-mutations.test.cjs',
+  'late-stat-upgrades.test.cjs',
   'four-stage-controlled-flow-20261122.test.cjs',
   'stage-bgm-routing-20261122.test.cjs',
   'perf-overlay-position-20261122.test.cjs',
@@ -59,6 +60,7 @@ const currentExact=new Set([
   'stage3-boss-behavior-20261116.test.cjs',
   'stage3-boss-polish-20261116.test.cjs',
   'card-delivery-runtime.test.cjs',
+  'delivery-listening.test.cjs',
   // 2026-11-10 review: delivered/quota gates, offscreen sword travel,
   // mutation reroll, frost volley and current cadence specifications.
   'report-review-regressions-20261110.test.cjs',

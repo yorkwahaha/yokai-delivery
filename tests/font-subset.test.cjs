@@ -2,6 +2,16 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
 
+test('external font stylesheets cannot block the game boot', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const external = (html.match(/<link\b[^>]+>/gi) || []).filter(tag =>
+    tag.includes('fonts.googleapis.com/css2') && tag.includes('rel="stylesheet"'));
+  assert.ok(external.length);
+  for (const link of external) {
+    assert.ok(link.includes('media="print"') && link.includes("this.media='all'"));
+  }
+});
+
 test('font subset updater preserves the full answer font and adds new copy only to decorative subsets',()=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'yokai-font-test-'));
   try {

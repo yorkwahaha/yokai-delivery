@@ -14,7 +14,7 @@ const label = {
   hamaya:"破魔・神弓", spider_silk:"絡新婦・妖絲", ice_ball:"冰魄・妖毬", wind_hole:"冥風・風穴"
 };
 
-async function fixture(browser, origin, width, height, touch) {
+async function fixture(browser, origin, width, height, touch, query = "") {
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,serviceWorkers:"block"});
   page.setDefaultTimeout(8500);
   const errors=[], badRequests=[];
@@ -24,7 +24,7 @@ async function fixture(browser, origin, width, height, touch) {
       badRequests.push([response.status(),new URL(response.url()).pathname]);
   });
   await page.addInitScript(([key,value])=>localStorage.setItem(key,value),[key,sentinel]);
-  await page.goto(origin+params,{waitUntil:"domcontentloaded"});
+  await page.goto(origin+params+query,{waitUntil:"domcontentloaded"});
   const lab=page.locator("#active-skill-lab");
   const book=page.locator(".yc-book[open]");
   const action=(name)=>lab.getByRole("button",{name});
@@ -97,14 +97,20 @@ async function gameplay(browser) {
 async function frames(page, count) {
   return page.evaluate(count=>new Promise(resolve=>{
     const times=[];
+    let longFrames=0;
+    const observer=PerformanceObserver.supportedEntryTypes?.includes("long-animation-frame")
+      ? new PerformanceObserver(list=>{ longFrames+=list.getEntries().length; }) : null;
+    observer?.observe({type:"long-animation-frame"});
     let last=0;
     const frame=now=>{
       if (last) times.push(now-last);
       last=now;
       if (times.length<count) return requestAnimationFrame(frame);
       times.sort((a,b)=>a-b);
+      longFrames+=observer?.takeRecords().length || 0;
+      observer?.disconnect();
       resolve({frames:count,p50:times[Math.floor(count*.50)],p95:times[Math.floor(count*.95)],
-        max:times.at(-1),over25:times.filter(ms=>ms>25).length});
+        max:times.at(-1),over25:times.filter(ms=>ms>25).length,longFrames:observer ? longFrames : null});
     };
     requestAnimationFrame(frame);
   }),count);
@@ -148,8 +154,59 @@ async function publicGate(browser) {
     const api=window.GAME_SKILL_EXPANSION;
     return [typeof window.ACTIVE_SKILL_LAB,api.catalogIds(window).length,
       window.UI.secretCards().filter(row=>api.cards[row.emblem] || api.mutations[row.emblem]).length];
-  }),["undefined",0,0]);
+  }),["undefined",4,20]);
   await page.close();
+}
+
+async function silkPreset(browser, touch) {
+  const f=await fixture(browser,touch ? lan : pc,touch ? 1194 : 1280,touch ? 834 : 800,touch,"&skill=spider_silk");
+  try {
+    const {page,lab,press,action,setup,snapshot}=f;
+    assert.equal(await lab.getByLabel(label.spider_silk+"等級",{exact:true}).inputValue(),"1");
+    assert.equal(await lab.getByLabel("敵群").inputValue(),"solo");
+    await lab.getByLabel("固定敵人位置").setChecked(true);
+    await press(action("開始／重置"));
+    await page.waitForFunction(()=>{
+      const {enemies,effects}=window.ACTIVE_SKILL_LAB.snapshot();
+      return enemies.length===1 && enemies[0].hp<48 && effects.some(fx=>fx.id==="spider_silk" && fx.event==="bind");
+    });
+    const solo=await snapshot();
+    assert.deepEqual(solo.build.activeSkills,["katana","spider_silk"]);
+    assert.ok(!solo.effects.some(fx=>fx.event==="thread"));
+    const moved=()=>page.waitForFunction(({x,y})=>{
+      const courier=window.ACTIVE_SKILL_LAB.snapshot().courier;
+      return Math.hypot(courier.x-x,courier.y-y)>6;
+    },solo.courier);
+    if (touch) {
+      const client=await page.context().newCDPSession(page);
+      const canvas=await page.locator("#game").boundingBox();
+      const x=Math.round(canvas.x+canvas.width*.28), y=Math.round(canvas.y+canvas.height*.60);
+      const send=(type,touchPoints)=>client.send("Input.dispatchTouchEvent",{type,touchPoints});
+      await send("touchStart",[{x,y}]);
+      await send("touchMove",[{x:x+80,y}]);
+      try { await moved(); }
+      finally { await send("touchEnd",[]); }
+    } else {
+      await page.keyboard.down("ArrowRight");
+      try { await moved(); }
+      finally { await page.keyboard.up("ArrowRight"); }
+    }
+    let crowd;
+    if (!touch) {
+      await setup({spider_silk:5},"crowd",false);
+      await press(action("開始／重置"));
+      await page.waitForFunction(()=>{
+        const {effects,enemies}=window.ACTIVE_SKILL_LAB.snapshot();
+        return enemies.length>=90 && effects.filter(fx=>fx.id==="spider_silk" && fx.event==="thread").length>=6;
+      });
+      crowd=await frames(page,180);
+    }
+    assert.deepEqual(f.errors,[]);
+    assert.deepEqual(f.badRequests,[]);
+    return {touch,hp:solo.enemies[0].hp,movement:true,crowd};
+  } finally {
+    await f.page.close();
+  }
 }
 
 (async()=>{
@@ -159,7 +216,8 @@ async function publicGate(browser) {
     const desktop=await gameplay(browser);
     const touch=await touchLab(browser);
     await publicGate(browser);
-    const result={desktop,touch,publicGate:true};
+    const silk=[await silkPreset(browser,false),await silkPreset(browser,true)];
+    const result={desktop,touch,silk,publicGate:true};
     await fs.writeFile(dir+"/report.json",JSON.stringify(result,null,2)+"\n");
     console.log(JSON.stringify(result));
   } finally {

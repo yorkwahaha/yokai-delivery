@@ -189,17 +189,19 @@ test('風箱童只在射程和發射倒數內顯示起手，發射時切換出�
   assert.equal(shooter.attackT, .24);
   assert.ok(game.snapshot().enemyBullets.length > 0);
 });
-test('京都選同一商街時保留跨店距離、避開占用店家，附近無合法目的地時才跨街', () => {
-  const { KYOTO_PROCESSION } = boot().env;
+test('京都配送跨街、避開占用店家與剛送達區域，不回退到同街短單', () => {
+  const { GAME_DELIVERY_RULES: rules } = boot().env;
   const from = { id: 'a', x: 0, y: 0, chunkKey: '0,0' };
   const near = { id: 'b', x: 440, y: 0, chunkKey: '0,0' };
-  const next = { id: 'c', x: 50, y: 650, chunkKey: '0,1' };
+  const next = { id: 'c', x: 850, y: 200, chunkKey: '1,0' };
   const occupied = { id: 'd', x: 910, y: 0, chunkKey: '1,0' };
+  const player = { x: 0, y: -650 };
+  const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const busy = new Set([occupied.id]);
-  const result = KYOTO_PROCESSION.destinationPool([from, near, next, occupied], from, busy);
-  assert.deepEqual(Array.from(result, stop => stop.id), ['b']);
-  const fallback = KYOTO_PROCESSION.destinationPool([from, next, occupied], from, busy);
-  assert.deepEqual(Array.from(fallback, stop => stop.id), ['c']);
+  const result = rules.lateStageRoutes('hyakki-kyoto', [from, near, next, occupied], player, null, busy, distance);
+  assert.deepEqual(Array.from(result.find(r=>r.from.id==='a').destinations, stop => stop.id), ['c']);
+  assert.equal(rules.lateStageRoutes('hyakki-kyoto', [from, near], player, null, busy, distance).length,0);
+  assert.equal(rules.lateRouteValid('hyakki-kyoto',from,next,player,next,distance),false);
 });
 
 test('巡行報信有前搖、每次至多帶動兩隻普通妖，對封印 Boss、混亂怪及式神追兵無效', () => {

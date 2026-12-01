@@ -34,6 +34,7 @@ function boot(build, current, portNormal) {
   const env = {
     window: {},
     b: build,
+    lateStats: {dmg:0,spd:0,mag:0,rate:0,reach:0},
     current,
     portNormal,
     magnetRadius: rank => 110 + Math.max(0, Math.min(3, rank)) * 80,

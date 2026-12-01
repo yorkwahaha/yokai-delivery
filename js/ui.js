@@ -1037,7 +1037,7 @@ window.UI = (() => {
     ctx.textBaseline=previousBaseline;
     const asc=bounds?.actualBoundingBoxAscent,des=bounds?.actualBoundingBoxDescent;
     const ink=Number.isFinite(asc)&&Number.isFinite(des)&&asc>0;
-    return {baseline:ink?"alphabetic":"middle",y:ink?cy+(asc-des)/2:cy};
+    return {baseline:ink?"alphabetic":"middle",y:ink?cy+(asc-des)/2:cy,bounds};
   }
   function drawPaintedButtonLabel(ctx,label,cx,cy,maxWidth,offsetY=0){
     // All callers supply the CENTER of the painted button, including the
@@ -1048,10 +1048,13 @@ window.UI = (() => {
     // appear shifted to the right. Do not inherit the caller's alignment.
     ctx.save();
     ctx.textAlign="center";
-    const {baseline,y}=paintedInkBaseline(ctx,label,cy+offsetY);
+    const {baseline,y,bounds}=paintedInkBaseline(ctx,label,cy+offsetY);
+    const left=bounds?.actualBoundingBoxLeft,right=bounds?.actualBoundingBoxRight;
+    const scale=maxWidth>0 && bounds?.width>maxWidth ? maxWidth/bounds.width : 1;
+    const x=Number.isFinite(left) && Number.isFinite(right) ? cx+(left-right)*scale/2 : cx;
     ctx.textBaseline=baseline;
-    ctx.strokeText?.(label,cx,y,maxWidth);
-    ctx.fillText(label,cx,y,maxWidth);
+    ctx.strokeText?.(label,x,y,maxWidth);
+    ctx.fillText(label,x,y,maxWidth);
     ctx.restore();
   }
   function drawCenteredResultInk(ctx,label,cx,cy,maxWidth,stroke=false){
@@ -1249,7 +1252,8 @@ window.UI = (() => {
           ctx.shadowColor="rgba(255,224,132,.85)";
           ctx.shadowBlur=9; // Ink focus only; no additional frame bitmap.
         }
-        drawPaintedButtonLabel(ctx,label,b.x+b.w/2,b.y+b.h/2,b.w-48,-5);
+        // The silk-panel button centers are inset from the wider input rectangles.
+        drawPaintedButtonLabel(ctx,label,i===0?335:565,374,174);
         ctx.restore();
       });
       ctx.restore();return;
@@ -1365,7 +1369,8 @@ window.UI = (() => {
   // 初始化時同步一次佈局（確保 VIEWPORT 已就緒）
   try { window.VIEWPORT?.get?.(); refreshMenuButtons(); } catch {}
   const END_BTNS = [{id:'restart',...RESTART_BTN},{id:'world',...WORLD_BTN},{id:'menu',...HOME_BTN}];
-  // 結算畫面「可見 = 可命中」單一來源。勝利只給「回旅路地圖」；失敗保留三顆主按鈕。
+  // 正式勝利後可重開同關。結算繪製和輸入共用按鈕與焦點順序。
+  const standardRun = window.DEV_MODE?.usesStandardRules?.(window.location) !== false;
   // game.js 命中測試與 drawEndScreen 都必須吃這個 getter，避免畫出但點不到、或點到但沒畫。
   // rect 依實際 scale 放大到至少 44 CSS（END_BTNS 固定 48 logical，phone scale≈0.65 時只有 31 CSS），
   // 以原中心對稱擴張並夾回可見範圍，確保按鈕在畫布內且可點。
@@ -1376,7 +1381,8 @@ window.UI = (() => {
     const scale = v.scale || 1;
     const left = -(v.offsetX || 0), top = -(v.offsetY || 0);
     const right = left + (v.width || 900), bottom = top + (v.height || 600);
-    const base = END_BTNS.filter(b => state !== "won" || b.id === "world");
+    const replay = state === "won" && standardRun;
+    const base = replay ? [END_BTNS[1],END_BTNS[0]] : END_BTNS.filter(b => state !== "won" || b.id === "world");
     if (!base.length) return [];
     if (hasResultTrialArt()) {
       // One hand-painted blank button is reused for each real action.
@@ -1384,7 +1390,7 @@ window.UI = (() => {
       const minH = Math.max(54, cssPx(MIN_TOUCH_CSS));
       const y = Math.min(476, bottom - minH - cssPx(12));
       const geometry = state === "won"
-        ? [{ id:"world", x:325, w:250 }]
+        ? (replay ? [{id:"world",x:210,w:220},{id:"restart",x:470,w:220}] : [{ id:"world", x:325, w:250 }])
         : [{ id:"restart", x:97, w:220 }, { id:"world", x:340, w:220 },
            { id:"menu", x:583, w:220 }];
       return geometry.map(b => ({
@@ -1405,7 +1411,7 @@ window.UI = (() => {
       return u;
     }
     function labelNeedLogical(b) {
-      const label = END_BTN_LABEL[b.id] || b.id;
+      const label = endButtonLabel(b.id,state);
       const tone = b.tone || "normal";
       const primary = tone === "primary" || tone === "danger";
       const leftIdeal = (primary ? 36 : 30) * btnScaleForDeco;
@@ -1422,7 +1428,7 @@ window.UI = (() => {
     }
     const widestNeed = base.reduce((m, b) => Math.max(m, labelNeedLogical(b)), 0);
     // 桌機／平板原本就夠大時完全不動版面（座標與現在一致），只有真的不足才重排。
-    if (widestNeed <= 180 && cssPx(MIN_TOUCH_CSS) <= 48) {
+    if (!replay && widestNeed <= 180 && cssPx(MIN_TOUCH_CSS) <= 48) {
       return base.map(b => ({ ...b, cssW: Math.round(b.w * scale), cssH: Math.round(b.h * scale) }));
     }
     const room = Math.max(minW, right - left - edge * 2);
@@ -1442,6 +1448,9 @@ window.UI = (() => {
     }));
   }
   const END_BTN_LABEL = { restart: "再踏夜行", world: "回旅路地圖", menu: "回到首頁" };
+  function endButtonLabel(id,state) {
+    return state==="won" && id==="restart" ? "再玩這關" : END_BTN_LABEL[id] || id;
+  }
   function reviewButtons(misses = []) {
     return [...new Map(misses.map(w => [w.jp, w])).values()].slice(0, 3).map((word, i) => ({
       id: `review-${i}`, word,
@@ -2635,14 +2644,16 @@ window.UI = (() => {
       ctx.strokeStyle = "rgba(6, 8, 18, 0.85)"; ctx.lineWidth = 2; ctx.lineJoin = "round";
       ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -5); ctx.lineTo(-2, 0); ctx.lineTo(-5, 5); ctx.closePath(); ctx.stroke(); ctx.fill();
       ctx.restore();
-      const hasCue = o.word.cue !== "text";
-      if (hasCue) drawWordCue(ctx, o.word, x + 38, midY, 18);
+      const sealed = o.mode === "listening";
+      const hasCue = sealed || o.word.cue !== "text";
+      if (sealed) window.DELIVERY_LISTENING?.drawCrate(ctx, x + 38, midY, 18);
+      else if (hasCue) drawWordCue(ctx, o.word, x + 38, midY, 18);
       ctx.font = cargoFont(12, "900");
       ctx.fillStyle = "#fff4dc";
       ctx.textAlign = "left";
       const ty = midY + fontPx(ctx.font) * 0.35;
       ctx.shadowColor="rgba(15,9,23,.92)";ctx.shadowBlur=hudShadow(6);
-      inkText(ctx, o.word.zh, x + (hasCue ? 54 : 30), ty, w - (hasCue ? 118 : 94));
+      inkText(ctx, sealed ? "聽辨貨箱" : o.word.zh, x + (hasCue ? 54 : 30), ty, w - (hasCue ? 118 : 94));
       ctx.textAlign = "right";
       ctx.fillStyle = urgent ? "#ffc2b0" : "#e6f9fc";
       inkText(ctx, `${Math.ceil(o.life)}s`, x + w - 8, ty);
@@ -2924,13 +2935,17 @@ window.UI = (() => {
       for(const offset of huntLayout.arrowOffsets)
         drawCompass(ctx, taskX + taskW / 2 + offset, taskY + huntLayout.arrowY, extra.bossAngle, { color: "#ff3b4f", count: 2, size: 1.2 });
     } else if (job) {
+      const sealed = window.DELIVERY_LISTENING?.hidden(job.parcel);
       if (!diegetic) {
         const remaining = Math.round(Math.hypot(P.x - job.to.x, P.y - job.to.y) / 10) * 10;
         ctx.fillStyle = useQuestBoard ? '#43291d' : '#fff3ca';
         ctx.font = cargoFont(18, '900');
-        if (job.word.cue !== 'text') drawWordCue(ctx, job.word, taskX + 27, taskY + 16, 24);
-        if (useQuestBoard) ctx.fillText(job.word.zh, taskX + (job.word.cue === 'text' ? 16 : 48), taskY + 27);
-        else inkText(ctx, job.word.zh, taskX + (job.word.cue === 'text' ? 16 : 48), taskY + 23);
+        const label = sealed ? "聽辨貨箱" : job.word.zh;
+        const labelX = taskX + (!sealed && job.word.cue === "text" ? 16 : 48);
+        if (sealed) window.DELIVERY_LISTENING.drawCrate(ctx, taskX + 27, taskY + 16, 24);
+        else if (job.word.cue !== 'text') drawWordCue(ctx, job.word, taskX + 27, taskY + 16, 24);
+        if (useQuestBoard) ctx.fillText(label, labelX, taskY + 27);
+        else inkText(ctx, label, labelX, taskY + 23);
         drawCompass(ctx, taskX + 24, taskY + 40, extra.guideAngle, { color: '#ffd152', size: 1.1 });
         ctx.fillStyle = useQuestBoard ? '#5a3828' : '#82d8ff';
         ctx.font = readableFont(12, '900');
@@ -2943,7 +2958,7 @@ window.UI = (() => {
       const hintLabel = '';
       // No free replay, hint button, elimination, or '免費' badge is painted.
 
-      if (job.showMeaningT > 0) {
+      if (!sealed && job.showMeaningT > 0) {
         ctx.textAlign = "left";
         ctx.fillStyle = "#ffd54f";
         ctx.font = readableFont(11, "bold");
@@ -5576,15 +5591,18 @@ function fusionLayout(customViewport, model) {
       ctx.fillStyle="#5b4233";
       drawCenteredResultInk(ctx,summary.clearText,contentCenter,RESULT_GRID.detailY,430);
     }
+    if(isWon && summary.highlight) {
+      ctx.font=resultFont(18);
+      ctx.fillStyle="#703d25";
+      drawCenteredResultInk(ctx,summary.highlight,contentCenter,RESULT_GRID.detailY+33,430);
+    }
 
     // Use the same REAL painted blank button for all available choices.
-    // The screen has one action in victory, three in defeat; never stretch
-    // one large pre-painted button across three independently clickable spots.
     endScreenButtons(state).forEach((b,i)=>{
       const bh=Math.min(56,b.w*buttonArt.naturalHeight/buttonArt.naturalWidth);
       const by=b.y+(b.h-bh)/2;
-      const label=END_BTN_LABEL[b.id]||b.id;
-      const bakedButton=fixedUiRaster(`result-action-${b.id}-${b.w}-${b.h}`,b.w,b.h,g=>{
+      const label=endButtonLabel(b.id,state);
+      const bakedButton=fixedUiRaster(`result-action-${label}-${b.w}-${b.h}`,b.w,b.h,g=>{
         g.drawImage(buttonArt,0,(b.h-bh)/2,b.w,bh);
         g.font=resultFont(19);g.fillStyle="#fff0d5";
         g.strokeStyle="rgba(48,17,20,.75)";g.lineWidth=1.6;
@@ -5733,11 +5751,15 @@ function fusionLayout(customViewport, model) {
       ctx.fillStyle = "#5c4030";
       ctx.fillText(summary.clearText, mid, summaryY);
     }
+    if(isWon && summary.highlight) {
+      ctx.font=resultFont(18);
+      ctx.fillStyle="#703d25";
+      ctx.fillText(summary.highlight,mid,summaryY+summaryStep,430);
+    }
 
     // 與 game.js 命中測試同源：只畫 endScreenButtons(state) 這一個集合，順序即 focus 索引。
-    // 勝利只有「回旅路地圖」一顆且不畫任何 review 可點鈕；失敗保留三顆主按鈕＋原有 review。
     endScreenButtons(state).forEach((btn, i) => {
-      drawButton(ctx, btn, END_BTN_LABEL[btn.id] || btn.id,
+      drawButton(ctx, btn, endButtonLabel(btn.id,state),
         { tone: i === 0 ? "primary" : "normal", size: 19, focus: focus === i, fontFace: resultFace, fit: true, fitMin: cssPx(11) });
     });
 
@@ -5818,7 +5840,7 @@ function fusionLayout(customViewport, model) {
   // These are artwork-alignment offsets, not changes to click/touch hitboxes.
   const PAUSE_HEADING_INK_Y=105;
   const PAUSE_SLOT_INK_NUDGE_Y=-1;
-  const PAUSE_FOOTER_INK_NUDGE_Y=1;
+  const PAUSE_FOOTER_INK_NUDGE_Y=-1;
   function paintApprovedPauseSlotText(g,buttons,muted,focus,page,ox=0,oy=0){
     g.textAlign="center";
     g.fillStyle="#fff0cb";g.strokeStyle="rgba(49,20,36,.55)";
@@ -5854,7 +5876,7 @@ function fusionLayout(customViewport, model) {
       ? Math.min(b.h,b.w*img.naturalHeight/img.naturalWidth) : b.h;
     const faceY=(b.h-faceH)/2;
     const raster=img?.naturalWidth
-      ? fixedUiRaster("pause-footer-return-r2",b.w,b.h,g=>{
+      ? fixedUiRaster("pause-footer-return",b.w,b.h,g=>{
           g.drawImage(img,0,faceY,b.w,faceH);
           g.font=`400 19px ${pauseInkFace}`;
           g.fillStyle="#fff4d6";
@@ -5928,7 +5950,7 @@ function fusionLayout(customViewport, model) {
         if(b)drawApprovedPauseFooter(ctx,b,buttons[focus]?.id===b.id);
         const build = buttons.find(b => b.id === "build");
         if (build) drawB13MenuButton(ctx,build,build.label,{tone:"normal",
-          size:20,focus:buttons[focus]?.id === "build",fontFace:pauseInkFace,labelNudgeY:4});
+          size:20,focus:buttons[focus]?.id === "build",fontFace:pauseInkFace,labelNudgeY:PAUSE_FOOTER_INK_NUDGE_Y});
       }
       ctx.restore();return;
     }
@@ -5953,7 +5975,8 @@ function fusionLayout(customViewport, model) {
     buttons.forEach((b, i) => {
       const label = b.id === "mute" && muted ? b.labelMuted : b.label;
       drawB13MenuButton(ctx,b,label,{tone:b.tone==="danger"?"danger":"normal",
-        size:b.tone==="primary"?20:18,focus:i===focus,fontFace:pauseInkFace,labelNudgeY:4});
+        size:b.tone==="primary"?20:18,focus:i===focus,fontFace:pauseInkFace,
+        labelNudgeY:b.id==="build" || b.id==="menu" ? PAUSE_FOOTER_INK_NUDGE_Y : 4});
     });
 
     ctx.fillStyle = "#624633";

@@ -58,7 +58,7 @@ test('tall pause and results pre-bake fixed labels into a SINGLE cached image la
     measureText(){return {width:100,actualBoundingBoxAscent:17,actualBoundingBoxDescent:3}},
     fillText(value,x,y){
       (surface?offscreenText:onscreenText).push(String(value));
-      if(surface)offscreenInk.push({label:String(value),x,y,align:this.textAlign});
+      if(surface)offscreenInk.push({label:String(value),x,y,align:this.textAlign,surface});
     },
     drawImage(img){(surface?surfaceDraws:onscreenDraws).push(img)},
     save(){},restore(){},scale(){},translate(){},strokeText(){},fillRect(){},beginPath(){},arc(){},fill(){},
@@ -70,7 +70,7 @@ test('tall pause and results pre-bake fixed labels into a SINGLE cached image la
   };
   const document={
     fonts:{check:()=>true,load:()=>Promise.resolve()},
-    createElement:()=>({width:0,height:0,getContext:()=>fakeCtx(true)})
+    createElement:()=>({width:0,height:0,getContext(){return fakeCtx(this);}})
   };
   const env={window,document,location:window.location,URLSearchParams,Date,Math};
   vm.runInNewContext(fs.readFileSync('js/ui.js','utf8'),env);
@@ -105,11 +105,12 @@ test('tall pause and results pre-bake fixed labels into a SINGLE cached image la
   assert.ok(onscreenText.includes('22 件'),'delivery count remains runtime data');
   assert.ok(!onscreenText.includes('夜已破曉'),'result title not drawn twice');
 
-  offscreenText.length=0;offscreenInk.length=0;
+  offscreenText.length=0;offscreenInk.length=0;onscreenDraws.length=0;
   window.UI.drawEndScreen(ctx,'lost',630,0,0,[],0,{elapsedSeconds:137,prevBest:25260});
   const loserLabels={restart:'再踏夜行',world:'回旅路地圖',menu:'回到首頁'};
   for(const b of window.UI.endScreenButtons('lost')){
-    const ink=offscreenInk.find(v=>v.label===loserLabels[b.id]);
+    const ink=b.id==='world' ? winInk : offscreenInk.find(v=>v.label===loserLabels[b.id]);
+    assert.ok(onscreenDraws.includes(ink?.surface),'lost '+b.id+' draws its correctly labelled cached image');
     assert.equal(ink?.align,'center','lost '+b.id+' text centered, not rendered from left of button center');
     assert.equal(ink?.x,b.w/2,'lost '+b.id+' text anchor matches painted button midpoint');
     assert.equal(ink?.y,b.h/2-1+(17-3)/2,'lost '+b.id+' label has the same corrected vertical offset');

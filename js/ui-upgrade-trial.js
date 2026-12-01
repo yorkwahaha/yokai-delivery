@@ -4,7 +4,8 @@
   if (!window.UI) return;
   const params=new URLSearchParams(typeof location!=="undefined"?location.search||"":"");
   const host=String(typeof location!=="undefined"?location.hostname||"":"");
-  const local=/^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)$/.test(host);
+  const local=/^(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)$/.test(host) ||
+    window.DEV_MODE?.isDevMode?.(window.location) === true;
   const UI=window.UI, cache=Object.create(null);
   // Card centers are 820x1230 RGBA bitmaps (~3.8 MiB decoded each).
   // Every card ever offered used to stay strongly referenced for the entire
@@ -265,11 +266,12 @@
     const expansion=window.GAME_SKILL_EXPANSION;
     const expansionCard=expansion?.cards[c.id] || expansion?.mutations[c.id];
     const candidate=expansionCard && (expansion.releases[expansionCard.skillId || c.id]?.published || expansion.lab(window)) && expansionCard;
-    const shared=sharedCards.has(c.id)||companion||candidate;
+    const artId=c.artId||c.id;
+    const shared=c.type==="late"||sharedCards.has(artId)||companion||candidate;
     const frame=shared?image(framePath,frameFallback):null;
     const center=candidate ? expansion.artImage(c.id) :
-      shared?(c.artPath?image(c.artPath):image(centerPath(c.id),centerPath(c.id,false))):null;
-    const cardClass=skillClasses[c.id] ||
+      shared?(c.artPath?image(c.artPath):image(centerPath(artId),centerPath(artId,false))):null;
+    const cardClass=c.type==="late" ? "精進 "+c.amountText : skillClasses[c.id] ||
       (candidate && c.type==="weapon" ? candidate.category :
         passiveCards.has(c.id)?"被動":mutationCards.has(c.id)?"變異":"修行");
     if(c.type==="coins"){
@@ -421,7 +423,7 @@
     ctx.strokeStyle="rgba(119,75,46,.40)";ctx.lineWidth=1.1;
     ctx.beginPath();ctx.moveTo(d.x+260,d.y+14);ctx.lineTo(d.x+260,d.y+d.h-14);ctx.stroke();
     const brief=UI.cardShort?.(c.id,c.n);
-    const desc=(c.type==="weapon"?c.d:brief?.s||c.d)||"技能效果";
+    const desc=(c.type==="weapon"||c.type==="late"?c.d:brief?.s||c.d)||"技能效果";
     const x=d.x+280,w=d.w-310;
     const note=[c.requirementText,c.limitText].filter(Boolean).join(" · ");
     paragraphFit(ctx,desc,x,d.y+56,w,note?3:4,19,11,ink,note?17:18);
@@ -482,9 +484,7 @@
     backdrop(ctx,L,activeCount);
     L.cards.forEach((r,k)=>drawChoice(ctx,choices[k],r,k===i,mode==="keyboard"?k+1:0,time));
     drawDetails(ctx,L,choices[i]||null);
-    if(choices.length===1 && choices[0]?.type==="coins"){
-      write(ctx,"金幣可留存至下次夜行",450,541,420,19,"center",palette.light);
-    } else drawReroll(ctx,L,rerolls,mode,rerollHovered);
+    drawReroll(ctx,L,rerolls,mode,rerollHovered);
     ctx.restore();
   };
 })();

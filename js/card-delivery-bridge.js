@@ -52,7 +52,8 @@ function chooseDeliveryWord(words, marks, exclude, rnd) {
   const weights = cards.deliveryWeights(pool, marks);
   const jp = cards.pickFromDeliveryWeights(weights, rnd);
   const word = pool.find(item => cards.wordKey(item.jp) === jp) || null;
-  return { word, pool, weights, reason: word ? "chosen" : "empty" };
+  const marksAtDispatch = word ? cards.clampMark(marks?.[jp]) : 0;
+  return { word, pool, weights, marksAtDispatch, reason: word ? "chosen" : "empty" };
 }
 
 // 正式 makeOrder 用這個入口。印記從目前存檔讀，不接收 study.pick 或 missBoost。
@@ -174,7 +175,7 @@ function applyJournalDelivery(state, event, catalog) {
   const owned = state.awards;
   let next = applied.state;
   // An already-full but unawarded pack earns the award on a NEW delivery.
-  if (applied.reason === "success") {
+  if (event.ok) {
     const newAwards = freshAwards(catalog, owned, next.marks);
     if (newAwards.length) {
       const awards = Object.assign(Object.create(null), next.awards);
@@ -183,6 +184,18 @@ function applyJournalDelivery(state, event, catalog) {
     }
   }
   return next;
+}
+function orderedJournal(rows) {
+  const phase = event => event?.qualification === undefined ? 0 : event.qualification?.mode === "text" ? 1 : 2;
+  const entries = [];
+  for (const [id, value] of rows) {
+    if (!value) continue;
+    let event = null;
+    try { event = JSON.parse(value); } catch {}
+    entries.push({ id, value, event });
+  }
+  // Session IDs sort independently of time. Rebuild the text stamps before listening stamps.
+  return entries.sort((a, b) => phase(a.event) - phase(b.event));
 }
 function journalState(storage, key, catalog, cacheReplay) {
   if (!journalAvailable(storage)) return cachedState(storage, key);
@@ -211,10 +224,8 @@ function journalState(storage, key, catalog, cacheReplay) {
     try { baseline = JSON.parse(baseText); } catch {}
     let state = cards.migrate(baseline);
     const folded = new Set(Array.isArray(baseline?._compactingKeys) ? baseline._compactingKeys : []);
-    for (const [id, value] of rows) {
-      if (!value || folded.has(id)) continue;
-      let event;
-      try { event = JSON.parse(value); } catch { continue; }
+    for (const { id, event } of orderedJournal(rows)) {
+      if (folded.has(id)) continue;
       state = applyJournalDelivery(state, event, catalog);
     }
     if (cacheReplay) views.set(key, { baseText, rows, catalog: [...catalog], state });
@@ -258,16 +269,14 @@ async function compactCards(storage, loc, packs, lockRequest) {
         storage.setItem(baseKey, JSON.stringify(raw));
       } catch { return { ok: false, reason: "checkpoint_pending" }; }
     }
-    const candidates = keys.filter(id => !oldCheckpoint.includes(id) && storage.getItem(id) !== null)
-      .slice(0, COMPACT_BATCH);
+    const candidates = orderedJournal(keys.filter(id => !oldCheckpoint.includes(id))
+      .map(id => [id, storage.getItem(id)])).slice(0, COMPACT_BATCH);
     if (!candidates.length) return { ok: true, removed: oldCheckpoint.length, remaining: 0 };
     let state = cards.migrate(raw);
     const originals = new Map();
-    for (const id of candidates) {
-      const value = storage.getItem(id);
-      if (value === null) continue;
+    for (const { id, value, event } of candidates) {
       originals.set(id, value);
-      try { state = applyJournalDelivery(state, JSON.parse(value), catalog); } catch {}
+      state = applyJournalDelivery(state, event, catalog);
     }
     const foldedIds = [...originals.keys()];
     if (!foldedIds.length) return { ok: true, removed: 0, remaining: 0 };
@@ -342,7 +351,7 @@ function openCards(storage, loc, packs) {
       if (!step.applied) continue;
       const owned = current.awards;
       current = step.state;
-      if (step.reason === "success") {
+      if (event.ok) {
         const newAwards = freshAwards(catalog, owned, current.marks);
         if (newAwards.length) {
           const awards = Object.assign(Object.create(null), current.awards);
@@ -366,13 +375,14 @@ function openCards(storage, loc, packs) {
       progressRevision++; // Even pending writes must invalidate the gallery.
       const owned = state.awards;
       state = copyState(result.state);
-      const newAwards = result.reason === "success" ? freshAwards(catalog, owned, state.marks) : [];
+      const newAwards = event.ok ? freshAwards(catalog, owned, state.marks) : [];
       if (newAwards.length) {
         const awards = Object.assign(Object.create(null), state.awards);
         for (const id of newAwards) awards[id] = true;
         state = copyState(Object.assign({}, state, { awards }));
       }
-      pending.set(event.id, { id: event.id, jp: event.jp, kind: event.kind, ok: event.ok });
+      const { id, jp, kind, ok, qualification } = event;
+      pending.set(id, { id, jp, kind, ok, qualification: qualification && { ...qualification } });
       try {
         if (journalAvailable(storage)) {
           ensureJournalBase(storage, key);

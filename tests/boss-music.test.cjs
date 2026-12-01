@@ -12,7 +12,7 @@ function fixture(withBoss=true) {
   return {audio:env.window.AUDIO,bgm,map,boss};
 }
 
-test('final boss seal crossfades ordinary BGM into Boss BGM over 1.1s',()=>{
+test('final boss appearance crossfades ordinary BGM into Boss BGM over 1.1s',()=>{
   const {audio,bgm,boss}=fixture();audio.updateBgm(.01,'play',0,600);
   assert.equal(bgm.paused,false);assert.equal(boss.attempts,0);
   audio.startBossMusic();assert.equal(boss.paused,false);assert.equal(boss.volume,0);

@@ -128,7 +128,7 @@ test('public Lv5 white and black wolves have raster idle, movement, bites and bo
   const art = shiki.loadArt('hound');
   shiki.loadBlackArt(art);
   shiki.loadBlackArt(art);
-  assert.equal(requested.length, 25);
+  assert.equal(requested.length, 26);
   const skill = shiki.create({ species: 'hound' });
   const player = { x: 0, y: 0 };
   const env = { level: 5, player, enemies: [], effectiveDamage: 1 };
@@ -140,6 +140,10 @@ test('public Lv5 white and black wolves have raster idle, movement, bites and bo
   for (const pose of [...skill.bodies(), ...skill.effects()]) skill.paint(ctx, art, 1, pose);
   assert.match(painted[0], /hound-idle/);
   assert.match(painted[1], /black-idle/);
+  for (const pose of skill.bodies()) skill.paint(ctx, art, 1, {...pose, life:pose.maxLife-.65});
+  assert.match(painted.at(-2), /hound-idle__f02/);
+  assert.match(painted.at(-1), /black-idle__f02/);
+  painted.splice(4,2);
   assert.deepEqual(painted.slice(2), [art.summon.path, art.summon.path]);
   for (const pose of skill.bodies()) skill.paint(ctx, art, 1, { ...pose, walkTime: .2 });
   assert.match(painted.at(-2), /hound-run/);
@@ -328,8 +332,7 @@ test('FFmpeg EBU R128: eight stage pairs stay within 1 LU at play gain with at l
     h.audio.updateBgm(.05, 'play', 0, 600);
     const battle = h.tracks.find(track => !track.paused && track.src?.includes(`/${stage}/`));
     const battleGain = battle.volume;
-    if (i < 4) h.audio.startBossMusic();
-    else h.audio.stageBossState(true);
+    h.audio.startBossMusic();
     h.audio.updateBgm(1.2, 'play', 240, 600);
     const boss = h.tracks.find(track => !track.paused && track.src?.endsWith(`/${stage}__boss.mp3`));
     const battleMeasure = measure(battle.src);

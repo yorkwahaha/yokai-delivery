@@ -7,6 +7,7 @@ window.AUDIO = (() => {
   let bgmStep = 0;
   let bgmTimer = 0;
   let wordClip = null;
+  let cancelRecordedWord = null;
   let wordSpeechNonce = 0;
   let wordDucking = false;
   let pauseDucking = false;
@@ -76,7 +77,7 @@ window.AUDIO = (() => {
   // Measured against the stage's battle track (EBU R128). Apply a fixed
   // trim to the independent Boss track throughout crossfades and ducking.
   const STAGE_BOSS_TRIM_DB = Object.freeze({
-    "night-town": 6, "rain-port": 7, "sakura-pass": 6.5, "bamboo-maze": 5
+    "night-town": -2.9, "rain-port": -1, "sakura-pass": .7, "bamboo-maze": 5
   });
   const musicTrims = new WeakMap();
   const stageBgmTracks = new Map(), failedStageBgm = new Set();
@@ -256,6 +257,8 @@ window.AUDIO = (() => {
       const track = new Audio();
       track.preload = "none";
       track.loop = row.loop;
+      // Kyoto's replacement boss recording is 1.7 LU louder than its battle track.
+      if (stageAudioId === "hyakki-kyoto" && event === "boss") musicTrims.set(track, 10 ** (-1.7 / 20));
       trackVolume(track, 0);
       track.addEventListener("error", () => {
         if (stageTracks.get(event) !== track) return;
@@ -561,16 +564,17 @@ window.AUDIO = (() => {
     return level;
   }
 
-  function beginWordSpeech() {
+  function beginWordSpeech(duck = true) {
+    stopWord(!duck);
     const nonce = ++wordSpeechNonce;
-    setWordDucking(true);
+    if (duck) setWordDucking(true);
     return nonce;
   }
 
   function endWordSpeech(nonce) {
     if (nonce !== wordSpeechNonce) return;
     wordClip = null;
-    setWordDucking(false);
+    if (wordDucking) setWordDucking(false);
   }
 
   // 可替換的實體 MP3 音效。檔案不存在／解碼或播放失敗時，會自動退回下方既有 Web Audio 合成音效。
@@ -922,6 +926,7 @@ window.AUDIO = (() => {
   };
   function stopWord(restoreMusic = true) {
     ++wordSpeechNonce;
+    cancelRecordedWord?.();
     if (wordSource) { try { wordSource.stop(); } catch(e) {} wordSource=null; }
     if (wordClip) {
       wordClip.pause();
@@ -1136,10 +1141,6 @@ window.AUDIO = (() => {
       const core = final && stageAudioId === "yomi";
       playStageCue(core ? "core-collapse" : "death", () => final ? api.finalBossDeath() : api.bossDeath());
       return true;
-    },
-    stageBossState(active, finalEnded = false) {
-      if (!stageAudioId || (active && stageMode === "final" && !finalEnded)) return;
-      stageMode = active ? "boss" : "battle";
     },
     startStageEnding() {
       if (stageAudioId !== "yomi" || !stageTrack("ending")) return false;
@@ -1606,7 +1607,51 @@ window.AUDIO = (() => {
 
     // 第一關：Fish Audio 兩組聲線（query fishVoice=a/b/google 切換）；檔案失敗退回 Google 日語／系統日語 TTS。
     // 其他關卡保留舊 MP3，若無檔案或失敗也走日語 TTS。
-    speak(text) {
+    speakRecorded(path, done) {
+      if (muted || suspended) { done("gesture"); return; }
+      if (!path) { done("failed"); return; }
+      window.speechSynthesis?.cancel();
+      const nonce = beginWordSpeech(false);
+      let timeout;
+      let settled = false;
+      const current = () => nonce === wordSpeechNonce && !settled;
+      const finish = status => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        cancelRecordedWord = null;
+        if (nonce === wordSpeechNonce) {
+          if (status !== "heard") stopWord();
+          else endWordSpeech(nonce);
+        }
+        done(status);
+      };
+      cancelRecordedWord = () => finish("interrupted");
+      timeout = setTimeout(() => finish("failed"), 6500);
+      const playMedia = () => {
+        if (!current()) return;
+        try {
+          const audio = wordClip = new Audio(window.audioAsset?.(path) || path);
+          audio.onended = () => { if (current()) finish("heard"); };
+          audio.onerror = () => { if (current()) finish("failed"); };
+          Promise.resolve(audio.play()).catch(error => {
+            if (current()) finish(error?.name === "NotAllowedError" ? "gesture" : "failed");
+          });
+        } catch { finish("failed"); }
+      };
+      if (getCtx()?.state !== "running" || !playBuffer(path, 1, {
+        speech: true,
+        isCurrent: current,
+        onstart: source => { wordSource = source; },
+        onended: () => {
+          if (!current() || muted || suspended) return;
+          wordSource = null;
+          finish("heard");
+        },
+        onerror: playMedia
+      })) playMedia();
+    },
+    speak(text, { duck = true } = {}) {
       if (muted || suspended) return;
       const forceGoogle = window.DELIVERY_FISH_AUDIO?.forceJapaneseTTS?.(text) || false;
       const fishPath = !forceGoogle ? window.DELIVERY_FISH_AUDIO?.pathFor?.(text) : null;
@@ -1649,8 +1694,7 @@ window.AUDIO = (() => {
       };
       if (path) {
         if (window.speechSynthesis) window.speechSynthesis.cancel();
-        stopWord(false);
-        const nonce = beginWordSpeech();
+        const nonce = beginWordSpeech(duck);
         let fell = false;
         const failToSpeech = () => {
           if (fell || nonce !== wordSpeechNonce) return;
@@ -1677,8 +1721,7 @@ window.AUDIO = (() => {
         playMedia();
         return;
       }
-      stopWord(false);
-      const nonce = beginWordSpeech();
+      const nonce = beginWordSpeech(duck);
       sayFallback(nonce);
     },
 
@@ -1728,8 +1771,7 @@ window.AUDIO = (() => {
       playHyoshigi(0.22);
     },
 
-    // The final boss music is 3.6MB. Prepare it on boss appearance instead
-    // of starting the network request after the player breaks the seal.
+    // Prepare the final encounter music before requesting playback.
     prepareBossMusic() {
       if (stageAudioId) return;
       if (currentStageId) selectStageBossBgm(currentStageId);
@@ -1740,10 +1782,10 @@ window.AUDIO = (() => {
         try { boss.load(); } catch {}
       }
     },
-    // Only the final boss' broken seal changes the music.
+    // Latch the final encounter music until victory/results or a new run.
     startBossMusic() {
       if (stageAudioId) {
-        if (stageAudioId === "yomi") stageMode = "final";
+        if (stageMode === "battle") stageMode = "boss";
         return;
       }
       if (bossMusic) return;
@@ -1757,7 +1799,7 @@ window.AUDIO = (() => {
       }
     },
 
-    // 背景音樂：MAP 地圖、依關卡選曲、最終 Boss 破封後 BOSS.mp3。
+    // 背景音樂：MAP 地圖、依關卡選曲、最終 Boss 登場後切換決戰曲。
     // 外部檔不存在時才退回日式五音程序化循環。
     updateBgm(dt, state, elapsed, dawnTime) {
       if (suspended || state === "lampout") return;

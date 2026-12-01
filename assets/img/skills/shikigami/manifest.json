@@ -42,16 +42,17 @@
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-idle__f02.webp",
-      "source": "wolf-black-run",
-      "sha256": "42334e0b0969424c55266eb53c492167ad6a3f6233b80e59406229e7ac70d87c",
-      "bytes": 32226,
+      "source": "assets/img/characters/shikigami/shikigami__sprite__black-idle__f01.webp",
+      "sha256": "fc4cf91a4e35e8d10448b8413a31c88c2e172c269ccdc60856d516b07ff70c50",
+      "bytes": 73372,
       "width_px": 512,
       "height_px": 352,
       "approval": "IN_GAME_TRIAL_PENDING_USER_REVIEW",
       "pivot_px": [
         256,
         320
-      ]
+      ],
+      "derivation": "20261128: same master, localized premultiplied-alpha breathing warp; feet fixed; detached alpha removed"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-run__f01.webp",

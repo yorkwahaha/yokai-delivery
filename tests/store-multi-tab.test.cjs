@@ -6,6 +6,18 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('js/store.js', 'utf8');
 
+test('appending to a damaged segment cannot make an open tab count rows a fresh tab discards', () => {
+  const key='yokai-delivery-v1:journal:broken:0';
+  const {open,disk}=createStoreTabs({[key]:'[broken]'});
+  const live=open(), row=['rec',1000,1,'猫',1,0,0,0];
+  disk.set(key,'[broken,'+JSON.stringify(row)+']');
+  live.isStageCompleted('night-town');
+  assert.equal(live.get('猫').ok,open().get('猫').ok);
+  disk.set(key,JSON.stringify([row]));
+  live.isStageCompleted('night-town');
+  assert.equal(live.get('猫').ok,1);
+});
+
 function createStoreTabs(seed = {}, options = {}) {
   const disk = new Map(Object.entries(seed));
   let tabNumber = 0;
@@ -211,6 +223,65 @@ test('cross-tab interleaved attempts, assists and clear counts are not doubled',
   assert.equal(c.get('猫').ok, 2);
   assert.equal(c.data.best, 120);
   assert.equal(c.data.bestDel, 3);
+});
+
+test('a rejected award leaves the card retryable without phantom coins after flush', () => {
+  let rejected = '';
+  const { open } = createStoreTabs({}, { reject: key => rejected === 'all' || key === rejected });
+  const store = open();
+  store.rec('猫', true);
+  rejected = 'all';
+  assert.equal(store.awardCoins(100), 0);
+  assert.equal(store.coinBalance(), 0);
+  rejected = '';
+  store.flush();
+  assert.equal(open().coinBalance(), 0);
+  rejected = 'yokai-delivery-v1'; // Event is durable even if the projection is full.
+  assert.equal(store.awardCoins(100), 100);
+  assert.equal(open().coinBalance(), 100);
+  rejected = '';
+  store.flush();
+  assert.equal(open().coinBalance(), 100);
+});
+
+test('late writes from a suspended tab and edits to the middle of a segment replay in time order', () => {
+  const key = 'yokai-delivery-v1:journal:other:0';
+  const { open, disk } = createStoreTabs();
+  const tab = open();
+  tab.rec('猫', true);
+  const first = ['rec', 1, 1, '猫', 0, 0, 0, 0];
+  disk.set(key, JSON.stringify([first]));
+  assert.equal(tab.get('猫').box, 1, 'older failure precedes the local success');
+  disk.set(key, JSON.stringify([first, ['rec', 2, 2, '猫', 1, 0, 0, 0]]));
+  assert.equal(tab.get('猫').box, 2);
+  first[4] = 1;
+  disk.set(key, JSON.stringify([first, ['rec', 2, 2, '猫', 1, 0, 0, 0]]));
+  assert.equal(tab.get('猫').box, 3);
+  disk.delete(key);
+  assert.equal(tab.get('猫').box, 1);
+  assert.deepEqual(JSON.stringify(tab.data), JSON.stringify(open().data));
+});
+
+test('saving answers and observing another tab append do not reparse cold journal segments', () => {
+  const disk = {};
+  for (let n = 0; n < 34; n++) {
+    disk['yokai-delivery-v1:journal:old:' + n] = JSON.stringify(
+      Array.from({length:256}, (_, i) => ['rec', 1+n*256+i, i, 'old', 1, 0, 0, 0]));
+  }
+  let coldParses = 0;
+  const json = { stringify: JSON.stringify, parse(text) {
+    if (typeof text === 'string' && text.startsWith('[[') && text.includes('"old"')) coldParses++;
+    return JSON.parse(text);
+  }};
+  const { open } = createStoreTabs(disk, { lifecycle: () => ({ JSON:json }) });
+  const first = open(), second = open();
+  coldParses = 0;
+  first.rec('犬', true);
+  assert.equal(second.get('犬').ok, 1);
+  second.rec('水', false);
+  assert.equal(first.get('水').ng, 1);
+  assert.equal(first.get('old').ok, 34*256);
+  assert.equal(coldParses, 0);
 });
 
 test('legacy v1 data remains as an immutable migration base', () => {

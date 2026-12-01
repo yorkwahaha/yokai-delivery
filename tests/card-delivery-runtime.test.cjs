@@ -112,7 +112,8 @@ function loadGame(options = {}) {
     "js/overworld-layout.js",
     "js/overworld.js",
     "js/card-collection.js",
-    "js/card-delivery-bridge.js"
+    "js/card-delivery-bridge.js",
+    "js/delivery-listening.js"
   ]) run(file);
   context.CONTROLS.mount = () => {};
   const audioCalls = [];
@@ -152,10 +153,19 @@ function loadGame(options = {}) {
   const source = read("js/game.js");
   const end = source.lastIndexOf("})();");
   const hook = `window.fixture = {
-    start, update, makeOrder, resolve, triggerHint, answerBoss,
+    start, update, makeOrder, resolve, answerBoss,
     prepareBoss: word => { const bs = { x: P.x + 200, y: P.y, type: "boss", word: word || ALL[0], hp: 999, max: 999, shield: true }; enemies.push(bs); bossQ = mkQ(bs); bossQ.lock = 0; return bossQ; },
     bossQuestion: () => bossQ,
     prepareOrder: () => { if (!orders.length) makeOrder(); inter = orders[0] || null; if (!inter) return null; interact(); if (job) job.lock = 0; return job; },
+    completeListeningMedia: () => {
+      // These legacy fixtures use a synthetic word pool with no image/audio assets.
+      if (!job?.parcel) return;
+      Object.assign(job.parcel, {fallback:false,audioHeard:true,options:job.ans.map(word=>({word,image:{jp:word.jp}}))});
+      job.reading=true;
+      job.barrierTimer=10;
+      tutorial=null;
+      Object.assign(P,{x:job.to.x,y:job.to.y+70});
+    },
     clearOrders: () => { orders = []; job = null; inter = null; },
     orders: () => orders.slice(),
     job: () => job,
@@ -171,6 +181,7 @@ function loadGame(options = {}) {
     studyPickCalls: () => window.__studyPickCalls || 0,
     installJob: saved => { job = saved; state = "play"; },
     floats: () => texts.map(t => t.v),
+    feedback: () => texts.find(t => t.feedback),
     clearFloats: () => { texts.splice(0); },
     writeMarks: marks => {
       const key = CARD_DELIVERY.cardKey(location);
@@ -219,6 +230,7 @@ function boot(options) {
 function deliver(game) {
   const job = game.prepareOrder();
   assert.ok(job && job.word, "makeOrder 沒有產生委託");
+  if (job.parcel) game.completeListeningMedia();
   const index = job.ans.indexOf(job.word);
   assert.ok(index >= 0);
   game.resolve(index);
@@ -375,18 +387,40 @@ test("failed delivery does not earn a mark; a later successful order earns one",
   assert.equal(game.env.STORE.get(job.word.jp).ng >= 1,true);
 });
 
-test("hint listening and boss answers do not stamp a delivery mark", () => {
+test("listening failure teaches the correct word and closes the unstamped parcel", () => {
+  const game = boot();
+  game.useRandom(0);
+  game.start("night-town");
+  game.clearOrders();
+  game.writeMarks({ "ねこ": 2 });
+  const job = game.prepareOrder();
+  game.completeListeningMedia();
+  assert.equal(job.parcel.mode, "listening");
+  const voices = game.audioCalls.filter(name => name === "speak").length;
+  const wrong = job.ans.findIndex(word => word !== job.word);
+  game.resolve(wrong);
+  const result = game.feedback();
+  assert.equal(result?.feedback.word, job.word);
+  assert.equal(result.feedback.image.jp, job.word.jp);
+  assert.ok(result.lines[0].includes(job.word.kana));
+  assert.ok(result.lines[1].includes(job.word.zh));
+  assert.equal(game.audioCalls.filter(name => name === "speak").length, voices + 1);
+  assert.equal(game.job(), null);
+  game.resolve(job.ans.indexOf(job.word));
+  assert.equal(game.markOf(job.word.jp), 2);
+});
+
+test("boss answers do not stamp a delivery mark", () => {
   const game = boot();
   game.useRandom(0);
   game.start("night-town");
   game.clearOrders();
   const job = game.prepareOrder();
   const before = game.env.STORE.get(job.word.jp).box;
-  game.triggerHint();
   assert.equal(game.markOf(job.word.jp), 0);
   assert.equal(game.state(), "play");
   assert.equal(game.env.STORE.get(job.word.jp).box, before,
-    'disabled hint cannot advance the learning box');
+    'pickup alone cannot advance the learning box');
   game.resolve(job.ans.indexOf(job.word));
   assert.equal(game.markOf(job.word.jp), 1);
   assert.equal(game.env.STORE.get(job.word.jp).box, before + 1,

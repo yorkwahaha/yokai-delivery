@@ -1,0 +1,33 @@
+#delivery-listening {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  top: max(14px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  background: #171622f2;
+  border: 1px solid #c39b62;
+  border-radius: 10px;
+  color: #fff3d2;
+  margin: 0;
+  padding: 6px 10px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.25;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+body:has(#dev-stage-picker[data-listening-lab]) #delivery-listening {
+  top: max(88px, env(safe-area-inset-top));
+}
+#dev-stage-picker[data-listening-lab] {
+  padding: 5px;
+  border-radius: 6px;
+  background: #e8dcc4;
+}
+.delivery-lab-result {
+  display: block;
+}
+body[data-game-screen="other"] #dev-stage-picker[data-listening-lab] {
+  display: block;
+}

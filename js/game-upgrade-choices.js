@@ -158,6 +158,25 @@ function assemble(awakenCard, fc, wc, cc, dc, pc, mc, shuffle) {
       else if (normalOffer) misses[card.id] = (misses[card.id] || 0) + 1;
     }
   }
+  const lateCurves = Object.freeze({
+    dmg: [.12, .01, Infinity, 2],
+    rate: [.25, .03, 2, 2],
+    crit: [.02, .002, .5, 4],
+    spd: [7, 1, 42, 0],
+    reach: [.03, .005, .30, 3],
+    mag: [18, .01, 480, 2],
+    oil_max: [5, 1, Infinity, 0]
+  });
+  function lateGain(id, picks, bonus, limit = Infinity) {
+    if (!Number.isFinite(bonus) || bonus < 0) return 0;
+    const [initial, floor, cap, decimals] = lateCurves[id];
+    const count = Number.isFinite(picks ?? 0) ? Math.max(0,picks ?? 0) : Number.MAX_SAFE_INTEGER;
+    const headroom = Math.max(0, Math.min(cap - bonus, limit));
+    const taper = id === "mag" ? Math.max(0, 1 - bonus/cap)**2 : 1;
+    const round = v => Number(v.toFixed(decimals));
+    const gain = round(Math.min(headroom, Math.max(floor, round(initial*taper/Math.sqrt(1+count/8)))));
+    return gain > 0 && Number.isFinite(bonus+gain) && bonus+gain > bonus ? gain : 0;
+  }
   return Object.freeze({ assemble, withGuarantees, weaponOfferWeight, orderWeapons, weaponsAfterRecentPicks,
-    withNewSkillVisibility, recordNewSkillVisibility, NEW_SKILL_MISS_LIMIT });
+    withNewSkillVisibility, recordNewSkillVisibility, NEW_SKILL_MISS_LIMIT, lateGain });
 })();

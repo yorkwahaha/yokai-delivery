@@ -14,6 +14,32 @@ function arena(location = trial, stage = 'night-town') {
   return game;
 }
 
+test("白狼與神弓擊殺妖絲活端點，現行戰鬥仍保留切割殘絲到期", () => {
+  for (const attacker of ["shikigami","hamaya"]) {
+    const game=arena();
+    const p=game.snapshot();
+    const wolf=attacker==="shikigami";
+    const a=game.addMob({x:p.x+(wolf ? -90 : 100),y:p.y+(wolf ? 32 : 0),hp:8,max:8});
+    const b=game.addMob({x:a.x,y:a.y-145,hp:wolf ? 10 : 75,max:75,speed:0});
+    game.setWeaponRank("spider_silk",1);
+    game.setWeaponRank(attacker,5);
+    game.update(.01);
+    const thread=()=>game.expansionEffects().find(fx=>fx.id==="spider_silk" && fx.event==="thread");
+    assert.ok(thread(),attacker);
+    for (let i=0;i<90;i++) game.update(.01);
+    assert.ok(a.hp<=0,attacker);
+    assert.ok(thread(),attacker);
+    const line=thread(), middle={x:line.x+Math.cos(line.angle)*line.length*.5,y:line.y+Math.sin(line.angle)*line.length*.5};
+    const passer=game.addMob({x:middle.x-150,y:middle.y});
+    game.update(.01);
+    passer.x+=300;
+    game.update(.01);
+    assert.ok(passer.hp<500,attacker);
+    for (let i=0;i<132;i++) game.update(.01);
+    assert.equal(thread(),undefined,attacker);
+  }
+});
+
 test('DEV 保留式神通關試驗；公開版初始開放式神且遵守四槽', () => {
   const game = arena();
   const store = game.store();

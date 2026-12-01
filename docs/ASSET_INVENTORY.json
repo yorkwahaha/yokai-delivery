@@ -127,11 +127,11 @@
     }
   ],
   "totals": {
-    "files": 1727,
+    "files": 1730,
     "by_status": {
       "canonical": 329,
-      "trial_pending_review": 801,
-      "legacy_unmigrated": 388,
+      "trial_pending_review": 802,
+      "legacy_unmigrated": 390,
       "legacy_alias_active": 95,
       "legacy_review_required": 62,
       "legacy_source_pending_renderer": 52
@@ -165,14 +165,14 @@
     {
       "path": "assets/audio/bgm/stages/hyakki-kyoto/hyakki-kyoto__battle.mp3",
       "status": "trial_pending_review",
-      "bytes": 3936357,
-      "sha256": "2c233c1ebc2e92c82489637d114a781e2cc1b9b697b3a1bb51c031398abe3aac"
+      "bytes": 4063811,
+      "sha256": "f9424ce087679c23cc880f8b1097e4718af638f845bacd396368bcb9c8533be0"
     },
     {
       "path": "assets/audio/bgm/stages/hyakki-kyoto/hyakki-kyoto__boss.mp3",
       "status": "trial_pending_review",
-      "bytes": 4657337,
-      "sha256": "833e148e760614880d79efeb17ecc2e6bef17b8519a3129c0914b1f8c9385124"
+      "bytes": 3669647,
+      "sha256": "eaf7a62890bc89867395a70219d9533279548f04e10d0c209776efd653dd2b03"
     },
     {
       "path": "assets/audio/bgm/stages/night-town/night-town__battle.mp3",
@@ -183,38 +183,38 @@
     {
       "path": "assets/audio/bgm/stages/night-town/night-town__boss.mp3",
       "status": "canonical",
-      "bytes": 1393415,
-      "sha256": "7874bbc29fa325197ac9228049d9dcb2fb69ad4990b2289de9b31df073c1e864"
+      "bytes": 3654542,
+      "sha256": "1caffd8343d9ef293a90c80312e0314b40c7b2b22fe45a6032caaf5fdec8f1e7"
     },
     {
       "path": "assets/audio/bgm/stages/night-town/night-town__parade.mp3",
       "status": "canonical",
-      "bytes": 4190025,
-      "sha256": "c3c642611bf93ab1fa96bba1b597becf29c55f44ec9d23a9f946ac0c5906bd93"
+      "bytes": 3696550,
+      "sha256": "f1e5a9c178774ae30f0c41d0f39216457b6494aa06cf4211226e70cc49dce27f"
     },
     {
       "path": "assets/audio/bgm/stages/rain-port/rain-port__battle.mp3",
       "status": "canonical",
-      "bytes": 4327325,
-      "sha256": "1be1f6605b94b960e7070f8d076fe3b85a5a4516130c84358a5b646a327a6d6e"
+      "bytes": 4297527,
+      "sha256": "6af037cb499afcaf5a15cb764fe4a4c1bc305484e2dfd847e126aaa61f4c6d73"
     },
     {
       "path": "assets/audio/bgm/stages/rain-port/rain-port__boss.mp3",
       "status": "canonical",
-      "bytes": 1395505,
-      "sha256": "b1aecdb4ee5b8632363c757ae147942ce0389fa4cdb0755946091d0a9d0082bf"
+      "bytes": 3925904,
+      "sha256": "8e14db7ece4b69bfdf1c231ec0e14162ec8f4bd4e5014f26925912123981a69f"
     },
     {
       "path": "assets/audio/bgm/stages/sakura-pass/sakura-pass__battle.mp3",
       "status": "canonical",
-      "bytes": 3749914,
-      "sha256": "488cf6769182b31f3765b2ea5d486f72d31d59fe789cd08bb655d9a6f7d722f8"
+      "bytes": 3538586,
+      "sha256": "2c0678fd6116938bdb86893b1688c2faf69accbb88b804f0c2d38fa687351ad9"
     },
     {
       "path": "assets/audio/bgm/stages/sakura-pass/sakura-pass__boss.mp3",
       "status": "canonical",
-      "bytes": 1372517,
-      "sha256": "4fcae15e4281accf8caafd9001255a34921ce5b52936412b5c99e7ec638e09f7"
+      "bytes": 4162958,
+      "sha256": "f8581cc4aef0860b47e3724cc4999d4f44c965a484aba4e30680801b4d54238e"
     },
     {
       "path": "assets/audio/bgm/stages/snow-temple/snow-temple__battle.mp3",
@@ -1723,10 +1723,16 @@
       "sha256": "b9fafc465de55ea18e1fcb80c03b654bf95bd37fc92b79a36d96e114914c693d"
     },
     {
+      "path": "assets/audio/sfx/skills/hamaya/hamaya__draw__lv05.mp3",
+      "status": "legacy_unmigrated",
+      "bytes": 7567,
+      "sha256": "27695cda7933a4c8bd1741ec1268e580bd90a103ef9f06d346cf7f69b23a887a"
+    },
+    {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__heavy__lv05.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 5178,
-      "sha256": "b2a080029908b550023dceaf5d4a628fd61f4d936338ed4f88b9912329d76fd9"
+      "bytes": 7567,
+      "sha256": "9ecc18a03e3b3c9e4ef96ca2f698dd981de03178e1f0ed6dc1b3732c702904b0"
     },
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__impact.mp3",
@@ -1739,6 +1745,12 @@
       "status": "legacy_unmigrated",
       "bytes": 2950,
       "sha256": "e48206f20625687ce2718f8e7a8c22202c2feb05017ab7cf68ae4f84207af454"
+    },
+    {
+      "path": "assets/audio/sfx/skills/hamaya/hamaya__release__lv05.mp3",
+      "status": "legacy_unmigrated",
+      "bytes": 10075,
+      "sha256": "7a83d931370bc9bcfc4e0167d88c1de22caa69b3b731b86960cc212561d4cca0"
     },
     {
       "path": "assets/audio/sfx/skills/ice-ball/ice-ball__cast.mp3",
@@ -3165,8 +3177,8 @@
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-idle__f02.webp",
       "status": "trial_pending_review",
-      "bytes": 32226,
-      "sha256": "42334e0b0969424c55266eb53c492167ad6a3f6233b80e59406229e7ac70d87c"
+      "bytes": 73372,
+      "sha256": "fc4cf91a4e35e8d10448b8413a31c88c2e172c269ccdc60856d516b07ff70c50"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-run__f01.webp",
@@ -3221,6 +3233,12 @@
       "status": "trial_pending_review",
       "bytes": 44434,
       "sha256": "c427d1dac4d243c10d21e433fc707cf33d6c36522cc4ba7c5ca0142a2dded07a"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__hound-idle__f02.webp",
+      "status": "trial_pending_review",
+      "bytes": 84644,
+      "sha256": "b3d99e7e23a2662926c4b407d25f9000f2eca9bf36f7ead7b4ab3a64b31c75d1"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__hound-run__f01.webp",

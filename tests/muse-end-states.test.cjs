@@ -80,7 +80,7 @@ test("勝敗結算：標題/三鈕/回顧列與狀態一致，且全在手機映
   const misses = [{ jp: "おんなのこ", zh: "女孩" }, { jp: "ねこ", zh: "貓" }];
   for (const [state, title, expectedButtons] of [
     ["lost", "燈油已盡", ["再踏夜行", "回旅路地圖", "回到首頁"]],
-    ["won", "夜已破曉", ["回旅路地圖"]],
+    ["won", "夜已破曉", ["回旅路地圖", "再玩這關"]],
   ]) {
     const { UI, ctx, traces } = loadUI();
     traces.length = 0;
@@ -119,7 +119,7 @@ test("勝敗結算：標題/三鈕/回顧列與狀態一致，且全在手機映
 test("無字結算底板試用：勝敗共用圖片、文字與按鈕動態排版且點擊區一致",()=>{
   const {UI,ctx,traces,images}=loadUI({resultTrial:true});
   const misses=[{jp:"ねこ",zh:"貓"}];
-  for(const [state,expectedButtons] of [["won",1],["lost",3]]){
+  for(const [state,expectedButtons] of [["won",2],["lost",3]]){
     traces.length=0;images.length=0;
     UI.drawEndScreen(ctx,state,99610,36,1,misses,0,{
       elapsedSeconds:1250,coinsEarned:100,coinsHeld:500,
@@ -131,6 +131,10 @@ test("無字結算底板試用：勝敗共用圖片、文字與按鈕動態排�
     assert.equal(srcs.filter(s=>s.includes("result__button.webp")).length,expectedButtons,
       "every action gets one independent painted button");
     assert.equal(UI.endScreenButtons(state).length,expectedButtons);
+    if (state==="won") {
+      assert.deepEqual(Array.from(UI.endScreenButtons(state), b=>b.id),["world","restart"]);
+      assert.ok(traces.some(t=>t.text==="再玩這關"));
+    }
     assert.ok(traces.some(t=>t.text===(state==="won"?"夜已破曉":"燈油已盡")));
     assert.ok(traces.some(t=>t.text==="99,610"));
     assert.equal(traces.find(t=>t.text==="99,610")?.x,450,

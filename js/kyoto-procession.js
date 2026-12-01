@@ -14,14 +14,6 @@ window.KYOTO_PROCESSION = (() => {
   const STAGGER_GAP = 0.75;
   const IMPACT_SEPARATION = 0.35;
 
-  function destinationPool(houses, from, busy) {
-    const walk = h => Math.abs(h.x - from.x) + Math.abs(h.y - from.y);
-    const open = houses.filter(h => h.id !== from.id && !busy.has(h.id));
-    const sameStreet = open.filter(h => h.chunkKey === from.chunkKey && walk(h) >= 360);
-    if (sameStreet.length) return sameStreet;
-    return open.filter(h => walk(h) >= 360 && walk(h) <= 1450);
-  }
-
   function step(e, player, enemies, dt, diverted) {
     if (!(dt > 0) || !e.processionLeader) return null;
     if (!eligible(e) || diverted?.(e)) { e.kyotoWarning = 0; return null; }
@@ -207,5 +199,5 @@ window.KYOTO_PROCESSION = (() => {
     return result;
   }
 
-  return Object.freeze({ destinationPool, step, isKyoto, startBoss, stepBoss, cues, STAGGER_GAP, IMPACT_SEPARATION });
+  return Object.freeze({ step, isKyoto, startBoss, stepBoss, cues, STAGGER_GAP, IMPACT_SEPARATION });
 })();

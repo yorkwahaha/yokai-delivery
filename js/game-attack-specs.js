@@ -8,7 +8,7 @@ window.GAME_ATTACK_SPECS = (() => {
     const level = typeof lvl === "number" ? lvl : (WL[skillId] || 0);
     const baseRate = options.effectiveRate ?? getEffectiveRate(buildState);
     const baseDmg = getEffectiveDmg(buildState);
-    const reachMult = getEffectiveReachMultiplier(buildState);
+    const reachMult = options.reachMultiplier ?? getEffectiveReachMultiplier(buildState);
     const expansion = window.GAME_SKILL_EXPANSION;
     if (expansion?.releases[skillId]) {
       const projectile = skillId === "hamaya" || skillId === "ice_ball";

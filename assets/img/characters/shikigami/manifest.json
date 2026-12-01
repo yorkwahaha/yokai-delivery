@@ -136,6 +136,22 @@
         256,
         320
       ]
+    },
+    {
+      "pose": "idle",
+      "frame": 2,
+      "path": "assets/img/characters/shikigami/shikigami__sprite__hound-idle__f02.webp",
+      "size": [
+        512,
+        352
+      ],
+      "pivotPx": [
+        256,
+        320
+      ],
+      "source": "assets/img/characters/shikigami/shikigami__sprite__hound-idle__f01.webp",
+      "sha256": "b3d99e7e23a2662926c4b407d25f9000f2eca9bf36f7ead7b4ab3a64b31c75d1",
+      "derivation": "20261128: same master, localized premultiplied-alpha breathing warp; feet fixed; detached alpha removed"
     }
   ]
 }

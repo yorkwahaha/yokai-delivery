@@ -67,6 +67,28 @@ function completeDeliveries(game, count) {
   assert.equal(game.snapshot().state, 'play');
 }
 
+test('八關前三王不換曲、尾王實際登場只觸發一次決戰曲', () => {
+  for (const [i, stage] of ALL_STAGES.entries()) {
+    const game = bootStage(stage, 5100 + i);
+    const count = () => game.audioCalls.filter(c => c === 'startBossMusic').length;
+    for (let wave = 0; wave < 3; wave++) {
+      reachWave(game, wave);
+      assert.equal(count(), 0, `${stage} wave ${wave + 1}`);
+    }
+    reachWave(game, 3, false);
+    assert.equal(count(), 0, `${stage} blocked final wave`);
+    defeatWave(game, 0);
+    reachWave(game, 3);
+    assert.equal(count(), 1, `${stage} final wave`);
+    assert.ok(liveOfficialBosses(game).some(e => e.final && e.shield));
+    defeatWave(game, 3);
+    defeatWave(game, 1);
+    game.update(0.05);
+    assert.equal(count(), 1, `${stage} no replay after deaths`);
+    assert.equal(game.audioCalls.includes('stageBossState'), false);
+  }
+});
+
 test('前四關正常四王依序出場，零單即可正常通關並解鎖進度', () => {
   for (const [idx, stage] of PUBLIC_STAGES.entries()) {
     const game = bootStage(stage, 5100 + idx);
@@ -81,9 +103,13 @@ test('前四關正常四王依序出場，零單即可正常通關並解鎖進�
     }
     assert.equal(game.snapshot().delivered, 0);
     assert.equal(game.snapshot().state, 'victory', `${stage} should enter victory with 0 deliveries after all 4 bosses`);
+    const savedAtVictory = JSON.parse(game.env.localStorage.getItem(game.env.DEV_MODE.sessionKey(game.env.location)));
+    assert.equal(savedAtVictory.progress.stages[stage].clears, 1, 'saved before cutscene');
+    assert.equal(game.runSummary().newBest, true);
     for (let frame = 0; game.snapshot().state === 'victory' && frame < 300; frame++) game.stepFrame(50);
     assert.equal(game.snapshot().state, 'won', `${stage} settles to won`);
     assert.equal(game.store().isStageCompleted(stage), true, `${stage} records completion at 0 deliveries`);
+    assert.equal(game.store().getStageStats(stage).clears, 1, 'end screen does not award the clear twice');
   }
 });
 

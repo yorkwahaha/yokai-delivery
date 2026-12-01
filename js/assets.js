@@ -34,7 +34,7 @@ function loadSharedSceneImage(url, priority = "auto", share = true) {
   return pending;
 }
 // Bump when replacing audio assets so deployed browser caches fetch the new clips.
-window.audioAsset = path => `${window.ASSET_PATHS?.resolve(path) || path}?v=20261125-sfx-pack3`;
+window.audioAsset = path => `${window.ASSET_PATHS?.resolve(path) || path}?v=${path.endsWith("/hamaya__draw__lv05.mp3") ? "20261128-charge-v2" : "20261125-sfx-pack3"}`;
 
 const GAME_ASSET_NAMES = [
   "player", "player_walk1", "player_walk2",

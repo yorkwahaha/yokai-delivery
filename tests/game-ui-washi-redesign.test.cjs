@@ -6,7 +6,7 @@ const fs=require('node:fs');
 
 const source=fs.readFileSync('js/ui.js','utf8');
 
-function scene({approved=true,blank=false}={}){
+function scene({approved=true,blank=false,sideBearings}={}){
   const images=[],labels=[],strokes=[],gradient={addColorStop(){}};
   const ctx=new Proxy({
     font:'400 18px serif',
@@ -14,7 +14,7 @@ function scene({approved=true,blank=false}={}){
     drawImage(img,...args){images.push({src:img.src,args,shadowBlur:this.shadowBlur||0});},
     stroke(){strokes.push({width:this.lineWidth,color:this.strokeStyle});},
     measureText(text){return {width:Array.from(String(text)).length*14,
-      actualBoundingBoxAscent:14,actualBoundingBoxDescent:4};},
+      actualBoundingBoxAscent:14,actualBoundingBoxDescent:4,...sideBearings};},
     createLinearGradient(){return gradient;},
     createRadialGradient(){return gradient;}
   },{get:(obj,key)=>key in obj?obj[key]:()=>{}});
@@ -130,6 +130,24 @@ test('pause and abandon keep action labels readable when all new button art is m
  assert.ok(s.labels.some(v=>v.text==='放棄並回首頁' && v.shadowBlur>0));
 });
 
+test('the four reported button labels center fallback ink on the painted plaques',()=>{
+ const s=scene({blank:true,sideBearings:{actualBoundingBoxLeft:39,actualBoundingBoxRight:49}});
+ s.win.UI_COMPENDIUM={};
+ s.UI.drawPauseMenu(s.ctx,false,0);
+ for(const id of ['build','menu']){
+  const b=s.UI.pauseButtons().find(b=>b.id===id);
+  const {x,y}=s.labels.find(v=>v.text===b.label);
+  assert.equal(x+5,b.x+b.w/2);
+  assert.equal(y-5,b.y+b.h/2-1);
+ }
+ s.UI.drawExitConfirm(s.ctx,0,'world');
+ for(const [label,center] of [['繼續本局',335],['放棄並回地圖',565]]){
+  const {x,y}=s.labels.find(v=>v.text===label);
+  assert.equal(x+5,center);
+  assert.equal(y-5,374);
+ }
+});
+
 test('new blank landscape art supports live text for either exit target and both focus states',()=>{
  for(const target of ['home','world']){
   const s=scene({blank:true});
@@ -146,10 +164,9 @@ test('new blank landscape art supports live text for either exit target and both
   const labels=s.labels.filter(v=>v.text==='繼續本局'||v.text.startsWith('放棄並回'));
   assert.equal(labels.length,2);
   assert.ok(Math.abs(labels[0].y-labels[1].y)<.1,'both button labels share one visual baseline');
-  assert.equal(labels[0].y,381,
-    'button ink baseline moved three world pixels upward inside the baked button frames');
-  assert.equal(labels[0].x,s.UI.EXIT_BTNS[0].x+s.UI.EXIT_BTNS[0].w/2);
-  assert.equal(labels[1].x,s.UI.EXIT_BTNS[1].x+s.UI.EXIT_BTNS[1].w/2);
+  assert.equal(labels[0].y,379,'the baseline centers measured ink at world Y 374');
+  assert.equal(labels[0].x,335);
+  assert.equal(labels[1].x,565);
   assert.ok(labels.every(v=>v.align==='center'),'both labels center on their already painted button slots');
   assert.equal(s.labels.some(v=>/一旦|這趟/.test(v.text)),false,'unsupported Hanzi removed');
  }

@@ -106,9 +106,9 @@ test("F3-B: Stage 1-4 independent Boss BGM slots fall back cleanly without missi
   assert.equal(h2.BOSS_BGM.paused, false);
 });
 
-test("F3-D & F3-E: all 14 expansion skill SFX exist, route via playExpansionCue, throttle repeats, and cap voices", async () => {
+test("F3-D & F3-E: all 16 expansion skill SFX exist, route via playExpansionCue, throttle repeats, and cap voices", async () => {
   const entries = Object.values(expansion.sfxCatalog);
-  assert.equal(entries.length, 14);
+  assert.equal(entries.length, 16);
   for (const spec of entries) {
     assert.ok(fs.existsSync(spec.path) && fs.statSync(spec.path).size > 1000, spec.path);
   }

@@ -67,7 +67,7 @@ test("catalog maps each phase to a unique safe MP3 and has four complete stage p
   }
 });
 
-test("multi-boss cues keep the same song and restore exploration after the last boss", async () => {
+test("final encounter latches boss music through pause and victory until leaving", async () => {
   const path = event => catalog.byStage.yomi[event].path;
   const { AUDIO, players, tick } = await harness([path("battle"), path("boss"), path("ambience")]);
   AUDIO.prepareMusic("play", "yomi");
@@ -75,16 +75,17 @@ test("multi-boss cues keep the same song and restore exploration after the last 
   tick("play");
   const battle = players.find(item => item.src === path("battle"));
   assert.ok(battle && !battle.paused);
-  AUDIO.stageBossState(true);
   tick("play"); tick("levelup"); tick("charmswap");
+  assert.equal(battle.paused, false);
+  AUDIO.startBossMusic();
+  tick("play"); tick("play");
   const boss = players.find(item => item.src === path("boss"));
   assert.ok(boss && !boss.paused && battle.paused);
-  AUDIO.stageBossState(true);
+  AUDIO.startBossMusic();
   tick("pause"); tick("play");
   assert.equal(boss.plays, 1);
-  AUDIO.stageBossState(false);
-  tick("play"); tick("play");
-  assert.ok(boss.paused && !battle.paused);
+  tick("victory"); tick("victory");
+  assert.ok(!boss.paused && battle.paused);
   const ambience = players.find(item => item.src === path("ambience"));
   assert.ok(ambience && !ambience.paused);
   AUDIO.leaveStageAudio();
@@ -98,7 +99,7 @@ test("missing tracks use shared audio without constructing missing media; failed
   AUDIO.restartMusic();
   tick("play");
   assert.equal(BGM.paused, false);
-  AUDIO.stageBossState(true);
+  AUDIO.startBossMusic();
   tick("play");
   players.find(item => item.src === path).events.error();
   tick("play"); tick("play");

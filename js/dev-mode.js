@@ -23,6 +23,14 @@ function isDevMode(loc) {
   return (isLoopback(loc) || isSakuraPlaytest(loc)) && searchParams(loc).get("dev") === "1";
 }
 
+function isDeliveryTrial(loc) {
+  return isDevMode(loc) && !isFusionLab(loc) && searchParams(loc).get("deliveryTrial") === "1";
+}
+
+function usesStandardRules(loc) {
+  return !isDevMode(loc) || isDeliveryTrial(loc);
+}
+
 function isShikigamiTrial(loc) {
   if (!isLoopback(loc)) return false;
   const params = searchParams(loc);
@@ -189,9 +197,14 @@ function mountDevPanel(doc, opts) {
   toggle.addEventListener("click", () => { panel.hidden = !panel.hidden; });
   panel.appendChild(note);
   panel.appendChild(select);
-  panel.appendChild(go);
+  const lab = o.listeningLab?.(panel, select);
+  if (!lab) panel.appendChild(go);
   host.appendChild(toggle);
   host.appendChild(panel);
+  if (lab) {
+    host.dataset.listeningLab = "true";
+    host.appendChild(lab);
+  }
   const styleId = "dev-stage-picker-screen";
   if (typeof doc.getElementById !== "function" || !doc.getElementById(styleId)) {
     const style = doc.createElement("style");
@@ -210,6 +223,8 @@ const api = {
   NOTE,
   isLoopback,
   isDevMode,
+  isDeliveryTrial,
+  usesStandardRules,
   isShikigamiTrial,
   isStageLab,
   isFusionLab,

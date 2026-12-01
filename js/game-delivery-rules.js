@@ -40,9 +40,56 @@ window.GAME_DELIVERY_RULES = (() => {
     return {pool, far, near};
   }
 
-  function sakuraPickupPool(houses, player, dist) {
-    const near = houses.filter(h => dist(h, player) <= 900);
-    return near.length ? near : houses.filter(h => dist(h, player) <= 1500);
+  // One stop per 600px logical row; use rows rather than screen distance so
+  // route lengths remain consistent under the world's vertical spacing scale.
+  const sakuraRowGap = (a, b, rowHeight) =>
+    Math.abs(Math.floor(a.y / rowHeight) - Math.floor(b.y / rowHeight));
+  function sakuraPickupPool(houses, player, dist, rowHeight = 600, lastDelivery = null) {
+    const eligible = houses.filter(h => {
+      const gap = sakuraRowGap(h, player, rowHeight);
+      const distance = dist(h, player);
+      return gap >= 2 && gap <= 3 && distance >= 750 && distance <= 2450 &&
+        (!lastDelivery || sakuraRowGap(h, lastDelivery, rowHeight) >= 2);
+    });
+    const preferred = eligible.filter(h => sakuraRowGap(h, player, rowHeight) === 2);
+    return preferred.length ? preferred : eligible;
+  }
+
+  function sakuraDestinationPool(houses, from, reference, dist, rowHeight = 600) {
+    const eligible = houses.filter(h => h.id !== from.id &&
+      sakuraRowGap(h, from, rowHeight) >= 2 && sakuraRowGap(h, from, rowHeight) <= 3 &&
+      dist(h, from) >= 900 && sakuraRowGap(h, reference, rowHeight) >= 2);
+    const preferred = eligible.filter(h => sakuraRowGap(h, from, rowHeight) === 2);
+    return preferred.length ? preferred : eligible;
+  }
+
+  // Finite stages (bamboo/Kyoto) need tighter maximums than open snow/ferry/Yomi.
+  // These distances are in world coordinates, not projected screen pixels.
+  const lateRoutePolicy = Object.freeze({
+    "bamboo-maze": Object.freeze({pickupMin:600, pickupMax:2100, deliveryMin:850, deliveryMax:1700, returnMin:550}),
+    "hyakki-kyoto": Object.freeze({pickupMin:550, pickupMax:1750, deliveryMin:800, deliveryMax:1550, returnMin:500}),
+    "snow-temple": Object.freeze({pickupMin:600, pickupMax:2100, deliveryMin:850, deliveryMax:1700, returnMin:550}),
+    "spirit-ferry": Object.freeze({pickupMin:600, pickupMax:2100, deliveryMin:850, deliveryMax:1700, returnMin:550}),
+    "yomi": Object.freeze({pickupMin:600, pickupMax:2100, deliveryMin:850, deliveryMax:1700, returnMin:550})
+  });
+
+  function lateRouteValid(stageId, from, to, player, reference, dist) {
+    const p = lateRoutePolicy[stageId];
+    if (!p || !from || !to || from.id === to.id) return false;
+    const pickup = dist(from, player), delivery = dist(from, to);
+    return pickup >= p.pickupMin && pickup <= p.pickupMax &&
+      delivery >= p.deliveryMin && delivery <= p.deliveryMax &&
+      (!reference || (from.id !== reference.id && to.id !== reference.id &&
+        dist(from, reference) >= p.returnMin && dist(to, reference) >= p.returnMin));
+  }
+
+  function lateStageRoutes(stageId, houses, player, reference, reserved, dist) {
+    if (!lateRoutePolicy[stageId]) return [];
+    const open = houses.filter(h => !reserved.has(h.id));
+    return open.map(from => ({
+      from,
+      destinations: open.filter(to => lateRouteValid(stageId, from, to, player, reference, dist))
+    })).filter(route => route.destinations.length);
   }
 
   // Exclude words already represented by live misdelivery enemies, pending
@@ -66,7 +113,7 @@ window.GAME_DELIVERY_RULES = (() => {
     return pool;
   }
   return Object.freeze({
-    portPickupPool, portDestinationPools, townDestinationPools, sakuraPickupPool,
-    excludedWordSets, priorityMissedWords, fallbackWordPool
+    portPickupPool, portDestinationPools, townDestinationPools, sakuraPickupPool, sakuraDestinationPool, sakuraRowGap,
+    lateRoutePolicy, lateRouteValid, lateStageRoutes, excludedWordSets, priorityMissedWords, fallbackWordPool
   });
 })();

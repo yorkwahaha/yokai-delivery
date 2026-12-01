@@ -94,13 +94,17 @@ test('V3 contract: first boss starts with fixed HP independent of player power',
   assert.ok(bossP);assert.equal(bossP.max,150);
 });
 
-test('V3 contract: safe reading freezes nearby enemies as well as damage', () => {
+test('V3 contract: safe reading ejects nearby enemies before freezing their motion and damage', () => {
   const g=fresh();g.prepareOrder();g.atDestination();
   g.combatScene('barrier',[{dx:80,hp:200,speed:100}],[],0);
   const enemy=g.snapshot().enemies[0],position={x:enemy.x,y:enemy.y};
-  g.update(.05);g.update(.2);
+  g.update(.05);
   assert.equal(g.snapshot().job.reading,true);
-  assert.deepEqual({x:enemy.x,y:enemy.y},position);
+  const outside={x:enemy.x,y:enemy.y};
+  assert.notDeepEqual(outside,position);
+  assert.ok(!g.env.GAME_GEOMETRY.deliveryBarrierContains(outside,g.snapshot().job.to,g.env.VIEWPORT.tiltScale(),16));
+  g.update(.2);
+  assert.deepEqual({x:enemy.x,y:enemy.y},outside);
   assert.equal(enemy.hp,200);
 });
 

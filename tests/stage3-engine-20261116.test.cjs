@@ -33,8 +33,8 @@ test('S3 local and LAN gates keep public hosts blocked and DEV progress isolated
   assert.equal(DEV.isSakuraPlaytest(loc('localhost','?dev=1')),false);
 });
 
-test('S3 one-column world has bounded collision, reachable pads, nearby orders and deterministic return', () => {
-  for (const spacing of [1,1.2]) {
+test('S3 one-column world has bounded collision, reachable pads, spaced orders and deterministic return', () => {
+  for (const spacing of [1,1.2,1.3]) {
     const w = WORLD.createStageWorld(CONTENT.getStage('sakura-pass'), CONTENT, {spacingScaleY:spacing});
     const original = JSON.stringify(w.getChunk(1,-3));
     for (let row = -24; row <= 24; row++) {
@@ -43,12 +43,23 @@ test('S3 one-column world has bounded collision, reachable pads, nearby orders a
       assert.equal(s.chunks.length,5);
       assert.equal(s.houses.length,5);
       assert.ok(s.chunks.every(c=>c.cx===1 && c.houses.length===1));
-      const pickups = rules.sakuraPickupPool(s.houses,player,distance);
+      const height = w.chunkHeight;
+      const candidates = [];
+      for (let cy=row-6;cy<=row+6;cy++) candidates.push(...w.getChunk(1,cy).houses);
+      const pickups = rules.sakuraPickupPool(candidates,player,distance,height);
       assert.ok(pickups.length>0);
       for (const h of pickups) {
-        assert.ok(distance(h,player)<=900);
-        assert.ok(rules.townDestinationPools(s.houses,h,distance).pool.length>0);
+        assert.equal(rules.sakuraRowGap(h,player,height),2);
+        assert.ok(distance(h,player)>=750);
+        const destinations=rules.sakuraDestinationPool(candidates,h,player,distance,height);
+        assert.ok(destinations.length>0);
+        for(const to of destinations) {
+          assert.equal(rules.sakuraRowGap(to,h,height),2);
+          assert.ok(distance(to,h)>=900);
+          assert.ok(rules.sakuraRowGap(to,player,height)>=2);
+        }
       }
+      w.update(player.x,player.y); // evict transient sampled rows
       for (const h of s.houses) {
         assert.ok(s.solids.some(solid=>solid.houseId===h.id && solid.y1===h.footY-3));
         for (const p of WORLD.answerPositions(h)) {
@@ -65,14 +76,17 @@ test('S3 one-column world has bounded collision, reachable pads, nearby orders a
   }
 });
 
-test('S3 actual start issues a nearby order, resets on replay, and does not poison S1/S2 bounds', () => {
+test('S3 actual start issues a spaced order, resets on replay, and does not poison S1/S2 bounds', () => {
   const g=runtime();
   let s=g.snapshot();
   assert.equal(s.state,'play');
   assert.equal(s.orders.length,1);
-  assert.ok(distance(s.orders[0].from,{x:s.x,y:s.y})<=900);
+  const height = 600*g.env.VIEWPORT.spacingScaleY();
+  assert.equal(rules.sakuraRowGap(s.orders[0].from,s,height),2);
+  assert.ok(distance(s.orders[0].from,s)>=750);
   assert.notEqual(s.orders[0].from.id,s.orders[0].to.id);
-  assert.ok(distance(s.orders[0].from,s.orders[0].to)<=1600);
+  assert.equal(rules.sakuraRowGap(s.orders[0].from,s.orders[0].to,height),2);
+  assert.ok(distance(s.orders[0].from,s.orders[0].to)>=900);
   g.setWeaponRank('fire',4);
   g.startRun('sakura-pass');
   s=g.snapshot();
@@ -86,6 +100,58 @@ test('S3 actual start issues a nearby order, resets on replay, and does not pois
   assert.equal(s.orders.length,1);
   g.startRun('night-town');
   assert.equal(g.snapshot().orders.length,1);
+});
+
+test('S3 completion refreshes pre-existing nearby pickups and prevents short return routes', () => {
+  const measurements=[];
+  let refreshed=0;
+  for(let seed=1;seed<=32;seed++){
+    const g=loadGame({seed,location:{hostname:'game.example.com',search:''}});
+    g.startRun('sakura-pass');
+    g.stopSpawns();
+    const height=600*g.env.VIEWPORT.spacingScaleY();
+    // Controlled delivery events, not an automated playthrough. Create pending
+    // orders while holding a parcel, including ones generated at the destination.
+    for(let turn=0;turn<4;turn++){
+      const next=g.ordersNow()[0];
+      assert.ok(next);
+      assert.ok(g.prepareOrder());
+      const job=g.snapshot().job;
+      g.atAnswer();
+      g.setElapsed(150);
+      g.makeOrder();g.makeOrder();g.makeOrder();
+      const before=Array.from(g.ordersNow());
+      const position=g.snapshot();
+      g.resolve(job.ans.indexOf(job.word));
+      const after=Array.from(g.ordersNow());
+      assert.equal(after.length,before.length);
+      assert.deepEqual(after.map(o=>[o.word.jp,o.life]),before.map(o=>[o.word.jp,o.life]));
+      const ids=after.map(o=>o.from.id);
+      assert.equal(new Set(ids).size,ids.length);
+      refreshed+=after.filter((o,i)=>o.from.id!==before[i].from.id || o.to.id!==before[i].to.id).length;
+      for(const o of after){
+        assert.ok(rules.sakuraRowGap(o.from,job.to,height)>=2);
+        assert.ok(rules.sakuraRowGap(o.to,job.to,height)>=2);
+        assert.ok(distance(o.from,position)>=750 && distance(o.from,position)<=2450);
+        assert.ok(distance(o.from,o.to)>=900);
+        measurements.push([distance(o.from,position),distance(o.from,o.to)]);
+      }
+      g.update(.016);
+      g.setState('play');
+      g.makeOrder();g.makeOrder();g.makeOrder();
+      assert.ok(g.ordersNow().length);
+      for(const o of g.ordersNow()){
+        assert.ok(rules.sakuraRowGap(o.from,job.to,height)>=2);
+        assert.ok(distance(o.from,o.to)>=900);
+      }
+    }
+  }
+  assert.ok(measurements.length>=200);
+  assert.ok(refreshed>0);
+  const mean=i=>Math.round(measurements.reduce((sum,row)=>sum+row[i],0)/measurements.length);
+  const range=i=>[Math.round(Math.min(...measurements.map(row=>row[i]))),Math.round(Math.max(...measurements.map(row=>row[i])))];
+  console.log('S3 controlled post-delivery routes:',measurements.length,'refreshed:',refreshed,
+    'mean pickup/delivery:',mean(0),mean(1),'ranges:',range(0),range(1));
 });
 
 test('S3 public start is allowed after release, with normal map unlock enforced separately', () => {

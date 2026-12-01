@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const game=fs.readFileSync('js/game.js','utf8');
+const {loadGame}=require('./helpers/game-runtime.cjs');
 const moduleText=fs.readFileSync('js/game-delivery-rules.js','utf8');
 function api(){
  const env={window:{}};vm.runInNewContext(moduleText,env);
@@ -12,6 +13,103 @@ function api(){
 }
 const houses=[-1800,-1680,-1500,-1200,-950,-720,-510,-480,-450,-200,0,250,470,480,500,610,700,850,
   1100,1300,1450,1650,1651,1750,1850,2450].map((x,i)=>({id:'h'+i,x,y:(i%3)*40,word:{jp:i%2?'カサ':'ねこ'}}));
+
+test('standard runs and the isolated preview open the next pickup corridor and offer same-stage replay', () => {
+  for (const [hostname,search,standard] of [
+    ['localhost','',true], ['yorkwahaha.github.io','',true],
+    ['localhost','?dev=1&deliveryTrial=1',true],
+    ['localhost','?dev=1',false], ['yorkwahaha.github.io','?dev=1&deliveryTrial=1',true],
+    ['localhost','?dev=1&deliveryTrial=1&fusionlab=1',false]
+  ]) {
+    const g=loadGame({seed:72,location:{hostname,search}});
+    g.start();
+    g.setState('play');
+    assert.equal(g.prepareOrder(),true);
+    g.atDestination();
+    g.update(.02);
+    const s=g.snapshot(), j=s.job;
+    // Provide the next real order in a known direction; HUD and effect read the same queue.
+    s.orders.length=0;
+    s.orders.push({from:{id:'next',x:s.x+320,y:s.y},to:j.from,word:j.word,life:100});
+    const regular=g.addMob({x:s.x+60,y:s.y+15}), behind=g.addMob({x:s.x-60,y:s.y});
+    const boss=g.addMob({type:'boss',x:s.x+70,y:s.y}), immune=g.addMob({knockbackImmune:true,x:s.x+80,y:s.y});
+    g.setOil(9);
+    g.resolve(j.ans.indexOf(j.word));
+    assert.equal(regular.hp,500);
+    assert.equal(!!regular.knockQueue?.length,standard);
+    if(standard) assert.ok(regular.knockQueue[0].dy>0);
+    for (const e of [behind,boss,immune]) assert.ok(!e.knockQueue?.length);
+    assert.equal(g.snapshot().delivered,1);
+    g.winStage();
+    assert.equal(g.runSummary().highlight ?? '',standard?'剩 9 燈油時完成配送':'');
+    const buttons=g.env.window.UI.endScreenButtons('won');
+    assert.deepEqual(Array.from(buttons,b=>b.id),standard?['world','restart']:['world']);
+    const devSave=hostname==='localhost' && search.includes('dev=1');
+    const official=g.env.localStorage.getItem('yokai-delivery-v1');
+    const isolated=g.env.localStorage.getItem('yokai-delivery-dev-v1');
+    assert.equal(JSON.parse(devSave?isolated:official).progress.stages['night-town'].clears,1);
+    assert.equal(devSave?official:isolated,null);
+    if(standard) {
+      assert.equal(g.store().isActiveSkillUnlocked('wind_hole'),true);
+      assert.ok(buttons[0].x+buttons[0].w<=buttons[1].x);
+      g.start();
+      g.setState('play');
+      g.winStage();
+      assert.equal(g.runSummary().highlight,'');
+    }
+  }
+});
+test('public delivery pushes ordinary enemies without damage, with a shorter assisted path and none for a mistake', () => {
+  for (const outcome of ['independent','assisted','wrong']) {
+    const g=loadGame({seed:72,location:{hostname:'localhost',search:''}});
+    g.start();
+    g.setState('play');
+    g.setWeaponRank('katana',0);
+    assert.ok(g.prepareOrder());
+    g.placeAt(550,330);
+    const s=g.snapshot(), j=s.job;
+    j.assisted=outcome==='assisted';
+    s.orders.push({from:{id:'next',x:900,y:330},to:j.from,word:j.word,life:100});
+    const near=g.addMob({x:640,y:342}), far=g.addMob({x:760,y:342});
+    const mistakeMob=g.addMob({type:'mis',x:655,y:342,w:j.word});
+    const correct=j.ans.indexOf(j.word);
+    g.resolve(outcome==='wrong' ? (correct+1)%j.ans.length : correct);
+    assert.equal(!!near.knockQueue?.length,outcome!=='wrong');
+    assert.equal(!!far.knockQueue?.length,outcome==='independent');
+    assert.ok(!mistakeMob.knockQueue?.length);
+    assert.equal(near.hp,500);
+    assert.equal(far.hp,500);
+    if (outcome!=='wrong') {
+      g.setXp(0);
+      g.update(.04);
+      assert.ok(near.y>342,'the queued knock moves the target on open ground');
+    }
+  }
+});
+
+test('an empty queue waits for the scheduled pickup and opens its corridor exactly once', () => {
+  const g=loadGame({seed:72,location:{hostname:'localhost',search:''}});
+  g.start();
+  g.setState('play');
+  assert.ok(g.prepareOrder());
+  const {job,orders}=g.snapshot();
+  orders.length=0;
+  g.resolve(job.ans.indexOf(job.word));
+  assert.equal(g.ordersNow().length,0);
+  g.setXp(0);
+  g.placeAt(550,330);
+  const mobs=Array.from({length:8},(_,i)=>g.addMob({
+    x:550+60*Math.cos(i*Math.PI/4),y:330+60*Math.sin(i*Math.PI/4),hp:1000,max:1000
+  }));
+  g.setWeaponRank('katana',0);
+  for(let i=0;i<60 && !g.ordersNow().length;i++) g.update(.025);
+  assert.ok(g.ordersNow().length);
+  assert.ok(mobs.some(e=>e.knockQueue?.length));
+  mobs.forEach(e=>{e.knockQueue=[];});
+  g.update(.025);
+  assert.ok(mobs.every(e=>!e.knockQueue?.length));
+});
+
 function oldPickup(list,referenceX,colsBetween){
  const minH=480,maxH=1650;
  const minBetweenHouses=1,targetBetweenHouses=2;
@@ -84,6 +182,42 @@ test('Phase10: town destination pools preserve distance-callback order and origi
   assert.equal(JSON.stringify(after),JSON.stringify(before));
  }
 });
+for(const stage of ['bamboo-maze','hyakki-kyoto','snow-temple','spirit-ferry','yomi']){
+ test(stage+' keeps three distinct, spaced routes after delivery in both world spacings',()=>{
+  const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  let count=0;
+  for(const spacing of ['','&spacing=1'])for(let seed=1;seed<=8;seed++){
+   const g=loadGame({seed,location:{hostname:'localhost',search:'?dev=1&stageLab=1'+spacing}});
+   g.startRun(stage);g.stopSpawns();
+   const rules=g.env.GAME_DELIVERY_RULES;
+   for(let turn=0;turn<5;turn++){
+    g.setState('play');
+    assert.ok(g.prepareOrder());
+    const job=g.snapshot().job;
+    g.atAnswer();g.update(.016);g.setState('play');g.setElapsed(150);
+    g.makeOrder();g.makeOrder();g.makeOrder();
+    const before=Array.from(g.ordersNow());
+    g.resolve(job.ans.indexOf(job.word));
+    const after=Array.from(g.ordersNow());
+    assert.deepEqual(after.map(o=>[o.word.jp,o.life]),before.map(o=>[o.word.jp,o.life]));
+    g.update(.016);g.setState('play');
+    g.makeOrder();g.makeOrder();g.makeOrder();
+    const orders=Array.from(g.ordersNow());
+    assert.equal(orders.length,3);
+    assert.equal(new Set(orders.flatMap(o=>[o.from.id,o.to.id])).size,6);
+    for(const o of orders){
+     assert.ok(rules.lateRouteValid(stage,o.from,o.to,g.snapshot(),job.to,d),stage+': '+o.from.id+' > '+o.to.id);
+     assert.notEqual(o.from.id,job.to.id);
+     count++;
+    }
+   }
+   g.startRun(stage);
+   assert.equal(g.snapshot().delivered,0);
+   assert.ok(g.ordersNow().length>0);
+  }
+  assert.equal(count,240);
+ });
+}
 test('Phase10: all RNG and order mutation remain in game.js; module loaded before main game',()=>{
  const rules=api();
  assert.ok(Object.isFrozen(rules));
@@ -91,7 +225,8 @@ test('Phase10: all RNG and order mutation remain in game.js; module loaded befor
  assert.match(game,/GAME_DELIVERY_RULES\.portPickupPool\(openHouses, referenceX, colsBetween\)/);
  assert.match(game,/GAME_DELIVERY_RULES\.portDestinationPools\(destinationHouses, from, colsBetween\)/);
  assert.match(game,/GAME_DELIVERY_RULES\.townDestinationPools\(houses, from2, dist\)/);
- assert.match(game,/orders\.push\(\{ from, to, word: chosenWord/);
+ assert.match(game,/const dispatch = route => orders\.push\(\{\s*\.\.\.route, word: chosenWord/);
+ assert.match(game,/dispatch\(\{ from, to \}\)/);
  const html=fs.readFileSync('index.html','utf8');
  assert.ok(html.includes(scriptUrl('game-delivery-rules')));
  assert.ok(html.includes(scriptUrl('game')));

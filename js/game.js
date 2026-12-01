@@ -249,6 +249,32 @@
     return window.GAME_GEOMETRY.deliveryBarrierContains(point, house, tiltK(), padding);
   }
 
+  function repelDeliveryMobs(house) {
+    const cx = house.x, cy = house.y + 70;
+    const rx = 245, ry = 165 / tiltK(), shortAxis = Math.min(rx, ry);
+    for (const e of enemies) {
+      if (e.type === "boss" || e.hp <= 0 || e.dying || e.vanish || e.done) continue;
+      const radius = Math.max(16, e.r || 0);
+      const dx = (e.x - cx) / rx, dy = (e.y - cy) / ry;
+      const edge = 1 + (radius + 4) / shortAxis;
+      if (dx*dx + dy*dy > edge*edge) continue;
+      // A scaled ellipse clears the body by at least its radius at every angle.
+      // Try the radial exit first, then open ground to either side of a wall.
+      const angle = Math.atan2(dy, dx);
+      search: for (let extra = 0; extra <= 240; extra += 24) {
+        const scale = edge + (2 + extra) / shortAxis;
+        for (let turn = 0; turn < 24; turn++) {
+          const a = angle + Math.ceil(turn / 2) * (turn % 2 ? 1 : -1) * Math.PI / 12;
+          const x = cx + Math.cos(a) * rx * scale, y = cy + Math.sin(a) * ry * scale;
+          if (blocked(x, y, radius)) continue;
+          e.x = x;
+          e.y = y;
+          break search;
+        }
+      }
+    }
+  }
+
   // 書法字體由 index.html 本地 Yuji Syuku 子集提供；Noto Sans JP
   // 仍是跨平台缺字備援，並讓所有答案假名使用同一字型。
   const sceneAnswerFont = size => UI.floorAnswerFont ? UI.floorAnswerFont(size) : UI.answerFont(size, "400");
@@ -269,6 +295,13 @@
   // ---------- 遊戲狀態 ----------
   const P = { x: START.x, y: START.y, inv: 0, faceAng: 0, faceX: 1 };
   const b = { dmg: 1.2, rate: 0, mag: 0, dash: 0, shield: 0, shieldPicks: 0, spd: 0 };
+  // Repeatable, run-local growth, separate from ordinary passive ranks.
+  const lateStats = { dmg:0, spd:0, mag:0, reach:0, rate:0, crit:0, oil_max:0 };
+  let latePicks = Object.create(null);
+  function resetLateStats() {
+    for (const key of Object.keys(lateStats)) lateStats[key] = 0;
+    latePicks = Object.create(null);
+  }
   const keys = new Set(), heldCodes = new Set();
   let state = "menu";
   const artPending = () => state === 'overworld' ? window.MAP_ART_READY === false
@@ -334,6 +367,7 @@
     mudZones = [];
     bossBanners = [];
     expansionLabRound = expansionLabRandom = null;
+    resetLateStats();
     if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id]) {
       enemies = [];
       enemyBullets = [];
@@ -402,6 +436,10 @@
   let gpOverworldDir = "";
   let elapsed = 0, animElapsed = 0, warnDawnT = 0, oil = 100, maxOil = 100, level = 1, xp = 0, score = 0, delivered = 0, failed = 0, runCoins = 0;
   let lastDeliveryX = null;
+  let lastSakuraDelivery = null;
+  let lastLateDelivery = null;
+  const listening = window.DELIVERY_LISTENING;
+  let listeningLabStorage = null, listeningLab = null;
   let orders = [], job = null, enemies = [], enemyBullets = [], gems = [], texts = [], rings = [], misses = [];
   let deliveryEventSeq = 0;
   // 變異是稀有可選的強化，而非每次升級強塞的選項。
@@ -515,6 +553,9 @@
   })();
   const expansionApi = window.GAME_SKILL_EXPANSION;
   const expansionLab = expansionApi?.lab(window);
+  const standardRun = window.DEV_MODE?.usesStandardRules?.(window.location) !== false;
+  let runHighlights = null;
+  let pendingPathAssist = null;
   const guidedExpansionDraft = expansionApi?.guidedDraft?.(window);
   const earlyBossStagger = window.DEV_MODE?.isDevMode?.(window.location) === true &&
     new URLSearchParams(window.location.search).get('bossStagger') === '1';
@@ -1169,30 +1210,30 @@
   // transformations move into GAME_CHARM_MATH; no timing or balance changes.
   function getEffectiveDmg(buildState = null) {
     const powerLevel = charmLevelOf("charm_power", buildState);
-    return window.GAME_CHARM_MATH.effectiveDamage(b.dmg, powerLevel);
+    return window.GAME_CHARM_MATH.effectiveDamage(b.dmg, powerLevel) + lateStats.dmg;
   }
 
   function getEffectiveMoveSpeed(buildState = null) {
     // 神足草履只計 b.spd×35；風步守只計每級 +28。兩段相加，不把御守乘進草履層數。
     const stepLevel = charmLevelOf("charm_step", buildState);
-    return window.GAME_CHARM_MATH.effectiveMoveSpeed(b.spd, stepLevel);
+    return window.GAME_CHARM_MATH.effectiveMoveSpeed(b.spd, stepLevel) + lateStats.spd;
   }
 
   function getEffectiveMagnetRadius(buildState = null) {
     const gatherLevel = charmLevelOf("charm_gather", buildState);
     // 第二關 Normal 可移動中拾取經驗，不影響第一關或原 Hard。
     const portNormalBonus = isRainPortNormalMode() ? 70 : 0;
-    return window.GAME_CHARM_MATH.effectiveMagnetRadius(magnetRadius(b.mag), portNormalBonus, gatherLevel);
+    return window.GAME_CHARM_MATH.effectiveMagnetRadius(magnetRadius(b.mag), portNormalBonus, gatherLevel) + lateStats.mag;
   }
 
   function getEffectiveRate(buildState = null, passiveRate = b.rate) {
     const cadenceLevel = charmLevelOf("charm_cadence", buildState);
-    return window.GAME_CHARM_MATH.effectiveRate(passiveRate, cadenceLevel);
+    return window.GAME_CHARM_MATH.effectiveRate(passiveRate, cadenceLevel) + lateStats.rate;
   }
 
   function getEffectiveReachMultiplier(buildState = null) {
     const level = charmLevelOf("charm_reach", buildState);
-    return window.GAME_CHARM_MATH.effectiveReachMultiplier(level);
+    return window.GAME_CHARM_MATH.effectiveReachMultiplier(level) + lateStats.reach;
   }
 
   function applyFrost(e, now, volley = null) {
@@ -1219,11 +1260,13 @@
   function resolveAttackSpec(skillId, lvl, buildState, options = {}) {
     // Keep all live game state at the call site. The data-only resolver
     // returns the identical skill spec, without casting or changing state.
-    return window.GAME_ATTACK_SPECS.resolveAttackSpec(skillId, lvl, buildState, options, {
+    const spec = window.GAME_ATTACK_SPECS.resolveAttackSpec(skillId, lvl, buildState, {passiveRate:b.rate+lateStats.rate,...options}, {
       WL, W, b, buildMutations, buildDuos,
       getEffectiveRate, getEffectiveDmg, getEffectiveReachMultiplier,
       EVOLUTIONS: window.EVOLUTIONS
     });
+    if (spec?.critChance > 0 && lateStats.crit) spec.critChance = Math.min(.5, spec.critChance + lateStats.crit);
+    return spec;
   }
 
   const stageLab = window.DEV_MODE?.isStageLab?.(window.location) === true;
@@ -1305,11 +1348,14 @@
   };
 
   function passiveHasEffect(id) {
+    if (id === "shield") return b.shield < 6;
+    if (id === "oil_heal") return oil < maxOil || (!bossCurseRemaining && enemies.some(e =>
+      e.hp > 0 && !e.dying && !e.shield && dist(P,e) <= 210));
     if (id !== "rate" && id !== "crit") return true;
     const build = getBuildState();
     if (build.ownedActiveCount < MAX_ACTIVE_WEAPONS) return true;
     const stat = id === "rate" ? "cooldown" : "critChance";
-    const next = id === "rate" ? {effectiveRate:getEffectiveRate(build,b.rate+1),passiveRate:b.rate+1} : {critLvl:(b.crit||0)+1};
+    const next = id === "rate" ? {effectiveRate:getEffectiveRate(build,b.rate+1),passiveRate:b.rate+lateStats.rate+1} : {critLvl:(b.crit||0)+1};
     const eligible = id === "rate" ? ["katana","barrier","needle",...expansionIds] :
       ["katana","barrier","thunder",...expansionIds.filter(skill=>skill==="hamaya" || skill==="ice_ball")];
     for (const skill of build.activeSkills) {
@@ -1334,11 +1380,11 @@
     texts.push({ v, x, y, c, life: injury ? 1.12 : 1.8, injury });
   };
   // 配達資訊整合成一張多行木札，不讓獎勵／故事文字疊在同一水平線。
-  const sayDelivery = (lines, x, y) => {
+  const sayDelivery = (lines, x, y, feedback = null) => {
     const content = lines.filter(Boolean).map(String);
     if (!content.length) return;
     const overlapping = texts.filter(t => t.delivery && t.life > 0 && Math.abs(t.x - x) < 240).length;
-    texts.push({ delivery: true, lines: content, x, y: y - overlapping * 82 / tiltK(),
+    texts.push({ delivery: true, lines: content, feedback, x, y: y - overlapping * 82 / tiltK(),
       c: "#fff2c2", life: 4.2, maxLife: 4.2 });
   };
   const burst = (x, y, c, n = 16) => FX.burst(x, y, c, n);
@@ -1355,9 +1401,12 @@
     const api = window.CARD_DELIVERY;
     if (!api || typeof api.openCards !== "function" || !job || !job.word || !job.cardEventId) return;
     try {
-      const bag = api.openCards(localStorage, location);
+      const bag = api.openCards(listeningLabStorage || localStorage, location);
       const before = bag.marks(job.word.jp);
-      const result = bag.record({ id: job.cardEventId, jp: job.word.jp, kind: "delivery", ok: true });
+      const event = { id: job.cardEventId, jp: job.word.jp, kind: "delivery", ok: true };
+      event.qualification = listening?.stampProof(job.parcel) || { mode: "text" };
+      const result = bag.record(event);
+      if (listeningLabStorage) listeningLab.showResult(`送達・${bag.marks(job.word.jp)}/4`);
       if (result && result.persisted === false && pos) say("印記尚未寫入本機", pos.x, pos.y - 78, "#efe2ff");
       if (result && result.newAwards && result.newAwards.length && pos) {
         const names = result.newAwards.map(id => {
@@ -1374,6 +1423,79 @@
     }
   }
 
+  // Sakura is an infinite one-column route. Sample a bounded number of real
+  // chunks beyond the five visible rows, then syncWorld pins chosen endpoints.
+  function sakuraHousesNear(player) {
+    const row = Math.floor(player.y / WORLD_STATE.chunkHeight);
+    const found = [];
+    for (let cy = row - 6; cy <= row + 6; cy++)
+      found.push(...WORLD_STATE.getChunk(1, cy).houses);
+    return found;
+  }
+
+  function chooseSakuraRoute(word, reserved, candidates = sakuraHousesNear(P)) {
+    const rules = window.GAME_DELIVERY_RULES;
+    const height = WORLD_STATE.chunkHeight;
+    const reference = lastSakuraDelivery || P;
+    const open = candidates.filter(h => !reserved.has(h.id));
+    const pickups = rules.sakuraPickupPool(open, P, dist, height, lastSakuraDelivery);
+    const routes = pickups.map(from => ({
+      from, destinations: rules.sakuraDestinationPool(candidates, from, reference, dist, height)
+    })).filter(r => r.destinations.length);
+    const matching = routes.filter(r => r.from.word?.jp === word.jp);
+    const selected = pick(matching.length ? matching : routes);
+    return selected ? {from: selected.from, to: pick(selected.destinations)} : null;
+  }
+
+  function refreshSakuraPickups() {
+    if (!orders.length) return;
+    const rules = window.GAME_DELIVERY_RULES;
+    const height = WORLD_STATE.chunkHeight;
+    const candidates = sakuraHousesNear(P);
+    for (const o of orders) {
+      const pickupGap = rules.sakuraRowGap(o.from, P, height);
+      const pickupDistance = dist(o.from, P);
+      if (rules.sakuraRowGap(o.from, lastSakuraDelivery, height) >= 2 &&
+          rules.sakuraRowGap(o.to, lastSakuraDelivery, height) >= 2 &&
+          pickupGap >= 2 && pickupGap <= 3 &&
+          pickupDistance >= 750 && pickupDistance <= 2450) continue;
+      const reserved = new Set(orders.filter(other => other !== o).map(other => other.from.id));
+      const route = chooseSakuraRoute(o.word, reserved, candidates);
+      if (!route) continue;
+      // The parcel, remaining life and card event identity stay unchanged.
+      Object.assign(o, route);
+      if (inter === o) inter = null;
+    }
+  }
+
+  // Reserve both endpoints for these stages. In particular Kyoto's narrow
+  // street intersections must not display two overlapping order markers.
+  function chooseLateRoute(word, excludedOrder = null) {
+    const rules = window.GAME_DELIVERY_RULES;
+    const reserved = new Set();
+    for (const order of orders) {
+      if (order === excludedOrder) continue;
+      reserved.add(order.from.id);
+      reserved.add(order.to.id);
+    }
+    if (job?.to) reserved.add(job.to.id);
+    const routes = rules.lateStageRoutes(STAGE.id, houses, P, lastLateDelivery, reserved, dist);
+    const matching = routes.filter(route => route.from.word?.jp === word.jp);
+    const route = pick(matching.length ? matching : routes);
+    return route ? {from: route.from, to: pick(route.destinations)} : null;
+  }
+
+  function refreshLatePickups() {
+    const rules = window.GAME_DELIVERY_RULES;
+    for (const order of orders) {
+      if (rules.lateRouteValid(STAGE.id, order.from, order.to, P, lastLateDelivery, dist)) continue;
+      const route = chooseLateRoute(order.word, order);
+      if (!route) continue;
+      Object.assign(order, route);
+      if (inter === order) inter = null;
+    }
+  }
+
   function makeOrder() {
     const orderCap = CFG.orderSlots(elapsed, delivered);
     if (orders.length >= orderCap) return;
@@ -1383,6 +1505,8 @@
     const nearbyHouses = houses.filter(h => dist(P, h) < 1400);
     const candidateHouses = STAGE.id === "rain-port"
       ? portHousesNear(P.x, lastDeliveryX)
+      : STAGE.id === "sakura-pass" ? sakuraHousesNear(P)
+      : window.GAME_DELIVERY_RULES.lateRoutePolicy[STAGE.id] ? houses
       : nearbyHouses.length >= 4 ? nearbyHouses : houses.filter(h => dist(P, h) < 2200);
     if (!candidateHouses.length) return;
 
@@ -1391,7 +1515,7 @@
       window.GAME_DELIVERY_RULES.excludedWordSets(enemies, orders, job);
 
     // 配送委託只看言靈圖鑑。Boss、護符聽題與熟練度仍走原來的 Study。
-    let chosenWord = null;
+    let chosenWord = null, marksAtDispatch = 0;
     const cardApi = window.CARD_DELIVERY;
     if (cardApi && typeof cardApi.choose === "function") {
       let picked = null;
@@ -1402,6 +1526,7 @@
       }
       if (!picked || !picked.word) return;
       chosenWord = picked.word;
+      marksAtDispatch = picked.marksAtDispatch;
     } else {
       const priorityMissed = window.GAME_DELIVERY_RULES.priorityMissedWords(
         ALL, jp => STORE.get(jp), livingMisWords, activeOrderWords
@@ -1420,6 +1545,11 @@
 
     // 詞先決定，再盡量送到教同一個詞的町屋；沒有對應房子時仍用這個詞。
     const openHouses = candidateHouses.filter(h => !busy.has(h.id));
+    const dispatch = route => orders.push({
+      ...route, word: chosenWord, rev: false, life: 110,
+      cardEventId: nextDeliveryEventId(chosenWord), mode: listening?.modeFor(marksAtDispatch),
+      marksAtDispatch
+    });
 
     // rain-port playtest: shorten port deliveries close to first-stage travel;
     // keep at least one intervening house, avoid trivial same-house errands.
@@ -1427,19 +1557,17 @@
     const isRainPort = STAGE.id === "rain-port";
     let from = null;
 
-    if (STAGE.id === "hyakki-kyoto" && kyotoProcession) {
-      const reserved = new Set(busy);
-      for (const order of orders) reserved.add(order.to.id);
-      if (job?.to) reserved.add(job.to.id);
-      const routes = openHouses.filter(from => !reserved.has(from.id)).map(from => ({
-        from, destinations: kyotoProcession.destinationPool(candidateHouses, from, reserved)
-      })).filter(route => route.destinations.length);
-      const preferred = routes.filter(route => route.from.word?.jp === chosenWord.jp);
-      const route = pick(preferred.length ? preferred : routes);
+    if (STAGE.id === "sakura-pass") {
+      const route = chooseSakuraRoute(chosenWord, busy, candidateHouses);
       if (!route) return;
-      const to = pick(route.destinations);
-      orders.push({ from: route.from, to, word: chosenWord, rev: false, life: 110,
-        cardEventId: nextDeliveryEventId(chosenWord) });
+      dispatch(route);
+      return;
+    }
+
+    if (window.GAME_DELIVERY_RULES.lateRoutePolicy[STAGE.id]) {
+      const route = chooseLateRoute(chosenWord);
+      if (!route) return;
+      dispatch(route);
       return;
     }
 
@@ -1473,13 +1601,12 @@ if (isRainPort) {
         to = pick(pool2);
       }
       if (!to || !chosenWord) return;
-      orders.push({ from, to, word: chosenWord, rev: false, life: 110, cardEventId: nextDeliveryEventId(chosenWord) });
+      dispatch({ from, to });
       return;
     }
 
     // 非 rain-port：原有邏輯
-    const openHouses2 = STAGE.id === "sakura-pass"
-      ? window.GAME_DELIVERY_RULES.sakuraPickupPool(openHouses, P, dist) : openHouses;
+    const openHouses2 = openHouses;
     const matching2 = openHouses2.filter(h => h.word && h.word.jp === chosenWord.jp);
     const from2 = pick(matching2.length ? matching2 : openHouses2);
     if (!from2) return;
@@ -1496,7 +1623,7 @@ if (isRainPort) {
       to = pick(pool);
     }
     if (!to || !chosenWord) return;
-    orders.push({ from: from2, to, word: chosenWord, rev: false, life: 110, cardEventId: nextDeliveryEventId(chosenWord) });
+    dispatch({ from: from2, to });
   }
 
   function togglePause() {
@@ -1527,6 +1654,7 @@ if (isRainPort) {
     mudZones = [];
     bossBanners = [];
     expansionLabRound = expansionLabRandom = null;
+    resetLateStats();
     if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id]) {
       enemies = [];
       enemyBullets = [];
@@ -1734,6 +1862,7 @@ if (isRainPort) {
     keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
     Object.assign(P, { x: START.x, y: START.y, inv: 1.2, faceAng: 0, faceX: 1 });
     Object.assign(b, { dmg: 1.2, rate: 0, mag: 0, dash: 0, shield: 0, shieldPicks: 0, spd: 0, crit: 0, oilRegen: 0, dmgUp: 0, heals: 0 });
+    resetLateStats();
     Object.assign(WL, { katana: 1, barrier: 0, fire: 0, boom: 0, thunder: 0, needle: 0, ink_trail: 0, seal_nail:0, fusion_inkblade: 0, fusion_foxiai: 0, fusion_exorcistblade: 0, fusion_foxfirebarrier: 0, fusion_exorcistseal: 0, fusion_thundercircle: 0, fusion_slashwheel: 0, fusion_foxthunderlantern: 0, fusion_flamefestival: 0, fusion_thundertalisman: 0 });
     inkTrail.reset(); sealNail.reset(); shikigami?.reset(); expansionSkills?.reset();
     bossCastStagger = { lastTelegraphAt: -99, lastActiveAt: -99 };
@@ -1777,9 +1906,12 @@ if (isRainPort) {
       portPerf.invalidate();
     }
     lastMutationOfferLevel = -100;
+    listeningLabStorage = null;
     orders = []; job = null; inter = null; enemies = []; gems = []; texts = []; rings = []; misses = [];
     // 重新開局／切關：上次送達點不得跨局殘留，否則新一局的第一張取貨會拿舊局的位置當基準。
     lastDeliveryX = null;
+    lastSakuraDelivery = null;
+    lastLateDelivery = null;
     learningStart = Object.fromEntries(Object.entries(STORE.data.m).map(([jp,m])=>[jp,{ok:m.ok,ng:m.ng,box:m.box}]));
     seals = 0; sealsEarned = 0; sealsSpent = 0; recallIndependent = 0; recallAssisted = 0;
     recallSources.delivery.independent = recallSources.delivery.assisted = 0;
@@ -1788,6 +1920,8 @@ if (isRainPort) {
     FX.reset();
     SKILLFX.reset();
     rerolls = 2; titleCardT = 3; runSummary = null;
+    runHighlights = standardRun ? { lowestOil:Infinity, firstAwakening:"", bestPierce:0, bestWindPierce:0 } : null;
+    pendingPathAssist = null;
     bossSchedule.reset(BOSS_TIMES, { stageId: STAGE.id, ...(STAGE_PACING.bossSchedule || {}) });
     bossStage = bossSchedule.nextWaveIndex();
     bossT = bossSchedule.nextSpawnRemaining(0);
@@ -1864,6 +1998,7 @@ if (isRainPort) {
         if (!checkWeaponEligibility()) return false;
         consumed = true;
         WL[k] = nextLvl;
+        if (runHighlights && nextLvl === 5 && !runHighlights.firstAwakening) runHighlights.firstAwakening=WI[k].zh;
         if (k === "ink_trail") {
           wT.ink_trail = 0;
           wMax.ink_trail = window.GAME_VIOLET_SCENT.spec(nextLvl).interval;
@@ -2096,8 +2231,34 @@ if (isRainPort) {
     const dc = shuffle(eligibleDuoKeys).map(id => duoCard(id));
 
     const offered = window.GAME_UPGRADE_CHOICES.assemble(awakenCard, fc, wc, cc, dc, pc, mc, shuffle);
+    // Do not touch the original random draws or order for a complete draft.
+    // Only when short, exhaust remaining legal ordinary candidates first.
+    const completeOffer = cards => {
+      if (isFreeCompensationChoice || cards.length === 3) return cards;
+      const result = [...cards];
+      const add = card => {
+        if (result.length < 3 && card.ok() && !result.some(c => c.choiceId === card.choiceId)) result.push(card);
+      };
+      if (awakenCard) add(awakenCard);
+      for (const card of [...wc,...pc,...cc,...dc]) add(card);
+      // Recent-choice protection and mutation rarity shape complete drafts.
+      // Relax them only when a slot would otherwise be filled by a late card.
+      for (const key of eligibleWeaponKeys) {
+        if (result.length === 3) break;
+        if (!weaponKeys.includes(key)) add(weaponCard(key,WL[key]+1));
+      }
+      if (result.length < 3) {
+        for (const id of shuffle(eligibleMutationKeys)) {
+          add(mutationCard(id));
+          if (result.length === 3) break;
+        }
+      }
+      if (result.length === 3) return result;
+      for (const card of shuffle(lateUpgradeCards(scopeRevision))) add(card);
+      return result;
+    };
     // Official mode uses only the shared rank-weighted random draft.
-    if (!dev && (offered.length || isFreeCompensationChoice)) return offered;
+    if (!dev || window.DEV_MODE?.isDeliveryTrial?.(window.location)) return completeOffer(offered);
     if (dev) {
       // Retain legacy introduction/reserve behavior only for isolated DEV tests.
       // Show stage introductions on the first eligible normal upgrade of this run.
@@ -2132,29 +2293,68 @@ if (isRainPort) {
         const visible = rules.withNewSkillVisibility(guaranteed, unseenRewards, newSkillMisses,
           normalOffer, [...introductions, owned, awakenCard]);
         rules.recordNewSkillVisibility(newSkillMisses, unseenRewards, visible, normalOffer);
-        if (visible.length) return visible;
+        return completeOffer(visible);
       } else return guaranteed;
     }
-    // Post-cap coins, not passive-cap bypasses. Future permanent shop can
-    // spend this balance; the current game only awards and saves it.
-    const award = 100;
+    return completeOffer(offered);
+  }
+
+  function lateUpgradeCards(revision) {
+    const build = getBuildState();
+    const specs = build.activeSkills.map(id => [id,resolveAttackSpec(id,WL[id],build)]);
+    const cards = [];
+    const gain = (id, limit) => window.GAME_UPGRADE_CHOICES.lateGain(id,latePicks[id],lateStats[id],limit);
+    const pct = n => Number((n*100).toFixed(2));
+    const add = (id, artId, name, amountText, description, eligible, apply) => {
+      let consumed = false;
+      const ok = () => !consumed && revision===buildRevision && eligible();
+      if (!ok()) return;
+      cards.push({id:"late_"+id,artId,choiceId:"late:"+id,type:"late",n:name,
+        cat:"【 精進修行 】",levelText:amountText,amountText,rarity:"late",
+        d:description+"（僅本局）",revision,ok,f:()=>{
+          if (!ok()) return false;
+          apply(); consumed=true; latePicks[id]=(latePicks[id]||0)+1; return true;
+        }});
+    };
+    const stat = (id, art, name, delta, label, desc, effect = () => true) =>
+      add(id,art,name,label,desc,()=>delta>0 && effect(),
+        ()=>{lateStats[id]+=delta;});
+    const dmg=gain("dmg"), spd=gain("spd"), mag=gain("mag"), reach=gain("reach");
+    stat("dmg","dmg","破軍精進",dmg,"+"+dmg,"傷害係數 +"+dmg,()=>getEffectiveDmg()+dmg>getEffectiveDmg());
+    stat("spd","spd","神足精進",spd,"+"+spd,"移動速度 +"+spd+" 單位／秒",()=>getEffectiveMoveSpeed()+spd>getEffectiveMoveSpeed());
+    stat("mag","mag","招財精進",mag,"+"+mag,"靈玉吸取半徑 +"+mag,()=>getEffectiveMagnetRadius()+mag>getEffectiveMagnetRadius());
+    const changes = (options, fieldsFor) => specs.some(([id,current]) => {
+      const keys = fieldsFor(id);
+      if (!current || !keys?.length) return false;
+      const next = resolveAttackSpec(id,WL[id],build,options);
+      return keys.some(key => Number.isFinite(current[key]) && Math.abs(next[key]-current[key])>1e-8);
+    });
+    // Check collision dimensions/flight life, not the sprite dimensions.
+    const reachFields = {katana:[WL.katana===5 ? "maxTravel" : "reach"],barrier:["radius"],
+      boom:["radius"],thunder:["radius"],needle:["life"],
+      hamaya:["range"],ice_ball:["range"]};
+    const reachOptions = {reachMultiplier:getEffectiveReachMultiplier(build)+reach};
+    stat("reach","mut_longblade","遠霞精進",reach,"+"+pct(reach)+"%", "適用妖術的基礎射程倍率加 "+pct(reach)+" 個百分點",
+      ()=>changes(reachOptions,id=>reachFields[id]));
+    const rate=gain("rate");
+    const rateOptions = {effectiveRate:getEffectiveRate(build)+rate,passiveRate:b.rate+lateStats.rate+rate};
+    stat("rate","rate","疾奏精進",rate,"+"+rate,"冷卻速率係數 +"+rate+"，只縮短仍可加速的適用妖術",
+      ()=>changes(rateOptions,()=>["cooldown"]));
+    const crit=gain("crit",Math.max(0,...specs.map(([,s])=>s?.critChance>0?.5-s.critChance:0)));
+    stat("crit","crit","心眼精進",crit,"+"+pct(crit)+" 點","適用妖術的暴擊率最多加 "+pct(crit)+" 個百分點，上限 50%");
+    const capacity=gain("oil_max");
+    add("oil_max","oil_max","長明精進","+"+capacity,"燈油上限與現有燈油各 +"+capacity,
+      ()=>capacity>0 && Number.isFinite(maxOil+capacity) && maxOil+capacity>maxOil,
+      ()=>{lateStats.oil_max+=capacity;maxOil+=capacity;oil=Math.min(maxOil,oil+capacity);});
+    const missingOil = Math.floor(Math.min(maxOil-oil,maxOil*.15));
+    if (missingOil>0) add("oil_heal","oil_heal","緊急補給","+"+missingOil,"恢復 "+missingOil+" 點燈油",
+      ()=>maxOil-oil>=missingOil,()=>{oil+=missingOil;});
     let consumed = false;
-    return [{
-      id: "night_coins", choiceId: "coins:postcap", type: "coins",
-      n: `夜行賞金 +${award}`, s: "夜行金幣",
-      cat: "【 夜行賞金 】", levelText: "永久累積",
-      d: "秘術修行已臻圓滿。領取夜行賞金，供日後商店使用。",
-      rarity: "reward", revision: scopeRevision,
-      ok: () => !consumed && scopeRevision === buildRevision,
-      f: () => {
-        if (consumed || scopeRevision !== buildRevision) return false;
-        const earned = STORE.awardCoins?.(award) || 0;
-        if (earned !== award) return false;
-        consumed = true;
-        runCoins += earned;
-        return true;
-      }
-    }];
+    const ok = () => !consumed && revision===buildRevision && typeof STORE.awardCoins==="function";
+    if (ok()) cards.push({id:"night_coins",choiceId:"coins:postcap",type:"coins",n:"夜行賞金 +100",s:"夜行金幣",
+      cat:"【 夜行賞金 】",levelText:"永久累積",d:"領取 100 夜行金幣。",rarity:"reward",revision,ok,
+      f:()=>{if(!ok())return false;const earned=STORE.awardCoins(100);if(earned!==100)return false;consumed=true;runCoins+=earned;return true;}});
+    return cards;
   }
 
   function offerUp() {
@@ -2194,6 +2394,7 @@ if (isRainPort) {
     if (state !== "levelup") return { ok: false, reason: "not_in_levelup" };
     if (levelupCooldown > 0) return { ok: false, reason: "cooldown_active" };
     if (typeof revision !== "number" || revision !== buildRevision) {
+      if (choices[0]?.revision !== buildRevision) offerUp();
       return { ok: false, reason: "stale_revision" };
     }
 
@@ -2207,6 +2408,7 @@ if (isRainPort) {
 
     const choice = choices[idx];
     if (typeof choice.ok === "function" && !choice.ok()) {
+      offerUp();
       return { ok: false, reason: "ineligible" };
     }
 
@@ -2251,7 +2453,6 @@ if (isRainPort) {
 
   function reroll() {
     if (state !== "levelup" || levelupCooldown > 0) return;
-    if (choices.length === 1 && choices[0]?.type === "coins") return;
     if (isFreeCompensationChoice) {
       offerUp();
       return;
@@ -2261,8 +2462,36 @@ if (isRainPort) {
     offerUp();
   }
 
+  function hiddenParcel(target = job) {
+    return listening?.hidden(target?.parcel) === true;
+  }
+
+  function deliveryPadsReady() {
+    return !hiddenParcel() || (listening.ready(job.parcel) && job.barrierTimer > 0);
+  }
+
+  function deliveryPadCount() {
+    return hiddenParcel() ? (job.parcel.options?.length || 0) : job.ans.length;
+  }
+
+  function playDeliveryPrompt(picked) {
+    const parcel = picked.parcel;
+    AUDIO.speakRecorded(parcel.audioPath, status => {
+      if (job !== picked || !hiddenParcel(picked)) return;
+      if (status === "heard") parcel.audioHeard = true;
+      else listening.downgrade(parcel, picked.word, "audio", [parcel.audioPath]);
+    });
+  }
+
+  function revealFromBoss(word) {
+    if (hiddenParcel() && job.word.jp === word?.jp) job.parcel.crossRevealed = true;
+  }
+
+  const listeningUI = window.UI_DELIVERY_LISTENING?.mount(document);
+
   function interact() {
     if (state !== "play" || !inter || job) return;
+    pendingPathAssist = null;
     const o = inter;
     orders = orders.filter(x => x !== o);
 
@@ -2283,6 +2512,10 @@ if (isRainPort) {
       eliminatedIdx: -1,
       showMeaningT: 0,
       cardEventId: o.cardEventId,
+      parcel: o.mode === "listening" ? {
+        mode: o.mode, fault: o.fault, review: o.marksAtDispatch === window.CARD_COLLECTION?.MARK_CAP,
+        audioPath: window.DELIVERY_MEDIA?.pathForWord("audio", o.word.jp)
+      } : null,
       assisted: enemies.some(e => e.type === "boss" && e.shield && e.word?.jp === o.word.jp && e.wasAssisted)
     };
     nameT = 4.5;
@@ -2290,14 +2523,70 @@ if (isRainPort) {
     say("裝好了", P.x, P.y - 45, "#ffe9a0");
     AUDIO.pickup();
     HAPTICS.pickup();
-    AUDIO.speak(o.word.jp); // 取貨時就念出單字，讓沒學過的玩家先聽到再配送
+    if (hiddenParcel()) {
+      const picked = job, parcel = job.parcel;
+      const media = window.DELIVERY_MEDIA;
+      const current = () => job === picked && hiddenParcel(picked);
+      void listening.prepare(parcel, picked.word, ALL, media, current,
+        parcel.fault === "image" ? () => Promise.resolve(null) : undefined);
+      if (parcel.fault === "audio") parcel.audioPath = null;
+      if (hiddenParcel()) playDeliveryPrompt(picked);
+      else AUDIO.speak(o.word.jp, { duck: false });
+    } else AUDIO.speak(o.word.jp); // 取貨時就念出單字，讓沒學過的玩家先聽到再配送
     study?.seen?.(o.word);
+  }
+
+  const nearestPickup = () => orders.reduce((n,o) => !n || dist(P,o.from)<dist(P,n) ? o.from : n,null);
+  function openDeliveryPath(assisted) {
+    const target=nearestPickup();
+    if (!target) {
+      // Wait for the ordinary order scheduler so this reward never advances the word draw.
+      pendingPathAssist = Boolean(assisted);
+      return;
+    }
+    pendingPathAssist = null;
+    const len=dist(P,target);
+    if (len<1) return;
+    const dx=(target.x-P.x)/len, dy=(target.y-P.y)/len;
+    const width=assisted ? 55 : 85, reach=Math.min(len,assisted ? 175 : 290);
+    let pushed=0;
+    for (const e of enemies) {
+      if (e.type==="mis" || !expansionApi?.eligibleForPull(e)) continue;
+      const x=e.x-P.x, y=e.y-P.y, along=x*dx+y*dy, side=-x*dy+y*dx;
+      if (along<0 || along>reach || Math.abs(side)>width) continue;
+      const direction=Math.sign(side) || (pushed%2 ? -1 : 1);
+      knockback(e,width+24-Math.abs(side),{x:e.x+dy*direction,y:e.y-dx*direction});
+      pushed++;
+    }
+  }
+  function reportPierce(hits,pulled) {
+    runHighlights.bestPierce=Math.max(runHighlights.bestPierce,hits);
+    if (pulled>=2) runHighlights.bestWindPierce=Math.max(runHighlights.bestWindPierce,hits);
+    if (runSummary) { runSummary.highlight=runHighlightText(); return; }
+    say((pulled>=2 ? "風穴聚怪・" : "")+"一箭貫穿 "+hits+" 體",P.x,P.y-80,"#d8f7f1");
+  }
+  function runHighlightText() {
+    if (runHighlights.bestWindPierce) return "風穴聚怪・一箭貫穿 "+runHighlights.bestWindPierce+" 體";
+    if (runHighlights.bestPierce) return "一箭貫穿 "+runHighlights.bestPierce+" 體";
+    if (runHighlights.firstAwakening) return "本局首度覺醒・"+runHighlights.firstAwakening;
+    if (runHighlights.lowestOil<=25) return "剩 "+runHighlights.lowestOil+" 燈油時完成配送";
+    return "";
+  }
+  function showListeningFeedback(delivery, pos, outcome) {
+    const { word, parcel } = delivery;
+    const image = parcel.options?.find(option => option.word === word)?.image;
+    const reading = word.kana || word.jp;
+    const written = word.kanji && word.kanji !== reading ? `${word.kanji}　${reading}` : reading;
+    sayDelivery([written, `${word.zh}・${outcome}`], pos.x, pos.y - 45, { word, image });
+    AUDIO.speak(word.jp, { duck: false });
   }
 
   function resolve(i) {
     const j = job;
     if (!j || !Array.isArray(j.ans)) return;
-    const w = j.ans[i];
+    const heard = hiddenParcel(j);
+    if (heard && !deliveryPadsReady()) return;
+    const w = heard ? j.parcel.options[i]?.word : j.ans[i];
     const pos = ansPos(j.to)[i];
     if (w == null || j.wrong?.includes(i)) return;
     if (j.assisted) markBossAssisted(j.word);
@@ -2308,33 +2597,41 @@ if (isRainPort) {
       job = null;
       nameT = 0;
       delivered++;
+      if (runHighlights) runHighlights.lowestOil=Math.min(runHighlights.lowestOil,Math.ceil(oil));
       grantSeal();
+      const resultText = j.assisted ? "輔助送達！" : "配達完遂！";
       if (j.assisted) {
         rememberWord(j.word.jp, true);
         noteSuccess("delivery", true);
         oil = Math.min(maxOil, oil + 12);
         score += 25;
-        sayDelivery([`${w.jp}＝${w.zh} 輔助送達！`], pos.x, pos.y - 45);
       } else {
         rememberWord(j.word.jp, false);
         noteSuccess("delivery", false);
         const gain = 10;
         oil = Math.min(maxOil, oil + 18 + gain);
         score += 50;
-        // 單字與配達結果即可，刪除不影響遊戲體驗的重複敘事文案。
-        sayDelivery([`${w.jp}＝${w.zh} 配達完遂！`], pos.x, pos.y - 45);
       }
+      if (!j.parcel) sayDelivery([`${w.jp}＝${w.zh} ${resultText}`], pos.x, pos.y - 45);
       xp += CFG.DELIVERY_XP;
       if (STAGE.id === "rain-port") {
         lastDeliveryX = deliveryToX;
         // 送達後：把「尚未取貨」且取貨點離剛送達點太近的委託就地重選取貨屋。
         // 否則早先已排入的委託會讓玩家接下來仍走到剛送達的同一屋／鄰屋。
         rerollPickupsTooCloseTo(deliveryToX);
+      } else if (STAGE.id === "sakura-pass") {
+        lastSakuraDelivery = j.to;
+        refreshSakuraPickups();
+      } else if (window.GAME_DELIVERY_RULES.lateRoutePolicy[STAGE.id]) {
+        lastLateDelivery = j.to;
+        refreshLatePickups();
       }
       study?.seen?.(j.word);
+      if (standardRun) openDeliveryPath(j.assisted);
       FX.deliver(pos.x, pos.y);
       RENDERER.triggerShake(7);
       AUDIO.deliverSuccess();
+      if (j.parcel) showListeningFeedback(j, pos, resultText);
       HAPTICS.deliverSuccess();
       if (checkVictoryCondition()) startVictorySequence();
     } else {
@@ -2345,6 +2642,10 @@ if (isRainPort) {
       nameT = 0;
       failed++;
       misses.push(j.word);
+      if (listeningLabStorage) {
+        const bag = window.CARD_DELIVERY.openCards(listeningLabStorage, location);
+        listeningLab.showResult("誤配・" + bag.marks(j.word.jp) + "/4");
+      }
       STORE.rec(j.word.jp, false);
       study?.mistake?.(j.word, elapsed);
       // Three nearby normal enemies form an ambush. Boss seal quiz is separate.
@@ -2352,8 +2653,10 @@ if (isRainPort) {
       for (let n = 0; n < 3; n++) spawnEnemy(1, 185 + n * 24, angle + n * Math.PI * 2 / 3, false, true);
       say("委託失敗・妖怪來襲！", pos.x, pos.y - 36, "#fff1d5");
       AUDIO.deliverWrong();
+      if (j.parcel) showListeningFeedback(j, pos, "正確貨物");
       HAPTICS.deliverWrong();
     }
+    if (heard) cv.focus?.({preventScroll:true});
   }
 
   function hurtPlayer(amount, label) {
@@ -2431,7 +2734,10 @@ if (isRainPort) {
       return;
     }
     e.hp -= dmg;
-    if (e.hp <= 0) tryRollCharmDrop(e);
+    if (e.hp <= 0) {
+      expansionSkills?.anchorDeath(e);
+      tryRollCharmDrop(e);
+    }
     const periodic = impactType === "expansion_periodic";
     const batched = periodic || impactType === "expansion_burst";
     const contactCue = !batched || elapsed - expansionImpactAt >= .18;
@@ -2492,8 +2798,6 @@ if (isRainPort) {
           if(e.final)AUDIO.finalBossDeath?.();
           else AUDIO.bossDeath();
         }
-        if (hasStage58Audio() && !bossEncounterComplete())
-          AUDIO.stageBossState?.(bossSchedule.liveOfficialBosses(enemies).length > 0, e.final);
       } else {
         AUDIO.bossDeath();
       }
@@ -2641,6 +2945,7 @@ if (isRainPort) {
     texts = texts.filter(tx => tx.life > 0);
     if (lampSeq.t >= LAMPOUT.snuff + LAMPOUT.dark) {
       state = "lost";
+      resetLateStats();
       endCooldown = 1.0;
     }
   }
@@ -2650,8 +2955,24 @@ if (isRainPort) {
   const VICTORY = { explode: 5.2, ignite: 5.5, burn: 1.6, dawn: 7.1, dawnFade: 1.7, settle: 13.1 };
   const victoryDawn = () => victorySeq ? Math.max(0, Math.min(1, (victorySeq.t - VICTORY.dawn) / VICTORY.dawnFade)) : 0;
 
+  function recordRunResult(won) {
+    if (runSummary) return;
+    const prevBest = STORE.getStageStats(STAGE.id).bestScore || 0;
+    const story = window.STORY?.get?.(STAGE.id);
+    runSummary = {
+      score, delivered, prevBest, newBest: score > prevBest,
+      ...(runHighlights ? {highlight:runHighlightText()} : {}),
+      elapsedSeconds: elapsed, coinsEarned: runCoins, coinsHeld: STORE.coinBalance?.() || 0,
+      goal: GOAL_DELIVERIES, stageName: STAGE.name, learning: learningSummary(),
+      clearText: story?.clear || null, finalChapter: won && STAGE.id === "yomi",
+      chapter: stageChapter(), chapterTitle: story?.chapterTitle || null, bossTitle: story?.bossTitle || null
+    };
+    STORE.finish(STAGE.id, score, delivered, won);
+  }
+
   function startVictorySequence() {
     if (victorySeq || state !== "play") return;
+    recordRunResult(true);
     stopStageLabHazards();
     const p = victoryBossPos || { x: P.x, y: P.y - 120 };
     // 最後被擊殺的正式 Boss 已死亡並移出戰場；留一個定格的演出分身，演出時讓它抖動並爆炸。
@@ -2810,6 +3131,7 @@ if (isRainPort) {
 
     if (t >= VICTORY.settle) {
       state = "won";
+      resetLateStats();
       AUDIO.stopBossMusic?.();
       endCooldown = 0.8;
     }
@@ -2988,7 +3310,6 @@ if (isRainPort) {
       else if (state === "play") dash();
     }
 
-    // X no longer unlocks a free answer/replay; the charm HUD is display only.
 
     // 手把重開奧義確認面試：Y 鍵 (Button 3) 或 X 鍵 (Button 2 且無委託提示時)
     if (state === "play" && window.FUSION && typeof window.FUSION.getState === "function") {
@@ -3085,10 +3406,10 @@ if (isRainPort) {
       noteSuccess("boss", assisted);
       bs.shield = false;
       bs.quizzed = true;
-      if (bs.final) AUDIO.startBossMusic?.();
       bossSealBreak = { boss: bs, at: performance.now() };
       bossQ = null;
       bs.quiz = null;
+      revealFromBoss(bs.word);
       say(`${bs.word.jp}＝${bs.word.zh}・結界破除！`, bs.x, bs.y - 75, "#9be7ff");
       burst(bs.x, bs.y, "#9be7ff", 35);
       FX.flash("#9be7ff", 0.18, 0.22);
@@ -3132,8 +3453,6 @@ if (isRainPort) {
     }
   }
 
-  // Compatibility with the internal test bridge; every listening hint is disabled.
-  function triggerHint() { return false; }
 
   // R5 實測候選，尚未定案。延遲另一候選是 2 秒，只改 BOOM_FUSE。
   const BOOM_FUSE = 1.5;
@@ -3449,11 +3768,15 @@ if (isRainPort) {
     combatBuildSnapshot = null;
     if (expansionSkills && !movement?.holdExpansion && expansionIds.some(id=>WL[id]>0)) {
       const build = combatBuildState(), specs = {};
-      expansionSkills.tick(dt,{player:P,enemies,levels:WL,blocked,
+      expansionSkills.tick(dt,{player:P,enemies,levels:WL,blocked,random:expansionLabRandom || Math.random,
         resolve:id=>specs[id] ??= resolveAttackSpec(id,WL[id],build),
         hit:(e,damage,critical,feedback)=>hurt(e,damage,critical,false,
           feedback === "direct" ? "expansion" : feedback === "burst" ? "expansion_burst" : "expansion_periodic") === true,
-        crit:()=>rollCrit(.10,.10), running:()=>state==="play",
+        crit:()=>rollCrit({critChance:Math.min(.5,window.GAME_COMBAT_MATH.critChance(.10,.10,b.crit)+lateStats.crit)}),
+        running:()=>state==="play",
+        reportPierce:runHighlights ? reportPierce : null,
+        wasWindPulled:e=>elapsed-(e.lastWindPull ?? -Infinity)<=1.5,
+        knock:(enemy,distance,origin)=>knockback(enemy,distance,origin),
         cue:(id,event)=>expansionApi.playCue?.(AUDIO,id,event,elapsed),
         cooldown:(id,left,max)=>{ wT[id]=left; wMax[id]=max; }});
       if (state !== "play") return;
@@ -5195,12 +5518,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (state !== "play" || artPending()) return;
     animElapsed += dt;
     if (isPortrait()) { suspend(); return; }
-    if (!bossLabRun && !skillLabRank && !expansionLabRound) checkTutorial();
+    if (!bossLabRun && !skillLabRank && !expansionLabRound && !listeningLabStorage) checkTutorial();
     if (tutorial) return;
 
     // Delivery owns the reading controls for this frame, including its entry
     // and expiry frames. Never spend a hidden Boss's safety window at once.
-    if (job && !job.readClosed && deliveryBarrierContains(P, job.to)) {
+    if (job && !job.readClosed && (!hiddenParcel() || listening.ready(job.parcel)) && deliveryBarrierContains(P, job.to)) {
       if (!job.reading) {
         job.reading = true;
         job.barrierTimer = 10.0; // 10 秒結界倒數
@@ -5328,7 +5651,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       mudZones = mudZones.filter(mz => mz.life > 0);
     }
 
-    if (!safeRead && !expansionLabRound) {
+    if (!safeRead && !expansionLabRound && !listeningLabStorage) {
       for (const o of orders) o.life -= dt;
       const expired = orders.filter(o => o.life <= 0).length;
       orders = orders.filter(o => o.life > 0);
@@ -5342,6 +5665,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         makeOrder();
         orderT = orders.length > beforeCount ? 7 + Math.random() * 3 : 2.5;
       }
+      if (pendingPathAssist !== null && orders.length) openDeliveryPath(pendingPathAssist);
     }
 
     // 玩家位移（基礎速度微調較慢，可藉由卡片提升）
@@ -5362,6 +5686,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (!blocked(P.x, ny)) P.y = ny;
     }
     syncWorld();
+    // Use the current collision tiles before freezing combat for the frame.
+    if (job?.reading) repelDeliveryMobs(job.to);
 
     if (keys.has("dash")) dash();
 
@@ -5512,11 +5838,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const baseSpd = Number.isFinite(e.speed) ? e.speed : 0;
       let curSpd = revealing ? 0 : ((e.slowT && e.slowT > 0) ? Math.min(baseSpd, 25) : baseSpd);
       if (confusedWander) curSpd *= window.GAME_CONFUSION.wanderSpeedMultiplier;
-      if (expansionSkills) curSpd *= expansionSkills.slow(e);
       if (sacredSanctuary && sacredSanctuary.life > 0 && e.type !== "boss" && dist(e, sacredSanctuary) <= sacredSanctuary.r) curSpd *= 0.6;
       if (e.frostsealSlowEnds && elapsed < e.frostsealSlowEnds && (!e.freezeEnds || elapsed >= e.freezeEnds)) {
         curSpd *= (e.frostsealSlowMult || 1.0);
       }
+      const silkSpeed = expansionSkills?.slow(e) ?? 1;
+      if (silkSpeed < 1) curSpd = Math.min(curSpd, baseSpd * silkSpeed);
       let hazardHit = null;
       let harborSidestep = false;
       if (e.type === "boss" && window.BOSS_AI?.step) {
@@ -5686,6 +6013,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       // 所有怪物逼近玩家（加入建築物碰撞障礙滑移）
       const drawnByWind = !knocked && !revealing && !bambooMotion?.rush &&
         expansionSkills?.pull(e,dt,P,blocked);
+      if (drawnByWind && runHighlights) e.lastWindPull=elapsed;
       const chaseStep = (bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
         CFG.chaseStep(d, bambooMotion?.speed ?? curSpd, bambooMotion?.rush ? Math.min(dt, .15) : dt, e.type, !turning && STAGE_ENEMY.shots !== false);
       const step = turning ? Math.min(chaseStep, Math.hypot(dx, dy)) : chaseStep;
@@ -5935,6 +6263,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (plan.role === "final") {
         finalBossHintT = 0;
         AUDIO.prepareBossMusic?.();
+        AUDIO.startBossMusic?.();
       }
       bossSchedule.markSpawned(waveIndex);
       bossStage = bossSchedule.nextWaveIndex();
@@ -5945,7 +6274,6 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       pushBossBanner(spawnSay, "#ff8f8f");
       if (hasStage58Audio()) {
         AUDIO.stageEncounterCue?.(STAGE.id, "boss", trialBoss?.audioId ?? trialBoss?.id);
-        AUDIO.stageBossState?.(true);
       }
     }
     }
@@ -5967,6 +6295,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         // 兩關都不能突然要求完全沒接觸過的詞：空已學詞庫時先唸音與顯示翻譯。
         const needsIntro = bs.introduced === false && !!bs.word;
         if (needsIntro) {
+          revealFromBoss(bs.word);
           say(`${bs.word.jp}＝${bs.word.zh}`, bs.x, bs.y - 78, "#9be7ff");
           AUDIO.speak(bs.word.jp);
           study?.seen?.(bs.word);
@@ -5977,6 +6306,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         if (needsIntro) bs.quiz.introduced = true;
       }
       bossQ = bs.quiz;
+      if (!job?.reading) revealFromBoss(bs.word);
       bossQ.reading = quizNear === bs;
       bossQ.barrierTimer = bs.barrierTimer;
       bossQ.lock = Math.max(0, bossQ.lock - dt);
@@ -6041,19 +6371,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
       if (job.sanctuaryT > 0) {
         job.sanctuaryT -= dt;
-        // 開場台詞與光環仍走。讀題時不震退、不刪彈。
+        // 保留原本非讀題期間的彈幕清除時機。
         if (!safeRead) {
-          for (const e of enemies) {
-            const ed = dist(job.to, e);
-            if (ed < 240 && e.type !== "boss") {
-              const pushAng = Math.atan2(e.y - job.to.y, e.x - job.to.x);
-              const px = Math.cos(pushAng) * 200 * dt;
-              const py = Math.sin(pushAng) * 200 * dt;
-              if (!blocked(e.x + px, e.y, 16)) e.x += px;
-              if (!blocked(e.x, e.y + py, 16)) e.y += py;
-              e.slowT = 0.8;
-            }
-          }
           for (const eb of enemyBullets) {
             if (dist(job.to, eb) < 240) {
               eb.life = 0;
@@ -6068,10 +6387,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
 
       let idx = -1;
-      if (job.lock <= 0 && toDist < 270) {
+      if (deliveryPadsReady() && job.lock <= 0 && toDist < 270) {
         const ps = ansPos(job.to);
         let nd = 38;
-        ps.slice(0,job.ans.length).forEach((p, i) => {
+        ps.slice(0,deliveryPadCount()).forEach((p, i) => {
           if (job.eliminatedIdx === i || job.wrong?.includes(i)) return;
           const d = dist(P, p);
           if (d < nd) { nd = d; idx = i; }
@@ -6510,8 +6829,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   }
 
   // 跟隨角色的貨物圖示（世界座標，需在已平移的 ctx 內呼叫）。
-  function drawCargo() {
+  function drawCargo(movement) {
     if (!job) return;
+    if (hiddenParcel()) {
+      const facing = Math.abs(movement.x) > 0.05 ? Math.sign(movement.x) : (P.faceX || 1);
+      listening.drawCrate(ctx, P.x - 44 * facing, P.y - 70, 42);
+      return;
+    }
     ctx.save();
     const cyPos = cargo.y + Math.sin(elapsed * 5) * 3 * liveMotion();
     ctx.textAlign = "center";
@@ -6942,13 +7266,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
 
       // 答題圓墊在地面上，店面、玩家和妖怪都畫在它後面。判定仍是墊心 38px。
-      ansPos(job.to).slice(0,job.ans.length).forEach((p, i) => {
+      const sealed = hiddenParcel();
+      if (deliveryPadsReady()) ansPos(job.to).slice(0,deliveryPadCount()).forEach((p, i) => {
         const cur = (job.idx === i);
-        const isEliminated = (job.eliminatedIdx === i);
-        const answerText = job.rev ? job.ans[i].zh : job.ans[i].jp;
+        const isEliminated = !sealed && job.eliminatedIdx === i;
 
         ctx.save();
         if (isEliminated) {
+          const answerText = job.rev ? job.ans[i].zh : job.ans[i].jp;
           ctx.fillStyle = "rgba(100, 100, 110, 0.45)";
           ctx.beginPath();
           ctx.arc(p.x, p.y, 35, 0, 6.28);
@@ -7267,8 +7592,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       for (const companion of shikigami.effects())
         if (nearView(companion.x,companion.y)) actors.push({companion,y:companion.y+1});
     }
-    if (expansionView) for (const effect of expansionEffects) if (!effect.ground)
-      actors.push({expansionEffect:effect,y:effect.depth ?? effect.y});
+    if (expansionView) for (const effect of expansionEffects) {
+      if (effect.ground || effect.foreground) continue;
+      if (effect.id === "spider_silk")
+        expansionApi.paint(ctx,effect,expansionLabRound?.diagnostics,expansionView,tiltK());
+      else actors.push({expansionEffect:effect,y:effect.depth ?? effect.y});
+    }
     // Insertion order breaks depth ties exactly as before.
     const routePropMargin = STAGE.id === "snow-temple" ? 270 : STAGE.id === "hyakki-kyoto" ? 390 : 650;
     for (const chunk of activeChunks) {
@@ -7373,8 +7702,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           }
         }
 
-        upright(P.x, P.y, () => drawCargo());
-        upright(P.x, P.y, () => RENDERER.drawPlayer(P, dashT > 0, P.inv, pAnimElapsed, movement, b.shield || 0, playerAttackPoseT > 0, playerHurtPoseT > 0, effSpeed));
+        // The barrier preserves combat immunity time while pose animation keeps advancing.
+        const combatBlink = job?.reading ? 0 : P.inv;
+        upright(P.x, P.y, () => drawCargo(movement));
+        upright(P.x, P.y, () => RENDERER.drawPlayer(P, dashT > 0, combatBlink, pAnimElapsed, movement, b.shield || 0, playerAttackPoseT > 0, playerHurtPoseT > 0, effSpeed));
         for (const fb of frontFireballs) {
           upright(fb.fx, fb.fy, () => SKILLFX.paint(ctx, "fire", WL.fire, fb.fireData));
         }
@@ -7383,6 +7714,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     // 8. Weapon projectiles (after depth-sorted actors).
     if (portPerf) beginFx("skillProjectiles");
+    if (expansionView) for (const effect of expansionEffects) if (effect.foreground)
+      expansionApi.paint(ctx,effect,expansionLabRound?.diagnostics,expansionView,tiltK());
     for (const q of proj) upright(q.x,q.y,()=>
       SKILLFX.paint(ctx, "boom", q.level??WL.boom, { x: q.x, y: q.y, spin: elapsed * (q.stuck ? 4 : 16), age:q.t, life:q.stuck ? 1 : q.life, exitAlpha:1 }));
     // Lv5 burst art stays the main VFX. These sparks and smoke are only a
@@ -7473,11 +7806,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#1e1824";
       ctx.font = UI.cargoFont(18, "900");
-      const cargoSize = 43, label = String(o.word?.zh || "？");
+      const sealed = o.mode === "listening";
+      const cargoSize = 43, label = sealed ? "聽辨貨箱" : String(o.word?.zh || "？");
       const labelWidth = Math.min(120, ctx.measureText(label).width);
       const gap = 5, groupWidth = cargoSize + gap + labelWidth;
       const startX = h.x - groupWidth / 2;
-      UI.drawWordCue(ctx, o.word, startX + cargoSize / 2, floatY + 25, cargoSize);
+      if (sealed) listening.drawCrate(ctx, startX + cargoSize / 2, floatY + 25, cargoSize);
+      else UI.drawWordCue(ctx, o.word, startX + cargoSize / 2, floatY + 25, cargoSize);
       ctx.textBaseline = "middle";
       ctx.fillText(label, startX + cargoSize + gap, floatY + 25, 120);
 
@@ -7715,11 +8050,18 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (portPerf?.config.damageText !== "off") RENDERER.drawDamageNumbers();
     portPerf?.pass("world");
 
-    // Keep answer glyphs upright and above airborne effects and actors.
-    if(job && dist(P,job.to)<330) {
+    // Put the image or text above its own ground pad and above airborne effects.
+    if(job && deliveryPadsReady() && dist(P,job.to)<330) {
+      const pictures = hiddenParcel() ? job.parcel.options : null;
       ctx.save();ctx.textAlign='center';
-      ansPos(job.to).slice(0,job.ans.length).forEach((p,i)=>{
+      ansPos(job.to).slice(0,deliveryPadCount()).forEach((p,i)=>{
         ctx.save();uprightHere(p.x,p.y);
+        if (pictures) {
+          const picture = pictures[i].image;
+          listening.drawPicture(ctx, picture, p.x, p.y - 10, 70);
+          ctx.restore();
+          return;
+        }
         const meaning=job.showMeaningT>0 && job.ans[i]===job.word;
         ctx.strokeStyle='#fff4dd';ctx.lineWidth=2.5;
         const text=job.rev?job.ans[i].zh:job.ans[i].jp, y=p.y+(meaning?0:8);
@@ -7754,7 +8096,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         uprightHere(t.x, t.y);
         const lines = t.lines || [];
         const lineH = 25;
-        const cardH = lines.length * lineH + 22;
+        const image = t.feedback && (t.feedback.image || window.DELIVERY_ICON_ART?.imageFor?.(t.feedback.word));
+        const cardH = lines.length * lineH + 22 + (image ? 68 : 0);
         let cardW = 180;
         for (let i = 0; i < lines.length; i++) {
           ctx.font = UI.readableFont(i === 0 ? 19 : 16, "900");
@@ -7765,10 +8108,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         ctx.fillStyle = "rgba(15, 20, 31, 0.88)";
         ctx.beginPath(); ctx.roundRect(t.x - cardW / 2, topY, cardW, cardH, 10); ctx.fill();
         ctx.strokeStyle = "rgba(236, 202, 128, 0.85)"; ctx.lineWidth = 1.5; ctx.stroke();
+        if (image) listening.drawPicture(ctx, image, t.x, topY + 36, 60);
         for (let i = 0; i < lines.length; i++) {
           ctx.font = UI.readableFont(i === 0 ? 19 : 16, "900");
           ctx.fillStyle = i === 0 ? "#fff1c5" : i === 1 ? "#ffda83" : "#d0efff";
-          ctx.fillText(lines[i], t.x, topY + 22 + i * lineH, cardW - 22);
+          ctx.fillText(lines[i], t.x, topY + 22 + i * lineH + (image ? 68 : 0), cardW - 22);
         }
         ctx.restore();
         continue;
@@ -8068,9 +8412,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const idx = +e.key - 1;
       if (idx >= 0 && idx < bossQ.ans.length) answerBoss(idx);
     }
-    else if ((action === "hint") && job) {
-      // Hint shortcut intentionally disabled; no free listening.
-    } else if (["u", "d", "l", "r", "dash"].includes(action)) {
+    else if (["u", "d", "l", "r", "dash"].includes(action)) {
       e.preventDefault();
       heldCodes.add(e.code);
       keys.add(action);
@@ -8175,6 +8517,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // the canvas hosts game controls; capturing a non-canvas pointer throws
     // on some browsers and can abort the entire input handler.
     if (e.target !== cv) return;
+    // preventDefault above suppresses native pointer focus; reclaim keyboard input.
+    cv.focus?.({preventScroll:true});
     try { cv.setPointerCapture?.(e.pointerId); } catch {}
     touch = e.pointerType !== "mouse";
     inputMode = touch ? 'touch' : 'keyboard';
@@ -8479,7 +8823,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (WL.katana > 0) cd.katana = clamp((atkT - 0.1) / Math.max(0.01, wMax.katana - 0.1), 0, 1);
     for (const k of ["barrier", "needle", "boom", "thunder", "ink_trail", "seal_nail", "shikigami", ...(WL.fire===5?["fire"]:[])]) if (WL[k] > 0 && wMax[k] > 0) cd[k] = clamp(wT[k] / wMax[k], 0, 1);
     for (const id of expansionIds) if (WL[id] > 0 && wMax[id] > 0) cd[id] = clamp(wT[id] / wMax[id], 0, 1);
-    const guideTarget = job ? job.to : orders.reduce((n, o) => (!n || dist(P, o.from) < dist(P, n) ? o.from : n), null);
+    const guideTarget = job ? job.to : nearestPickup();
     const bossHunting = elapsed >= DAWN && !bossEncounterComplete();
     const huntTarget = bossHunting ? bossHuntTarget() : null;
     const story = window.STORY && typeof window.STORY.get === "function" && window.STORY.get(STAGE.id);
@@ -8586,6 +8930,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (overworldNoticeT > 0) overworldNoticeT = Math.max(0, overworldNoticeT - dt);
     if (overworldExitArmT > 0) overworldExitArmT = Math.max(0, overworldExitArmT - dt);
     }
+    const shownParcel = job?.parcel && state === "play" && !tutorial && !artPending() && !isPortrait() && !CONTROLS.isOpen();
+    listeningUI?.sync(shownParcel ? job.parcel : null, job?.reading === true);
     // Noncombat rain carries on after the final Boss dies. It stops only when
     // leaving the run, pausing, or opening a reading/upgrade overlay.
     if (!holdPerfScene && STAGE.id === "rain-port" && (state === "play" || state === "victory") &&
@@ -8609,30 +8955,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     if ((state === "won" || state === "lost") && !ended) {
       ended = true;
+      recordRunResult(state === "won");
       if (state === "won") {
         if (!(hasStage58Audio() && AUDIO.stageEndingActive?.() === true)) AUDIO.fanfare();
       } else {
         AUDIO.leaveStageAudio?.();
         AUDIO.lose();
       }
-      const prevBest = STORE.getStageStats(STAGE.id).bestScore || 0;
-      const story = window.STORY && typeof window.STORY.get === "function" && window.STORY.get(STAGE.id);
-      runSummary = {
-        prevBest,
-        newBest: score > prevBest,
-        elapsedSeconds: elapsed,
-        coinsEarned: runCoins,
-        coinsHeld: STORE.coinBalance?.() || 0,
-        goal: GOAL_DELIVERIES,
-        stageName: STAGE.name,
-        learning: learningSummary(),
-        clearText: story?.clear || null,
-        finalChapter: state === "won" && STAGE.id === "yomi",
-        chapter: stageChapter(),
-        chapterTitle: story?.chapterTitle || null,
-        bossTitle: story?.bossTitle || null
-      };
-      STORE.finish(STAGE.id, score, delivered, state === "won");
     }
     if (state === "play") titleCardT = Math.max(0, titleCardT - dt);
     const screen = state === "codex" ? lastScreen : state === "menu" ? "menu" : state === "overworld" ? "map" : state === "won" || state === "lost" ? "end" : "run";
@@ -8805,7 +9134,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         // During delivery reading only the Boss HP bars remain. Boss quiz
         // answers are intentionally disabled there, so do not draw inert
         // clickable-looking options over the active delivery answer panel.
-        const deliveryAvoid = job?.reading ? ansPos(job.to).slice(0,job.ans.length).map(p=>{
+        const deliveryAvoid = job?.reading ? ansPos(job.to).slice(0,deliveryPadCount()).map(p=>{
           const point=window.VIEWPORT?.worldToScreen?.(p.x,p.y,RENDERER.getCam(),frameShakeOffset);
           const zoom=window.VIEWPORT?.worldZoom?.() || 1;
           return point ? {x:point.x-108*zoom,y:point.y-30*zoom,w:216*zoom,h:66*zoom} : null;
@@ -8831,7 +9160,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           UI.drawPauseMenu(ctx, AUDIO.isMuted ? AUDIO.isMuted() : false, quitConfirm ? 0 : menuFocus, pausePage);
           if (quitConfirm) UI.drawExitConfirm(ctx, menuFocus, quitTarget);
         }
-        if (state === "won" || state === "lost") UI.drawEndScreen(ctx, state, score, delivered, failed, misses, menuFocus, { ...runSummary, won: state === "won", time: now / 1000 });
+        if (state === "won" || state === "lost") UI.drawEndScreen(ctx, state, runSummary.score, runSummary.delivered, failed, misses, menuFocus, { ...runSummary, won: state === "won", time: now / 1000 });
       }
     }
 
@@ -8979,13 +9308,51 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const nodes = window.OVERWORLD && window.OVERWORLD.STAGE_NODES;
     const params = new URLSearchParams(location.search);
     const asked = params.get("stage");
+    if (params.get("listenLab") === "1" && window.DEV_MODE.isDeliveryTrial(location) && window.UI_DELIVERY_LISTENING) {
+      listeningLab = window.UI_DELIVERY_LISTENING.labSettings(document, params, window.CONTENT.getStageWords, {
+        start(id, jp, marks, fault) {
+          start(id);
+          const word = ALL.find(w => w.jp === jp), route = orders[0];
+          if (!word || !route) { listeningLab.showResult("本關目前沒有可用路線"); return; }
+          const rows = new Map([[window.CARD_DELIVERY.DEV_KEY,
+            JSON.stringify({ v: 1, marks: { [jp]: marks }, events: {}, awards: {} })
+          ]]);
+          listeningLabStorage = { getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, value) };
+          tutorial = null;
+          titleCardT = 0;
+          runIntroOffered = true;
+          spawnT = surgeT = orderT = Infinity;
+          orders = [{ ...route, word, mode: listening.modeFor(marks), marksAtDispatch: marks,
+            fault, cardEventId: nextDeliveryEventId(word) }];
+          Object.assign(P, { x: route.from.x, y: route.from.y + 64 });
+          RENDERER.setCam(P.x - W / 2, P.y - H / (2 * tiltK()));
+          listeningLab.showResult(`起始印記 ${marks}/4`);
+          cv.focus?.({preventScroll:true});
+        },
+        pickup() {
+          if (!listeningLabStorage || !orders.length || job || artPending()) return;
+          AUDIO.unlockFromInput?.();
+          inter = orders[0];
+          interact();
+          cv.focus?.({preventScroll:true});
+        },
+        arrive() {
+          if (!listeningLabStorage || !job || state !== "play") return;
+          Object.assign(P, { x: job.to.x, y: job.to.y + 70 });
+          RENDERER.setCam(P.x - W / 2, P.y - H / (2 * tiltK()));
+          cv.focus?.({preventScroll:true});
+        }
+      });
+    }
     window.DEV_MODE.mountDevPanel(document, {
       dev: true,
       nodes,
-      preselect: asked || "",
+      preselect: asked || (listeningLab ? "night-town" : ""),
+      listeningLab: listeningLab?.mount,
       getStage: id => window.CONTENT.getStage(id),
       onEnter(id) {
         start(id);
+        cv.focus?.({preventScroll:true});
         if (params.get("bossLab") === "1" || (STAGE.id === "bamboo-maze" && params.get("bambooBossLab") === "1")) {
           bossLabRun = true;
           tutorial = null;
@@ -9020,6 +9387,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const fixtureRandom = expansionApi.randomFor(settings.seed);
       const types = {
         normal:["ghost","runner","shooter","ghost","ghost"],
+        solo:["ghost"],
         tank:["tank","tank","tank","tank","tank"], boss:["boss"],
         bosses:["boss","boss","boss"], crowd:Array.from({length:96},(_,i)=>i%12===0?"tank":"ghost")
       }[settings.scene];
@@ -9039,10 +9407,25 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
       window.VIEWPORT?.setTiltScale?.(settings.tilt);
-      cv.focus?.();
+      cv.focus?.({preventScroll:true});
     }
     window.DEV_ACTIVE_SKILL_LAB.mount(expansionApi,{
+      focusGame:()=>cv.focus?.({preventScroll:true}),
       start:startExpansionLab,
+      late:(seed,tilt)=>{
+        const loadout=["hamaya","wind_hole","ice_ball"].map(id=>({id,rank:5,mutations:[]}));
+        startExpansionLab({loadout,scene:"boss",seed,tilt,stationary:true,diagnostics:false});
+        WL.katana=5;
+        for (const id of Object.keys(MUTATION_CONFIG)) addMutation(id);
+        // Build the same spent passive ranks without triggering the healing
+        // passive's combat effects before the controlled offer.
+        Object.assign(b,{shieldPicks:3,oilRegen:.12,heals:3,dmgUp:4,dmg:2.4,rate:4,crit:3,spd:3,dash:3,mag:3});
+        maxOil=160;
+        oil=110;
+        level=60;
+        xp=Array.from({length:5},(_,i)=>Math.round(CFG.xpNeed(level+i)*XP_NEED_SCALE)).reduce((a,b)=>a+b,0);
+        offerUp();
+      },
       pause:()=>togglePause(),
       tilt:value=>window.VIEWPORT?.setTiltScale?.(value),
       build:()=>{ if (expansionLabRound) openCodex("build"); },
@@ -9050,10 +9433,17 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       diagnostics:value=>{ if (expansionLabRound) expansionLabRound.diagnostics=value; },
       snapshot:()=>({
         state, elapsed, orderCount:orders.length,
+        courier:{x:P.x,y:P.y},
         enemies:enemies.filter(e=>e.hp>0).map(({x,y,hp,type})=>({x,y,hp,type})),
         build:getBuildState(), choices:state==="levelup" ? choices.map(c=>c.choiceId) : [],
-        effects:expansionSkills.visuals(P).map(({id,event})=>({id,event}))
+        level,rerolls,lateStats:{...lateStats},
+        effects:expansionSkills.visuals(P).map(({id,event})=>({id,event})),
+        violet:inkTrail.snapshot(),sealNail:sealNail.snapshot(WL.seal_nail,buildMutations),
+        shikigami:shikigami?.snapshot()
       })
+    },{
+      ids:["ink_trail","seal_nail","shikigami",...expansionApi.ids].filter(id=>WI[id]&&WEAPON_UPGRADES[id]),
+      cards:WI,upgrades:WEAPON_UPGRADES,mutations:MUTATION_CONFIG
     });
   }
 

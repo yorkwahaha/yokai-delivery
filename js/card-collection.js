@@ -69,7 +69,7 @@ function parseEvent(event) {
   if (event.kind !== "delivery" || typeof event.ok !== "boolean") return null;
   const key = wordKey(event.jp);
   if (!key) return null;
-  return { id: event.id, key, ok: event.ok };
+  return { id: event.id, key, ok: event.ok, qualification: event.qualification };
 }
 
 function applyEvent(state, event) {
@@ -79,9 +79,16 @@ function applyEvent(state, event) {
   if (base.events?.[parsed.id] === true) return { state: base, applied: false, reason: "duplicate" };
   const events = pruneEvents(Object.assign(Object.create(null), base.events, { [parsed.id]: true }));
   const marks = Object.assign(Object.create(null), base.marks);
-  if (parsed.ok) marks[parsed.key] = Math.min(MARK_CAP, clampMark(marks[parsed.key] || 0) + 1);
+  const before = clampMark(marks[parsed.key] || 0);
+  const proof = parsed.qualification;
+  // Saved journal entries from before listening mode have no qualification.
+  const eligible = proof === undefined || (before < 2
+    ? proof?.mode === "text"
+    : proof?.mode === "listening" && proof.audioHeard === true && proof.revealed === false && proof.fallback === false);
+  if (parsed.ok && eligible) marks[parsed.key] = Math.min(MARK_CAP, before + 1);
   const awards = Object.assign(Object.create(null), base.awards);
-  return { state: { v: 1, marks, events, awards }, applied: true, reason: parsed.ok ? "success" : "fail" };
+  return { state: { v: 1, marks, events, awards }, applied: true,
+    reason: !parsed.ok ? "fail" : eligible ? "success" : "ineligible" };
 }
 
 function packWords(pack) {
@@ -135,12 +142,14 @@ function deliveryWeights(words, marks) {
   const u = n - c;
   let pu = null;
   let pc = null;
-  if (c === 0 || u === 0 || c >= 100) {
+  if (c === 0 || u === 0) {
     const eq = 100 / n;
     if (u) pu = eq;
     if (c) pc = eq;
   } else {
-    const raw = (100 - c) / u;
+    // The 25-word table reserves 1% per full word. Scale that share for review pools.
+    const fullShare = Math.min(1, 25 / n);
+    const raw = (100 - c * fullShare) / u;
     pu = Math.min(20, raw);
     pc = (100 - u * pu) / c;
   }
@@ -190,6 +199,7 @@ function createCollection(storage = {}) {
 const api = {
   MARK_CAP,
   EVENT_CAP,
+  clampMark,
   wordKey,
   loadState,
   migrate,

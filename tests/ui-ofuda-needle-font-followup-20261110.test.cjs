@@ -92,6 +92,6 @@ test('pause fixed labels align above the formerly low ink position',()=>{
   const footer=traces.find(t=>t.text==='返回主選單');
   assert.ok(footer,'separate red action rendered');
   const red=window.UI.pauseButtons('main').find(b=>b.id==='menu');
-  assert.equal(footer.y,red.y+red.h/2+1+(20-5)/2,
-    'red footer label moved five logical pixels up');
+  assert.equal(footer.y,red.y+red.h/2-1+(20-5)/2,
+    'red footer and build labels use the same optical center');
 });

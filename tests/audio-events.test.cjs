@@ -120,6 +120,44 @@ test('Web Audio output shares compression and ducks effects while speech plays',
   const a=env.window.AUDIO;a.pickup();assert.equal(compressors.length,1);assert.equal(compressors[0].ratio.value,12);
   a.speak('ねこ');const ducked=gains.filter(n=>n.gain.value===0.3);assert.equal(ducked.length,1);a.stopSpeech();assert.equal(ducked[0].gain.value,1);
 });
+
+test('the listening prompt and feedback leave the current music and effects gain intact', () => {
+  const clips = [], gains = [], ramps = [];
+  class Audio {
+    constructor(src) { this.src = src; this.volume = 0.27; this.paused = true; clips.push(this); }
+    addEventListener() {}
+    pause() { this.paused = true; }
+    play() { this.paused = false; return Promise.resolve(); }
+  }
+  class Context extends PlaybackTestContext {
+    createGain() { const node = super.createGain(); node.gain.value = 1; gains.push(node); return node; }
+    createDynamicsCompressor() {
+      return { connect() {}, threshold: {}, knee: {}, ratio: {}, attack: {}, release: {} };
+    }
+  }
+  const track = new Audio("bgm");
+  const env = { window: { BGM: track, AudioContext: Context }, Audio, console, setTimeout: () => 0,
+    clearTimeout, performance: { now: () => 0 }, requestAnimationFrame: callback => ramps.push(callback) };
+  vm.runInNewContext(fs.readFileSync('js/audio.js', 'utf8'), env);
+  const a = env.window.AUDIO;
+  a.updateBgm(0.01, 'play', 0, 600);
+  a.pickup();
+  a.slash(1);
+  const effects = clips.at(-1);
+  const current = () => [track.volume, effects.volume, gains.map(node => node.gain.value), ramps.length];
+  const before = current();
+  assert.ok(gains.length >= 2);
+  const outcomes = [];
+  a.speakRecorded('assets/audio/delivery/night-town/12.mp3', status => outcomes.push(status));
+  assert.deepEqual(current(), before);
+  clips.at(-1).onended();
+  assert.deepEqual(outcomes, ['heard']);
+  assert.deepEqual(current(), before);
+  a.speak('ねこ', { duck: false });
+  assert.deepEqual(current(), before);
+  clips.at(-1).onended();
+  assert.deepEqual(current(), before);
+});
 test('blocked BGM attempts once until a user gesture retries it', async()=>{
   let attempts=0;const track={paused:true,volume:0,pause(){},play(){attempts++;return Promise.reject(new Error('NotAllowedError'));}};
   class Audio {addEventListener(){} pause(){} play(){return Promise.resolve();}}
