@@ -2627,6 +2627,46 @@ window.UI = (() => {
     ctx.restore();
   }
 
+  function drawPickupOrder(ctx, order, x, y) {
+    const delivery = window.DELIVERY_LISTENING;
+    const progress = delivery?.pickupProgress(order.marksAtDispatch);
+    const sealed = order.mode === "listening";
+    if (sealed) delivery?.drawCrate(ctx, x + 28, y + 27, 42);
+    else drawWordCue(ctx, order.word, x + 28, y + 27, 42);
+
+    const font = localCalligraphy ? pauseInkFont : cargoFont;
+    ctx.fillStyle = "#2c202a";
+    ctx.font = font(17, "900");
+    const title = sealed ? progress?.title || "聽辨貨箱" : order.word.zh;
+    drawCenteredResultInk(ctx, title, x + 120, y + (progress ? 17 : 27), 137);
+    if (!progress) return;
+    ctx.font = font(13, "700");
+    const width = Math.min(ctx.measureText(progress.collected).width, 98);
+    const left = x + 120 - (width + 39) / 2;
+    ctx.fillStyle = "#5e4038";
+    drawCenteredResultInk(ctx, progress.collected, left + width / 2, y + 37, 98);
+
+    const start = left + width + 9;
+    for (let i = 0; i < 4; i++) {
+      const cx = start + i * 9, cy = y + 37;
+      const obtained = i < progress.marks, attempt = i + 1 === progress.attempt;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 3.5);
+      ctx.lineTo(cx + 3.5, cy);
+      ctx.lineTo(cx, cy + 3.5);
+      ctx.lineTo(cx - 3.5, cy);
+      ctx.closePath();
+      if (obtained) {
+        ctx.fillStyle = "#853e46";
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = attempt ? "#945019" : "#9d8c7a";
+        ctx.lineWidth = attempt ? 1.65 : 0.8;
+        ctx.stroke();
+      }
+    }
+  }
+
   // 委託總覽：最急的先列，色條＝剩餘時間，箭頭＝房屋方向。不加底框，正在互動的那筆左側亮金線。
   function drawOrderList(ctx, x, y, w, rowH, orders, P, inter) {
     const rows = [...orders].sort((a, b) => a.life - b.life);
@@ -2940,12 +2980,13 @@ window.UI = (() => {
         const remaining = Math.round(Math.hypot(P.x - job.to.x, P.y - job.to.y) / 10) * 10;
         ctx.fillStyle = useQuestBoard ? '#43291d' : '#fff3ca';
         ctx.font = cargoFont(18, '900');
-        const label = sealed ? "聽辨貨箱" : job.word.zh;
+        const label = sealed ? window.DELIVERY_LISTENING.pickupProgress(job.marksAtDispatch).title || "聽辨貨箱" : job.word.zh;
         const labelX = taskX + (!sealed && job.word.cue === "text" ? 16 : 48);
         if (sealed) window.DELIVERY_LISTENING.drawCrate(ctx, taskX + 27, taskY + 16, 24);
         else if (job.word.cue !== 'text') drawWordCue(ctx, job.word, taskX + 27, taskY + 16, 24);
-        if (useQuestBoard) ctx.fillText(label, labelX, taskY + 27);
-        else inkText(ctx, label, labelX, taskY + 23);
+        const labelWidth = Math.max(10, taskX + taskW - labelX - 8);
+        if (useQuestBoard) ctx.fillText(label, labelX, taskY + 27, labelWidth);
+        else inkText(ctx, label, labelX, taskY + 23, labelWidth);
         drawCompass(ctx, taskX + 24, taskY + 40, extra.guideAngle, { color: '#ffd152', size: 1.1 });
         ctx.fillStyle = useQuestBoard ? '#5a3828' : '#82d8ff';
         ctx.font = readableFont(12, '900');
@@ -6321,6 +6362,7 @@ function fusionLayout(customViewport, model) {
     drawHintText,
     controlLabel, tutorialCopy, drawTutorial, drawActionIcon, TUTORIAL_BTNS,
     drawWordCue,
+    drawPickupOrder,
     drawMainMenu,
     drawHud, drawHudClassic, drawHudDiegetic,
     drawLevelUp,

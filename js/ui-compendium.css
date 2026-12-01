@@ -257,10 +257,13 @@
   background: radial-gradient(ellipse,#654155,#2a2032 76%);
 }
 .yc-word-art img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.yc-word-art.art-missing::after { content: "插畫暫缺"; color: var(--muted); }
+.yc-word:not(.sealed) .yc-word-art.art-missing::after { content: "插畫暫缺"; color: var(--muted); }
+.yc-word.sealed .yc-word-art { background: radial-gradient(ellipse,#9d7e89,#5b435b 86%); }
+.yc-word.sealed img { filter: brightness(0); }
+.yc-word.near-complete { border-color: #c6a46d; }
 .yc-word-note {
   position: relative; display: flex; flex-direction: column; align-items: center;
-  height: 4.8em; padding: .24em 1.6em .36em; justify-content: center; text-align: center;
+  height: 5.1em; padding: .24em .35em 1.27em; justify-content: center; text-align: center;
   color: #34201a;
   border-top: 1px solid #936843;
   background: linear-gradient(180deg,#c7906759,#f1dbb160 24%,#f0dbb77a),
@@ -273,12 +276,22 @@
 .yc-word-note strong { font-size: 1.32em; font-weight: 700; overflow-wrap: anywhere; line-height: 1.13; }
 .yc-reading { font-size: .76em; }
 .yc-word-note .yc-zh, .yc-word-note .yc-reading { font-size: .84em; }
-.yc-word-note > :not(.yc-mark) { max-width: 100%; }
+.yc-word-note > :not(.yc-word-progress) { max-width: 100%; }
 .yc-word-note .yc-reading, .yc-word-note .yc-zh { overflow-wrap: anywhere; }
 .yc-word.sealed .yc-word-note { background: #302431; color: var(--muted); box-shadow: inset 0 1px #8e675a66; }
 .yc-word.sealed .yc-word-note::before { border-color: #ac736b; }
 .yc-word.sealed .yc-word-note strong { font-size: .95em; font-weight: 400; }
-.yc-mark { position: absolute; right: .45em; bottom: .3em; font-size: .69em; font-variant-numeric: tabular-nums; }
+.yc-word-progress {
+  position: absolute; inset-inline: 0; bottom: .35em;
+  display: flex; align-items: center; justify-content: center; gap: .48em;
+  font-size: .75em; line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+.yc-word-stamps { display: inline-flex; gap: .29em; color: #85533f; }
+.yc-word.sealed .yc-word-stamps { color: #cfaf96; }
+.yc-word-stamps > span {
+  inline-size: .49em; block-size: .49em; border: 1px solid currentColor; transform: rotate(45deg);
+}
+.yc-word-stamps > .earned { background: currentColor; }
 .yc-seal {
   width: 2.2em; aspect-ratio: 1; display: grid; place-items: center; color: #d09b84;
   background: #643834; border: .13em double #b57e6d; transform: rotate(-8deg);
@@ -366,7 +379,7 @@
   .yc-short-hint { display: block; justify-self: end; color: var(--muted); font-size: .78em; }
   .yc-spread { gap: .35em; grid-template-columns: minmax(0,1fr) minmax(0,.9fr) minmax(0,1.7fr); }
   .yc-word-grid { grid-template-rows: minmax(0,1fr); }
-  .yc-word-note { height: 4.55em; }
+  .yc-word-note { height: 4.9em; }
   .yc-related { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .yc-secret:has(.yc-secret-variants) { display: block; overflow: auto; }
   .yc-secret-copy { overflow: visible; }

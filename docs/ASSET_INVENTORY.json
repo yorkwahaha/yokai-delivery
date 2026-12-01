@@ -153,14 +153,14 @@
     {
       "path": "assets/audio/bgm/stages/bamboo-maze/bamboo-maze__battle.mp3",
       "status": "canonical",
-      "bytes": 3780634,
-      "sha256": "1920a83e47aac7e9c9da143229e5d19aaf6f7595ad6d4db80cce4fdd5925b6e5"
+      "bytes": 3383175,
+      "sha256": "fababe85a8ab884a78edcb0ccbd200bc8c3e80cf1f3f2a0273bb0300297dacda"
     },
     {
       "path": "assets/audio/bgm/stages/bamboo-maze/bamboo-maze__boss.mp3",
       "status": "canonical",
-      "bytes": 1312958,
-      "sha256": "4919db0e246d270dc4f9133eea8cac093df24402000bf6f360121a6a8fe215ed"
+      "bytes": 3713857,
+      "sha256": "60c026c24367a3c2e6cd77414470ed7f2780ba70788b3b78fcf0fa6016feb331"
     },
     {
       "path": "assets/audio/bgm/stages/hyakki-kyoto/hyakki-kyoto__battle.mp3",
@@ -219,14 +219,14 @@
     {
       "path": "assets/audio/bgm/stages/snow-temple/snow-temple__battle.mp3",
       "status": "trial_pending_review",
-      "bytes": 3516372,
-      "sha256": "14c55a02fe1716f700dff1bb22ff5d758c6fe69aa04105951da21b275aa02b10"
+      "bytes": 3945314,
+      "sha256": "e98b9e207a9a92bc871cc8f0a577f45dafc38ca926cbfbfb4b87af90f94d423f"
     },
     {
       "path": "assets/audio/bgm/stages/snow-temple/snow-temple__boss.mp3",
       "status": "trial_pending_review",
-      "bytes": 5685688,
-      "sha256": "2650013b062e7f3a043eb21b27090a20d8bc7c90f90fae29fa569a8b77d4e9b3"
+      "bytes": 3903724,
+      "sha256": "476a657bff49b50c34d251e20e8fde79cc34746612e224b0fa185d22f87e11b5"
     },
     {
       "path": "assets/audio/bgm/stages/spirit-ferry/spirit-ferry__battle.mp3",

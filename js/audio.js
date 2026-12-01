@@ -74,11 +74,16 @@ window.AUDIO = (() => {
   // ships so public builds never request missing files; local DEV auto-detects
   // dropped files via stage-audio-review/files.json.
   const STAGE_BOSS_BGM_PROVIDED = new Set(window.CONTENT ? Object.keys(STAGE_BOSS_BGM_FILES) : []);
-  // Measured against the stage's battle track (EBU R128). Apply a fixed
-  // trim to the independent Boss track throughout crossfades and ducking.
+  // Match source loudness first, then intentionally give encounter music
+  // a 4.5 dB lead over ordinary battle music. Keep SFX and ending gains intact.
+  const BOSS_MUSIC_LIFT_DB = 4.5;
+  const BOSS_MUSIC_LIFT = 10 ** (BOSS_MUSIC_LIFT_DB / 20);
   const STAGE_BOSS_TRIM_DB = Object.freeze({
-    "night-town": -2.9, "rain-port": -1, "sakura-pass": .7, "bamboo-maze": 5
+    "night-town": -2.9, "rain-port": -1, "sakura-pass": .7, "bamboo-maze": 1.1,
+    "hyakki-kyoto": -1.7, "snow-temple": -.1, "spirit-ferry": -.2, yomi: -.6
   });
+  const bossTrackGain = (stageId, event = "boss") =>
+    10 ** ((BOSS_MUSIC_LIFT_DB + (event === "final" && stageId === "yomi" ? .5 : STAGE_BOSS_TRIM_DB[stageId] ?? 0)) / 20);
   const musicTrims = new WeakMap();
   const stageBgmTracks = new Map(), failedStageBgm = new Set();
   const stageBossBgmTracks = new Map(), failedStageBossBgm = new Set();
@@ -107,7 +112,7 @@ window.AUDIO = (() => {
         track = new Audio(window.audioAsset?.(path) || path);
         track.loop = true;
         track.preload = "none";
-        musicTrims.set(track, 10 ** (STAGE_BOSS_TRIM_DB[stageId] / 20));
+        musicTrims.set(track, bossTrackGain(stageId));
         trackVolume(track, 0);
         track.addEventListener?.("error", () => {
           failedStageBossBgm.add(stageId);
@@ -231,7 +236,7 @@ window.AUDIO = (() => {
   function trackVolume(track, value) {
     if (value === undefined) return musicLevels.get(track) ?? track.volume;
     musicLevels.set(track, value);
-    const level = value * (musicTrims.get(track) ?? 1);
+    const level = value * (musicTrims.get(track) ?? (track === window.BOSS_BGM ? BOSS_MUSIC_LIFT : 1));
     const gain = stageMediaNodes.get(track)?.gain.gain;
     if (gain) gain.value = level;
     else track.volume = Math.min(1, level);
@@ -257,8 +262,7 @@ window.AUDIO = (() => {
       const track = new Audio();
       track.preload = "none";
       track.loop = row.loop;
-      // Kyoto's replacement boss recording is 1.7 LU louder than its battle track.
-      if (stageAudioId === "hyakki-kyoto" && event === "boss") musicTrims.set(track, 10 ** (-1.7 / 20));
+      if (event === "boss" || event === "final") musicTrims.set(track, bossTrackGain(stageAudioId, event));
       trackVolume(track, 0);
       track.addEventListener("error", () => {
         if (stageTracks.get(event) !== track) return;

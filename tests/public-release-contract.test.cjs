@@ -315,7 +315,7 @@ test('delivery voice cache retains 32 recent clips and never evicts the current 
   assert.match(h.decoded.at(-1), /\/7\.mp3$/);
 });
 
-test('FFmpeg EBU R128: eight stage pairs stay within 1 LU at play gain with at least 1 dBTP headroom', () => {
+test('FFmpeg EBU R128: eight Boss tracks lead battle music by 4.5 LU within 1 LU tolerance, with at least 1 dBTP headroom', () => {
   function measure(file) {
     const run = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=true',
       '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, windowsHide: true });
@@ -340,7 +340,8 @@ test('FFmpeg EBU R128: eight stage pairs stay within 1 LU at play gain with at l
     const battleDB = 20 * Math.log10(battleGain);
     const bossDB = 20 * Math.log10(boss.volume);
     const difference = bossMeasure.lufs + bossDB - battleMeasure.lufs - battleDB;
-    assert.ok(Math.abs(difference) <= 1, `${stage}: ${difference} LU`);
+    assert.ok(Math.abs(difference - 4.5) <= 1, `${stage}: ${difference} LU`);
+    console.log(`${stage}: boss lead ${difference.toFixed(2)} LU, peak ${(bossMeasure.peak + bossDB).toFixed(2)} dBTP, gain ${boss.volume.toFixed(3)}`);
     assert.ok(Math.max(battleMeasure.peak + battleDB, bossMeasure.peak + bossDB) <= -1, stage);
   }
 });

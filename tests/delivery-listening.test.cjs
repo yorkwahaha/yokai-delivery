@@ -19,6 +19,17 @@ test("a delivery takes its format from the same marks snapshot as the draw", () 
   }
 });
 
+test("pickup labels separate collected marks from the mark being attempted", () => {
+  const { pickupProgress } = require("../js/delivery-listening.js");
+  const expected = [
+    ["", 1], ["", 2], ["聽辨貨箱・第 3 印", 3],
+    ["聽辨貨箱・第 4 印", 4], ["聽辨貨箱・複習", null]
+  ];
+  expected.forEach(([title, attempt], marks) => {
+    assert.deepEqual(pickupProgress(marks), { title, collected: `目前收藏 ${marks}/4`, marks, attempt });
+  });
+});
+
 test("journal reload preserves four stages, eligibility and event deduplication", () => {
   const rows = new Map();
   const storage = {
@@ -56,10 +67,14 @@ test("every active word across all eight stages has a distinct playable picture 
   const listening = require("../js/delivery-listening.js");
   const exceptions = new Set();
   const counts = [];
+  const imagePaths = new Set();
   for (const id of [...globalThis.DELIVERY_MEDIA.stageIds, "yomi"]) {
     const words = content.getStageWords(id);
     let playable = 0;
     for (const word of words) {
+      const image = globalThis.DELIVERY_MEDIA.pathForWord("image", word.jp);
+      assert.ok(image && fs.existsSync(path.join(__dirname, "..", image)), word.jp);
+      imagePaths.add(image);
       const question = listening.createQuestion(word, words, globalThis.DELIVERY_MEDIA, () => 0.5);
       const audio = globalThis.DELIVERY_MEDIA.pathForWord("audio", word.jp);
       assert.ok(audio && fs.existsSync(path.join(__dirname, "..", audio)), word.jp);
@@ -79,6 +94,7 @@ test("every active word across all eight stages has a distinct playable picture 
     counts.push(playable);
   }
   assert.deepEqual(counts, [20, 20, 19, 20, 20, 19, 19, 137]);
+  assert.equal(imagePaths.size, 140);
   assert.deepEqual(exceptions, new Set(["くすり", "はみがきこ", "おみやげ"]));
 });
 

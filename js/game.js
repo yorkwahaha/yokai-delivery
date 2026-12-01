@@ -2512,6 +2512,7 @@ if (isRainPort) {
       eliminatedIdx: -1,
       showMeaningT: 0,
       cardEventId: o.cardEventId,
+      marksAtDispatch: o.marksAtDispatch,
       parcel: o.mode === "listening" ? {
         mode: o.mode, fault: o.fault, review: o.marksAtDispatch === window.CARD_COLLECTION?.MARK_CAP,
         audioPath: window.DELIVERY_MEDIA?.pathForWord("audio", o.word.jp)
@@ -7787,8 +7788,6 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const isTarget = (inter === o);
 
       ctx.save();uprightHere(h.x,h.y+46);
-      // Restore the word's own cargo illustration INSIDE the bubble, alongside
-      // its Chinese name. Only the redundant yellow marker below is removed.
       const bw = 196, bh = 58;
       const bx = h.x - bw / 2;
       ctx.fillStyle = isTarget ? "#fffdf5" : "#f7f0df";
@@ -7803,18 +7802,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.fillStyle = isTarget ? "#ff8833" : "#c29d5b";
       ctx.fillRect(bx, floatY, bw, 3.5);
 
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#1e1824";
-      ctx.font = UI.cargoFont(18, "900");
-      const sealed = o.mode === "listening";
-      const cargoSize = 43, label = sealed ? "聽辨貨箱" : String(o.word?.zh || "？");
-      const labelWidth = Math.min(120, ctx.measureText(label).width);
-      const gap = 5, groupWidth = cargoSize + gap + labelWidth;
-      const startX = h.x - groupWidth / 2;
-      if (sealed) listening.drawCrate(ctx, startX + cargoSize / 2, floatY + 25, cargoSize);
-      else UI.drawWordCue(ctx, o.word, startX + cargoSize / 2, floatY + 25, cargoSize);
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, startX + cargoSize + gap, floatY + 25, 120);
+      UI.drawPickupOrder(ctx, o, bx, floatY);
 
       // 剩餘時間條 (金黃至火紅)
       ctx.fillStyle = isTarget ? "#ff8833" : "#ffa726";

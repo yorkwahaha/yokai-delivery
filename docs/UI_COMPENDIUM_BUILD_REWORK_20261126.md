@@ -2,6 +2,14 @@
 
 2026-11-26 · 本機候選 · `USER_PLAYTEST_PENDING`
 
+## 2026-12-01｜單字圖鑑剪影
+
+未滿四印的卡使用現有單字 WebP 的 Alpha 輪廓，由 CSS 將像素轉為墨黑。沒有圖源或載入失敗時才顯示「封」。0/4 顯示「尚未收藏」，1–3 印顯示還差幾枚，3/4 卡加暖金細框。第四印顯示彩色原圖、日文、假名、中文和再聽。題籤的四枚小印與數字置中，三行教材文字預留獨立空間。已開啟的圖鑑隨同源分頁的收藏寫入更新，保留篩選。
+
+標準圖鑑每頁八張，短視口四張。只有當頁的卡掛載圖片，關閉典籍釋放節點。既有瀏覽器與媒體快取沿用原圖 URL，沒有另存剪影或在戰鬥幀合成。
+
+試玩時在圖鑑選「關卡 → 夜行町」，即可看到 0–4 印樣本。 [PC DEV](http://127.0.0.1:8052/?dev=1&stageLab=1&compendiumReview=1&compendiumTab=words&fixture=A&uiFont=hanwang) · [同區網 iPad DEV](http://192.168.50.107:8052/?dev=1&s3play=1&stageLab=1&compendiumReview=1&compendiumTab=words&fixture=A) · [PC 實拍](../scratch/delivery-marks-review/compendium-pc.png) · [iPad 視口實拍](../scratch/delivery-marks-review/compendium-ipad.png)
+
 ## V2｜首頁修復、典籍細修、操作與自定義
 
 PC 和 iPad 可由首頁直接進入「操作與自定義」，暫停中的「夜行設定」也有同一入口。典籍 DEV 選 A 可看封印條目，選 D 可看後期技能及四張實際變異圖。 [PC 遊戲](http://127.0.0.1:8012/) · [PC 典籍 DEV](http://127.0.0.1:8012/?dev=1&stageLab=1&compendiumReview=1&compendiumTab=cards&fixture=D) · [iPad 遊戲](http://192.168.50.107:8013/?dev=1&s3play=1) · [iPad 典籍 DEV](http://192.168.50.107:8013/?dev=1&s3play=1&stageLab=1&compendiumReview=1&compendiumTab=cards&fixture=D)

@@ -17,12 +17,12 @@ test('final boss appearance crossfades ordinary BGM into Boss BGM over 1.1s',()=
   assert.equal(bgm.paused,false);assert.equal(boss.attempts,0);
   audio.startBossMusic();assert.equal(boss.paused,false);assert.equal(boss.volume,0);
   audio.updateBgm(.55,'play',0,600);
-  assert.ok(Math.abs(boss.volume-.135)<.0001);
+  assert.ok(Math.abs(boss.volume-.135 * 10 ** (4.5/20))<.0001);
   assert.ok(Math.abs(bgm.volume-.135)<.0001);
   audio.updateBgm(.55,'victory',600,600);
   assert.equal(bgm.paused,true);
   assert.equal(boss.paused,false);
-  assert.equal(boss.volume,.27);
+  assert.ok(Math.abs(boss.volume-.27 * 10 ** (4.5/20))<.0001);
 });
 
 test('Boss BGM continues throughout victory sequence and ends at results',()=>{

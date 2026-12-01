@@ -90,7 +90,7 @@
       pendingThumbnails.set(img, load);
       thumbnails.observe(img);
     });
-    let lastWordSize;
+    let lastWordSize, lastWordGallery, wordRefreshPending = false;
     const wordSize = () => query.matches ? 4 : 8;
     const tabIds = () => Object.keys(titles);
     const panelButton = key => Array.from(root.querySelectorAll("button[data-key]"))
@@ -188,7 +188,7 @@
     function closeDetail() {
       popup.close();
       popup.replaceChildren();
-      if (tab === "words" && lastWordSize !== wordSize()) render(detailFrom);
+      if (tab === "words" && (lastWordSize !== wordSize() || lastWordGallery !== context.words)) render(detailFrom);
       else focus(panelButton(detailFrom));
       detailFrom = null;
     }
@@ -327,12 +327,17 @@
           feedback.textContent = "播放 " + card.jp;
         }, "yc-word")
         : el("article", "yc-word sealed");
+      face.classList.toggle("near-complete", card.marks === 3);
       const field = el("span", "yc-word-art");
       const note = el("span", "yc-word-note");
+      const src = context.wordArt(card.key);
+      const art = image(src, null, (img, load) => {
+        img.fetchPriority = "low";
+        load();
+      });
+      field.append(art);
+      if (!src) field.classList.add("art-missing");
       if (open) {
-        const src = context.wordArt(card.jp);
-        field.append(image(src));
-        if (!src) field.classList.add("art-missing");
         const base = card.kanji || card.jp;
         const word = el("strong", "", base);
         word.lang = "ja";
@@ -346,16 +351,27 @@
         face.setAttribute("aria-label", "再聽 " + base + "，" + card.zh);
         field.append(el("span", "yc-listen", "再聽"));
       } else {
-        field.append(el("span", "yc-seal", "封"));
-        note.append(el("strong", "", "尚未收藏"));
+        const showSeal = () => {
+          const seal = el("span", "yc-seal", "封");
+          seal.setAttribute("aria-hidden", "true");
+          field.append(seal);
+        };
+        if (src) art.addEventListener("error", showSeal, {once:true});
+        else showSeal();
+        note.append(el("strong", "", card.marks ? `尚差 ${4 - card.marks} 枚印記` : "尚未收藏"));
       }
-      note.append(el("span", "yc-mark", card.progress));
+      const progress = el("span", "yc-word-progress");
+      const stamps = el("span", "yc-word-stamps");
+      stamps.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 4; i++) stamps.append(el("span", i < card.marks ? "earned" : ""));
+      progress.append(stamps, el("span", "yc-mark", card.progress));
+      note.append(progress);
       face.append(field, note);
       return face;
     }
 
     function renderWords() {
-      const gallery = context.words;
+      const gallery = lastWordGallery = context.words;
       lastWordSize = wordSize();
       const result = model.wordPage(gallery.cards, filter, page, lastWordSize);
       page = result.page;
@@ -567,6 +583,18 @@
     query.addEventListener("change", () => {
       if (root.open && tab === "words" && !popup.open) render(document.activeElement?.dataset.key);
     });
+    window.addEventListener("storage", event => {
+      if (!root.open || tab !== "words" || popup.open || context.review || wordRefreshPending) return;
+      const key = window.CARD_DELIVERY?.cardKey(location);
+      if (event.key !== null && event.key !== key && !event.key.startsWith(key + ":")) return;
+      wordRefreshPending = true;
+      requestAnimationFrame(() => {
+        wordRefreshPending = false;
+        if (root.open && tab === "words" && !popup.open && !context.review && lastWordGallery !== context.words) {
+          render(document.activeElement?.dataset.key);
+        }
+      });
+    });
 
     function handleKey(event, action) {
       root.removeAttribute("data-pad");
@@ -627,6 +655,7 @@
         thumbnails?.disconnect();
         panel.replaceChildren();
         review.replaceChildren();
+        lastWordGallery = null;
         context = null;
       },
       key: handleKey,

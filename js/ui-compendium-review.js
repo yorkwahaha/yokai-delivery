@@ -19,7 +19,8 @@
   const labels = Object.fromEntries(Object.entries(fixtures).map(([key, row]) => [key, key + " " + row.label]));
   const stages = window.DELIVERY_LEXICON.stages.slice(0, 7);
   const marks = Object.fromEntries(stages.flatMap((stage, i) =>
-    stage.words.slice(0, i === 0 ? 7 : 5).map((word, j) => [word.jp, j === 0 && i > 0 ? 2 : 4])));
+    stage.words.slice(0, i === 0 ? 7 : 5).map((word, j) =>
+      [word.jp, i === 0 && j >= 4 ? j - 3 : j === 0 && i > 0 ? 2 : 4])));
   const initial = params.get("fixture")?.toUpperCase();
   const tab = params.get("compendiumTab");
   window.COMPENDIUM_REVIEW = Object.freeze({

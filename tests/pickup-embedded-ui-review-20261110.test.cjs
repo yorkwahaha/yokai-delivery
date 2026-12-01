@@ -33,8 +33,12 @@ test('pickup bubble retains cargo picture next to the Chinese word, with no yell
   const end=src.indexOf('// 靠近町屋時顯示最短操作標籤',start);
   assert.ok(start>0&&end>start);
   const bubble=src.slice(start,end);
-  assert.match(bubble,/UI\.drawWordCue\(ctx, o\.word/);
-  assert.match(bubble,/ctx\.fillText\(label, startX \+ cargoSize \+ gap/);
+  assert.match(bubble,/UI\.drawPickupOrder\(ctx, o, bx, floatY\)/);
+  const ui=fs.readFileSync('js/ui.js','utf8');
+  const pickup=ui.slice(ui.indexOf('function drawPickupOrder'),ui.indexOf('// 委託總覽'));
+  assert.match(pickup,/else drawWordCue\(ctx, order\.word/);
+  assert.match(pickup,/const title = sealed \? .* : order\.word\.zh/);
+  assert.match(pickup,/drawCenteredResultInk\(ctx, title/);
   const marker=src.slice(src.indexOf('// 配送導引標記'),src.indexOf('// 若為送貨目的地'));
   assert.doesNotMatch(marker,/drawActionIcon/);
   assert.doesNotMatch(marker,/ctx\.arc\(/);

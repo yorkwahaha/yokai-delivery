@@ -81,6 +81,13 @@ function loadGame(options = {}) {
     innerHeight: 800,
     devicePixelRatio: 1,
     requestAnimationFrame() {},
+    ...(options.classroom ? {
+      setTimeout, clearTimeout,
+      Image: class {
+        naturalWidth = 1;
+        set src(value) { this.onload?.(); }
+      }
+    } : {}),
     localStorage: storage,
     location,
     document: {
@@ -102,6 +109,7 @@ function loadGame(options = {}) {
     vm.runInContext(`(() => {\n${read(file)}\n})()`, context, { filename: path.join(ROOT, file) });
   };
   for (const file of [
+    ...(options.classroom ? ["js/delivery-lexicon.js", "js/delivery-media.js"] : []),
     "js/words.js",
     "js/world.js",
     "js/dev-mode.js",
@@ -240,6 +248,57 @@ function deliver(game) {
 function chooseAt(game, pool, exclude, roll) {
   return game.env.CARD_DELIVERY.openCards(game.storage, game.location).choose(pool, exclude, () => roll);
 }
+
+test("rain-port starts with text for a fresh or mastery-only save and listening only from two saved marks", () => {
+  const storage = createStorage();
+  const game = boot({ storage, classroom: true });
+  game.useRandom(0);
+  game.start("rain-port");
+  const first = game.orders()[0];
+  assert.ok(first?.word);
+  assert.equal(game.pool().length, 20);
+  assert.equal(first.marksAtDispatch, 0);
+  assert.equal(first.mode, "text");
+  storage.setItem(game.env.CARD_DELIVERY.LEARNING_KEY, JSON.stringify({ v: 1, m: {
+    [first.word.jp]: { ok: 100, box: 5 }
+  } }));
+  game.start("rain-port");
+  assert.equal(game.orders()[0].mode, "text");
+  for (const marks of [0, 1, 2, 3, 4]) {
+    game.writeMarks({ [first.word.jp]: marks });
+    game.start("rain-port");
+    const order = game.orders()[0];
+    assert.equal(order.word.jp, first.word.jp);
+    assert.equal(order.marksAtDispatch, marks);
+    assert.equal(order.mode, marks < 2 ? "text" : "listening");
+    game.writeMarks({ [first.word.jp]: marks < 2 ? 4 : 0 });
+    const job = game.prepareOrder();
+    assert.equal(job.marksAtDispatch, marks);
+    assert.equal(Boolean(job.parcel), marks >= 2);
+    if (job.parcel) assert.equal(job.parcel.review, marks === 4);
+  }
+});
+
+test("a new word earns four marks across runs and shares its rain-port progress in yomi", () => {
+  const storage = createStorage();
+  let jp;
+  for (let marks = 0; marks <= 4; marks++) {
+    const game = boot({ storage, classroom: true });
+    game.useRandom(0);
+    game.start(marks % 2 ? "yomi" : "rain-port");
+    jp ||= game.pool()[0].jp;
+    const word = game.pool().find(row => row.jp === jp);
+    assert.ok(word);
+    game.usePool([word]);
+    game.clearOrders();
+    game.makeOrder();
+    const order = game.orders()[0];
+    assert.equal(order.marksAtDispatch, marks);
+    assert.equal(order.mode, marks < 2 ? "text" : "listening");
+    deliver(game);
+    assert.equal(game.markOf(jp), Math.min(marks + 1, 4));
+  }
+});
 
 test("makeOrder asks CARD_DELIVERY.choose for the delivery word", () => {
   const src = read("js/game.js");

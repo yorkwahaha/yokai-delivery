@@ -4,6 +4,11 @@
 // This wrapped parcel is excluded from picture questions (おみやげ).
 const CRATE_PATH = "assets/img/delivery/spirit-ferry/20.webp";
 const modeFor = marks => marks >= 2 ? "listening" : "text";
+const pickupLabels = ["", "", "聽辨貨箱・第 3 印", "聽辨貨箱・第 4 印", "聽辨貨箱・複習"];
+const pickupSteps = pickupLabels.map((title, marks) => Object.freeze({
+  title, collected: `目前收藏 ${marks}/4`, marks, attempt: marks < 4 ? marks + 1 : null
+}));
+const pickupProgress = marks => pickupSteps[marks] || pickupSteps[0];
 const redraw = new Set(["くすり", "はみがきこ", "おみやげ"]);
 // These pairs can describe the same subject, or are hard to tell apart at card size.
 const conflicts = [
@@ -139,7 +144,7 @@ function drawCrate(ctx, x, y, size) {
   return drawPicture(ctx, crate, x, y, size);
 }
 
-const api = { CRATE_PATH, modeFor, createQuestion, hidden, ready, prepare, downgrade, stampProof, drawCrate, drawPicture };
+const api = { CRATE_PATH, modeFor, pickupProgress, createQuestion, hidden, ready, prepare, downgrade, stampProof, drawCrate, drawPicture };
 if (typeof module === "object" && module.exports) module.exports = api;
 if (typeof globalThis !== "undefined") globalThis.DELIVERY_LISTENING = api;
 })();

@@ -6,7 +6,7 @@
   <title>妖怪快遞社：夜行配達 — Yokai Delivery Service</title>
   <link rel="preload" as="image" href="assets/img/cover.webp?v=20261010-character-set1" fetchpriority="high">
   <link rel="icon" href="assets/img/ui/hud/ui__lantern-oil.webp" type="image/webp">
-  <link rel="stylesheet" href="js/ui-compendium.css?v=20261128-neon">
+  <link rel="stylesheet" href="js/ui-compendium.css?v=20261201-word-silhouettes">
   <link rel="stylesheet" href="js/ui-delivery-listening.css?v=20261201-listen-once">
   <!-- Google Web Fonts: 和風書法字體與圓體 -->
   <link rel="preload" href="assets/fonts/YokaiNotoSansJP.woff2?v=20261101-font1" as="font" type="font/woff2" crossorigin>
@@ -307,7 +307,7 @@
     }
   </script>
   <script src="js/delivery-icon-art.js?v=20261128-neon"></script>
-  <script src="js/delivery-listening.js?v=20261201-delivery-visual"></script>
+  <script src="js/delivery-listening.js?v=20261201-pickup-marks"></script>
   <script src="js/ui-delivery-listening.js?v=20261201-listen-once"></script>
   <script src="js/game-skill-expansion.js?v=20261201-silk"></script>
   <script src="js/store.js?v=20261129-progress"></script>
@@ -319,14 +319,14 @@
   <script src="js/assets.js?v=20261128-charge-v2"></script>
   <script src="js/delivery-fish-audio.js?v=20261101-s2b17"></script>
   <script src="js/stage58-audio.js?v=20261128-classroom-eight"></script>
-  <script src="js/audio.js?v=20261201-listen-once"></script>
+  <script src="js/audio.js?v=20261201-boss-mix"></script>
   <script src="js/haptics.js?v=20261101-s2b17"></script>
   <script src="js/spritecook-dev.js?v=20261101-s2b17"></script>
   <script src="js/boss-roster-trial.js?v=20261120-classroom"></script>
   <script src="js/renderer.js?v=20261128-audit-opt1"></script>
   <script src="js/fx.js?v=20261128-audit-opt1"></script>
   <script src="js/skillfx.js?v=20261128-audit-opt1"></script>
-  <script src="js/ui.js?v=20261201-delivery-visual"></script>
+  <script src="js/ui.js?v=20261201-pickup-marks"></script>
   <script src="js/ui-upgrade-trial.js?v=20261129-late-stats"></script>
   <script src="js/overworld-layout.js?v=20261101-s2b17"></script>
   <script src="js/overworld.js?v=20261128-audit-opt1"></script>
@@ -384,10 +384,10 @@
     }
   </script>
   <script src="js/ui-compendium-model.js?v=20261126"></script>
-  <script src="js/ui-compendium.js?v=20261201-listening"></script>
+  <script src="js/ui-compendium.js?v=20261201-word-silhouettes"></script>
   <script>
     if (new URLSearchParams(location.search).get('compendiumReview') === '1' && window.DEV_MODE?.isStageLab(location)) {
-      document.write('<script src="js/ui-compendium-review.js?v=20261126"><' + '/script>');
+      document.write('<script src="js/ui-compendium-review.js?v=20261201-word-silhouettes"><' + '/script>');
     }
   </script>
   <script>
@@ -395,7 +395,7 @@
       document.write('<script src="js/dev-active-skill-lab.js?v=20261201-silk"><' + '/script>');
     }
   </script>
-  <script src="js/game.js?v=20261201-sanctuary-silk"></script>
+  <script src="js/game.js?v=20261201-pickup-marks"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).catch(() => {});
 </script>
