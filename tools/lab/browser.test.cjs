@@ -324,3 +324,20 @@ test("C2 final | real Web Audio starts for the promoted local clips", async ({pa
   expect((await lab.locator("select").evaluateAll(nodes=>nodes.map(node=>node.name))).some(name=>/mode|hitAudio|spacingTrial/i.test(name))).toBe(false);
   console.log(JSON.stringify(await page.evaluate(()=>c2AudioStarts)));
 });
+
+test('Lv5 katana starts and resets with default collision diagnostics enabled', async ({page}) => {
+  const errors=[];
+  page.on('pageerror', e=>errors.push(e.message));
+  page.on('console', m=>{if(m.type()==='error' && m.text().includes('遊戲迴圈發生錯誤')) errors.push(m.text());});
+  await page.goto('/?dev=1&stageLab=1&skillLab=expansion&skill=katana&scene=farBoss');
+  const lab=page.locator('#active-skill-lab');
+  for (let i=0;i<2;i++) {
+    if (!await lab.evaluate(n=>n.open)) await lab.locator('summary').click();
+    await expect(lab.getByLabel('顯示碰撞診斷')).toBeChecked();
+    await lab.getByRole('button',{name:'開始／重置'}).click();
+    await expect.poll(async()=>{const s=await snapshots(page); return s.state==='play' && s.elapsed>0.3;},{timeout:15000}).toBe(true);
+    const before=(await snapshots(page)).elapsed;
+    await expect.poll(async()=>{const s=await snapshots(page); return s.state==='play' && s.elapsed>before+0.3;}).toBe(true);
+    expect(errors).toEqual([]);
+  }
+});

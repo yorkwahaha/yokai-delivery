@@ -216,7 +216,7 @@ window.loadRuntimeArtManifest = () => {
     // A hung manifest request must not indefinitely block the S2 art screen.
     const controller = typeof AbortController === "function" ? new AbortController() : null;
     let timeoutId = null;
-    const request = fetch('assets/img/runtime-art-manifest.json?v=20261101-s2-stone1',
+    const request = fetch('assets/img/runtime-art-manifest.json?v=20261205-canonical-stages',
       controller ? { signal: controller.signal } : undefined)
       .then(res => { if (!res.ok) throw Error("MANIFEST_HTTP_" + res.status); return res.json(); });
     const timeout = typeof setTimeout === "function" ? new Promise((_, reject) => {
@@ -245,7 +245,7 @@ window.loadRuntimeArtManifest();
 async function loadS2ArtProdManifest() {
   if (!isS2ArtProdEnabled()) return null;
   // Unified runtime art manifest serves as authoritative single data source
-  const unifiedManifestUrl = 'assets/img/runtime-art-manifest.json?v=20261101-s2-stone1';
+  const unifiedManifestUrl = 'assets/img/runtime-art-manifest.json?v=20261205-canonical-stages';
 
   try {
     const manifest = await window.loadRuntimeArtManifest();
@@ -1637,7 +1637,7 @@ const STAGE_ART_RESOLVER = Object.freeze({
         stageId: "night-town",
         status: "APPROVED",
         requiresDevFlags: false,
-        source: "assets/img/scenery/",
+        source: "assets/img/stages/night-town/",
         artStatus: "APPROVED",
         autoPass: true
       });

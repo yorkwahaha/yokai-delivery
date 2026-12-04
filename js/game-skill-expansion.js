@@ -143,7 +143,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
     return {level, awakened, damage:coefficient * damage,
       cooldown:Math.max(1.65, cooldown * (has("speed") ? .85 : 1) - rate * .10),
       range:Math.round(range * reach), bounce, hits:hits + (has("chain") ? 2 : 0),chainContacts:has("chain") ? 2 : 0,
-      count, radius:14, speed:(awakened ? 620 : 540) * (has("speed") ? 1.25 : 1),
+      count, radius:14, speed:(awakened ? 1488 : level >= 3 ? 1296 : 540) * (has("speed") ? 1.25 : 1),
       life:awakened ? 4.8 : 2.35,
       fieldRadius:awakened ? 650 : 0, launchDistance:awakened ? 105 : 0,
       boss:.90, impact:has("weight") ? 1.24 : 1,

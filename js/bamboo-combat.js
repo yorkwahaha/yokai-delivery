@@ -44,38 +44,115 @@ window.BAMBOO_COMBAT = (() => {
   const SHOOTS_STRIKES = 5;
   const shootsTiming = Object.freeze({ telegraph: .34, active: .22 });
   const cutTiming = Object.freeze({ telegraph: 1.05, active: .28, recovery: .72 });
+  const c3aShootsWarning = .44, c3aShootsMaxWarning = .60, c3aCutMaxWarning = 1.20;
+  const walkStep = 8, playerRadius = 18, reactionTime = .14, escapeMargin = 4, lockReach = 40;
+  const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-  function markShoots(hazard, player) {
-    hazard.strike++;
-    hazard.x = player.x;
-    hazard.y = player.y;
-    hazard.zones = [{ x: player.x, y: player.y, rx: hazard.radius, ry: hazard.radius }];
-    hazard.phase = "telegraph";
-    hazard.remaining = shootsTiming.telegraph;
-    hazard.hit = false;
+  function contains(hazard, zone, point, margin = 0) {
+    const x = Math.abs(point.x - zone.x), y = Math.abs(point.y - zone.y);
+    return hazard.kind === "bambooCut"
+      ? x <= zone.rx + margin && y <= zone.ry + margin
+      : Math.hypot(x, y) <= zone.rx + margin;
   }
 
-  function start(e, player) {
+  function lockEscapable(hazard, player, zones, layoutsAt, warning, maxWarning, options) {
+    const blocked = options.escapeBlocked;
+    if (!blocked || blocked(player.x, player.y, playerRadius)) return null;
+    // Reserve reaction time and never assume a dash or a speed upgrade.
+    const speed = Math.min(230, options.playerWalkSpeed ?? 230);
+    const stepsFor = seconds => Math.floor(Math.max(0, seconds - reactionTime) * speed / walkStep);
+    const normalSteps = stepsFor(warning), maxSteps = stepsFor(maxWarning);
+    const origin = { x: player.x, y: player.y, col: 0, row: 0, steps: 0 };
+    const points = [origin], visited = new Set(["0,0"]);
+    const outside = (layout, point) => !layout.some(zone => contains(hazard, zone, point, escapeMargin));
+    let canExtendOriginal = false;
+    for (let i = 0; i < points.length; ++i) {
+      const from = points[i];
+      if (outside(zones, from)) {
+        if (from.steps <= normalSteps) return { zones, warning };
+        canExtendOriginal = true;
+        break;
+      }
+      if (from.steps >= maxSteps) continue;
+      for (const [dx, dy] of directions) {
+        const col = from.col + dx, row = from.row + dy, key = col + "," + row;
+        if (visited.has(key)) continue;
+        const x = origin.x + col * walkStep, y = origin.y + row * walkStep;
+        // This is an axis sweep against the same solids and bounds as player movement.
+        if (blocked(x, y, playerRadius, from.x, from.y)) continue;
+        visited.add(key);
+        points.push({ x, y, col, row, steps: from.steps + 1 });
+      }
+    }
+    if (canExtendOriginal) return { zones, warning: maxWarning };
+
+    // Only consider locks on connected floor near the original aim. Keep the
+    // stationary player inside a marked zone so camping alone cannot dodge.
+    for (const center of points) {
+      if (center.steps * walkStep > lockReach) break;
+      for (const layout of layoutsAt(center)) {
+        if (!layout.some(zone => contains(hazard, zone, player))) continue;
+        const exit = points.find(point => outside(layout, point));
+        if (exit) return { zones: layout, warning: exit.steps <= normalSteps ? warning : maxWarning };
+      }
+    }
+    return null;
+  }
+
+  function applyLock(hazard, lock, gap) {
+    hazard.phase = lock ? "telegraph" : "gap";
+    hazard.remaining = lock ? lock.warning : gap;
+    hazard.zones = lock ? lock.zones : [];
+    hazard.hit = false;
+    if (lock) {
+      hazard.x = lock.zones[0].x;
+      hazard.y = lock.zones[0].y;
+      hazard.warningDuration = lock.warning;
+    }
+    return !!lock;
+  }
+
+  function markShoots(hazard, player, options) {
+    hazard.strike++;
+    const at = ({ x, y }) => [{ x, y, rx: hazard.radius, ry: hazard.radius }];
+    const zones = at(player);
+    const lock = hazard.c3a
+      ? lockEscapable(hazard, player, zones, center => [at(center)], c3aShootsWarning, c3aShootsMaxWarning, options)
+      : { zones, warning: shootsTiming.telegraph };
+    return applyLock(hazard, lock, c3aShootsWarning + shootsTiming.active);
+  }
+
+  function start(e, player, options = {}) {
     const step = e.bambooAttack || 0;
     const attacks = e.trialBoss?.attacks;
     const cut = attacks ? attacks[step % attacks.length] === "bambooCut" : step % 2 === 0;
     const intense = e.final && e.hp <= e.max * .5;
     const kind = cut ? "bambooCut" : "bambooShoots";
-    const hazard = { kind, x: player.x, y: player.y, phase: "telegraph", remaining: cutTiming.telegraph, hit: false };
+    const c3a = !!(options.bambooC3a && intense && e.stageId === "bamboo-maze" &&
+      e.officialWaveBoss === true && e.bossIndex === 3 && window.GAME_COMBAT_MATH?.isOfficialWaveBoss(e));
+    const hazard = { kind, c3a, x: player.x, y: player.y };
     if (cut) {
       const vertical = Math.abs(player.x - e.x) < Math.abs(player.y - e.y);
-      hazard.direction = Math.sign(vertical ? player.y - e.y : player.x - e.x) || 1;
-      const zone = (x, y, rx, ry) => ({ x, y, rx, ry });
-      hazard.zones = [zone(player.x, player.y, vertical ? 46.8 : 145, vertical ? 145 : 46.8)];
-      if (intense) {
-        const side = (e.bambooAttack || 0) % 4 === 0 ? 1 : -1;
-        hazard.zones.push(zone(player.x + (vertical ? 105 * side : 0),
-          player.y + (vertical ? 0 : 105 * side), vertical ? 39 : 115, vertical ? 115 : 39));
-      }
+      const side = step % 4 === 0 ? 1 : -1;
+      const at = ({ x, y }, axis, flank) => {
+        const zones = [{ x, y, rx: axis ? 46.8 : 145, ry: axis ? 145 : 46.8 }];
+        if (intense) zones.push({ x: x + (axis ? 105 * flank : 0), y: y + (axis ? 0 : 105 * flank),
+          rx: axis ? 39 : 115, ry: axis ? 115 : 39 });
+        return zones;
+      };
+      const zones = at(player, vertical, side);
+      const layoutsAt = center => [at(center, vertical, side), at(center, vertical, -side),
+        at(center, !vertical, side), at(center, !vertical, -side)];
+      const lock = c3a
+        ? lockEscapable(hazard, player, zones, layoutsAt, cutTiming.telegraph, c3aCutMaxWarning, options)
+        : { zones, warning: cutTiming.telegraph };
+      const axis = lock ? lock.zones[0].ry > lock.zones[0].rx : vertical;
+      applyLock(hazard, lock, cutTiming.telegraph + cutTiming.active);
+      hazard.direction = Math.sign(axis ? hazard.y - e.y : hazard.x - e.x) || 1;
     } else {
       hazard.strike = 0;
       hazard.radius = intense ? 58 : 50;
-      markShoots(hazard, player);
+      markShoots(hazard, player, options);
     }
     e.hazard = hazard;
     e.bambooAttack = step + 1;
@@ -90,16 +167,18 @@ window.BAMBOO_COMBAT = (() => {
     if (!h) {
       e.attackCd = Math.max(0, (e.attackCd || 0) - dt);
       if (e.attackCd === 0 && Math.hypot(player.x - e.x, player.y - e.y) < 320 && (!gate || gate.ready(options,e,'telegraph'))) {
-        start(e, player);
-        gate?.record(options,e,'telegraph');
-        result.started = true;
+        const cast = start(e, player, options);
+        result.started = cast.phase === "telegraph";
+        if (result.started) gate?.record(options,e,'telegraph');
       }
       return result;
     }
     if (h.staggerNextShoot) {
       if (gate && !gate.ready(options,e,'telegraph')) return result;
-      delete h.staggerNextShoot; markShoots(h,player); gate?.record(options,e,'telegraph');
-      result.started=true; return result;
+      delete h.staggerNextShoot;
+      result.started = markShoots(h, player, options);
+      if (result.started) gate?.record(options,e,'telegraph');
+      return result;
     }
     h.remaining -= dt;
     if (h.phase === "telegraph") {
@@ -108,10 +187,8 @@ window.BAMBOO_COMBAT = (() => {
         gate?.record(options,e,'active');
         h.phase = "active"; h.remaining = h.kind === "bambooShoots" ? shootsTiming.active : cutTiming.active;
       }
-    } else if (h.phase === "active") {
-      if (!h.hit && h.zones.some(z => h.kind === "bambooCut"
-        ? Math.abs(player.x - z.x) <= z.rx && Math.abs(player.y - z.y) <= z.ry
-        : Math.hypot(player.x - z.x, player.y - z.y) <= z.rx)) {
+    } else if (h.phase === "active" || h.phase === "gap") {
+      if (h.phase === "active" && !h.hit && h.zones.some(zone => contains(h, zone, player))) {
         h.hit = true;
         result.hit = { kind: h.kind, damage: h.kind === "bambooCut" ? 16 : 18, x: player.x, y: player.y };
       }
@@ -120,11 +197,11 @@ window.BAMBOO_COMBAT = (() => {
           if (gate && !gate.ready(options,e,'telegraph')) {
             h.staggerNextShoot=true; h.phase='recovery'; h.remaining=0; return result;
           }
-          markShoots(h, player); gate?.record(options,e,'telegraph');
-          result.started = true;
+          result.started = markShoots(h, player, options);
+          if (result.started) gate?.record(options,e,'telegraph');
         } else {
           h.phase = "recovery";
-          h.remaining = cutTiming.recovery;
+          h.remaining = h.c3a && h.kind === "bambooShoots" ? 1.20 : cutTiming.recovery;
         }
       }
     } else if (h.remaining <= 0) {

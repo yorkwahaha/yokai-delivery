@@ -1,7 +1,7 @@
 "use strict";
 
 const createKatanaWardArt = (base, impactPath) => {
-  const slashDuration = .20, contactDuration = .14;
+  const slashDuration = .40, contactDuration = .14, slashFade = .08;
   // Reference radii of the first cutting edge and the full painted sweep, in source pixels.
   const slashRims = [197, 236, 236, 236, 236, 236];
   const contactOpacity = [1, 1, .72, .82];
@@ -51,7 +51,7 @@ const createKatanaWardArt = (base, impactPath) => {
     let active;
     return {
       swing(x, y, angle, reach, started) {
-        if (!slash?.every(frameReady) || !contacts?.every(frameReady)) return false;
+        if (!slash?.every(frameReady)) return false;
         active = {x,y,angle,reach,started,hits:[]};
         return true;
       },
@@ -71,11 +71,12 @@ const createKatanaWardArt = (base, impactPath) => {
         const size = reach * 512 / slashRims[slashFrame] * nearScale;
         const contactAlpha = thickNear && bossWarning ? .58 : 1;
         const slashAlpha = enlarged ? (bossWarning ? .42 : .90) : contactAlpha;
+        const tail = Math.min(1, (slashDuration - age) / slashFade);
         const widthScale = thickNear ? nearWidthScale : 1, heightScale = thickNear ? nearHeightScale : 1;
         if (thickNear && !bossWarning)
-          paintAt(ctx, slash[slashFrame], x, y, angle, size * innerInkScale, enlarged ? .24 : .32, widthScale, heightScale);
-        paintAt(ctx, slash[slashFrame], x, y, angle, size, slashAlpha, widthScale, heightScale);
-        if (age >= contactDuration) return;
+          paintAt(ctx, slash[slashFrame], x, y, angle, size * innerInkScale, (enlarged ? .24 : .32) * tail, widthScale, heightScale);
+        paintAt(ctx, slash[slashFrame], x, y, angle, size, slashAlpha * tail, widthScale, heightScale);
+        if (age >= contactDuration || !hits.length || !contacts?.every(frameReady)) return;
         const contactFrame = firstPaint ? 0 : Math.floor(age / contactDuration * contacts.length);
         for (const hit of hits) paintAt(ctx, contacts[contactFrame], hit.x, hit.y, angle, 96, contactOpacity[contactFrame]*contactAlpha);
       },

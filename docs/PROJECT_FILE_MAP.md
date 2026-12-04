@@ -16,4 +16,4 @@
 | .cleanup-archive/images/ | 所有退役圖片，Git 忽略，保留原相對路徑 |
 | .cleanup-archive/history/ | 歷史文件、測試及證據，Git 忽略 |
 
-正式及 DEV 根下採同類別：stages/<stage-id>/{scene,tiles,props,objects}/、enemies/<id>/、vfx/enemies/<id>/、delivery/<stage-id>/。前四關尚存歷史別名及 fallback；不能因 canonical 規格而直接移除舊實體。S5–8 已採 DEV canonical 目錄。共通 UI／技能／音訊不複製成八套。原始資料與退役路徑查 HISTORY_INDEX.json；現役清冊查 ASSET_REGISTRY.json、ASSET_INVENTORY.json、各關 manifest。
+正式及 DEV 根下採同類別：stages/<stage-id>/{scene,tiles,props,objects}/、enemies/<id>/、vfx/enemies/<id>/、delivery/<stage-id>/。八關公開場景統一 `assets/img/stages/<stage-id>/`；八關戰鬥／Boss 配樂統一 `assets/audio/bgm/stages/<stage-id>/`，配送圖音統一 `assets/{img,audio}/delivery/<stage-id>/`。2026-12-05 退役已證實重複的夜行町圖、舊 SFX 與妖櫻舊場景。雨港仍有真正的載入失敗 fallback 及舊版開發入口，保留相容實體；不因 canonical 規格移除仍在使用的檔案。共通 UI／技能／音訊不複製成八套。原始資料與退役路徑查 HISTORY_INDEX.json；現役清冊查 ASSET_REGISTRY.json、ASSET_INVENTORY.json、各關 manifest。

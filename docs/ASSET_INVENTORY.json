@@ -4,6 +4,196 @@
   "notes": "Unmigrated paths are inventoried, not approved for new usage; never delete without reference audit.",
   "retired": [
     {
+      "path": "assets/audio/sfx/barrier-lv5.mp3",
+      "sha256": "f27e68a3f33a018fca657337f0923306e8f923ef5093e2c040a21cc0c338deff",
+      "bytes": 29301
+    },
+    {
+      "path": "assets/audio/sfx/boom-lv1-4.mp3",
+      "sha256": "e05a292626b22fec4ffe3544a04b92e15015b1838ddb14ff1d1dabc61c85ecf5",
+      "bytes": 82353
+    },
+    {
+      "path": "assets/audio/sfx/boom-lv5.mp3",
+      "sha256": "c6d24b7dda3d71ab62b0655a3e8fd14702fb49a4816c06d387cfbcc67e0c25ce",
+      "bytes": 81644
+    },
+    {
+      "path": "assets/audio/sfx/boomerang.mp3",
+      "sha256": "7ddad536cff6562c772c3ede96a33d40f384bc05da046dbd37b37b6fd89c294a",
+      "bytes": 4223
+    },
+    {
+      "path": "assets/audio/sfx/boss-death.mp3",
+      "sha256": "012d072512129e30251ab2a74bf40cab585444ff7f700df8706d136ff9eeaeba",
+      "bytes": 52641
+    },
+    {
+      "path": "assets/audio/sfx/break-shield.mp3",
+      "sha256": "7a50f1dfcd3826a15f1184379423ef7dc886a6e8250d031c4edbb58fdfb11865",
+      "bytes": 34525
+    },
+    {
+      "path": "assets/audio/sfx/dash.mp3",
+      "sha256": "0bdb1d5024a7e658e19a65084f2f7830d544c8bb2acbe7299b6f27e383e74e3e",
+      "bytes": 26166
+    },
+    {
+      "path": "assets/audio/sfx/delivery-success.mp3",
+      "sha256": "583542e0d3fbb166bcd0b46ae3e5447a2ff6dbc96ac7e5c7a430d83630c4e4ea",
+      "bytes": 21644
+    },
+    {
+      "path": "assets/audio/sfx/delivery-wrong.mp3",
+      "sha256": "e48d121e2a559f635da354b47935b8b15f205c96d8afd5544666f0379a61d8f2",
+      "bytes": 22509
+    },
+    {
+      "path": "assets/audio/sfx/fanfare.mp3",
+      "sha256": "d18df78fe96384a1c61fb9569d2108815d6c6ef420c8d39542af7c5a8dca58a3",
+      "bytes": 101804
+    },
+    {
+      "path": "assets/audio/sfx/fire-lv1-4.mp3",
+      "sha256": "0a0c0187d9774bca5be08772972dd3d674bf7e81ffd1c55350375bdccef4211a",
+      "bytes": 25449
+    },
+    {
+      "path": "assets/audio/sfx/fire-lv5-ball.mp3",
+      "sha256": "23ebed22c7cac6caba3c3867eb3ee5f3bd4a3660ad2369a1052df46f7f94f109",
+      "bytes": 25141
+    },
+    {
+      "path": "assets/audio/sfx/fire-lv5-dragon.mp3",
+      "sha256": "256d44c41f92271e426b544a1b3a76764d3ee52d7fcb0ed11930fe5d31d1cfae",
+      "bytes": 31381
+    },
+    {
+      "path": "assets/audio/sfx/fire-lv5.mp3",
+      "sha256": "d7ba5247e5844f256488c302ec9e0acc16e4e34c4c1393d3c8bf7824cf295635",
+      "bytes": 64102
+    },
+    {
+      "path": "assets/audio/sfx/katana-lv5.mp3",
+      "sha256": "20d8ab75bf3816fe5a75c6cbf1e7b8a34d9cb64a5c614e8fd7444d7104a2ca03",
+      "bytes": 21315
+    },
+    {
+      "path": "assets/audio/sfx/level-up.mp3",
+      "sha256": "01dcbd0cf1626c7bb9b8f564cb93827b12cde55f77e30acf17292bf2bf30e4b5",
+      "bytes": 32204
+    },
+    {
+      "path": "assets/audio/sfx/lose.mp3",
+      "sha256": "017ad98e80d43b6813825334bd024ef6d034cc7ffaad2586a7840258ef3fd4a9",
+      "bytes": 103244
+    },
+    {
+      "path": "assets/audio/sfx/needle.mp3",
+      "sha256": "f3751e565495a3f3b8c50be709f859c2acab3ebcc0e2bbd1df9f14eb73ba3ff7",
+      "bytes": 13627
+    },
+    {
+      "path": "assets/audio/sfx/ofuda.mp3",
+      "sha256": "c108a5e07af378e2cc9811aa13bcd1755e51ab5713f300b6b36c523951a1e39a",
+      "bytes": 9403
+    },
+    {
+      "path": "assets/audio/sfx/sanctuary.mp3",
+      "sha256": "59a0203368e0d20c681a05422f15406e62f543e229dd55c23bf56886de648297",
+      "bytes": 28256
+    },
+    {
+      "path": "assets/audio/sfx/slash.mp3",
+      "sha256": "b76390b7dedf7e67222d5fce94c897ab18f983a66f5ca3ec0fbdf74d1f3af2f2",
+      "bytes": 13627
+    },
+    {
+      "path": "assets/audio/sfx/sword-slash5.mp3",
+      "sha256": "b7579170dd5d2f5186bd1703c6468111aeb97fc21af7f8adea6ebf5f1155f08e",
+      "bytes": 65088
+    },
+    {
+      "path": "assets/audio/sfx/thunder-lv1-4.mp3",
+      "sha256": "c39bccbfc2ed2d36a4286d1731d8ab86b4858923085acc920c61d180725e5d63",
+      "bytes": 23874
+    },
+    {
+      "path": "assets/audio/sfx/thunder-lv5.mp3",
+      "sha256": "a80a0406c95bcf72bffb569458765e964d6c0a2c120c7086bb991ce6d04f0d23",
+      "bytes": 50101
+    },
+    {
+      "path": "assets/audio/sfx/warning-pulse.mp3",
+      "sha256": "c68ef0d5ac9972c029feb624327b6da19084f2965223d108359cb183a00e585f",
+      "bytes": 29823
+    },
+    {
+      "path": "assets/img/scenery/ground.webp",
+      "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea",
+      "bytes": 131198
+    },
+    {
+      "path": "assets/img/scenery/ground_dirt.webp",
+      "sha256": "d8a5a5d885cff6c64f7912a5c8e58498acb2111ba59b9ab99592ed6f0407eb45",
+      "bytes": 134446
+    },
+    {
+      "path": "assets/img/scenery/house_shop.webp",
+      "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e",
+      "bytes": 60570
+    },
+    {
+      "path": "assets/img/scenery/house_shrine.webp",
+      "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f",
+      "bytes": 58326
+    },
+    {
+      "path": "assets/img/scenery/house_tavern.webp",
+      "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259",
+      "bytes": 68148
+    },
+    {
+      "path": "assets/img/scenery/prop_lantern.webp",
+      "sha256": "f68b511b421fd7be0aaa7df57504e9dc502cd0f87566e0e31c8ddee661a2c992",
+      "bytes": 32570
+    },
+    {
+      "path": "assets/img/scenery/prop_sakura.webp",
+      "sha256": "3e12eec863b60d3322dbcbd5b49a60eb85b4867a6ca7f35126a9273b4de98519",
+      "bytes": 66220
+    },
+    {
+      "path": "assets/img/scenery/prop_torii.webp",
+      "sha256": "1aa6ac94059c85aaeee685dbac2761868cfd09143e25704fd279e7ce72c5aedd",
+      "bytes": 47486
+    },
+    {
+      "path": "assets/img/sakura-pass/ground_mountain_dirt.webp",
+      "sha256": "882135a378a7d9c889953fb5f4d0837d4ae87b8607bae776a5bef489edf86765",
+      "bytes": 163666
+    },
+    {
+      "path": "assets/img/sakura-pass/ground_sakura_steps.webp",
+      "sha256": "6935c527db400bb57cf70038d5555d2f063bafb84091fa7df167459914568a6b",
+      "bytes": 139996
+    },
+    {
+      "path": "assets/img/sakura-pass/ground_trans_dirt_to_steps_h.webp",
+      "sha256": "262462da95d8172e888fd191c265b6ec3492702dd3291606f3ea25a2ad73195c",
+      "bytes": 147424
+    },
+    {
+      "path": "assets/img/sakura-pass/landmark_corrupted_sakura.webp",
+      "sha256": "7dd88ec8213577690972f2e6dbd4670ad703562a1a52f024d723db0cd799c7d2",
+      "bytes": 138578
+    },
+    {
+      "path": "assets/img/sakura-pass/shrine_pavilion.webp",
+      "sha256": "835fe17a73cf1af48bc2fc25cdf9cd7b155c7248423dc81075f079bfd869b22e",
+      "bytes": 82218
+    },
+    {
       "path": "assets/img/vfx/boom_lv5_vfx.png",
       "sha256": "94a212a8167d1c1c986544d60b106e6837352032954b15b1bb9d73b0cc612501",
       "bytes": 1443101
@@ -337,13 +527,13 @@
     }
   ],
   "totals": {
-    "files": 1765,
+    "files": 1727,
     "by_status": {
       "canonical": 406,
       "trial_pending_review": 795,
-      "legacy_unmigrated": 359,
-      "legacy_alias_active": 95,
+      "legacy_unmigrated": 354,
       "legacy_review_required": 62,
+      "legacy_alias_active": 62,
       "legacy_source_pending_renderer": 48
     }
   },
@@ -1321,70 +1511,16 @@
       "sha256": "dc2a437501ccdf8ebd2318cd60082cc392934af7238bb5a47ecde07736352bf7"
     },
     {
-      "path": "assets/audio/sfx/barrier-lv5.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 29301,
-      "sha256": "f27e68a3f33a018fca657337f0923306e8f923ef5093e2c040a21cc0c338deff"
-    },
-    {
-      "path": "assets/audio/sfx/boom-lv1-4.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 82353,
-      "sha256": "e05a292626b22fec4ffe3544a04b92e15015b1838ddb14ff1d1dabc61c85ecf5"
-    },
-    {
-      "path": "assets/audio/sfx/boom-lv5.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 81644,
-      "sha256": "c6d24b7dda3d71ab62b0655a3e8fd14702fb49a4816c06d387cfbcc67e0c25ce"
-    },
-    {
-      "path": "assets/audio/sfx/boomerang.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 4223,
-      "sha256": "7ddad536cff6562c772c3ede96a33d40f384bc05da046dbd37b37b6fd89c294a"
-    },
-    {
-      "path": "assets/audio/sfx/boss-death.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 52641,
-      "sha256": "012d072512129e30251ab2a74bf40cab585444ff7f700df8706d136ff9eeaeba"
-    },
-    {
       "path": "assets/audio/sfx/boss-slam-impact.mp3",
       "status": "legacy_unmigrated",
       "bytes": 137088,
       "sha256": "d1cce96561699734a68acb931c204d928c44b75bf57bdd804017a21283e4251d"
     },
     {
-      "path": "assets/audio/sfx/break-shield.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 34525,
-      "sha256": "7a50f1dfcd3826a15f1184379423ef7dc886a6e8250d031c4edbb58fdfb11865"
-    },
-    {
       "path": "assets/audio/sfx/charm-pickup.mp3",
       "status": "legacy_unmigrated",
       "bytes": 34480,
       "sha256": "e23bc610a40309d6d1862ce5270763e288e8b61056679eaf2521193b8b7f3f6b"
-    },
-    {
-      "path": "assets/audio/sfx/dash.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 26166,
-      "sha256": "0bdb1d5024a7e658e19a65084f2f7830d544c8bb2acbe7299b6f27e383e74e3e"
-    },
-    {
-      "path": "assets/audio/sfx/delivery-success.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 21644,
-      "sha256": "583542e0d3fbb166bcd0b46ae3e5447a2ff6dbc96ac7e5c7a430d83630c4e4ea"
-    },
-    {
-      "path": "assets/audio/sfx/delivery-wrong.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 22509,
-      "sha256": "e48d121e2a559f635da354b47935b8b15f205c96d8afd5544666f0379a61d8f2"
     },
     {
       "path": "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__cut-impact.mp3",
@@ -1401,8 +1537,8 @@
     {
       "path": "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__shoots-impact.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 10701,
-      "sha256": "0b29221d65b9e6d2cf6fc1aeed86a30572ff4323b7072fa0b448fa365477f9f7"
+      "bytes": 10493,
+      "sha256": "ba727d7b8a934d3551a6d2264ccad5b96ac985aab78650ef634ffd4e02c63062"
     },
     {
       "path": "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__shoots-warning.mp3",
@@ -1801,76 +1937,10 @@
       "sha256": "fc1ce574865b15c21624c3bdc5b14c06a9f29b6c0a4cf89383a71da1cf22292a"
     },
     {
-      "path": "assets/audio/sfx/fanfare.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 101804,
-      "sha256": "d18df78fe96384a1c61fb9569d2108815d6c6ef420c8d39542af7c5a8dca58a3"
-    },
-    {
       "path": "assets/audio/sfx/final-boss-death.mp3",
       "status": "legacy_review_required",
       "bytes": 29362,
       "sha256": "42a56449ca89b651e97e3b326865739656f71a65d3d840474b2c1346d5bacd7b"
-    },
-    {
-      "path": "assets/audio/sfx/fire-lv1-4.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 25449,
-      "sha256": "0a0c0187d9774bca5be08772972dd3d674bf7e81ffd1c55350375bdccef4211a"
-    },
-    {
-      "path": "assets/audio/sfx/fire-lv5-ball.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 25141,
-      "sha256": "23ebed22c7cac6caba3c3867eb3ee5f3bd4a3660ad2369a1052df46f7f94f109"
-    },
-    {
-      "path": "assets/audio/sfx/fire-lv5-dragon.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 31381,
-      "sha256": "256d44c41f92271e426b544a1b3a76764d3ee52d7fcb0ed11930fe5d31d1cfae"
-    },
-    {
-      "path": "assets/audio/sfx/fire-lv5.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 64102,
-      "sha256": "d7ba5247e5844f256488c302ec9e0acc16e4e34c4c1393d3c8bf7824cf295635"
-    },
-    {
-      "path": "assets/audio/sfx/katana-lv5.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 21315,
-      "sha256": "20d8ab75bf3816fe5a75c6cbf1e7b8a34d9cb64a5c614e8fd7444d7104a2ca03"
-    },
-    {
-      "path": "assets/audio/sfx/level-up.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 32204,
-      "sha256": "01dcbd0cf1626c7bb9b8f564cb93827b12cde55f77e30acf17292bf2bf30e4b5"
-    },
-    {
-      "path": "assets/audio/sfx/lose.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 103244,
-      "sha256": "017ad98e80d43b6813825334bd024ef6d034cc7ffaad2586a7840258ef3fd4a9"
-    },
-    {
-      "path": "assets/audio/sfx/needle.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 13627,
-      "sha256": "f3751e565495a3f3b8c50be709f859c2acab3ebcc0e2bbd1df9f14eb73ba3ff7"
-    },
-    {
-      "path": "assets/audio/sfx/ofuda.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 9403,
-      "sha256": "c108a5e07af378e2cc9811aa13bcd1755e51ab5713f300b6b36c523951a1e39a"
-    },
-    {
-      "path": "assets/audio/sfx/sanctuary.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 28256,
-      "sha256": "59a0203368e0d20c681a05422f15406e62f543e229dd55c23bf56886de648297"
     },
     {
       "path": "assets/audio/sfx/skilllv5.mp3",
@@ -2113,18 +2183,6 @@
       "sha256": "8d6811ac98e861cd189f01892a11dfc97354724695a4b9925c06778bcbc372bb"
     },
     {
-      "path": "assets/audio/sfx/slash.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 13627,
-      "sha256": "b76390b7dedf7e67222d5fce94c897ab18f983a66f5ca3ec0fbdf74d1f3af2f2"
-    },
-    {
-      "path": "assets/audio/sfx/sword-slash5.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 65088,
-      "sha256": "b7579170dd5d2f5186bd1703c6468111aeb97fc21af7f8adea6ebf5f1155f08e"
-    },
-    {
       "path": "assets/audio/sfx/system/system__fanfare.mp3",
       "status": "canonical",
       "bytes": 101804,
@@ -2155,18 +2213,6 @@
       "sha256": "c68ef0d5ac9972c029feb624327b6da19084f2965223d108359cb183a00e585f"
     },
     {
-      "path": "assets/audio/sfx/thunder-lv1-4.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 23874,
-      "sha256": "c39bccbfc2ed2d36a4286d1731d8ab86b4858923085acc920c61d180725e5d63"
-    },
-    {
-      "path": "assets/audio/sfx/thunder-lv5.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 50101,
-      "sha256": "a80a0406c95bcf72bffb569458765e964d6c0a2c120c7086bb991ce6d04f0d23"
-    },
-    {
       "path": "assets/audio/sfx/ui/ui__delivery-success.mp3",
       "status": "canonical",
       "bytes": 21644,
@@ -2177,12 +2223,6 @@
       "status": "canonical",
       "bytes": 22509,
       "sha256": "e48d121e2a559f635da354b47935b8b15f205c96d8afd5544666f0379a61d8f2"
-    },
-    {
-      "path": "assets/audio/sfx/warning-pulse.mp3",
-      "status": "legacy_alias_active",
-      "bytes": 29823,
-      "sha256": "c68ef0d5ac9972c029feb624327b6da19084f2965223d108359cb183a00e585f"
     },
     {
       "path": "assets/audio/sfx/world/hyakki-kyoto__ambience.mp3",
@@ -6041,84 +6081,6 @@
       "status": "legacy_review_required",
       "bytes": 158100,
       "sha256": "ef83e70b99321550fbb24c57f69afcec8be6dd76ad625888f558779eb3683a03"
-    },
-    {
-      "path": "assets/img/sakura-pass/ground_mountain_dirt.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 163666,
-      "sha256": "882135a378a7d9c889953fb5f4d0837d4ae87b8607bae776a5bef489edf86765"
-    },
-    {
-      "path": "assets/img/sakura-pass/ground_sakura_steps.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 139996,
-      "sha256": "6935c527db400bb57cf70038d5555d2f063bafb84091fa7df167459914568a6b"
-    },
-    {
-      "path": "assets/img/sakura-pass/ground_trans_dirt_to_steps_h.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 147424,
-      "sha256": "262462da95d8172e888fd191c265b6ec3492702dd3291606f3ea25a2ad73195c"
-    },
-    {
-      "path": "assets/img/sakura-pass/landmark_corrupted_sakura.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 138578,
-      "sha256": "7dd88ec8213577690972f2e6dbd4670ad703562a1a52f024d723db0cd799c7d2"
-    },
-    {
-      "path": "assets/img/sakura-pass/shrine_pavilion.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 82218,
-      "sha256": "835fe17a73cf1af48bc2fc25cdf9cd7b155c7248423dc81075f079bfd869b22e"
-    },
-    {
-      "path": "assets/img/scenery/ground.webp",
-      "status": "legacy_alias_active",
-      "bytes": 131198,
-      "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea"
-    },
-    {
-      "path": "assets/img/scenery/ground_dirt.webp",
-      "status": "legacy_alias_active",
-      "bytes": 134446,
-      "sha256": "d8a5a5d885cff6c64f7912a5c8e58498acb2111ba59b9ab99592ed6f0407eb45"
-    },
-    {
-      "path": "assets/img/scenery/house_shop.webp",
-      "status": "legacy_alias_active",
-      "bytes": 60570,
-      "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e"
-    },
-    {
-      "path": "assets/img/scenery/house_shrine.webp",
-      "status": "legacy_alias_active",
-      "bytes": 58326,
-      "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f"
-    },
-    {
-      "path": "assets/img/scenery/house_tavern.webp",
-      "status": "legacy_alias_active",
-      "bytes": 68148,
-      "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259"
-    },
-    {
-      "path": "assets/img/scenery/prop_lantern.webp",
-      "status": "legacy_alias_active",
-      "bytes": 32570,
-      "sha256": "f68b511b421fd7be0aaa7df57504e9dc502cd0f87566e0e31c8ddee661a2c992"
-    },
-    {
-      "path": "assets/img/scenery/prop_sakura.webp",
-      "status": "legacy_alias_active",
-      "bytes": 66220,
-      "sha256": "3e12eec863b60d3322dbcbd5b49a60eb85b4867a6ca7f35126a9273b4de98519"
-    },
-    {
-      "path": "assets/img/scenery/prop_torii.webp",
-      "status": "legacy_alias_active",
-      "bytes": 47486,
-      "sha256": "1aa6ac94059c85aaeee685dbac2761868cfd09143e25704fd279e7ce72c5aedd"
     },
     {
       "path": "assets/img/shooter.png",

@@ -9,14 +9,14 @@
       "id": "night-town",
       "name": "夜行町",
       "status": "APPROVED",
-      "default_runtime": "assets/img/scenery/",
+      "default_runtime": "assets/img/stages/night-town/",
       "requires_dev_flags": false,
       "notes": "Stage 1 uses canonical scenery assets; candidate triptych is reference only.",
       "assets": {
         "ground": {
           "id": "ground",
           "category": "ground",
-          "path": "assets/img/scenery/ground.webp",
+          "path": "assets/img/stages/night-town/tiles/night-town__ground.webp",
           "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea",
           "bytes": 131198,
           "source_status": "RUNTIME_ACTIVE",
@@ -26,7 +26,7 @@
         "ground_dirt": {
           "id": "ground_dirt",
           "category": "ground",
-          "path": "assets/img/scenery/ground_dirt.webp",
+          "path": "assets/img/stages/night-town/tiles/night-town__ground-dirt.webp",
           "sha256": "d8a5a5d885cff6c64f7912a5c8e58498acb2111ba59b9ab99592ed6f0407eb45",
           "bytes": 134446,
           "source_status": "RUNTIME_ACTIVE",
@@ -36,7 +36,7 @@
         "house_shop": {
           "id": "house_shop",
           "category": "buildings",
-          "path": "assets/img/scenery/house_shop.webp",
+          "path": "assets/img/stages/night-town/scene/night-town__house-shop.webp",
           "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e",
           "bytes": 60570,
           "source_status": "RUNTIME_ACTIVE",
@@ -46,7 +46,7 @@
         "house_shrine": {
           "id": "house_shrine",
           "category": "buildings",
-          "path": "assets/img/scenery/house_shrine.webp",
+          "path": "assets/img/stages/night-town/scene/night-town__house-shrine.webp",
           "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f",
           "bytes": 58326,
           "source_status": "RUNTIME_ACTIVE",
@@ -56,7 +56,7 @@
         "house_tavern": {
           "id": "house_tavern",
           "category": "buildings",
-          "path": "assets/img/scenery/house_tavern.webp",
+          "path": "assets/img/stages/night-town/scene/night-town__house-tavern.webp",
           "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259",
           "bytes": 68148,
           "source_status": "RUNTIME_ACTIVE",
@@ -66,7 +66,7 @@
         "prop_lantern": {
           "id": "prop_lantern",
           "category": "props",
-          "path": "assets/img/scenery/prop_lantern.webp",
+          "path": "assets/img/stages/night-town/props/night-town__lantern.webp",
           "sha256": "f68b511b421fd7be0aaa7df57504e9dc502cd0f87566e0e31c8ddee661a2c992",
           "bytes": 32570,
           "source_status": "RUNTIME_ACTIVE",
@@ -76,7 +76,7 @@
         "prop_sakura": {
           "id": "prop_sakura",
           "category": "props",
-          "path": "assets/img/scenery/prop_sakura.webp",
+          "path": "assets/img/stages/night-town/props/night-town__sakura.webp",
           "sha256": "3e12eec863b60d3322dbcbd5b49a60eb85b4867a6ca7f35126a9273b4de98519",
           "bytes": 66220,
           "source_status": "RUNTIME_ACTIVE",
@@ -86,7 +86,7 @@
         "prop_torii": {
           "id": "prop_torii",
           "category": "props",
-          "path": "assets/img/scenery/prop_torii.webp",
+          "path": "assets/img/stages/night-town/props/night-town__torii.webp",
           "sha256": "1aa6ac94059c85aaeee685dbac2761868cfd09143e25704fd279e7ce72c5aedd",
           "bytes": 47486,
           "source_status": "RUNTIME_ACTIVE",

@@ -68,6 +68,52 @@ window.KYOTO_PROCESSION = (() => {
   }
 
   const isKyoto = (e, options) => !!e && (e.stageId || options.stageId) === "hyakki-kyoto";
+
+  function isC3aFinal(e, options) {
+    const loc = window.location;
+    if (!window.DEV_MODE?.isLoopback?.(loc) || !window.DEV_MODE.isDevMode(loc)) return false;
+    if (e.officialWaveBoss !== true || e.bossIndex !== 3 || !window.GAME_COMBAT_MATH?.isOfficialWaveBoss?.(e) ||
+        e.stageId !== "hyakki-kyoto" || (options.stageId && options.stageId !== e.stageId)) return false;
+    const params = new URLSearchParams(loc.search);
+    return params.get("stage") === e.stageId && params.get("bossLab") === "1" && params.get("c3a") === "1";
+  }
+
+  // 0.85 秒前搖內，步行最多 128px（基礎步速 230px/s）。每 8px 用玩家的 18px 碰撞半徑檢查。
+  const WALK_STEP = 8;
+  const WALK_STEPS = 16;
+  const PLAYER_RADIUS = 18;
+  const STREET_DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const EXTRA_RECOVERY = .70;
+
+  function lockEscapableShock(shock, blocked) {
+    if (typeof blocked !== "function" || blocked(shock.x, shock.y, PLAYER_RADIUS)) return false;
+    // 只從玩家腳點延伸連通的街面。四向步數限制同時約束轉彎路程及取樣數（含原點最多 545）。
+    const points = [{ x: shock.x, y: shock.y, col: 0, row: 0, steps: 0 }];
+    const seen = new Set(["0,0"]);
+    for (let i = 0; i < points.length; ++i) {
+      const from = points[i];
+      if (from.steps === WALK_STEPS) continue;
+      for (const [dx, dy] of STREET_DIRECTIONS) {
+        const col = from.col + dx, row = from.row + dy;
+        const key = col + "," + row;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const x = shock.x + col * WALK_STEP, y = shock.y + row * WALK_STEP;
+        if (blocked(x, y, PLAYER_RADIUS)) continue;
+        const point = { x, y, col, row, steps: from.steps + 1 };
+        if (!zoneHit(shock, point)) return true;
+        points.push(point);
+      }
+    }
+    // 原鎖點覆蓋所有可達落腳點時，依步數試鄰近鎖點；仍須有同一街面上的圓外出口。
+    for (const center of points) {
+      shock.x = center.x;
+      shock.y = center.y;
+      if (points.some(point => !zoneHit(shock, point))) return true;
+    }
+    return false;
+  }
+
   function startBoss(e, player, options = {}) {
     const index = e.kyotoCrossings || 0;
     const vertical = index % 2 === 1;
@@ -178,11 +224,22 @@ window.KYOTO_PROCESSION = (() => {
         crossing.hit = true;
         result.hit = { kind: crossing.kind, damage: lane.damage ?? (crossing.index === 0 ? 15 : 17), x: lane.x, y: lane.y };
       }
-      if (crossing.remaining <= 0) { crossing.phase = "recovery"; crossing.remaining = .50; }
+      if (crossing.remaining <= 0) {
+        crossing.phase = "recovery";
+        crossing.remaining = .50 + (lane.extraRecovery || 0);
+      }
     } else if (crossing.remaining <= 0) {
+      let nextAttackCd = 1.45;
       if (crossing.index + 1 >= crossing.lanes.length && crossing.chainPointShock) {
         crossing.chainPointShock = false;
-        crossing.lanes.push({ x: player.x, y: player.y, rx: 86, ry: 86, round: true, warning: 0.85, damage: 17 });
+        const shock = { x: player.x, y: player.y, rx: 86, ry: 86, round: true, warning: 0.85, damage: 17 };
+        const pilot = isC3aFinal(e, options);
+        if (!pilot || lockEscapableShock(shock, options.blocked)) {
+          if (pilot) shock.extraRecovery = EXTRA_RECOVERY;
+          crossing.lanes.push(shock);
+        } else {
+          nextAttackCd += EXTRA_RECOVERY;
+        }
       }
       const next = crossing.lanes[crossing.index + 1];
       if (next) {
@@ -192,7 +249,7 @@ window.KYOTO_PROCESSION = (() => {
         result.cue = "crossingWarning";
       } else {
         delete e.hazard;
-        e.attackCd = 1.45;
+        e.attackCd = nextAttackCd;
         result.finished = true;
       }
     }

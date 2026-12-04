@@ -71,7 +71,7 @@ test('B17 second stage uses four approved distinct stone slab sprites and correc
   const manifest = JSON.parse(read('assets/img/runtime-art-manifest.json'));
   const s2 = manifest.stages['rain-port'].tiles.stoneVariants;
   assert.equal(s2.length, 4);
-  const stage1 = fs.readFileSync(path.join(root, 'assets/img/scenery/ground.webp'));
+  const stage1 = fs.readFileSync(path.join(root, 'assets/img/stages/night-town/tiles/night-town__ground.webp'));
   const stage1SHA = crypto.createHash('sha256').update(stage1).digest('hex');
   const seen = new Set();
   for (const item of s2) {

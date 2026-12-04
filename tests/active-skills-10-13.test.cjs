@@ -141,6 +141,14 @@ test("projectile specs cover every level and every distinct mutation pair", () =
   }
 });
 
+test("ice ball uses the approved speed curve and preserves the speed mutation", () => {
+  const api = require("../js/game-skill-expansion.js");
+  for (const [i, speed] of [540,540,1296,1296,1488].entries()) {
+    assert.equal(api.spec("ice_ball",i+1).speed,speed);
+    assert.equal(api.spec("ice_ball",i+1,{mutations:["mut_ice_ball_speed"]}).speed,speed*1.25);
+  }
+});
+
 test("bow relocks once, bosses take one heavy hit and the follow-up never branches", () => {
   const api = require("../js/game-skill-expansion.js");
   const doomed = target(200,0,"boss");

@@ -1,5 +1,9 @@
 # Yokai Delivery 音效來源盤點（2026-11-07）
 
+## 2026-12-05｜竹影迷宮破土音 B
+
+玩家選定 B（AGY C2 實錄剪輯，0.45 秒），已以原始 bytes 更新 `assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__shoots-impact.mp3`，SHA256 `ba727d7b8a934d3551a6d2264ccad5b96ac985aab78650ef634ffd4e02c63062`。依本機來源收據，素材為 CC0 1.0／Public Domain：Wikimedia Commons 的 [Dull thud](https://commons.wikimedia.org/wiki/File:Dull_thud.ogg)、[Assorted gravel rock and stones](https://commons.wikimedia.org/wiki/File:Assorted_gravel_rock_and_stones.ogg)，OpenGameArt 的 [Moving boulder](https://opengameart.org/content/moving-boulder)、[Breaking rock](https://opengameart.org/content/breaking-rock)、[Earth element magic spell](https://opengameart.org/content/earth-element-magic-spell)、[Bamboo stick swish](https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes)。[原始來源、授權證據、混音及雜湊收據](../scratch/balance-round2/bamboo-foley/receipt.md)。舊檔備份於同一 scratch 目錄，未部署。
+
 ## 2026-12-04｜C2 採用音檔
 
 - 靈針 B3 採用 48 kHz 單聲道整輪發射音（SHA256 `d9936d354424b9a16a49f2361104e0e744efffe8a121462d442fdeb45dc4e730`）。採用檔與本機 `needle__burst__lv05__8shot_xiu.mp3` 母檔逐位元相符，來源為專案 DSP 腳本 `make-needle-burst-8shot-xiu.cjs`。每輪只起播一次。缺檔使用一次單發聲。

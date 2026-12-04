@@ -10,6 +10,173 @@ const boot = () => loadGame({ location, stage: 'bamboo-maze' });
 const pointBlocked = (solids, x, y, r) => solids.some(s =>
   Math.hypot(x - Math.max(s.x0, Math.min(x, s.x1)), y - Math.max(s.y0, Math.min(y, s.y1))) < r);
 
+test('配送結界即時停戰，怪物依路徑逐步離圈且 Boss 不受推移', () => {
+  for (const dt of [1/30, 1/60, 1/120]) {
+    const game = boot();
+    game.start('bamboo-maze');
+    game.stopSpawns();
+    game.preparePickup();
+    assert.equal(game.realPickup(), true);
+    game.atDestination();
+    const { x, y, job } = game.snapshot();
+    job.readClosed = true;
+    game.update(.001);
+    job.readClosed = false;
+    const { elapsed, oil } = game.snapshot();
+    // A thin wall obstructs the direct outward line. Both ends can be walked around.
+    const wall = { x0:x+79, x1:x+91, y0:y-62, y1:y+62 };
+    game.worldSolids().push(wall);
+    const mob = game.addMob({x:x+47,y});
+    const boss = game.addMob({type:'boss',x:x+12,y,shield:false});
+    const firstX = mob.x, firstY = mob.y;
+    game.update(dt);
+    assert.equal(game.snapshot().job.reading, true);
+    assert.equal(game.snapshot().elapsed, elapsed);
+    assert.equal(game.snapshot().oil, oil);
+    assert.ok(Math.hypot(mob.x-firstX,mob.y-firstY)>0);
+    assert.ok(game.env.GAME_GEOMETRY.deliveryBarrierContains(mob,job.to,.6));
+    for(let age=dt;age<.5;age+=dt) {
+      const oldX=mob.x,oldY=mob.y;
+      game.update(dt);
+      for(let n=1;n<=32;++n) assert.equal(pointBlocked([wall],
+        oldX+(mob.x-oldX)*n/32,oldY+(mob.y-oldY)*n/32,16),false);
+    }
+    assert.equal(game.env.GAME_GEOMETRY.deliveryBarrierContains(mob,job.to,.6,16),false);
+    assert.deepEqual([boss.x,boss.y],[x+12,y]);
+    const stopped=[mob.x,mob.y];
+    game.update(.05);
+    assert.deepEqual([mob.x,mob.y],stopped);
+  }
+});
+
+function bambooCandidate({ terrain = () => false, attack = 1, fields, enabled = true } = {}) {
+  const combat = boot().env.BAMBOO_COMBAT;
+  const player = { x: 0, y: 0 };
+  const boss = { x: -90, y: 0, type: 'boss', final: true, hp: 500, max: 1000,
+    stageId: 'bamboo-maze', bossIndex: 3, officialWaveBoss: true, bambooAttack: attack, ...fields };
+  let probes = 0;
+  const options = { bambooC3a: enabled, escapeBlocked(x, y, r, fromX, fromY) {
+    assert.equal(r, 18);
+    ++probes;
+    return terrain(x, y, r, fromX, fromY);
+  } };
+  const tick = (dt = .016, extra) => combat.step(boss, player, dt, { ...options, ...extra });
+  return { boss, player, tick, probes: () => probes };
+}
+
+test('C3-A 五筍逐拍鎖腳、命中半徑、單拍傷害及 1.2 秒收招', () => {
+  for (const dt of [.008, .016, .030]) {
+    const { boss, player, tick } = bambooCandidate();
+    assert.equal(tick(dt).started, true);
+    const h = boss.hazard;
+    for (let beat = 1; beat <= 5; ++beat) {
+      assert.equal(h.strike, beat);
+      assert.equal(h.phase, 'telegraph');
+      assert.equal(h.remaining, .44);
+      const { x, y, rx } = h.zones[0];
+      assert.deepEqual([x, y, rx], [player.x, player.y, 58]);
+      const before = h.remaining;
+      tick(dt, { paused: true });
+      assert.equal(h.remaining, before);
+      player.x = x + 59;
+      while (h.phase === 'telegraph') assert.equal(tick(dt).hit, null);
+      assert.equal(h.zones[0].x, x, '預警到生效期間不得重新鎖定');
+      assert.equal(tick(dt).hit, null);
+      player.x = x + 58;
+      assert.equal(tick(dt).hit?.damage, 18);
+      assert.equal(tick(dt).hit, null);
+      player.x = x + 64;
+      while (h.phase === 'active') tick(dt);
+    }
+    assert.equal(h.phase, 'recovery');
+    assert.equal(h.remaining, 1.2);
+    assert.equal(tick(1.19).finished, false);
+    assert.equal(tick(.011).finished, true);
+    assert.equal(boss.attackCd, 1.1);
+  }
+});
+
+test('C3-A 狹巷雙斬換軸仍打中原地，窄死角五筍合法偏鎖仍追擊', () => {
+  const corridor = (x, y, r) => Math.abs(x) + r > 118 || Math.abs(y) + r > 24;
+  const cut = bambooCandidate({ terrain: corridor, attack: 0 });
+  for (let repeat = 0; repeat < 2; ++repeat) {
+    cut.boss.bambooAttack = repeat * 2;
+    assert.equal(cut.tick().started, true);
+    const h = cut.boss.hazard;
+    assert.deepEqual(Array.from(h.zones, z => [z.rx, z.ry]), [[46.8, 145], [39, 115]]);
+    assert.equal(h.remaining, 1.05);
+    cut.tick(h.remaining);
+    assert.equal(cut.tick().hit?.damage, 16);
+    cut.player.x = -56;
+    assert.equal(cut.tick().hit, null);
+    cut.tick(.28);
+    cut.tick(.72);
+    cut.tick(1.1 - .001);
+    cut.player.x = 0;
+  }
+
+  const pocket = (x, y, r) => Math.abs(x) + r > 58 || Math.abs(y) + r > 22;
+  const shoots = bambooCandidate({ terrain: pocket });
+  assert.equal(shoots.tick().started, true);
+  const h = shoots.boss.hazard;
+  for (let beat = 1; beat <= 5; ++beat) {
+    assert.equal(h.strike, beat);
+    const zone = h.zones[0];
+    assert.equal(pocket(zone.x, zone.y, 18), false);
+    assert.ok(Math.abs(zone.x) > 0 && Math.abs(zone.x) <= 40);
+    const escape = -Math.sign(zone.x) * 40;
+    assert.ok(Math.abs(escape - zone.x) > 58);
+    shoots.tick(h.remaining);
+    shoots.player.x = escape;
+    assert.equal(shoots.tick().hit, null);
+    shoots.player.x = 0;
+    assert.equal(shoots.tick().hit?.damage, 18);
+    shoots.tick(.22);
+  }
+});
+
+test('C3-A 掃掠跨薄牆時不把牆後落腳點當退路，且無解可逐拍恢復', () => {
+  const thinWall = (x, y, r, fromX = x) => Math.abs(y) + r > 22 || x + r > 36 ||
+    Math.max(-30 - Math.max(x, fromX), Math.min(x, fromX) + 30, 0) < r;
+  let trapped = true;
+  const { boss, tick, probes } = bambooCandidate({ terrain: (...args) => trapped && thinWall(...args) });
+  assert.equal(tick().started, false);
+  const h = boss.hazard;
+  assert.equal(h.strike, 1);
+  assert.equal(h.zones.length, 0);
+  assert.ok(probes() <= 2000);
+  trapped = false;
+  assert.equal(tick(h.remaining).started, true);
+  assert.equal(h.strike, 2);
+  assert.equal(h.zones[0].x, 0);
+  boss.shield = true;
+  assert.equal(tick().hit, null);
+  assert.equal(boss.hazard, undefined);
+});
+
+test('C3-A L 形退路需要轉彎時延長預警並保留原鎖點', () => {
+  const corner = (x, y) => !(x >= 0 && x <= 32 && Math.abs(y) <= 4 ||
+    Math.abs(x - 32) <= 4 && y >= 0 && y <= 72);
+  const { boss, player, tick } = bambooCandidate({ terrain: corner });
+  assert.equal(tick().started, true);
+  assert.deepEqual([boss.hazard.x, boss.hazard.y, boss.hazard.remaining], [0, 0, .60]);
+  tick(.60);
+  Object.assign(player, { x: 32, y: 56 });
+  assert.equal(tick().hit, null);
+  Object.assign(player, { x: 0, y: 0 });
+  assert.equal(tick().hit?.damage, 18);
+});
+
+test('C3-A 關閉候選、前三波、非正式尾王和高於半血皆沿用原預警', () => {
+  for (const entry of [{ enabled: false }, { fields: { bossIndex: 2 } },
+    { fields: { officialWaveBoss: false } }, { fields: { hp: 501 } }, { fields: { isClone: true } }]) {
+    const { boss, tick, probes } = bambooCandidate(entry);
+    assert.equal(tick().started, true);
+    assert.equal(boss.hazard.remaining, .34);
+    assert.equal(probes(), 0);
+  }
+});
+
 test('竹林有四邊竹牆與 5×5 個固定區塊，移到邊緣也不延伸', () => {
   const game = boot();
   const { CONTENT, WORLD } = game.env;
@@ -198,9 +365,10 @@ test('竹林實際繪製落葉地、彎路、房屋、竹叢和敵人，預警�
   const player = { x: 80, y: 100 };
   const shoots = env.BAMBOO_COMBAT.start(boss, player);
   assert.equal(shoots.remaining, .34);
-  const sample = () => {
+  const sample = (eruption, age) => {
     drawn.length = translations.length = scales.length = 0;
     assert.equal(BAMBOO_ART.paintHazard(ctx, shoots), true);
+    if (eruption) BAMBOO_ART.paintShootBurst(ctx, eruption, eruption.born + age);
     assert.deepEqual(translations[0], [80, 100]);
     assert.equal(ctx.globalAlpha, .8);
     assert.equal(alphaStack.length, 0);
@@ -218,22 +386,34 @@ test('竹林實際繪製落葉地、彎路、房屋、竹叢和敵人，預警�
 
   env.BAMBOO_COMBAT.step(boss, player, .05);
   assert.equal(shoots.remaining, .22);
-  const tip = sample().find(([img]) => img.path.endsWith('bamboo-shoots__impact.webp'));
+  const eruption = BAMBOO_ART.addShootBurst(shoots.zones[0], 1);
+  const tip = sample(eruption, 0).find(([img]) => img.path.endsWith('bamboo-shoots__impact.webp'));
   assert.ok(tip[4] < 80, '命中開始只露出尖端');
   assert.ok(Math.abs(tip[6] + tip[8]) < 1e-8, '尖端從原始落點冒出');
   env.BAMBOO_COMBAT.step(boss, player, .08);
   env.VIEWPORT.setTiltScale(.6);
-  const peak = sample();
+  const peak = sample(eruption, .08);
   const shoot = peak.find(([img]) => img.path.endsWith('bamboo-shoots__impact.webp'));
   assert.ok(shoot[4] > 490 && shoot[6] < tip[6], '同一張圖向上揭露至全高');
   assert.ok(peak.length >= 5, '尖峰同時繪出飛散碎屑');
   assert.deepEqual(scales, [[1, 1 / .6]], '只有立體圖層抵銷世界傾斜');
   env.BAMBOO_COMBAT.step(boss, player, .135);
-  assert.ok(sample().length < peak.length, '尾段不再繪製碎屑');
+  assert.ok(sample(eruption, .215).length < peak.length, '尾段不再繪製碎屑');
   env.BAMBOO_COMBAT.step(boss, player, .01);
   assert.equal(shoots.phase, 'telegraph');
   assert.equal(shoots.strike, 2);
   assert.deepEqual(sample().map(([img]) => img.path), startWarning.map(([img]) => img.path));
+  for (let i = 1; i < 5; i++) BAMBOO_ART.addShootBurst({x:80+i*10,y:100,rx:50},1+i*.56);
+  assert.equal(BAMBOO_ART.liveShootBursts(3.3).length,5);
+  drawn.length = 0;
+  BAMBOO_ART.paintShootBurst(ctx,eruption,4.75);
+  assert.equal(drawn.length,1);
+  assert.match(drawn[0][0].path, /bamboo-shoots__impact\.webp$/);
+  assert.equal(BAMBOO_ART.liveShootBursts(5).length,4);
+  for (let i = 0; i < 25; ++i) BAMBOO_ART.addShootBurst({x:i,y:100,rx:50},6);
+  assert.equal(BAMBOO_ART.liveShootBursts(6).length,20);
+  BAMBOO_ART.resetShootBursts();
+  assert.equal(BAMBOO_ART.liveShootBursts(6).length,0);
 });
 
 test('竹林 2D／2.5D 交會路網、取貨與三個答題點皆有連通路線', () => {

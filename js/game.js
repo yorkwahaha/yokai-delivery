@@ -196,16 +196,19 @@
     }
     return words;
   }
-  const blocked = (x, y, r = 18) => {
+  const blocked = (x, y, r = 18, fromX = x, fromY = y) => {
+    // The bamboo escape check also sweeps axis-aligned segments of this same player disk.
+    const left = Math.min(x, fromX), right = Math.max(x, fromX);
+    const top = Math.min(y, fromY), bottom = Math.max(y, fromY);
     // rain-port：直接用 runBounds 做半徑判 Y，涵蓋任意 X（真無限 X）
     if (runBounds) {
-      if (y - r < runBounds.minY || y + r > runBounds.maxY) return true;
-      if (x - r < runBounds.minX || x + r > runBounds.maxX) return true;
+      if (top - r < runBounds.minY || bottom + r > runBounds.maxY) return true;
+      if (left - r < runBounds.minX || right + r > runBounds.maxX) return true;
     }
     for (const s of solids) {
-      const dx = Math.max(s.x0 - x, x - s.x1, 0);
+      const dx = Math.max(s.x0 - right, left - s.x1, 0);
       if (dx >= r) continue;
-      const dy = Math.max(s.y0 - y, y - s.y1, 0);
+      const dy = Math.max(s.y0 - bottom, top - s.y1, 0);
       if (dy < r && Math.hypot(dx, dy) < r) return true;
     }
     return false;
@@ -249,30 +252,89 @@
     return window.GAME_GEOMETRY.deliveryBarrierContains(point, house, tiltK(), padding);
   }
 
-  function repelDeliveryMobs(house) {
-    const cx = house.x, cy = house.y + 70;
-    const rx = 245, ry = 165 / tiltK(), shortAxis = Math.min(rx, ry);
-    for (const e of enemies) {
-      if (e.type === "boss" || e.hp <= 0 || e.dying || e.vanish || e.done) continue;
-      const radius = Math.max(16, e.r || 0);
-      const dx = (e.x - cx) / rx, dy = (e.y - cy) / ry;
-      const edge = 1 + (radius + 4) / shortAxis;
-      if (dx*dx + dy*dy > edge*edge) continue;
-      // A scaled ellipse clears the body by at least its radius at every angle.
-      // Try the radial exit first, then open ground to either side of a wall.
-      const angle = Math.atan2(dy, dx);
-      search: for (let extra = 0; extra <= 240; extra += 24) {
-        const scale = edge + (2 + extra) / shortAxis;
-        for (let turn = 0; turn < 24; turn++) {
-          const a = angle + Math.ceil(turn / 2) * (turn % 2 ? 1 : -1) * Math.PI / 12;
-          const x = cx + Math.cos(a) * rx * scale, y = cy + Math.sin(a) * ry * scale;
-          if (blocked(x, y, radius)) continue;
-          e.x = x;
-          e.y = y;
-          break search;
-        }
+  function deliveryExitPath(enemy, house, radius) {
+    const cx = house.x, cy = house.y + 70, rx = 245, ry = 165 / tiltK();
+    const edge = 1 + (radius + 4) / Math.min(rx, ry);
+    const inside = (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= edge ** 2;
+    if (!inside(enemy.x, enemy.y) || blocked(enemy.x, enemy.y, radius)) return null;
+
+    const angle = Math.atan2((enemy.y - cy) / ry, (enemy.x - cx) / rx);
+    const scale = edge + 2 / Math.min(rx, ry);
+    for (let turn = 0; turn < 24; turn++) {
+      const a = angle + Math.ceil(turn / 2) * (turn % 2 ? 1 : -1) * Math.PI / 12;
+      const x = cx + Math.cos(a) * rx * scale, y = cy + Math.sin(a) * ry * scale;
+      if (blocked(x, y, radius)) continue;
+      if (!blocked(x, y, radius, enemy.x, enemy.y)) return [{ x, y }];
+      // The swept box is conservative on diagonals. Short segments let a
+      // straight exit pass close to the same obstacles as ordinary movement.
+      const count = Math.ceil(Math.hypot(x - enemy.x, y - enemy.y) / 8);
+      const dx = (x - enemy.x) / count, dy = (y - enemy.y) / count;
+      const path = [];
+      for (let i = 0; i < count; i++) {
+        const fromX = enemy.x + dx * i, fromY = enemy.y + dy * i;
+        const nextX = fromX + dx, nextY = fromY + dy;
+        if (blocked(nextX, nextY, radius, fromX, fromY)) break;
+        path.push({ x: nextX, y: nextY });
+      }
+      if (path.length === count) return path;
+    }
+
+    // Follow connected floor around a building if no tested ray is clear.
+    const step = 16, directions = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const points = [{ x: enemy.x, y: enemy.y, col: 0, row: 0, parent: null }];
+    const visited = new Set(["0,0"]);
+    for (let i = 0; i < points.length && i < 2048; ++i) {
+      const point = points[i];
+      if (!inside(point.x, point.y)) {
+        const path = [];
+        for (let p = point; p.parent; p = p.parent) path.push({ x: p.x, y: p.y });
+        return path.reverse();
+      }
+      for (const [dx, dy] of directions) {
+        const col = point.col + dx, row = point.row + dy, key = col + "," + row;
+        if (visited.has(key)) continue;
+        const x = enemy.x + col * step, y = enemy.y + row * step;
+        if (blocked(x, y, radius, point.x, point.y)) continue;
+        visited.add(key);
+        points.push({ x, y, col, row, parent: point });
       }
     }
+    return null;
+  }
+
+  function repelDeliveryMobs(reading, dt) {
+    if (!reading.repulsion) {
+      reading.repulsion = [];
+      for (const enemy of enemies) {
+        if (enemy.type === "boss" || enemy.hp <= 0 || enemy.dying || enemy.vanish || enemy.done) continue;
+        const radius = Math.max(16, enemy.r || 0);
+        const path = deliveryExitPath(enemy, reading.to, radius);
+        if (!path?.length) continue;
+        const length = path.reduce((sum, point, i) => sum + dist(point, path[i - 1] || enemy), 0);
+        reading.repulsion.push({ enemy, radius, path, length, age: 0, index: 0 });
+      }
+    }
+    if (!reading.repulsion.length) return;
+    const duration = .42;
+    reading.repulsion = reading.repulsion.filter(push => {
+      const { enemy, radius, path, length } = push;
+      if (enemy.hp <= 0 || enemy.dying || enemy.vanish || enemy.done) return false;
+      const before = 1 - push.age / duration;
+      push.age = Math.min(duration, push.age + dt);
+      const after = 1 - push.age / duration;
+      let travel = length * (before ** 2 - after ** 2);
+      while (push.index < path.length && travel > 0) {
+        const point = path[push.index], distance = dist(enemy, point);
+        const fraction = distance > travel ? travel / distance : 1;
+        const x = enemy.x + (point.x - enemy.x) * fraction, y = enemy.y + (point.y - enemy.y) * fraction;
+        if (blocked(x, y, radius, enemy.x, enemy.y)) return false;
+        enemy.x = x;
+        enemy.y = y;
+        if (fraction === 1) push.index++;
+        travel -= distance;
+      }
+      return push.age < duration && push.index < path.length;
+    });
   }
 
   // 書法字體由 index.html 本地 Yuji Syuku 子集提供；Noto Sans JP
@@ -588,7 +650,7 @@
     bossBanners.push({ text, color, life: 2.6, maxLife: 2.6 });
     if (bossBanners.length > 3) bossBanners.shift();
   }
-  let bossLabRun = false;
+  let bossLabRun = false, c3aBossLabRun = false;
   // Explicit isolated DEV loadout; never grant skills or progress on public hosts.
   const skillLabRank = (() => {
     if (!window.DEV_MODE?.isDevMode?.(window.location) || window.DEV_MODE?.isFusionLab?.(window.location)) return 0;
@@ -1995,7 +2057,10 @@ if (isRainPort) {
     window.loadGameArt?.();
     window.loadStageMapArt?.(stageId);
     window.BOSS_ROSTER_TRIAL?.load(stageId);
-    if (stageId === "bamboo-maze") window.BAMBOO_ART?.load();
+    if (stageId === "bamboo-maze") {
+      window.BAMBOO_ART?.resetShootBursts();
+      window.BAMBOO_ART?.load();
+    }
     stageLabArtFor(stageId)?.load();
     if (expansionIds.some(id=>expansionLab || STORE.isActiveSkillUnlocked(id)) && typeof fetch==="function") void expansionApi.loadArt();
     // Release the S2 terrain backing when starting a different stage directly.
@@ -2006,7 +2071,7 @@ if (isRainPort) {
     expansionLabRound = expansionLabRandom = null;
     officialCombatSeed = window.crypto?.getRandomValues?.(new Uint32Array(1))[0] ?? (Date.now() >>> 0);
     officialKatanaNearRandom = officialKatanaWindRandom = officialKatanaArt = undefined;
-    bossLabRun = false;
+    bossLabRun = c3aBossLabRun = false;
     rainCycle.reset();
     weatherClock = 0;
     if (STAGE.id === "rain-port") {
@@ -3150,6 +3215,7 @@ if (isRainPort) {
 
   function stopStageLabHazards() {
     if (!window.STAGE_ROUTE_LAYOUTS?.[STAGE.id]) return;
+    if (STAGE.id === "bamboo-maze") window.BAMBOO_ART?.resetShootBursts();
     for (const e of enemies) {
       delete e.hazard;
       delete e.bambooRush;
@@ -4176,7 +4242,11 @@ if (isRainPort) {
         const wardArt = officialKatanaArt;
         const nearRandom = dualScale && (officialKatanaNearRandom ??= expansionApi.randomFor(officialCombatSeed ^ 0x9e3779b9));
         const wardSound = wardArt?.sounds(AUDIO);
-        let paintedWard = false;
+        const paintedWard = refinedWard && wardArt?.swing(P.x, P.y, faceAng, wardReach, elapsed);
+        if (refinedWard) {
+          if (!paintedWard) RENDERER.addSlashArc(P.x, P.y, wardReach * .85, faceAng, 2.2, 4);
+          SKILLFX.play("katana", "swing", 4, {x:P.x,y:P.y,ang:faceAng,reach:wardReach});
+        }
         // 僅判定面朝方向前方扇形範圍 (角度差 <= spec.arc 弧度，約 140 度角)
         if (!spec.isAwakened || wardReach) for (const e of enemies) {
           if (wardReach && ((!dualScale && e.type === "boss") || e.shield || e.vanish || e.done)) continue;
@@ -4196,13 +4266,10 @@ if (isRainPort) {
               }
               if (katanaHits && e.hp < hpBefore) katanaHits.near++;
               if (refinedWard) {
-                if (nearHits.size === 1) {
-                  paintedWard = wardArt?.swing(P.x, P.y, faceAng, wardReach, elapsed);
-                  if (!paintedWard) RENDERER.addSlashArc(P.x, P.y, wardReach * .85, faceAng, 2.2, 4);
-                  SKILLFX.play("katana", "swing", 4, {x:P.x,y:P.y,ang:faceAng,reach:wardReach});
+                if (e.hp < hpBefore) {
+                  if (paintedWard) wardArt.contact(e.x, e.y);
+                  if (nearHits.size <= 3) SKILLFX.play("katana", "hit", 5, {x:e.x,y:e.y,ang:faceAng,crit:crit?.isCrit});
                 }
-                if (paintedWard) wardArt.contact(e.x, e.y);
-                if (nearHits.size <= 3) SKILLFX.play("katana", "hit", 5, {x:e.x,y:e.y,ang:faceAng,crit:crit?.isCrit});
                 // Let the actual projectile spend its own pierce slots before our push moves the target.
                 if (wardKnocks && canKnockKatanaWard(e)) wardKnocks.set(e, (e.x-P.x)*aimX + (e.y-P.y)*aimY);
                 else if (!wardKnocks) knockKatanaWard(e);
@@ -5884,6 +5951,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (!deliveryBarrierContains(P, job.to, 14)) {
         job.reading = false;
         job.readClosed = true;
+        delete job.repulsion;
         // Leaving drops protection, not the deadline or failure penalty.
         say("離開結界・答題倒數持續", P.x, P.y - 45, "#ffcfb4");
       }
@@ -6036,9 +6104,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (Math.hypot(m.x, m.y) > 0.05) {
       P.faceAng = Math.atan2(m.y, m.x);
     }
-    const baseSpd = getEffectiveMoveSpeed();
+    const walkSpeed = getEffectiveMoveSpeed();
     const inMud = mudZones.some(z => z.life > 0 && dist(P, z) <= z.r);
-    const sp = dashT > 0 ? 780 : baseSpd * (inMud ? 0.78 : 1);
+    const sp = dashT > 0 ? 780 : walkSpeed * (inMud ? 0.78 : 1);
     const steps = Math.max(1, Math.ceil(sp * dt / 9));
     for (let i = 0; i < steps; i++) {
       const nx = P.x + m.x * sp * dt / steps;
@@ -6057,7 +6125,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (job) autoPlay.distance += actual;
     }
     // Use the current collision tiles before freezing combat for the frame.
-    if (job?.reading) repelDeliveryMobs(job.to);
+    if (job?.reading) repelDeliveryMobs(job, dt);
 
     if (keys.has("dash")) dash();
 
@@ -6234,6 +6302,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const oldPhase=h?.phase,oldFanPass=h?.sweepPass;
         const stepped = window.BOSS_AI.step(e, P, dt, {
           blocked: (x, y, r = 32) => blocked(x, y, r),
+          // Approved Bamboo encounter behavior is the default; the old baseline is local-only.
+          bambooC3a: STAGE.id === "bamboo-maze" && c3aBossLabRun !== "baseline",
+          escapeBlocked: blocked,
+          playerWalkSpeed: walkSpeed * (inMud ? .78 : 1),
           stageId: STAGE.id,
           // Boss sprite footY=44 is upright screen-space; world Y is tilt-scaled.
           bossVisualFootOffsetY: STAGE.id === 'night-town' || STAGE.id === 'sakura-pass' ? 44 / tiltK() : 0,
@@ -6268,6 +6340,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             oldPhase === "telegraph" && e.hazard.phase === "active" ? "Impact" : null;
           if (suffix) {
             const cue = e.hazard.kind + suffix;
+            if (cue === "bambooShootsImpact") window.BAMBOO_ART?.addShootBurst(e.hazard.zones[0], elapsed);
             AUDIO.playOptionalCue?.(cue, bambooCombat.cueFiles[cue], suffix === "Warn" ? .40 : .65);
           }
         }
@@ -6636,7 +6709,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         ...(STAGE.id === "sakura-pass" ? { artStatus: "TEMP_FALLBACK" } : {}),
         bossTheme: STAGE_ENEMY.bossTheme,
         oilReward: isRainPortNormal && waveIndex < 2 ? plan.oil + 10 : plan.oil,
-        hp: bossHp,
+        hp: c3aBossLabRun && plan.role === "final" ? Math.floor(bossHp * .5) : bossHp,
         max: bossHp,
         speed: STAGE.id === "rain-port"
           ? (plan.role === "final" ? 112 : plan.role === "gate" ? 105 : 98)
@@ -7607,7 +7680,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (expansionLabRound?.diagnostics && WL.katana) {
       const angle = P.faceAng || 0;
       const spec = resolveAttackSpec("katana", WL.katana, combatBuildState());
-      const radius = spec.isAwakened ? katanaWardReach(spec) : spec.reach;
+      const radius = spec.isAwakened ? (spec.nearSlash?.reach ?? 0) : spec.reach;
       ctx.save();
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 5]);
@@ -8018,6 +8091,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       actors.push({enemy:e,y:e.y+(e.type==="boss" ? 44 : e.type==="mis" ? 27 : 19)});
       if (routeBosses && e.type === "boss" && e.hp > 0) routeBosses.push(e);
     }
+    const bambooArt = STAGE.id === "bamboo-maze" && window.BAMBOO_ART;
+    if (bambooArt) for (const shoot of bambooArt.liveShootBursts(elapsed)) {
+      if (nearView(shoot.x, shoot.y, shoot.rx * 3)) actors.push({ bambooShoot: shoot, y: shoot.y });
+    }
     for (const l of LAMPS) if (nearView(l.x,l.y)) actors.push({lamp:l,y:l.y+8});
     actors.push({player:P,y:P.y});
     if (shikigami && WL.shikigami > 0) {
@@ -8065,6 +8142,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       else if (actor.port) RENDERER.drawPortProp?.(actor.port, P.y);
       else if (actor.sakuraProp) RENDERER.drawSakuraProp?.(actor.sakuraProp, P.y);
       else if (actor.routeProp) RENDERER.drawRouteProp?.(actor.routeProp, P, routeBosses);
+      else if (actor.bambooShoot) bambooArt.paintShootBurst(ctx, actor.bambooShoot, elapsed);
       else if (actor.expansionEffect) expansionApi.paint(ctx,actor.expansionEffect,expansionLabRound?.diagnostics,expansionView,tiltK());
       else if (actor.companion) {
         const pose = actor.companion;
@@ -9886,10 +9964,26 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       onEnter(id) {
         start(id);
         cv.focus?.({preventScroll:true});
-        if (params.get("bossLab") === "1" || (STAGE.id === "bamboo-maze" && params.get("bambooBossLab") === "1")) {
+        const bossLab = params.get("bossLab") === "1";
+        const c3a = params.get("c3a");
+        if (bossLab && window.DEV_MODE.isLoopback(window.location) && params.get("stage") === STAGE.id) {
+          if (STAGE.id === "hyakki-kyoto" && c3a === "1" ||
+              STAGE.id === "bamboo-maze" && window.DEV_MODE.isStageLab(window.location) && (c3a === "1" || c3a === "baseline")) {
+            c3aBossLabRun = c3a;
+          }
+        }
+        const legacyBossLab = !c3a && (bossLab || (STAGE.id === "bamboo-maze" && params.get("bambooBossLab") === "1"));
+        if (c3aBossLabRun || legacyBossLab) {
           bossLabRun = true;
           tutorial = null;
           elapsed = BOSS_TIMES[BOSS_TIMES.length - 1] - .5;
+          if (c3aBossLabRun) {
+            const finalWave = BOSS_TIMES.length - 1;
+            bossStage = bossSchedule.jumpToWave(finalWave);
+            for (let bossIndex=0; bossIndex<finalWave; bossIndex++) {
+              bossSchedule.recordDefeat({type:"boss",officialWaveBoss:true,bossIndex});
+            }
+          }
           bossT = bossSchedule.nextSpawnRemaining(elapsed);
           titleCardT = 0;
           spawnT = 20;

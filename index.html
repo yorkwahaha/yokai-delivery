@@ -312,14 +312,14 @@
   <script src="js/game-enemy-spacing.js?v=20261204-c2"></script>
   <script src="js/game-skill-fields.js?v=20261204-c2"></script>
   <script src="js/game-silk-art.js?v=20261204-c2"></script>
-  <script src="js/game-skill-expansion.js?v=20261204-c2"></script>
+  <script src="js/game-skill-expansion.js?v=20261205-ice-speed"></script>
   <script src="js/store.js?v=20261129-progress"></script>
   <script src="js/config.js?v=20261125-boss-schedule-unified"></script>
   <script src="js/viewport.js?v=20261128-audit-opt1"></script>
   <script src="js/controls.js?v=20261128-audit-opt1"></script>
   <script src="js/asset-paths.js?v=20261128-neon"></script>
   <script src="js/sakura-art-data.js?v=20261120-sakura-readability"></script>
-  <script src="js/assets.js?v=20261128-charge-v2"></script>
+  <script src="js/assets.js?v=20261205-canonical-stages"></script>
   <script src="js/delivery-fish-audio.js?v=20261101-s2b17"></script>
   <script src="js/stage58-audio.js?v=20261128-classroom-eight"></script>
   <script src="js/audio.js?v=20261204-c2"></script>
@@ -351,8 +351,8 @@
       document.write('<script src="js/game-shikigami.js?v=20261203-c2-approved"><' + '/script>');
     if (window.DEV_MODE?.isBambooEnabled?.(window.location)) {
       document.write('<script src="js/stage-route-layouts.js?v=20261126-stage78"><' + '/script>');
-      document.write('<script src="js/bamboo-combat.js?v=20261127-f8"><' + '/script>');
-      document.write('<script src="js/bamboo-art.js?v=20261128-neon"><' + '/script>');
+      document.write('<script src="js/bamboo-combat.js?v=20261205-c3a"><' + '/script>');
+      document.write('<script src="js/bamboo-art.js?v=20261205-playtest"><' + '/script>');
     }
     if (window.DEV_MODE?.isStageLab?.(window.location) || window.CONTENT?.getStage?.("hyakki-kyoto")?.mapReleased === true) {
       document.write('<script src="js/kyoto-procession.js?v=20261128-late-route"><' + '/script>');
@@ -374,7 +374,7 @@
   <script src="js/game-delivery-rules.js?v=20261128-late-route"></script>
   <script src="js/game-attack-specs.js?v=20261204-c2"></script>
   <script src="js/game-catalog.js?v=20261203-c2-approved"></script>
-  <script src="js/game-katana-ward-art.js?v=20261203-c2-approved"></script>
+  <script src="js/game-katana-ward-art.js?v=20261205-playtest"></script>
   <script src="js/game-combat-math.js?v=20261125-boss-schedule-unified"></script>
   <script src="js/game-weather.js?v=20261124-ipad-phases"></script>
   <script src="js/game-charm-math.js?v=20261103-charm-phase5"></script>
@@ -404,7 +404,7 @@
       document.write('<script src="js/dev-meta.js"><' + '/script>');
     }
   </script>
-  <script src="js/game.js?v=20261204-c2"></script>
+  <script src="js/game.js?v=20261205-student-release"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).catch(() => {});
 </script>

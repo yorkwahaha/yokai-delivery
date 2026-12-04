@@ -52,7 +52,18 @@ test("silk crossing and direct arrow hits use different feedback categories", ()
   assert.deepEqual(arrow.hits.map(h => h.feedback), ["direct"]);
 });
 
-test("delivery barrier ejects crowded mobs without damage and releases them on exit or expiry", () => {
+function syncDeliveryDestination(game, job) {
+  game.atDestination();
+  job.readClosed = true;
+  game.update(.001);
+  job.readClosed = false;
+}
+
+function finishDeliveryPush(game) {
+  for(let i=0;i<28;i++) game.update(.016);
+}
+
+test("delivery barrier pushes crowded mobs without damage and releases them on exit or expiry", () => {
   for (const stage of deliveryStages) {
     const g=loadGame({stage});
     g.start(stage);
@@ -60,12 +71,13 @@ test("delivery barrier ejects crowded mobs without damage and releases them on e
     g.setWeaponRank("katana",0);
     assert.ok(g.prepareOrder(),stage);
     const job=g.snapshot().job, center={x:job.to.x,y:job.to.y+70};
-    const mobs=Array.from({length:96},(_,i)=>g.addMob({
+    syncDeliveryDestination(g,job);
+    const mobs=Array.from({length:96},(_,i)=>({
       x:center.x+Math.cos(i)*i*2,y:center.y+Math.sin(i)*i*2,r:16+i%21
-    }));
+    })).filter(({x,y,r})=>!g.blocked(x,y,r)).map(point=>g.addMob(point));
+    assert.ok(mobs.length>30,stage);
     const boss=g.addMob({...center,type:"boss",shield:false});
     const before=g.snapshot();
-    g.atDestination();
     g.update(.016);
     const active=g.snapshot();
     assert.ok(active.job.reading,stage);
@@ -75,6 +87,8 @@ test("delivery barrier ejects crowded mobs without damage and releases them on e
       assert.ok((norm-1)*Math.min(245,165/tilt)>e.r,stage+" "+JSON.stringify(e));
       assert.ok(!g.blocked(e.x,e.y,e.r),stage);
     };
+    assert.ok(mobs.some(e=>g.env.GAME_GEOMETRY.deliveryBarrierContains(e,job.to,tilt)),stage);
+    finishDeliveryPush(g);
     mobs.forEach(out);
     assert.deepEqual([boss.x,boss.y],[center.x,center.y],stage);
     assert.ok(mobs.every(e=>e.hp===500 && e.slowT===0));
@@ -82,9 +96,6 @@ test("delivery barrier ejects crowded mobs without damage and releases them on e
     const steady=mobs.map(e=>[e.x,e.y]);
     for(let i=0;i<30;i++)g.update(.016);
     assert.deepEqual(mobs.map(e=>[e.x,e.y]),steady,stage);
-    Object.assign(mobs[0],center);
-    g.update(.016);
-    out(mobs[0]);
     boss.hp=0;
     if (stage==="yomi") {
       job.barrierTimer=.005;
@@ -93,6 +104,7 @@ test("delivery barrier ejects crowded mobs without damage and releases them on e
     }
     g.update(.016);
     assert.ok(!g.snapshot().job?.reading,stage);
+    if(g.snapshot().job) assert.equal(g.snapshot().job.repulsion,undefined,stage);
     const e=mobs.find(mob=>!g.blocked(mob.x,mob.y,16));
     e.speed=80;
     const prior=[e.x,e.y];
@@ -121,6 +133,8 @@ test("all eight stages activate the same barrier after listening media is ready 
       else Object.assign(job.parcel,{audioHeard:true,options:job.ans.map(word=>({word}))});
       g.update(.016);
       assert.ok(job.reading && job.barrierTimer>9.98,stage);
+      assert.ok(g.env.GAME_GEOMETRY.deliveryBarrierContains(mob,job.to,g.env.VIEWPORT.tiltScale()),stage);
+      finishDeliveryPush(g);
       assert.ok(!g.env.GAME_GEOMETRY.deliveryBarrierContains(mob,job.to,g.env.VIEWPORT.tiltScale(),18),stage);
       const before=g.snapshot();
       job.barrierTimer=.005;
@@ -145,18 +159,24 @@ test("delivery repulsion clears enemy bodies on current collision tiles in both 
       g.env.VIEWPORT.setTiltScale(tilt);
       for (const to of houses) {
         Object.assign(job,{to,reading:false,barrierTimer:null,readClosed:false});
-        g.atDestination();
+        delete job.repulsion;
         g.snapshot().enemies.length=0;
+        syncDeliveryDestination(g,job);
         const rx=245, ry=165/tilt, centerY=to.y+70;
-        const enemies=Array.from({length:48},(_,i)=>{
-          const angle=i*Math.PI/12, scale=i<24 ? .5 : 1;
-          return g.addMob({x:to.x+Math.cos(angle)*rx*scale,y:centerY+Math.sin(angle)*ry*scale,r:16+i%21});
-        });
+        const enemies=Array.from({length:96},(_,i)=>{
+          const ring=Math.floor(i/24), angle=i*Math.PI/12 + ring*.04, scale=(ring+1)*.25;
+          return {x:to.x+Math.cos(angle)*rx*scale,y:centerY+Math.sin(angle)*ry*scale,r:16+i%21};
+        }).filter(({x,y,r})=>!g.blocked(x,y,r)).map(point=>g.addMob(point));
+        assert.ok(enemies.length>28,to.id);
+        const origins=enemies.map(({x,y})=>[x,y]);
         g.update(.016);
         assert.ok(job.reading,to.id);
-        for (const {x,y,r} of enemies) {
+        const planned=enemies.map(e=>job.repulsion.find(push=>push.enemy===e)?.path.length);
+        finishDeliveryPush(g);
+        for (const [i,{x,y,r}] of enemies.entries()) {
           const scale=Math.hypot((x-to.x)/rx,(y-centerY)/ry);
-          assert.ok((scale-1)*Math.min(rx,ry)>r && !g.blocked(x,y,r),to.id);
+          assert.ok((scale-1)*Math.min(rx,ry)>r && !g.blocked(x,y,r),
+            JSON.stringify({to:to.id,tilt,from:origins[i],x,y,r,planned:planned[i],clear:!g.blocked(x,y,r)}));
         }
       }
     }

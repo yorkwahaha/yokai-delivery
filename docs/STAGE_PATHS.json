@@ -16,9 +16,9 @@
   "historical_stage2_release_ref": "refs/heads/release/s2-assets-20261024",
   "published_restore_note": "Eight-stage classroom playtest with sequential unlocks. The former Stage 2 release worktree was retired. Local Neon repairs have no separate release revision.",
   "public_stages": {
-    "night-town": "assets/img/scenery/",
-    "rain-port": "assets/img/rain-port/s2-production/",
-    "sakura-pass": "assets/img/sakura-pass/",
+    "night-town": "assets/img/stages/night-town/",
+    "rain-port": "assets/img/stages/rain-port/",
+    "sakura-pass": "assets/img/stages/sakura-pass/",
     "bamboo-maze": "assets/img/stages/bamboo-maze/",
     "hyakki-kyoto": "assets/img/stages/hyakki-kyoto/",
     "snow-temple": "assets/img/stages/snow-temple/",
@@ -34,8 +34,8 @@
       "source_scene": "art/stage1-night-town/scene/",
       "source_characters": null,
       "runtime": "assets/img/stages/night-town/",
-      "legacy_runtime": "assets/img/scenery/",
-      "notes": "Canonical target with legacy alias and fallback retained"
+      "legacy_runtime": null,
+      "notes": "Canonical runtime; old identical files retired, compatibility URLs routed by ASSET_PATHS."
     },
     {
       "order": 2,
@@ -46,7 +46,8 @@
       "source_characters": "art/stage2-rain-port/characters/",
       "runtime": "assets/img/stages/rain-port/",
       "legacy_runtime": "assets/img/rain-port/",
-      "live_runtime_bundle": "assets/img/rain-port/s2-production/",
+      "live_runtime_bundle": "assets/img/stages/rain-port/",
+      "legacy_fallback_bundle": "assets/img/rain-port/s2-production/",
       "local_legacy_devgate": null,
       "nano_history": null,
       "notes": "8 ground PNG and 12 Nano scenery PNG/WebP cutouts now in scene/; characters/ contains 8 approved images",
@@ -61,9 +62,9 @@
       "source_scene": "art/stage3-sakura-pass/scene/",
       "source_characters": "art/stage3-sakura-pass/characters/",
       "runtime": "assets/img/stages/sakura-pass/",
-      "legacy_runtime": "assets/img/sakura-pass/",
-      "notes": "Old source images purged; actual kept image paths are in art/stageN-ID/manifest.json; stage3 10/24 new candidate unapproved",
-      "art_status": "REFERENCE_ONLY_RESET_20261024"
+      "legacy_runtime": null,
+      "notes": "Canonical runtime; five unused old scene sprites retired. Public classroom playtest.",
+      "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
     },
     {
       "order": 4,

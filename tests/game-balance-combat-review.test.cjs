@@ -251,11 +251,12 @@ test("D2 ice pierces all contacts without spending a wall bounce, turns the rast
     knock:(e,d,origin)=>knocks.push({e,d,origin})});
   run.step();
   const ball=run.combat.visuals(run.player).find(f=>f.event==="ball");
-  run.step(.18);
+  // Compare equal travel distances after the approved speed change.
+  run.step(.18 * 620 / run.spec.speed);
   assert.equal(ball.remaining,8);
   assert.ok(ball.vx>0);
   for (const e of targets) assert.ok(run.damage.some(h=>h.e===e) && knocks.some(k=>k.e===e));
-  run.step(.85);
+  run.step(.85 * 620 / run.spec.speed);
   assert.equal(ball.remaining,5);
   assert.ok(ball.vx<0);
   assert.equal(run.damage.filter(h=>h.e===behind).length,0);

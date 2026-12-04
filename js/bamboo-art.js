@@ -18,6 +18,8 @@ window.BAMBOO_ART = (() => {
   const images = {};
   const effects = { bambooCut: "bamboo-cut", bambooShoots: "bamboo-shoots" };
   const shootsPeakTime = .082;
+  const shootsLifetime = 4, shootsFade = .5, maxShootBursts = 20;
+  const shootBursts = [];
   // Crops of painted clods and bamboo leaf tips, with outward range and arc height.
   const shootsFragments = [
     { soil: true, crop: [101, 175, 38, 40], side: -.76, lift: .22, width: .13 },
@@ -64,6 +66,7 @@ window.BAMBOO_ART = (() => {
     for (const key of Object.keys(images)) delete images[key];
     cutLayers = null;
     requested = false;
+    resetShootBursts();
   }
 
   function image(role) {
@@ -89,7 +92,7 @@ window.BAMBOO_ART = (() => {
   }
 
   function paintShoots(ctx, hazard, zone, sprite, warning) {
-    const duration = window.BAMBOO_COMBAT.shootsTiming[hazard.phase];
+    const duration = (warning && hazard.warningDuration) || window.BAMBOO_COMBAT.shootsTiming[hazard.phase];
     const age = Number.isFinite(hazard.remaining)
       ? Math.max(0, Math.min(duration, duration - hazard.remaining))
       : warning ? 0 : shootsPeakTime;
@@ -105,15 +108,47 @@ window.BAMBOO_ART = (() => {
     }
 
     const soil = image("bambooShoots:soil");
-    if (soil) {
+    if (soil && warning) {
       const charge = progress ** 2;
-      const burst = Math.max(0, 1 - Math.abs(age - shootsPeakTime) / .085);
-      const width = diameter * (warning ? .38 + .37 * charge : .76 + .39 * progress);
-      const height = diameter * (warning ? .13 + .13 * charge : .27 + .08 * burst);
-      ctx.globalAlpha = alpha * (warning ? .16 + .31 * charge : (.43 + .41 * burst) * tail);
+      const width = diameter * (.38 + .37 * charge);
+      const height = diameter * (.13 + .13 * charge);
+      ctx.globalAlpha = alpha * (.16 + .31 * charge);
       ctx.drawImage(soil, 24, 24, 720, 474, -width / 2, -height / 2, width, height);
     }
-    if (warning) return;
+  }
+
+  function addShootBurst({ x, y, rx }, born) {
+    liveShootBursts(born);
+    if (shootBursts.length >= maxShootBursts) shootBursts.shift();
+    const shoot = { x, y, rx, born };
+    shootBursts.push(shoot);
+    return shoot;
+  }
+
+  function liveShootBursts(now) {
+    while (shootBursts.length && now - shootBursts[0].born >= shootsLifetime) shootBursts.shift();
+    return shootBursts;
+  }
+
+  function resetShootBursts() { shootBursts.length = 0; }
+
+  function paintShootBurst(ctx, zone, now) {
+    const sprite = image("bambooShoots:impact");
+    const age = now - zone.born;
+    if (!sprite || age < 0 || age >= shootsLifetime) return;
+    const diameter = zone.rx * 2, alpha = ctx.globalAlpha;
+    const tail = Math.min(1, (shootsLifetime - age) / shootsFade);
+    const soil = image("bambooShoots:soil");
+    const duration = window.BAMBOO_COMBAT.shootsTiming.active;
+    ctx.save();
+    ctx.translate(zone.x, zone.y);
+    if (soil && age < duration) {
+      const burst = Math.max(0, 1 - Math.abs(age - shootsPeakTime) / .085);
+      const width = diameter * (.76 + .39 * age / duration);
+      const height = diameter * (.27 + .08 * burst);
+      ctx.globalAlpha = alpha * (.43 + .41 * burst) * Math.min(1, (duration - age) / .085);
+      ctx.drawImage(soil, 24, 24, 720, 474, -width / 2, -height / 2, width, height);
+    }
 
     const paint = () => {
       const sw = sprite.naturalWidth - 16, sh = sprite.naturalHeight - 16;
@@ -147,6 +182,7 @@ window.BAMBOO_ART = (() => {
     };
     if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx, 0, 0, paint);
     else paint();
+    ctx.restore();
   }
 
   // Reuse the painted path and ink rails. Bake the color and end caps once.
@@ -176,7 +212,7 @@ window.BAMBOO_ART = (() => {
 
   function paintCut(ctx, hazard, zone, sprite, pass, layers) {
     const timing = window.BAMBOO_COMBAT.cutTiming;
-    const duration = timing[hazard.phase];
+    const duration = (hazard.phase === "telegraph" && hazard.warningDuration) || timing[hazard.phase];
     const age = Number.isFinite(hazard.remaining) ? Math.max(0, Math.min(duration, duration - hazard.remaining)) : 0;
     const warning = hazard.phase === "telegraph", recovery = hazard.phase === "recovery";
     const vertical = zone.ry > zone.rx;
@@ -233,6 +269,7 @@ window.BAMBOO_ART = (() => {
   function paintHazard(ctx, hazard, pass = "foreground") {
     const cut = hazard.kind === "bambooCut";
     if (!effects[hazard.kind] || (!cut && hazard.phase === "recovery")) return false;
+    if (!hazard.zones.length) return true;
     const warning = hazard.phase === "telegraph";
     const sprite = (!cut && warning && image(hazard.kind + ":ink")) ||
       image(hazard.kind + (warning ? ":warning" : ":impact"));
@@ -248,5 +285,6 @@ window.BAMBOO_ART = (() => {
     return true;
   }
 
-  return Object.freeze({ load, unload, image, monster, paintHazard });
+  return Object.freeze({ load, unload, image, monster, paintHazard,
+    addShootBurst, liveShootBursts, resetShootBursts, paintShootBurst });
 })();

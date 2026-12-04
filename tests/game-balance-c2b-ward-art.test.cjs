@@ -29,7 +29,7 @@ test('Ward art plays six and four anchored frames on the world transform and lim
   art.contact(300, 380);
   art.paint(ctx,.99);
   assert.equal(paints.length,0);
-  for (const delta of [0,.037,.073,.107,.14,.174]) art.paint(ctx,1+delta);
+  for (const delta of [0,.037,.073,.107,.14,.174,.21,.27,.34,.39]) art.paint(ctx,1+delta);
   const main = paints.filter(x=>x.src.includes('ward-slash'));
   const hit = paints.filter(x=>x.src.includes('ward-contact'));
   assert.equal(new Set(main.map(x=>x.src)).size,6);
@@ -39,7 +39,8 @@ test('Ward art plays six and four anchored frames on the world transform and lim
   assert.equal(main[0].rect[2]*197/512,193);
   assert.ok(hit.filter(x=>x.src.endsWith('f03.webp')).every(x=>x.alpha<1));
   const count = paints.length;
-  art.paint(ctx,1.201);
+  assert.ok(main.at(-1).alpha < main.at(-2).alpha);
+  art.paint(ctx,1.401);
   assert.equal(paints.length,count);
   assert.equal(assetFixture({ready:false}).api.create().swing(10,10,0,193,0),false);
 });
@@ -137,24 +138,34 @@ test('The approved art always starts the slash and contacts on the near damage t
       sounds(){return {};}
     }; } };
   `+marker);
-  for (const [mode, flag, count] of [['v2-82',true,2],['v2-82',false,2],['v2-90',true,2]]) {
+  for (const [mode, flag, offsets] of [['v2-82',true,[185]],['v2-82',false,[175,185]],
+    ['v2-90',true,[185]],['v2-82',false,[330]]]) {
     const game = loadGame({location:{hostname:'localhost',search:'?dev=1&skillLab=expansion&review=c2b'+(flag?'&katanaArt=1':'')},gameSource:source});
     game.env.katanaActions.start({scene:'empty',seed:1201,tilt:.6,stationary:true,katanaMode:mode,
       loadout:[{id:'katana',rank:5,mutations:[]}]});
-    const enemy = game.addMob({type:'ghost'});
-    enemy.x += 185;
+    const enemies = offsets.map(offset => {
+      const enemy = game.addMob({type:'ghost'});
+      enemy.x += offset;
+      return enemy;
+    });
+    const [enemy] = enemies;
     game.env.enemyUnderTest = enemy;
     game.armWeapons();
     game.setElapsed(1);
     game.weapons(1/60);
     const events=game.env.wardEvents;
-    assert.equal(events.length,count);
-    if(count) {
-      assert.equal(events[0][0],'swing');
-      assert.equal(events[0][1],1);
+    assert.equal(events.filter(e=>e[0]==='swing').length,1);
+    assert.equal(events[0][0],'swing');
+    assert.equal(events[0][1],1);
+    assert.equal(game.snapshot().winds.length,1);
+    if(offsets[0]<300) {
+      assert.equal(events.length,1+offsets.length);
       assert.equal(events[1][1],1);
       assert.equal(events[1][2],enemy.hp);
       assert.ok(enemy.hp<500);
+    } else {
+      assert.equal(events.length,1);
+      assert.equal(enemy.hp,500);
     }
   }
 });

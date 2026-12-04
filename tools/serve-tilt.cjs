@@ -96,6 +96,12 @@ const server=http.createServer((req,res)=>{
   try { name=decodeURIComponent(url.pathname); }
   catch { res.writeHead(400).end('Bad path');return; }
   if(name==='/')name='/index.html';
+  const combatReview=/^\/c3a-review\/(?:index\.html)?$/.test(name);
+  if(combatReview) {
+    if(!localRequest)return res.writeHead(403).end('Forbidden');
+    const asset=name.slice('/c3a-review/'.length)||'index.html';
+    name='/scratch/balance-round2/c3a-playtest/'+asset;
+  }
   if(name===repairReview.slice(0,-1))
     return res.writeHead(307,{location:repairReview,'cache-control':'no-store'}).end();
   const repairAsset = /^\/a6-b3\/(?:index\.html|review\.js|fonts\/YokaiKaiSupplement-(?:Bold|Regular)\.ttf|images\/[a-z0-9_-]+\.(?:png|webp)|audio\/[a-z0-9-]+\.mp3)$/.test(
@@ -149,7 +155,7 @@ const server=http.createServer((req,res)=>{
   if(cueMatch)name='/art/dev-runtime/audio/sfx/c2-local/'+cueMatch[1]+'.mp3';
   const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch
     || /^\/(?:js|assets|art\/(?:stage2-rain-port\/scene|fusion\/candidates|delivery-icons))\//.test(name)
-    || metaAudio || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || stageAudioPaths.has(name);
+    || metaAudio || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || combatReview || stageAudioPaths.has(name);
   if(!publicPath||/[\\:\x00]/.test(name)||name.split('/').some(part=>part.startsWith('.'))){
     res.writeHead(403).end('Forbidden');return;
   }
