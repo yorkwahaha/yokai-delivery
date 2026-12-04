@@ -288,11 +288,11 @@ const YOKAI_SKILL_EXPANSION = (() => {
     const grid=createGrid();
     const cooldowns=Object.fromEntries(ids.map(id=>[id,0]));
     let arrows=[], bowTrail=null, balls=[], shards=[], flashes=[], bow=null, follow=null, web=null, winds=[];
-    let trails=[];
+    let trails=[], cutSerial=0;
     const ribbons=new Map(), cutMarks=new Map(), labelSlots=new Set();
     let clock=0, webSlowUntil=new WeakMap();
     const clear = () => {
-      trails=[]; ribbons.clear(); cutMarks.clear(); labelSlots.clear(); clock=0; webSlowUntil=new WeakMap();
+      trails=[]; ribbons.clear(); cutMarks.clear(); labelSlots.clear(); cutSerial=0; clock=0; webSlowUntil=new WeakMap();
       arrows=[]; bowTrail=null; balls=[]; shards=[]; flashes=[]; bow=null; follow=null; web=null; winds=[]; grid.clear();
     };
     function reset() {
@@ -526,7 +526,8 @@ const YOKAI_SKILL_EXPANSION = (() => {
         ribbon.fade=.14;
         const tilt=window.VIEWPORT?.tiltScale?.() || 1;
         const projected=run=>Math.hypot(run.endX-run.x,(run.endY-run.y)*tilt);
-        let excess=ribbon.runs.reduce((sum,run)=>sum+projected(run),0)-ball.visualWidth*5;
+        const diameter=ball.visualWidth*(ball.s.combatReview.inkRibbon ? 244/256 : 1);
+        let excess=ribbon.runs.reduce((sum,run)=>sum+projected(run),0)-diameter*5;
         while (excess>1e-7 && ribbon.runs.length) {
           const head=ribbon.runs[0],screenLength=projected(head);
           const cut=Math.min(screenLength,excess),trim=head.length*cut/screenLength;
@@ -647,6 +648,10 @@ const YOKAI_SKILL_EXPANSION = (() => {
         const area=window.DEV_COMBAT_REVIEW.webArea(env,s);
         if (!area) return false;
         web={s,area,age:0,exposure:new WeakMap(),castFrom:position(env.player),actors:env.enemies};
+        if (review.silkArt && window.DEV_SILK_D23) {
+          web.silkArt=window.DEV_SILK_D23.create({variant:review.silkArt.toUpperCase(),area,
+            castFrom:web.castFrom,level:s.level,solids:env.solids,blocked:env.blocked});
+        }
         env.cue?.("spider_silk","cast");
         return true;
       }
@@ -983,6 +988,12 @@ const YOKAI_SKILL_EXPANSION = (() => {
         damage(env,e,amount,false,labels ? "windSlice" : "periodic","wind_hole");
         if (e.hp>=hp) return;
         if (labels) {
+          if (field.s.combatReview.localLabels) {
+            const phase=++cutSerial*2.3999632297;
+            cutMarks.set(e,{dx:Math.cos(phase)*7,dy:-22+Math.sin(phase)*6,angle:field.spin,
+              value:String(Number(Math.min(hp,hp-e.hp).toFixed(2))),local:true,expires:clock+.15});
+            return;
+          }
           const previous=cutMarks.get(e);
           if (previous) labelSlots.delete(previous.slot);
           const mark=window.DEV_COMBAT_REVIEW.cutMark(e,Math.min(hp,hp-e.hp),labelSlots);
@@ -1189,7 +1200,9 @@ const YOKAI_SKILL_EXPANSION = (() => {
         draw.push({id:"hamaya",event:"draw",...point,angle,lift:19,depth:player.y-.01,
           awakened,foreground:awakened,visualWidth:awakened?94+charge*42:undefined});
       }
-      if (web?.area) {
+      if (web?.silkArt) {
+        draw.push(...window.DEV_SILK_D23.visuals(web.silkArt,web.age,web.actors,window.VIEWPORT?.tiltScale?.() || 1));
+      } else if (web?.area) {
         const id="spider_silk";
         draw.push({id,event:"webArea",ground:true,area:web.area,x:web.area.x,y:web.area.y});
         if (web.s.combatReview.redWeb) {
@@ -1259,8 +1272,20 @@ const YOKAI_SKILL_EXPANSION = (() => {
         }
       }
       if(bowTrail?.length>0)draw.push(bowTrail);
-      for (const ribbon of ribbons.values()) for (const run of ribbon.runs)
-        draw.push({...run,opacity:Math.min(1,ribbon.fade/.12)});
+      const tilt=globalThis.window?.VIEWPORT?.tiltScale?.() || 1;
+      for (const ribbon of ribbons.values()) {
+        if (!ribbon.runs[0]?.ball.s.combatReview.inkRibbon) {
+          for (const run of ribbon.runs) draw.push({...run,opacity:Math.min(1,ribbon.fade/.12)});
+          continue;
+        }
+        const length=run=>Math.hypot(run.endX-run.x,(run.endY-run.y)*tilt);
+        let fromBall=ribbon.runs.reduce((sum,run)=>sum+length(run),0);
+        for (let i=0;i<ribbon.runs.length;i++) {
+          const run=ribbon.runs[i];
+          fromBall-=length(run);
+          draw.push({...run,fromBall:Math.max(0,fromBall),join:i>0,opacity:Math.min(1,ribbon.fade/.12)});
+        }
+      }
       if (trails.length) {
         const last=new Map();
         for (const piece of trails) {
@@ -1277,7 +1302,8 @@ const YOKAI_SKILL_EXPANSION = (() => {
         draw.push({id:"wind_hole",event:"slice",x:e.x,y:e.y,angle:mark.angle,foreground:true,
           lift:16,visualWidth:38,opacity:Math.min(1,(mark.expires-clock)/.11)});
       }
-      for (const mark of cutMarks.values()) draw.push({id:"wind_hole",event:"cutLabel",...mark,
+      for (const [enemy,mark] of cutMarks) draw.push({id:"wind_hole",event:"cutLabel",...mark,
+        ...(mark.local && {x:enemy.x+mark.dx,y:enemy.y+mark.dy/tilt}),
         foreground:true,life:mark.expires-clock});
       return [...draw,...arrows,...balls,...shards,...flashes];
     }
@@ -1386,15 +1412,34 @@ const YOKAI_SKILL_EXPANSION = (() => {
     return cx + rx >= view.left && cx - rx <= view.right &&
       cy + ry >= view.top && cy - ry <= view.bottom;
   }
+  const iceBands=new WeakMap();
+  function iceBand(art) {
+    if (iceBands.has(art)) return iceBands.get(art);
+    const canvas=document.createElement("canvas");
+    canvas.width=300;canvas.height=201;
+    const ctx=canvas.getContext("2d");
+    for (let i=0;i<100;i++) {
+      const progress=1-i/99,tail=Math.max(0,(progress-.70)/.30);
+      const width=201*(1-.85*tail);
+      ctx.globalAlpha=.69*(1-tail);
+      ctx.drawImage(art,110+i*.36,27,2,201,i*3,(201-width)/2,3,width);
+    }
+    ctx.globalAlpha=.24;
+    ctx.globalCompositeOperation="source-atop";
+    ctx.fillStyle="#73d9d6";
+    ctx.fillRect(0,0,300,201);
+    iceBands.set(art,canvas);
+    return canvas;
+  }
   function paint(ctx,effect,diagnostics,view,tilt=1) {
     const {x,y,event,radius,angle}=effect;
     if (event==="cutLabel") {
-      const lift=(.20-effect.life)*18;
+      const lift=effect.local ? (.15-effect.life)*76 : (.20-effect.life)*18;
       if (!insideView(view,x,y-lift/tilt,-21,42,22/tilt,0)) return;
       ctx.save();ctx.translate(x,y-lift/tilt);ctx.scale(1,1/tilt);
-      ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.globalAlpha*=Math.min(1,effect.life/.04);
-      ctx.lineWidth=3;ctx.strokeStyle="#182622";ctx.fillStyle="#e9ffcd";
+      ctx.font=effect.local ? "bold 9.8px sans-serif" : "bold 14px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.globalAlpha*=Math.min(1,effect.life/(effect.local ? .10 : .04));
+      ctx.lineWidth=effect.local ? 2.1 : 3;ctx.strokeStyle="#182622";ctx.fillStyle="#e9ffcd";
       ctx.strokeText(effect.value,0,0);ctx.fillText(effect.value,0,0);ctx.restore();
       return;
     }
@@ -1446,14 +1491,17 @@ const YOKAI_SKILL_EXPANSION = (() => {
     if (event==="iceTrail" && effect.ball?.s.combatReview.wideTrail && art) {
       const k=window.VIEWPORT?.tiltScale?.() || 1;
       const dx=effect.endX-x,dy=(effect.endY-y)*k;
-      const length=Math.hypot(dx,dy),rotation=Math.atan2(dy,dx),width=effect.ball.visualWidth*.92;
+      const ink=effect.ball.s.combatReview.inkRibbon && artImage("ice_ball:ball");
+      const length=Math.hypot(dx,dy),rotation=Math.atan2(dy,dx);
+      const width=effect.ball.visualWidth*(ink ? 244/256 : .92);
       if (!insideView(view,x,y,0,length,width,rotation,1/k)) return;
       ctx.save();
       // Clip the broad ink to the near side of nearby native walls as well as
       // sweeping the narrower physical ball. This also covers a 1-unit wall.
       const pad=width/2+1,worldPad=pad/k;
       let x0=Math.min(x,effect.endX)-pad,x1=Math.max(x,effect.endX)+pad;
-      let y0=Math.min(y,effect.endY)-worldPad,y1=Math.max(y,effect.endY)+worldPad;
+      let y0=Math.min(y,effect.endY)-worldPad-(ink ? 10/k : 0);
+      let y1=Math.max(y,effect.endY)+worldPad;
       const bounds=effect.ball.trailBounds;
       if (bounds) {
         x0=Math.max(x0,bounds.minX);x1=Math.min(x1,bounds.maxX);
@@ -1487,11 +1535,23 @@ const YOKAI_SKILL_EXPANSION = (() => {
         ctx.rect(left,top,right-left,bottom-top);ctx.clip("evenodd");
       }
       ctx.beginPath();ctx.rect(x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0));ctx.clip();
-      ctx.translate(x,y);ctx.scale(1,1/k);ctx.rotate(rotation);
+      ctx.translate(x,y-(ink ? 10/k : 0));ctx.scale(1,1/k);ctx.rotate(rotation);
       ctx.globalAlpha*=effect.opacity;
       // Crop the registered 256×72 shard to its ink bounds. Width stays in
       // upright ball units even on a vertical run at the official .60 tilt.
-      ctx.drawImage(art,6,9,244,53,0,-width/2,length,width);
+      if (ink && length>0) {
+        const cap=5*width,near=effect.fromBall || 0;
+        const start=Math.max(0,1-(near+length)/cap),end=Math.min(1,1-near/cap);
+        if (end>start) {
+          ctx.drawImage(iceBand(ink),start*300,0,(end-start)*300,201,0,-width/2,length,width);
+          if (effect.join) {
+            const taper=Math.max(0,(1-start-.70)/.30);
+            const join=width*(1-.85*taper);
+            ctx.globalAlpha*=.55*(1-taper);
+            ctx.drawImage(ink,6,27,244,201,-join/2,-join/2,join,join);
+          }
+        }
+      } else ctx.drawImage(art,6,9,244,53,0,-width/2,length,width);
       ctx.restore();return;
     }
     if (art && (!stretched || effect.length>0)) {
@@ -1518,7 +1578,10 @@ const YOKAI_SKILL_EXPANSION = (() => {
         ctx.globalAlpha*=(effect.time ? Math.min(1,effect.time/.17) : event==="field" ? .68 : 1)*(event==="draw" ? .76 : 1)*(surge?.48:effect.opacity??1);
         const image=effect.awakened && (effect.id==="ice_ball" || effect.id==="hamaya") ? tintedRaster(art,effect.id==="hamaya") : art;
         const shrink=effect.collapseThread?Math.max(0,Math.min(1,effect.time/.26)):1;
-        ctx.drawImage(image,left+width*(1-shrink)/2,-height/2,width*shrink,height);
+        if (event==="ball" && effect.s?.combatReview?.inkRibbon) {
+          const diameter=width*244/256;
+          ctx.drawImage(image,6,27,244,201,-diameter/2,-diameter/2,diameter,diameter);
+        } else ctx.drawImage(image,left+width*(1-shrink)/2,-height/2,width*shrink,height);
         ctx.restore();
       }
     }

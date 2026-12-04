@@ -6,8 +6,10 @@ window.DEV_COMBAT_REVIEW = (() => {
   const windC=Object.freeze({hold:true,tail:false});
   const reboundProgression=[1,1.20,1.42,1.62];
   const profiles={
-    wind_hole:{"combat-d22":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true,cutLabels:true}),"combat-d21":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true}),"combat-d2":Object.freeze({hold:true,cuts:8,beat:.20}),"combat-d":Object.freeze({hold:true,cuts:8}),"combat-b":windB,"combat-c":windC,"combat-c-tail":Object.freeze({hold:true,tail:true})},
+    wind_hole:{"combat-d23":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true,cutLabels:true,localLabels:true}),"combat-d22":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true,cutLabels:true}),"combat-d21":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true}),"combat-d2":Object.freeze({hold:true,cuts:8,beat:.20}),"combat-d":Object.freeze({hold:true,cuts:8}),"combat-b":windB,"combat-c":windC,"combat-c-tail":Object.freeze({hold:true,tail:true})},
     spider_silk:{
+      "combat-d23-e1":Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true,silkArt:"e1"}),
+      "combat-d23-e2":Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true,silkArt:"e2"}),
       "combat-d22":Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true}),"combat-d21":Object.freeze({area:true,redWeb:true,dpsScale:.28}),
       "combat-d2":Object.freeze({area:true}),
       "combat-d":Object.freeze({fixed:true,extraLinks:[1,2,4],interval:.46,cut:.96,solo:2.8,echo:1.25,slow:.40,slowLife:1}),
@@ -15,6 +17,7 @@ window.DEV_COMBAT_REVIEW = (() => {
       "combat-c":Object.freeze({extraLinks:[1,2,4],interval:.46,cut:.96,close:1.75,intersections:.45,solo:2.8,echo:1.25})
     },
     ice_ball:{
+      "combat-d23":Object.freeze({billiards:8,pierce:true,ribbon:true,wideTrail:true,inkRibbon:true}),
       "combat-d22":Object.freeze({billiards:8,pierce:true,ribbon:true,wideTrail:true}),"combat-d21":Object.freeze({billiards:8,pierce:true,ribbon:true}),
       "combat-d2":Object.freeze({billiards:8,pierce:true}),
       "combat-d2-six":Object.freeze({billiards:6,pierce:true}),

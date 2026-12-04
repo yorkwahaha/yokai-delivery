@@ -148,10 +148,12 @@ window.DEV_ACTIVE_SKILL_LAB = {
       fields.diagnostics.checked=false;
       for (const field of sets.values()) field.querySelector("select").value="4";
       if(balanceReview){
+        const requestedMode=params.get("mode");
         for(const [id,field] of sets){
           field.querySelector("select").value="5";
           const mode=field.querySelector("[data-balance-mode]");
-          if(mode)mode.value=combatSkills.has(id) ? "combat-a" : balanceRecommended[id]??"";
+          if(mode)mode.value=id===balanceSkill && Object.hasOwn(catalog.balanceModes[id],requestedMode)
+            ? requestedMode : combatSkills.has(id) ? "combat-a" : balanceRecommended[id]??"";
         }
         fields.scene.value="crowd";
       }

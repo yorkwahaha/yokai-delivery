@@ -1088,6 +1088,120 @@ test("Official C2 | standard URL, combat, approved art and night codex", async (
   console.log(JSON.stringify({ mode:"official", approvedAssets:expected.length, katanaDirections:8, howlPulses:3 }));
 });
 
+for (const [id,mode,rank,scene] of [
+  ["wind_hole","combat-d22",5,"crowd"],["wind_hole","combat-d23",5,"crowd"],
+  ["ice_ball","combat-d23",3,"solo"],
+  ["ice_ball","combat-d23",5,"crowd"],["spider_silk","combat-d23-e1",3,"crowd"],
+  ["spider_silk","combat-d23-e1",5,"crowd"],["spider_silk","combat-d23-e2",5,"kyoto"]
+]) {
+  test(`D2.3 Canvas ${id} ${mode} Lv${rank}`,async({page},testInfo)=>{
+    await page.goto("/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill="+id);
+    const lab=page.locator("#active-skill-lab");
+    await lab.locator("#balance-mode-"+id).selectOption(mode);
+    await lab.getByLabel("種子").fill("1201");
+    await lab.getByLabel("敵群").selectOption(scene);
+    if (rank===3) await lab.getByLabel(id==="ice_ball" ? /妖毬等級/ : /妖絲等級/).selectOption("3");
+    await page.evaluate(async()=>{
+      await GAME_SKILL_EXPANSION.loadArt();
+      const measure=window.d23={small:0,matrix:0,band:0,peak:0,paint:[]};
+      const silk=window.DEV_SILK_D23;
+      if(silk)window.DEV_SILK_D23={...silk,create(options){
+        const plan=silk.create(options);
+        measure.silk=plan.variant;
+        return plan;
+      },visuals(plan,age,actors,tilt){
+        measure.silkAge=age;
+        return silk.visuals(plan,age,actors,tilt);
+      }};
+      const proto=CanvasRenderingContext2D.prototype,text=proto.fillText,draw=proto.drawImage;
+      let count=0,last=0;
+      function frame(now){
+        if(last) measure.paint.push(now-last);
+        if(measure.paint.length>100)measure.paint.shift();
+        last=now;measure.peak=Math.max(measure.peak,count);
+        if(count>=40 && !window.d23WindFrame)window.d23WindFrame=document.querySelector("#game").toDataURL();
+        count=0;
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      proto.fillText=function(...args){
+        if(this.fillStyle==="#e9ffcd" && /^\d+(\.\d+)?$/.test(args[0])){
+          count++;
+          if(parseFloat(this.font.match(/[\d.]+px/)?.[0])<10)measure.small++;
+          else measure.matrix++;
+        }
+        return text.apply(this,args);
+      };
+      proto.drawImage=function(img,...args){
+        if(img.width===300 && img.height===201)measure.band++;
+        return draw.call(this,img,...args);
+      };
+    });
+    await lab.getByRole("button",{name:"開始／重置"}).click();
+    await expect.poll(async()=>(await snapshots(page)).balanceStats.damage).toBeGreaterThan(0);
+    if(id==="wind_hole") await expect.poll(()=>page.evaluate(key=>d23[key],mode==="combat-d23"?"small":"matrix")).toBeGreaterThan(0);
+    if(id==="ice_ball") await expect.poll(()=>page.evaluate(()=>d23.band)).toBeGreaterThan(0);
+    if(id==="spider_silk") {
+      await expect.poll(()=>page.evaluate(()=>d23.silk)).toBe(mode.endsWith("e2") ? "E2" : "E1");
+      await page.waitForFunction(()=>d23.silkAge>=.54);
+    }
+    if(id==="ice_ball" && rank===5) {
+      const ink=await page.evaluate(()=>{
+        const c=document.createElement("canvas");c.width=400;c.height=160;
+        const ctx=c.getContext("2d",{willReadFrequently:true});
+        const k=VIEWPORT.tiltScale(),s={combatReview:{inkRibbon:true,wideTrail:true}};
+        const ball={id:"ice_ball",event:"ball",s,x:325,y:90/k,spin:0,visualWidth:58};
+        const diameter=58*244/256,length=diameter*5;
+        ctx.scale(1,k);
+        const width=x=>{
+          const pixels=ctx.getImageData(Math.round(x),0,1,160).data;
+          const rows=[];
+          for(let y=0;y<160;y++)if(pixels[y*4+3]>32)rows.push(y);
+          return rows.length ? rows.at(-1)-rows[0]+1 : 0;
+        };
+        GAME_SKILL_EXPANSION.paint(ctx,ball,false,null,k);
+        const ballWidth=width(ball.x);
+        ctx.clearRect(0,0,400,160/k);
+        const trail={id:"ice_ball",event:"iceTrail",x:ball.x-length,y:ball.y,endX:ball.x,endY:ball.y,opacity:1,ball};
+        GAME_SKILL_EXPANSION.paint(ctx,trail,false,null,k);
+        const band=[.04,.20,.45,.68,.85,.96].map(p=>width(ball.x-length*p));
+        ctx.clearRect(0,0,400,160/k);
+        GAME_SKILL_EXPANSION.paint(ctx,{...trail,x:ball.x-21},false,null,k);
+        const short=width(ball.x-10);
+        ctx.clearRect(0,0,400,160/k);
+        ball.trailSolids=[{x0:182,x1:183,y0:0,y1:160/k}];
+        GAME_SKILL_EXPANSION.paint(ctx,{...trail,x:50,endX:170,fromBall:50},false,null,k);
+        GAME_SKILL_EXPANSION.paint(ctx,{...trail,x:170,endX:170,endY:40/k,join:true},false,null,k);
+        const join=ctx.getImageData(170,80,1,1).data[3];
+        return {ballWidth,band,short,join,beyondWall:width(192)};
+      });
+      console.log("D2.3 ice alpha "+JSON.stringify(ink));
+      expect(ink.band.slice(0,4).every(width=>width/ink.ballWidth>=.90 && width/ink.ballWidth<=1.02)).toBe(true);
+      expect(ink.band[4]).toBeLessThan(ink.band[3]);
+      expect(ink.band[5]).toBeLessThan(ink.band[4]);
+      expect(ink.short/ink.ballWidth).toBeGreaterThanOrEqual(.90);
+      expect(ink.join).toBeGreaterThan(32);
+      expect(ink.beyondWall).toBe(0);
+    }
+    const filename=`d23-${id}-${mode}-lv${rank}.png`;
+    const path="scratch/balance-round2/"+filename;
+    await page.screenshot({path});
+    await testInfo.attach(filename,{path,contentType:"image/png"});
+    if(id==="wind_hole") {
+      await page.waitForFunction(()=>window.d23WindFrame);
+      const data=await page.evaluate(()=>window.d23WindFrame);
+      await require("node:fs/promises").writeFile(path.replace(".png","-canvas.png"),Buffer.from(data.split(",")[1],"base64"));
+    }
+    await page.waitForFunction(()=>d23.paint.length>=75);
+    const stats=await page.evaluate(()=>{
+      const {paint,...stats}=d23;
+      const sorted=paint.slice().sort((a,b)=>a-b);
+      return {...stats,p95:sorted[Math.floor(sorted.length*.95)]};
+    });
+    console.log(JSON.stringify({id,mode,rank,stats}));
+  });
+}
+
 for (const id of ["wind_hole","ice_ball","spider_silk"]) {
   test("D2.2 | concentrated DEV renders "+id,async({page},testInfo)=>{
     const trialAudio=id==="wind_hole" && process.env.YOKAI_D22_AUDIO==="1";

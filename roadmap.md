@@ -1,5 +1,12 @@
 # Yokai Delivery｜現行進度與最近收據
 
+## 2026-12-04｜D2.3 三招視覺候選
+
+- [風穴 D2.3](http://127.0.0.1:8834/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=wind_hole&mode=combat-d23) 用貼敵浮字與短切痕。40／96／110 敵逐刀傷害與 D2.2 相同。Chrome 密群峰值 82 個逐敵浮字，150 ms 內淡出。
+- [妖毬 D2.3](http://127.0.0.1:8834/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=ice_ball&mode=combat-d23) 以現役球體紋理合成厚尾，Chrome 實測球徑 55 px、尾帶主要區間及短尾 54 px。合成 90 度轉角連續且牆後零 alpha，掃掠與八次反彈沿用。
+- 妖絲 [E1 地縛](http://127.0.0.1:8834/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=spider_silk&mode=combat-d23-e1)／[E2 縛界](http://127.0.0.1:8834/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=spider_silk&mode=combat-d23-e2) 分段張網與依體型纏縛。京都驗到三個場景錨點，開地走 E1。兩案共用既有控場與數值。
+- 聚焦 76 PASS，Chrome 10 PASS，現行 1,614 PASS／0 FAIL／1 既有 TODO。Astra 完成 E1／E2，AGI 快審截圖，Grok 唯讀未發現 P0／P1。正式模式維持既有戰鬥演出。真機及三招視覺取捨待玩家。[本機詳細收據](scratch/balance-round2/report.md#d23-三招視覺精修)
+
 ## 2026-12-04｜秘傳奧義與夜行町收藏本機 DEV
 
 - [商城／出戰](http://127.0.0.1:8834/?dev=1&stageLab=1&meta=1)提供破曉斬、續燈印與獨立裝備欄，滿量表按 U、觸控按鈕或手把 Y。首次 100 DEV 金幣，送達 +10，兩招售價 60／50。錢包與進度僅在此隔離入口保存。

@@ -53,9 +53,9 @@ window.GAME_ATTACK_SPECS = (() => {
       Object.freeze({
         ...Object.fromEntries(Object.entries(values).map(([mode,[label]])=>[mode,label])),
         ...(id==="wind_hole" && {"combat-a":"A 現行風穴","combat-b":"B 廣域牽引","combat-c":"C 聚心與副穴",
-          "combat-c-tail":"C 聚心與副穴＋衰減終爆","combat-d":"D 旋風絞殺","combat-d2":"D2 全員八刀","combat-d21":"D2.1 副穴分群","combat-d22":"D2.2 逐敵八刀"}),
-        ...(id==="spider_silk" && {"combat-a":"A 現行妖絲","combat-b":"B 多點鋒網・孤點收束","combat-c":"C 交錯收網・孤點回拍","combat-d":"D 定身殺陣","combat-d2":"D2 妖絲網域","combat-d21":"D2.1 朱絲結網","combat-d22":"D2.2 朱絲放射網"}),
-        ...(id==="ice_ball" && {"combat-a":"A 現行妖毬","combat-b":"B 躍至末擊","combat-c":"C 終跳碎冰・單王回音","combat-d":"D 冰魄撞球・8 撞","combat-d-six":"D 冰魄撞球・6 撞","combat-d2":"D2 穿敵冰痕・8 牆撞","combat-d21":"D2.1 疾行冰痕・8 牆撞","combat-d22":"D2.2 闊刃冰痕・8 牆撞","combat-d2-six":"D2 穿敵冰痕・6 牆撞"})
+          "combat-c-tail":"C 聚心與副穴＋衰減終爆","combat-d":"D 旋風絞殺","combat-d2":"D2 全員八刀","combat-d21":"D2.1 副穴分群","combat-d22":"D2.2 逐敵八刀","combat-d23":"D2.3 隨敵浮字"}),
+        ...(id==="spider_silk" && {"combat-a":"A 現行妖絲","combat-b":"B 多點鋒網・孤點收束","combat-c":"C 交錯收網・孤點回拍","combat-d":"D 定身殺陣","combat-d2":"D2 妖絲網域","combat-d21":"D2.1 朱絲結網","combat-d22":"D2.2 朱絲放射網","combat-d23-e1":"D2.3 E1 妖網・地縛","combat-d23-e2":"D2.3 E2 妖網・縛界"}),
+        ...(id==="ice_ball" && {"combat-a":"A 現行妖毬","combat-b":"B 躍至末擊","combat-c":"C 終跳碎冰・單王回音","combat-d":"D 冰魄撞球・8 撞","combat-d-six":"D 冰魄撞球・6 撞","combat-d2":"D2 穿敵冰痕・8 牆撞","combat-d21":"D2.1 疾行冰痕・8 牆撞","combat-d22":"D2.2 闊刃冰痕・8 牆撞","combat-d23":"D2.3 等寬冰痕・8 牆撞","combat-d2-six":"D2 穿敵冰痕・6 牆撞"})
       }) ]))
   });
 

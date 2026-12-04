@@ -11,7 +11,7 @@ const source = name => fs.readFileSync(path.join(__dirname,"../js",name+".js"),"
 function runtime(id, mode, enemies, options = {}) {
   const env = {window:{VIEWPORT:{tiltScale:()=>options.tilt ?? 1}}};
   vm.createContext(env);
-  for (const file of ["game-skill-expansion","dev-combat-review","game-attack-specs"]) vm.runInContext(source(file),env);
+  for (const file of ["game-skill-expansion","dev-combat-review","dev-silk-d23","game-attack-specs"]) vm.runInContext(source(file),env);
   const api = env.window.GAME_SKILL_EXPANSION;
   const base = api.spec(id,options.level ?? 5,{mutations:options.mutations});
   const spec = env.window.GAME_ATTACK_SPECS.refine(id,base,mode);
@@ -30,6 +30,32 @@ function runtime(id, mode, enemies, options = {}) {
 }
 
 const enemy = (x,y,type="ghost",extra={}) => ({x,y,type,hp:1000,...extra});
+
+for (const count of [40,96,110]) test(`D2.3 wind retains every cut at ${count} residents and keeps labels local`,()=>{
+  function run(mode) {
+    const wave=Array.from({length:count},()=>enemy(240,0));
+    const r=runtime("wind_hole",mode,wave);
+    let peak=0;
+    for(let i=0;i<90;i++) {
+      for(const e of wave) {e.x=240;e.y=0;}
+      r.step();
+      peak=Math.max(peak,r.combat.visuals(r.player).length);
+    }
+    assert.ok(peak<=count*2+32,`visual peak ${peak}`);
+    for (const e of wave) assert.equal(r.damage.filter(h=>h.e===e).length,8);
+    const total=r.damage.map(h=>[wave.indexOf(h.e),h.amount]);
+    r.combat.reset();
+    assert.equal(r.combat.visuals(r.player).length,0);
+    return total;
+  }
+  assert.deepEqual(run("combat-d23"),run("combat-d22"));
+  const wave=Array.from({length:count},()=>enemy(240,0));
+  const r=runtime("wind_hole","combat-d23",wave);
+  r.step();
+  const labels=r.combat.visuals(r.player).filter(f=>f.event==="cutLabel");
+  assert.equal(labels.length,count);
+  assert.ok(labels.every((f,i)=>f.local && Math.abs(f.x-wave[i].x)<=7.001));
+});
 
 test("wind A preserves its pull budget and B reaches every legal ordinary enemy above the grid query budget",()=>{
   for (const mode of ["combat-a","combat-b","combat-c"]) {
@@ -420,7 +446,7 @@ for (const mode of ["combat-d21","combat-d22"]) for (const count of [1,40]) test
   }
 });
 
-for (const mode of ["combat-d21","combat-d22"]) test(mode+" sweeps at 120% speed and retains five drawn diameters along the actual reflected path",()=>{
+for (const mode of ["combat-d21","combat-d22","combat-d23"]) test(mode+" sweeps at 120% speed and retains five drawn diameters along the actual reflected path",()=>{
   const wall={x0:152,x1:153,y0:-300,y1:300},bounds={minX:-90,maxX:500,minY:-370,maxY:370};
   for(const hz of [20,60,144,240]) {
     const group=Array.from({length:15},(_,i)=>enemy(34+i*6,0)),behind=enemy(220,0);
@@ -439,7 +465,8 @@ for (const mode of ["combat-d21","combat-d22"]) test(mode+" sweeps at 120% speed
     assert.ok(!r.damage.some(h=>h.e===behind));
     const runs=r.combat.visuals(r.player).filter(f=>f.ribbon && f.ball===ball);
     assert.ok(runs.length>=2);
-    assert.ok(Math.abs(runs.reduce((sum,f)=>sum+f.length,0)-5*ball.visualWidth)<1e-6);
+    const diameter=ball.visualWidth*(mode==="combat-d23" ? 244/256 : 1);
+    assert.ok(Math.abs(runs.reduce((sum,f)=>sum+f.length,0)-5*diameter)<1e-6);
     for (const [i,f] of runs.entries()) {
       assert.ok(f.endX<=138.0001 && f.endX>=-76.0001);
       if (i) assert.ok(Math.hypot(runs[i-1].endX-f.x,runs[i-1].endY-f.y)<1e-6);
@@ -472,7 +499,7 @@ test("D2.2 candidate wind audio uses one voice and a 200 ms gate with an existin
   assert.match(calls.at(-1).spec.path,/spider-silk__cut/);
 });
 
-for (const mode of ["combat-d21","combat-d22"]) test(mode+" silk deals 28% residence damage with retained slow, foreground binds and fixed legal anchors",()=>{
+for (const mode of ["combat-d21","combat-d22","combat-d23-e1","combat-d23-e2"]) test(mode+" silk deals 28% residence damage with retained slow, foreground binds and fixed legal anchors",()=>{
   for (const solids of [[],[{x0:65,x1:78,y0:-80,y1:115},{x0:-88,x1:-72,y0:-190,y1:175}]]) {
     const e=enemy(12,10),r=runtime("spider_silk",mode,[e],{solids});
     const other=enemy(12,10),prior=runtime("spider_silk","combat-d2",[other],{solids});
@@ -486,9 +513,12 @@ for (const mode of ["combat-d21","combat-d22"]) test(mode+" silk deals 28% resid
       const previous=runtime("spider_silk","combat-d21",[enemy(12,10)],{solids});
       previous.step();
       assert.equal(JSON.stringify(area.nodes),JSON.stringify(previous.combat.visuals(previous.player).find(f=>f.area).area.nodes));
-    } else assert.ok(fx.some(f=>f.event==="launch" && f.foreground && f.x===0 && f.y===0));
+    } else {
+      const y=mode.startsWith("combat-d23") ? -25 : 0;
+      assert.ok(fx.some(f=>f.event==="launch" && f.foreground && f.x===0 && f.y===y));
+    }
     assert.ok(fx.some(f=>f.event==="bind" && f.foreground && f.x===e.x && f.y===e.y));
-    assert.ok(area.strands.some(s=>s.width>=30));
+    assert.ok(area.strands.some(s=>s.width>=(mode.startsWith("combat-d23") ? 13 : 30)));
     assert.equal(area.nodes.some(n=>n.attached),solids.length>0);
     for(const p of area.nodes) assert.ok(solids.every(b=>p.x<b.x0 || p.x>b.x1 || p.y<b.y0 || p.y>b.y1));
     for(let i=0;i<60;i++){r.step();prior.step();}
@@ -502,9 +532,9 @@ for (const mode of ["combat-d21","combat-d22"]) test(mode+" silk deals 28% resid
 });
 
 
-test("D2.2 240 Hz diagonal corner reverses both axes once, sweeping the approaching pack",()=>{
+for (const mode of ["combat-d22","combat-d23"]) test(mode+" 240 Hz diagonal corner reverses both axes once, sweeping the approaching pack",()=>{
   const wall={x0:65,y0:65,x1:66,y1:66},wave=[enemy(40,40),enemy(46,46)];
-  const behind=enemy(120,120),r=runtime("ice_ball","combat-d22",[...wave,behind],{solids:[wall],tilt:.60});
+  const behind=enemy(120,120),r=runtime("ice_ball",mode,[...wave,behind],{solids:[wall],tilt:.60});
   r.step();
   const ball=r.combat.visuals(r.player).find(f=>f.event==="ball");
   for (let i=0;i<60;i++) {
