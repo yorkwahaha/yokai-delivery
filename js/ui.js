@@ -350,17 +350,14 @@ window.UI = (() => {
     for (const [name, file] of [
       ["ledger", "result_panel"], ["notice", "pause_panel"],
       ["neutral", "button_secondary"], ["primary", "button_primary"],
-      ["danger", "button_danger"], ["title", "title_tag"],
-      ["awakeningSeal", "awaken_seal"]
+      ["danger", "button_danger"], ["title", "title_tag"]
     ]) {
       const image = new window.Image();
       image.decoding = "async";
       image.fetchPriority = "low";
       image.onload = () => { illustratedArt[name] = image; };
       image.onerror = () => { /* 無素材時維持程式備援 */ };
-      image.src = name === "awakeningSeal"
-        ? "assets/img/ui/awaken_seal.svg?v=20261010-seal1"
-        : `assets/img/ui/illustrated/${file}.webp?v=20261009-final-art1`;
+      image.src = `assets/img/ui/illustrated/${file}.webp?v=20261009-final-art1`;
     }
     // 2026-10-23 御守與被動技能專用素材
     for (const id of ["power", "step", "gather", "cadence", "reach", "guard"]) {
@@ -1195,12 +1192,13 @@ window.UI = (() => {
   const pauseInkFace=(localCalligraphy?"'Yokai UI HanWang YanKai',":"")+
     "'Yokai Trial MoonStars Kai T','DFKai-SB','標楷體','BiauKai',serif";
   const pauseInkFont=size=>`400 ${size}px ${pauseInkFace}`;
+  const newBestLabel = localCalligraphy ? "新高分!" : "新高分！";
   // Warm up glyphs used by results and pause so the first painted frame
   // matches later frames after Web font loading.
   if(typeof document!=="undefined" && document.fonts?.load){
     const face=localCalligraphy?"Yokai UI HanWang YanKai":"Yokai Trial MoonStars Kai T";
     void document.fonts.load(`400 25px "${face}"`,
-      '夜已破曉燈油盡送達誤配本局新紀錄繼續夜行秘術卡片單字圖鑑夜行設定回旅路地圖0123456789').catch(()=>{});
+      `夜已破曉燈油盡送達誤配本局${newBestLabel}繼續夜行秘術卡片單字圖鑑夜行設定回旅路地圖0123456789`).catch(()=>{});
   }
   function drawPausePaper(ctx,x,y,w,h,kind="pause"){
     // Compact landscape uses the approved ornate shrine, not the cut paper.
@@ -2737,51 +2735,6 @@ window.UI = (() => {
     return rowH;
   }
 
-  // 小繪馬覺醒印：固定靠右，呈現持有印記×N與每3單配送進度3燈循環。
-  function drawAwakeningTag(ctx, x, y, availableWidth, a) {
-    if (!a) return 0;
-    const w = Math.min(150, Math.max(104, availableWidth));
-    const px = x + Math.max(0, availableWidth - w), h = 30;
-    ctx.save();
-    if (illustratedArt.title?.naturalWidth) drawRibbonSlices(ctx, illustratedArt.title, px, y, w, h);
-    else glassBox(ctx, px, y, w, h, 5, "rgba(55,36,29,.96)", "#b18a5a", 1.8);
-    ctx.fillStyle = "rgba(44,29,26,.86)";
-    ctx.beginPath(); ctx.roundRect(px + 30, y + 4, w - 35, h - 8, 4); ctx.fill();
-    const seal = illustratedArt.awakeningSeal;
-    if (seal?.naturalWidth) ctx.drawImage(seal, px + 3, y + 2, 26, 26);
-    else {
-      ctx.fillStyle = "#a84537"; ctx.beginPath(); ctx.arc(px + 16, y + 15, 11, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#e6be7c"; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(px + 16, y + 15, 8, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.fillStyle = "#f3ddb1"; ctx.textAlign = "left"; ctx.font = readableFont(13, "900");
-    const sealCount = a.seals ?? 0;
-    ctx.fillText(`×${sealCount}`, px + 32, y + 20);
-
-    // 每 3 單配送進度 3 燈循環（由 a.nextIn 1..3 精準對映，不因 Lv5/earned>=4 停住，不超出木牌）
-    const nextIn = a.nextIn ?? 3;
-    const isLegacyV3Cap = a.nextIn === 0 && a.awakened !== undefined && a.maxEarned === undefined;
-    const total = isLegacyV3Cap ? 4 : 3;
-    const progress = isLegacyV3Cap
-      ? Math.min(4, Math.max(0, a.awakened))
-      : (nextIn === 3 ? 0 : Math.min(3, Math.max(0, 3 - nextIn)));
-
-    for (let i = 0; i < total; i++) {
-      const dx = px + w - 12 - (total - 1 - i) * 11;
-      const lit = i < progress;
-      ctx.fillStyle = lit ? "#f5d483" : "#36251e";
-      ctx.strokeStyle = lit ? "#ffeeb5" : "#684c3c";
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(dx, y + 15, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
-    return h;
-  }
-
-
   // 2. 全螢幕 HUD：左上生命（燈油）與經驗、中上任務／Boss、右上黎明與小地圖、左下武器格。
   function drawHudBase(theme, ctx, P, oil, maxOil, elapsed, dawnTime, delivered, failed, score, level, xp, xpNeed, job, hintT, orders, inter, bossQ, touch, joy, btnE, btnD, btnPause, WL, WI, b, nameT, goalDeliveries = 0, dashCd = 0, dashMax = 1.8, bossHunt = false, extra = {}) {
     ctx.save();
@@ -3010,12 +2963,6 @@ window.UI = (() => {
       ctx.fillStyle = ctx.strokeStyle = inter ? "#ffe082" : "#f4e7cf";
       drawActionIcon(ctx, 'pickup', taskX + 27, taskY + 26, 13);
       drawCompass(ctx, taskX + 68, taskY + 26, extra.guideAngle, { color: inter ? "#ffe082" : "#ffd152", size: 1.3 });
-    }
-    if (extra.awakening) {
-      // 奧義印記移至燈籠下緣，不再懸在畫面中央的任務牌下方。
-      // 橫向手機的燈籠高 190，其餘 168；預留原圖流蘇／提示御守的空間。
-      const sealY = diegetic ? bounds.top + (compactLandscape ? 200 : 178) : pBoxY + pBoxH + 14;
-      drawAwakeningTag(ctx,pBoxX,sealY,150,extra.awakening);
     }
     // Boss 血量與答題共用底部封印板，不在上方繪製第二塊血條。
 
@@ -4100,7 +4047,7 @@ window.UI = (() => {
     ctx.restore(); return true;
   }
   const CARD_ICON_R = 13;
-  function drawLevelUp(ctx, level, choices, WL, WI, rerolls = 0, time = Date.now()/1000, focus = 0, inputMode = "keyboard", awakening = null) {
+  function drawLevelUp(ctx, level, choices, WL, WI, rerolls = 0, time = Date.now()/1000, focus = 0, inputMode = "keyboard") {
     const levelFont=(size,weight)=>readableFont(Math.max(size,Math.ceil(14/(window.VIEWPORT?.get().scale||1))),weight);
     ctx.save();
     ctx.fillStyle="rgba(6,8,16,.89)";
@@ -4143,11 +4090,10 @@ window.UI = (() => {
       ctx.fillText("修行進階", panelCX, titleBar.y + titleBar.h * .8);
     }
     ctx.restore();
-    const progress = awakening ? `Lv.${level} · 覺醒印${awakening.seals}` : `Lv.${level}`;
     drawRitualHeader(ctx,
       summaryBar.x + summaryBar.w * .24, summaryBar.y,
       summaryBar.w * .52, summaryBar.h,
-      `請選擇一項能力強化  ·  ${progress}`);
+      `請選擇一項能力強化  ·  Lv.${level}`);
     const wrapLine=(text,maxWidth)=>{
       const rows=[]; let cur="";
       const w=(s)=>ctx.measureText(s).width;
@@ -5230,7 +5176,7 @@ function fusionLayout(customViewport, model) {
   // 5. 系統圖鑑（秘術卡片一覽 ＆ 百鬼單字卷）
   const CARD_LIST = [
     // 主動秘術 (Active Weapons)
-    { name: "妖刀斬", jp: "かたな", type: "主動", desc: "揮出凌厲新月刀芒，斬裂前方扇形妖怪", emblem: "katana" },
+    { name: "妖刀斬", jp: "かたな", type: "主動", desc: "斬擊前方扇形妖怪。Lv5 朱墨近刃與金青風刃可各命中同一敵人。", emblem: "katana" },
     { name: "淨化靈陣", jp: "じょうか", type: "主動", desc: "Lv4 解圍；MAX 基礎半徑 290、每 1.5 秒脈衝，附帶緩速，不回油", emblem: "barrier" },
     { name: "狐火炎", jp: "きつねび", type: "主動", desc: "三階起三團護火；Lv4 一火追擊，MAX 每 7.2 秒召龍，焦土最多三處", emblem: "fire" },
     { name: "陰陽符", jp: "おふだ", type: "主動", desc: "命中後黏在妖怪身上，延遲爆炸並向周圍濺射", emblem: "boom" },
@@ -5600,7 +5546,7 @@ function fusionLayout(customViewport, model) {
     if(summary.newBest || summary.prevBest>0){
       ctx.font=resultFont(17);
       ctx.fillStyle=summary.newBest?"#9e3f30":"#795544";
-      drawCenteredResultInk(ctx,summary.newBest?"新紀錄！":`最高 ${summary.prevBest.toLocaleString()}`,contentCenter,RESULT_GRID.bestY,390);
+      drawCenteredResultInk(ctx,summary.newBest?newBestLabel:`最高 ${summary.prevBest.toLocaleString()}`,contentCenter,RESULT_GRID.bestY,390);
     }
     const totalSec=Number(summary.elapsedSeconds);
     const clock=Number.isFinite(totalSec)&&totalSec>=0
@@ -5714,7 +5660,7 @@ function fusionLayout(customViewport, model) {
 
     // 線條與裝飾已融入紙張貼圖，不再以數位等距分隔線覆蓋。
 
-    // 分數：直接放大，不另加框；新紀錄用發亮字，否則以淡字顯示歷史最高。
+    // 分數直接放大，新高分用發亮字，歷史最高用淡字。
     ctx.font = resultFont(64);
     ctx.fillStyle = "#382b22";
     ctx.fillText(score.toLocaleString(), mid, cardY + 160);
@@ -5722,7 +5668,7 @@ function fusionLayout(customViewport, model) {
       glow(ctx, mid, cardY + 186, 150, C.goldHi, 0.4 * pulse(4, 0.4));
       ctx.fillStyle = "#8c4737";
       ctx.font = resultFont(17);
-      ctx.fillText("新紀錄！", mid, cardY + 190);
+      ctx.fillText(newBestLabel, mid, cardY + 190);
     } else if (summary.prevBest > 0) {
       ctx.font = resultFont(15);
       ctx.fillStyle = "#654735";
@@ -6388,7 +6334,6 @@ function fusionLayout(customViewport, model) {
     drawCharmHud,
     drawCharmSwap,
     charmArtFor: id => illustratedCharms[String(id || '').replace(/^charm_/, '')] || null,
-    drawAwakeningTag,
     // 旅路直接共用核准的水墨紅金牌匾、字型與按鈕圖層。
     drawWoodTag, drawWashiBoard, drawMapPlaque, drawMapHeader, drawMapInfoPanel,
     mapPlaqueReady:()=>!!(resultTrialArt.button?.naturalWidth||approvedSystemArt.shrineButtonDanger?.naturalWidth),

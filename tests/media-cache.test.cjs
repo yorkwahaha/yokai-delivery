@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { createHash } = require('node:crypto');
 const worker = fs.readFileSync('tools/media-cache-worker.js','utf8');
 // Match the canonical LF SVG bytes shipped from Git on both CRLF and LF
@@ -68,16 +70,20 @@ test('published worker content revisions match every local media file',()=>{
     assert.equal(createHash('sha256').update(canonicalMediaBytes(path)).digest('hex').slice(0,24),revision,path+' requires node tools/build-media-cache.cjs');
   }
   assert.ok(revisions['assets/img/ui/hud_skill_fan.webp']);
+  assert.equal(Object.hasOwn(revisions,'assets/img/ui/awaken_seal.svg'),false);
 });
-test('tracked SVG revision stays identical on CRLF and LF Windows worktrees',()=>{
-  const svg='assets/img/ui/awaken_seal.svg';
-  const source=fs.readFileSync(svg,'utf8').replace(/\r\n/g,'\n');
-  const windows=source.replace(/\n/g,'\r\n');
-  const hash=b=>createHash('sha256').update(b).digest('hex').slice(0,24);
-  assert.equal(hash(Buffer.from(source)),hash(Buffer.from(windows.replace(/\r\n/g,'\n'))));
-  const workerSource=fs.readFileSync('service-worker.js','utf8');
-  const revisions=vm.runInNewContext(workerSource.slice(0,workerSource.indexOf('const CACHE_NAME'))+'\nMEDIA_REVISIONS');
-  assert.equal(revisions[svg],hash(Buffer.from(source)));
+test('media build hashes the same SVG revision from LF and CRLF worktrees', t=>{
+  const { mediaRevision } = require('../tools/build-media-cache.cjs');
+  const source=fs.readFileSync(path.join(__dirname,'fixtures','retired-awakening-seal.svg'),'utf8').replace(/\r\n/g,'\n');
+  assert.ok(source.includes('\n'));
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'yokai-svg-revision-'));
+  const svg=path.join(dir,'seal.svg');
+  t.after(()=>{fs.unlinkSync(svg);fs.rmdirSync(dir);});
+  const expected=createHash('sha256').update(source).digest('hex').slice(0,24);
+  fs.writeFileSync(svg,source);
+  assert.equal(mediaRevision(svg),expected);
+  fs.writeFileSync(svg,source.replace(/\n/g,'\r\n'));
+  assert.equal(mediaRevision(svg),expected);
 });
 test('night-town approved A common-kanji audio and word icons are all in production cache revisions',()=>{
   const source=fs.readFileSync('service-worker.js','utf8');

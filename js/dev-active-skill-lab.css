@@ -19,6 +19,8 @@
   line-height: 2.75rem;
 }
 #active-skill-lab form { padding: 0 .8rem .8rem; }
+#active-skill-lab nav { margin-block-end: .45rem; }
+#active-skill-lab nav a { color: #ffe0a0; white-space: nowrap; }
 #active-skill-lab p { margin: .2rem 0 .5rem; }
 #active-skill-lab :is(.lab-config, .lab-loadouts, .lab-variants, .lab-buttons) {
   display: flex;
@@ -40,6 +42,13 @@
 #active-skill-lab .lab-message:empty { display: none; }
 @media (pointer: coarse) {
   #active-skill-lab :is(label,button,input,select) { min-block-size: 44px; }
+}
+@media (min-height: 501px) {
+  #active-skill-lab:is([data-review="c2c"],[data-review="balance"]):not([open]) {
+    inset-inline: 0;
+    inline-size: max-content;
+    margin-inline: auto;
+  }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #active-skill-lab {

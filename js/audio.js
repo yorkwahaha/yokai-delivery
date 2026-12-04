@@ -1190,6 +1190,11 @@ window.AUDIO = (() => {
     activeVoiceCount() {
       return bufferSources.size + activeSfx.size;
     },
+    preloadOptionalCue(path) {
+      if(!path || muted || suspended || typeof fetch!=="function")return;
+      const ac=getCtx();
+      if(ac?.decodeAudioData)loadBuffer(path,ac).catch(()=>{});
+    },
     playOptionalCue(name, path, volume) {
       // Public Kyoto cues use the stage audio catalog. Keep the legacy
       // optional cue hook available for loopback review only.
@@ -1942,6 +1947,28 @@ window.AUDIO = (() => {
       return playExternalSfx(name, fallback, args);
     };
   });
+
+  // B3 uses the player-supplied clip for audition in the isolated lab.
+  // Keep the earlier synthesized clip available for comparison.
+  const needleBurstPath = /(?:^|[?&])needleAudio=trial(?:&|$)/.test(window.location?.search||"")
+    ? "art/dev-runtime/audio/sfx/skills/needle/needle__burst__lv05.mp3"
+    : "assets/audio/sfx/skills/needle/needle__burst__lv05.mp3";
+  let lastNeedleBurst = -Infinity;
+  let needleBurstUnavailable = false;
+  api.needleBurst = () => {
+    if (muted || suspended) return;
+    const now = performance.now();
+    if (now - lastNeedleBurst < 550) return;
+    lastNeedleBurst = now;
+    const fallback = () => api.needle(5);
+    if (needleBurstUnavailable || !playBuffer(needleBurstPath, .56, {
+      isCurrent: () => lastNeedleBurst === now,
+      onstart: source => replaceSfx("needleBurst", source),
+      onended: source => { if (sfxVoices.get("needleBurst") === source) sfxVoices.delete("needleBurst"); },
+      onerror: () => { needleBurstUnavailable = true; fallback(); }
+    })) fallback();
+  };
+
   // A final-Boss collapse is a string of overlapping explosions, not a
   // single voice. Ordinary SFX intentionally replace their previous voice;
   // this one uses independent buffer sources (or HTMLAudio instances).

@@ -14,14 +14,18 @@ window.GAME_SEAL_NAIL = (() => {
   const EFFECT_LIFETIMES={burst:.64,break:.82,awaken:.84,fallout:1.02};
   const ready=img=>img?.naturalWidth>0&&img?.naturalHeight>0;
   const eligible=e=>!!e&&e.hp>0&&!e.dying&&!e.shield&&!e.vanish&&!e.done&&!e.invulnerable&&!e.untargetable;
-  function spec(level,damage=1,mutations=[]){
+  function spec(level,damage=1,mutations=[],{staged=false,quickSecondWave=false,refinement}={}){
     const cfg=TIERS[Math.max(0,Math.min(4,(level|0)-1))];
     const factor=cfg.factor*(mutations.includes("mut_seal_nail_deep")?1.25:1);
+    const refund=level>=3&&refinement==="a", reserve=level>=3&&(refinement==="b"||refinement==="c");
     return {...cfg,level,factor,damage:factor*damage,secondDamage:level===5?factor*damage*.60:0,
+      ...(refund&&{triggerRefund:.24}),
+      ...(reserve&&{life:cfg.life+.60,maxPins:Math.max(3,cfg.maxPins)}),
       radius:cfg.radius*(mutations.includes("mut_seal_nail_wide")?1.25:1),
       triggerRadius:TRIGGER_RADIUS+(mutations.includes("mut_seal_nail_near")?20:0),
       cooldown:cfg.cooldown*(mutations.includes("mut_seal_nail_swift")?.82:1),
-      secondDelay:.24,secondOffset:94,bossMultiplier:BOSS_MULTIPLIER,maxTargets:MAX_TARGETS,
+      secondDelay:refund?.32:staged&&!quickSecondWave?AWAKEN_DELAY:.24,secondOffset:reserve?76:94,
+      bossMultiplier:BOSS_MULTIPLIER,maxTargets:MAX_TARGETS,
       cadenceEligible:false,reachEligible:false,critEligible:false};
   }
   function loadCandidateArt(){
@@ -39,9 +43,42 @@ window.GAME_SEAL_NAIL = (() => {
     }
     return art;
   }
+  // DEV B2 frames are visual-only. The caller supplies the isolated balance refinement.
+  function loadB2Art(){
+    if(typeof window.Image!=="function")return {};
+    const path="art/dev-runtime/img/vfx/skills/seal-nail/seal-nail__";
+    const frames=(role,n)=>Array.from({length:n},(_,i)=>{
+      const img=new window.Image();img.decoding="async";
+      img.src=path+role+"__f"+String(i+1).padStart(2,"0")+".webp";return img;
+    });
+    return {lv3:frames("armed__lv03",3),lv5:frames("armed__lv05",3),warning:frames("warning__lv05",4),rupture:frames("rupture__lv05",6)};
+  }
+  const frameAt=(frames,progress)=>frames?.every(ready)?frames[Math.min(frames.length-1,Math.max(0,Math.floor(progress*frames.length)))]:null;
+  function paintFrame(ctx,img,x,y,w,h,anchorX,anchorY,alpha){
+    ctx.save();ctx.globalAlpha*=alpha;
+    ctx.drawImage(img,x-w*anchorX,y-h*anchorY,w,h);ctx.restore();
+  }
+  // Small decorative embers, derived from the impact position instead of the combat RNG.
+  function paintEmbers(ctx,f,fade,budget){
+    const age=f.max-f.life;
+    if(age<0||age>=.62||budget<=0)return 0;
+    const count=Math.min(18,budget), seed=Math.sin(f.x*12.9898+f.y*78.233)*43758.5453;
+    const rand=i=>{const v=Math.sin(seed+i*127.1)*43758.5453;return v-Math.floor(v);};
+    ctx.save();ctx.lineCap="round";
+    for(let i=0;i<count;i++){
+      const t=age/(.40+.22*rand(i*5+1));if(t>=1)continue;
+      const a=(i+rand(i*5+2))*(Math.PI*2/18),d=f.radius*(.19+.14*rand(i*5+3)+(.53+.28*rand(i*5+4))*(1-(1-t)*(1-t)));
+      const x=f.x+Math.cos(a)*d,y=f.y+Math.sin(a)*d-32*Math.sin(Math.PI*t);
+      const len=(11+13*rand(i*5+5))*(1-.60*t);
+      ctx.globalAlpha=fade*Math.min(1,(1-t)*1.55);ctx.strokeStyle=i%3===0?"#fff0c0":i%3===1?"#ffc05c":"#f36d35";
+      ctx.lineWidth=i%3===0?4:3;ctx.beginPath();ctx.moveTo(x-Math.cos(a)*len,y-Math.sin(a)*len);ctx.lineTo(x,y);ctx.stroke();
+    }
+    ctx.restore();return count;
+  }
   function create({staged=false}={}){
     let pins=[], cooldown=0, delayed=[], effects=[], swift=false, revision=0;
-    const suspend=()=>{pins=[];delayed=[];effects=[];revision++;};
+    let b2Art=null, useB2Art=false, visualLevel=0;
+    const suspend=()=>{pins=[];delayed=[];effects=[];useB2Art=false;visualLevel=0;revision++;};
     const reset=()=>{suspend();cooldown=0;swift=false;};
     function effect(type,x,y,radius,angle=0){
       const life=staged?EFFECT_LIFETIMES[type]:.38;
@@ -59,9 +96,12 @@ window.GAME_SEAL_NAIL = (() => {
       }
       return true;
     }
-    function tick({dt,level,start,end,dashing=false,enemies=[],hit,effectiveDamage=1,mutations=[],onEvent}){
+    function tick({dt,level,start,end,dashing=false,enemies=[],hit,effectiveDamage=1,mutations=[],onEvent,quickSecondWave=false,refinement}){
       if(level<=0||!(dt>0))return;
-      const cfg=spec(level,effectiveDamage,mutations);
+      const cfg=spec(level,effectiveDamage,mutations,{staged,quickSecondWave,refinement});
+      visualLevel=level;
+      useB2Art=staged&&refinement==="c"&&!/(?:^|[?&])sealArt=legacy(?:&|$)/.test(window.location?.search||"");
+      if(useB2Art&&!b2Art)b2Art=loadB2Art();
       const nextSwift=mutations.includes("mut_seal_nail_swift");
       if(nextSwift&&!swift)cooldown*=.82;
       swift=nextSwift;
@@ -89,13 +129,15 @@ window.GAME_SEAL_NAIL = (() => {
         const {x,y}=pin;
         const angle=Math.hypot(trigger.x-x,trigger.y-y)>1e-6?Math.atan2(trigger.y-y,trigger.x-x):pin.angle;
         pins.splice(i,1);
+        if(cfg.triggerRefund)cooldown=Math.max(0,cooldown-cfg.triggerRefund);
         if(!blast(x,y,cfg.radius,cfg.damage,enemies,hit,current))return;
         effect("burst",x,y,cfg.radius);
         onEvent?.("burst");
         if(level===5){
-          const time=staged?AWAKEN_DELAY:cfg.secondDelay;
-          delayed.push({x:x+Math.cos(angle)*cfg.secondOffset,y:y+Math.sin(angle)*cfg.secondOffset,
-            radius:cfg.radius*.78,damage:cfg.secondDamage,time,angle});
+          const time=cfg.secondDelay;
+          const offset=refinement==="c"&&trigger.type==="boss" ? 94 : cfg.secondOffset;
+          delayed.push({x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,
+            radius:cfg.radius*.78,damage:cfg.secondDamage,time,initialTime:time,angle});
         }
         effect("break",x,y,cfg.radius,angle);
       }
@@ -124,7 +166,16 @@ window.GAME_SEAL_NAIL = (() => {
           const alpha=.78+Math.sin(age*4.5)*.13;
           paintMarker(ctx,art.marker,pin.x,pin.y,size,fade*alpha);
         }
-        if(ready(art.pin)){
+        const age=pin.maxLife-pin.life;
+        const group=visualLevel>=5?b2Art?.lv5:visualLevel>=3?b2Art?.lv3:null;
+        const frame=useB2Art?frameAt(group,(age%.56)/.56):null;
+        if(frame){
+          const alpha=fade*Math.min(1,pin.life/.45);
+          // Compensate for the candidate frames' generous transparent margins.
+          // Keep the authored foot anchors and the actual trigger ring unchanged.
+          if(visualLevel>=5)paintFrame(ctx,frame,pin.x,pin.y,336,252,.5,2/3,alpha);
+          else {const size=visualLevel===4?228:216;paintFrame(ctx,frame,pin.x,pin.y,size,size,.5,.5,alpha);}
+        }else if(ready(art.pin)){
           const alpha=fade*Math.min(1,pin.life/.45);
           ctx.save();ctx.globalAlpha*=alpha;
           if(art.painted)ctx.drawImage(art.pin,pin.x-60,pin.y-70,120,101);
@@ -133,6 +184,15 @@ window.GAME_SEAL_NAIL = (() => {
         }
       }
       for(const f of effects){
+        if(useB2Art&&f.type==="awaken"){
+          const seconds=f.max-f.life, frame=frameAt(b2Art?.rupture,seconds/.22);
+          if(frame){
+            const size=f.radius*2;
+            const alpha=fade*(seconds<=.22?1:Math.max(0,(f.max-seconds)/(f.max-.22)));
+            paintFrame(ctx,frame,f.x,f.y,size,size,.5,.5,alpha);
+            continue;
+          }
+        }
         const img=f.type==="awaken"&&!ready(art.awaken)?art.burst:art[f.type];
         if(!ready(img))continue;
         const age = 1 - f.life / f.max;
@@ -152,22 +212,28 @@ window.GAME_SEAL_NAIL = (() => {
         ctx.restore();
       }
       if(staged)for(const wave of delayed){
-        const progress=1-wave.time/AWAKEN_DELAY;
-        paintMarker(ctx,art.marker,wave.x,wave.y,wave.radius*2,fade*(.56+.44*progress));
+        const progress=1-wave.time/wave.initialTime;
+        const frame=useB2Art?frameAt(b2Art?.warning,progress):null;
+        if(frame){
+          const size=wave.radius*2;
+          paintFrame(ctx,frame,wave.x,wave.y,size,size,.5,.5,fade*.82);
+        }else paintMarker(ctx,art.marker,wave.x,wave.y,wave.radius*2,fade*(.56+.44*progress));
       }
     }
     function paintPillar(ctx,art={},upright=(_x,_y,draw)=>draw(),fade=1){
-      if(!ready(art.pillar))return;
+      let emberBudget=42;
       for(const f of effects){
         if(f.type!=="awaken")continue;
         const age=f.max-f.life;
         const growth=1-Math.pow(1-Math.min(1,age/.18),3);
-        const height=f.radius*(.72+.96*growth),width=height*art.pillar.naturalWidth/art.pillar.naturalHeight;
-        upright(f.x,f.y,()=>{
+        const height=f.radius*(.72+.96*growth),width=ready(art.pillar)?height*art.pillar.naturalWidth/art.pillar.naturalHeight:0;
+        if(ready(art.pillar))upright(f.x,f.y,()=>{
           ctx.save();ctx.globalAlpha*=fade*Math.min(1,f.life/.49);
           ctx.drawImage(art.pillar,f.x-width/2,f.y-height+8,width,height);
           ctx.restore();
         });
+        // Foreground pass after night shading; independent of the optional raster frame.
+        if(useB2Art)emberBudget-=paintEmbers(ctx,f,fade,emberBudget);
       }
     }
     return {tick,reset,suspend,paint,paintPillar,activeCount:()=>pins.length,

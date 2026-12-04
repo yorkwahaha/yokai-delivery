@@ -1,5 +1,23 @@
 # Yokai Delivery 音效來源盤點（2026-11-07）
 
+## 2026-12-03｜靈針 B3 Lv5 八向發射
+
+- 玩家已提供 `assets/audio/sfx/skills/needle/needle__burst__lv05.mp3`（48 kHz mono MP3、480 ms、10,532 bytes、SHA-256 `d9936d354424b9a16a49f2361104e0e744efffe8a121462d442fdeb45dc4e730`），隔離 B3 優先試聽此檔，素材清冊標記待驗收，來源／授權待補。原創合成試音保留於 `art/dev-runtime/audio/sfx/skills/needle/`，DEV 加 `needleAudio=trial` 可比較。首支出針起播 1 次，每 550 ms 最多受理一次；缺檔回退單發音一次。 [來源、SHA-256 與交件規格](../scratch/balance-round2/media-spec.md#靈針-lv5-整輪發射)
+
+## 妖刀近刃音效待辦
+
+- 正式專屬重音槽預留 `assets/audio/sfx/skills/katana/katana__ward-impact__lv05.mp3`。實檔待補；正式入口使用既有 `AUDIO.impact(tier)`，同揮近刃、風刃及十字共用一次重音預算。交檔後再核對音量、延遲及實機聽感。 [C2-B 音效收據](../scratch/c2-b/report.md#v2-美術整合)
+- 黑狼三波長嘯使用玩家提供的原聲 `assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3`，起手後 0.25 秒觸發一次。 [來源與 SHA256](../assets/img/skills/skill-refinements-manifest.json)
+
+## 2026-12-01｜破魔・神弓蓄弦
+
+| 正式路徑末段 | 實錄來源 |
+| --- | --- |
+| `hamaya__draw.mp3` | [Stretch - Medium – NearTheAtmoshphere](https://freesound.org/people/NearTheAtmoshphere/sounds/676987/)、[Rope leathery creaking – vestibule-door](https://freesound.org/people/vestibule-door/sounds/664929/)、[Stick – Whoosh 13 – Sadiquecat](https://freesound.org/people/Sadiquecat/sounds/802455/)，CC0 |
+| `hamaya__draw__lv05.mp3` | 上述 Stretch、Stick Whoosh 及 [Sword Unsheath – hushless](https://freesound.org/people/hushless/sounds/772113/)，CC0 |
+
+Yokai Delivery 裁剪並重混上述錄音，調整增益、等化與淡出，部分風聲倒放。
+
 ## 尾王死亡：新制正式路徑
 
 - 呼叫：`js/game.js` 尾王死亡 `AUDIO.finalBossDeath()`。

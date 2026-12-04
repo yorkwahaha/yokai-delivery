@@ -68,6 +68,7 @@ test('Boss兩次錯答各 10／30 秒，完全不扣燈油，所有進行中的�
   const scope=vm.createContext({
     state:'play',bossQ,enemies:[boss],oil:74,maxOil:100,bossCurseRemaining:0,BOSS_READING_RADIUS:380,
     job:null,elapsed:25,misses:[],P:{x:0,y:0},playerAttackPoseT:.6,fireAttackT:2,
+    autoPlay:{answers:{boss:{correct:0,wrong:0}}},
     proj:[1],needles:[1],winds:[1],ghosts:[1],crosscuts:[1],dragonShots:[1],dragonScorches:[1],
     barrierPulses:[1],sacredSanctuary:{},splitblasts:[1],duoShockwaves:[1],inkfireMarks:[1],fusionEffects:[1],
     STORE:{rec(){}},study:{mistake(){}},SKILLFX:{reset(){resets++}},
@@ -83,6 +84,7 @@ test('Boss兩次錯答各 10／30 秒，完全不扣燈油，所有進行中的�
   bossQ.lock=0;scope.bossCurseRemaining=0;boss.quizClosed=false;
   scope.answerBoss(1);
   assert.equal(scope.bossCurseRemaining,30);assert.equal(scope.oil,74);assert.equal(bossQ.wrong.length,2);
+  assert.equal(scope.autoPlay.answers.boss.wrong,2);
   assert.match(game,/if \(!safeRead && bossCurseRemaining > 0\)/);
   assert.match(game,/if \(bossCurseRemaining <= 0\)\s*weapons\(dt,/);
   assert.match(game,/e\.hp <= 0 \|\| bossCurseRemaining > 0/);

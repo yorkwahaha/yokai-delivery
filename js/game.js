@@ -213,7 +213,7 @@
   // 擊退用逐幀位移，保留碰撞而不是在施放當幀直接跳到終點。
   const KNOCK_SPEED = 520;
   function knockback(e, distance, origin = null) {
-    if (e.type === "boss" || e.hp <= 0 || !distance) return;
+    if (e.type === "boss" || e.hp <= 0 || !distance || expansionSkills?.rooted(e)) return;
     const from = origin || P;
     const length = dist(from, e) || 1;
     const sign = Math.sign(distance);
@@ -358,6 +358,7 @@
     menuFocus = (menuFocus + delta + buttons.length) % buttons.length;
   }
   function returnHome() {
+    closeDeliveryDiagnostics("cancelled");
     window.loadCoverArt?.();
     RENDERER.releaseWorldBackings?.();
     releaseStageLabArt(STAGE.id);
@@ -367,6 +368,7 @@
     mudZones = [];
     bossBanners = [];
     expansionLabRound = expansionLabRandom = null;
+    discardBattleObjects();
     resetLateStats();
     if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id]) {
       enemies = [];
@@ -435,6 +437,46 @@
   let overworldNoticeT = 0;
   let gpOverworldDir = "";
   let elapsed = 0, animElapsed = 0, warnDawnT = 0, oil = 100, maxOil = 100, level = 1, xp = 0, score = 0, delivered = 0, failed = 0, runCoins = 0;
+  const metaGauge = window.DEV_META?.createGauge();
+  const trialBattleAudio = window.DEV_MODE?.isLoopback?.(window.location) === true
+    && new URLSearchParams(window.location.search).get("trialAudio") === "1";
+  let metaPanel;
+  function metaCue(event, fallback) {
+    if (trialBattleAudio && typeof AUDIO.playExpansionCue === "function") {
+      AUDIO.playExpansionCue({key:"meta:"+event,path:"art/dev-runtime/audio/sfx/meta/"+event+".mp3",
+        volume:.55,priority:"P0"}, fallback);
+    } else fallback?.();
+  }
+  function earnMetaCharge(points) {
+    if (!metaGauge || metaGauge.amount >= 100) return;
+    metaGauge.earn(points);
+    if (metaGauge.amount >= 100) metaCue("ready");
+  }
+  function canCastMeta() {
+    return state === "play" && !tutorial && !isPortrait() && !document.hidden && !artPending()
+      && !CONTROLS.isOpen() && !job?.reading && !bossQ?.reading && bossCurseRemaining <= 0;
+  }
+  function castMeta() {
+    if (!metaGauge || !canCastMeta()) return false;
+    return metaGauge.cast(id => {
+      if (id === "lamp") {
+        if (oil >= maxOil) return false;
+        const restored = Math.min(maxOil - oil, 30);
+        oil += restored;
+        say(`續燈印 · 燈油 +${Math.round(restored)}`, P.x, P.y - 64, "#ffe2a2");
+        metaCue("cast",()=>AUDIO.pickup?.());
+      } else {
+        const targets = enemies.filter(e => e.hp > 0 && e.type !== "mis" && !e.dying && !e.shield
+          && !e.invulnerable && !e.untargetable && !e.done && !e.vanish && !(e.revealT > 0)
+          && Math.hypot(e.x - P.x, e.y - P.y) <= 180);
+        if (!targets.length) return false;
+        for (const enemy of targets) hurt(enemy, enemy.type === "boss" ? 40 : 80, false, false, "expansion_burst", "", true);
+        say("秘傳奧義・破曉斬", P.x, P.y - 64, "#ffe2a2");
+        metaCue("cast",()=>AUDIO.impact?.("heavy"));
+      }
+      return true;
+    });
+  }
   let lastDeliveryX = null;
   let lastSakuraDelivery = null;
   let lastLateDelivery = null;
@@ -446,6 +488,7 @@
   let lastMutationOfferLevel = -100;
   const GEM_LIMIT = 512, GEM_DISTANCE = 2400;
   function dropGem(x, y, v) {
+    if (autoPlay) autoPlay.gems.droppedXP += v;
     if (gems.length < GEM_LIMIT) { gems.push({x,y,v}); return; }
     // 滿池合併到最近一顆，保留經驗總量；只在擊殺時掃描，非每幀搜尋。
     let nearest = gems[0], best = Infinity;
@@ -453,7 +496,10 @@
       const d = (g.x-x)**2 + (g.y-y)**2;
       if (d < best) { best = d; nearest = g; }
     }
-    if (dist(P,nearest) > GEM_DISTANCE) Object.assign(nearest,{x,y,v,done:false});
+    if (dist(P,nearest) > GEM_DISTANCE) {
+      if (autoPlay) autoPlay.gems.expiredXP += nearest.v;
+      Object.assign(nearest,{x,y,v,done:false});
+    }
     else nearest.v += v;
   }
   // rerolls 是每局可重抽升級選項的次數。
@@ -491,10 +537,10 @@
   function bossBlueprint(index) {
     return window.GAME_COMBAT_MATH.bossBlueprint(index, CFG.BOSS_HP_BASE, CFG.BOSS_OIL_REWARD, STAGE);
   }
-  function rollCrit(base, step, critLvl = b.crit) {
+  function rollCrit(base, step, critLvl = b.crit, random = expansionLabRound?.critRandom || Math.random) {
     // The single RNG call remains here, after calculating the exact chance.
     const chance = window.GAME_COMBAT_MATH.critChance(base, step, critLvl, b.crit);
-    const isCrit = Math.random() < chance;
+    const isCrit = random() < chance;
     return { isCrit, mult: isCrit ? 1.8 : 1 };
   }
   const wMax = { katana: 0.72, barrier: 3, needle: 1, boom: 2, thunder: 2.6, fire: 1.1, ink_trail: .95, seal_nail:5.3, fusion_inkblade: 1.8, fusion_foxiai: 1.6, fusion_exorcistblade: 1.7, fusion_foxfirebarrier: 2.5, fusion_exorcistseal: 2.0, fusion_thundercircle: 2.2, fusion_slashwheel: 2.0, fusion_foxthunderlantern: 2.4, fusion_flamefestival: 2.2, fusion_thundertalisman: 2.4 };
@@ -553,7 +599,25 @@
   })();
   const expansionApi = window.GAME_SKILL_EXPANSION;
   const expansionLab = expansionApi?.lab(window);
+  const reviewId = expansionLab && new URLSearchParams(window.location?.search).get("review");
+  const wolfReviewVersions = {"c2a":1,"c2a-v2":2,"c2a-v3":3,"c2a-v31":3.1,"c2a-v32":3.2};
+  const meteorReview = Object.hasOwn(wolfReviewVersions,reviewId) && window.DEV_MODE?.isLoopback?.(window.location);
+  const katanaReview = reviewId === "c2b" && window.DEV_MODE?.isLoopback?.(window.location) &&
+    !window.DEV_MODE.isDeliveryTrial(window.location);
+  const katanaArtTrial = katanaReview && new URLSearchParams(window.location.search).get("katanaArt") === "1"
+    ? window.DEV_KATANA_WARD_ART : null;
+  const needleReview = !!expansionLab && reviewId === "c2c" && window.DEV_MODE?.isLoopback?.(window.location) && !window.DEV_MODE.isDeliveryTrial(window.location);
+  const balanceReview = !!expansionLab && reviewId === "balance" && window.DEV_MODE?.isLoopback?.(window.location) && !window.DEV_MODE.isDeliveryTrial(window.location);
+  const skillReview = expansionLab && !window.DEV_MODE?.isDeliveryTrial?.(window.location) &&
+    (reviewId === "c1" || meteorReview || katanaReview || needleReview || balanceReview);
+  const historicalSkillReview = skillReview && !needleReview && !balanceReview;
+  const wolfGrowthReview = skillReview && meteorReview && reviewId === "c2a-v32";
   const standardRun = window.DEV_MODE?.usesStandardRules?.(window.location) !== false;
+  const autoPlay = standardRun && window.DEV_MODE?.isDeliveryTrial?.(window.location) &&
+    window.DEV_MODE.isLoopback(window.location) &&
+    new URLSearchParams(window.location.search).get("autoplay") === "1" ? {} : null;
+  const deliveryDiagnostics = window.DEV_MODE?.isDevMode?.(window.location)
+    ? window.DEV_MODE.createDeliveryDiagnostics?.(document) : null;
   let runHighlights = null;
   let pendingPathAssist = null;
   const guidedExpansionDraft = expansionApi?.guidedDraft?.(window);
@@ -562,6 +626,39 @@
   const expansionIds = expansionApi?.catalogIds(window) || [];
   const expansionSkills = expansionIds.length ? expansionApi.create() : null;
   let expansionLabRound = null, expansionLabRandom = null;
+  let officialCombatSeed = 0, officialKatanaNearRandom, officialKatanaWindRandom, officialKatanaArt;
+  let publishKatanaHits;
+  const katanaV2Scales = { "v2-82": .82, "v2-90": .90, "v2-100": 1 };
+  const hasSkillReviewCandidate = id => expansionLabRound?.candidateSkill === id && WL[id] === 5;
+  const balanceMode = id => balanceReview ? expansionLabRound?.balanceModes?.[id] : undefined;
+  const wolfGrowth = () => officialWolfRules || expansionLabRound?.wolfGrowth === true;
+  const wolfMeteorVersion = () => WL.shikigami !== 5 ? 0 :
+    officialWolfRules ? 3.2 : katanaReview && expansionLabRound ? 3.1 :
+    wolfGrowth() || hasSkillReviewCandidate("shikigami") ? expansionLabRound?.wolfVersion ?? 1 : 0;
+  const katanaWardArt = () => historicalSkillReview ? expansionLabRound?.katanaWardArt : officialKatanaArt;
+  const narrowKatanaWind = () => historicalSkillReview ? expansionLabRound?.katanaRatioTrial : true;
+  function katanaWardReach(spec) {
+    if (spec.nearSlash) return spec.nearSlash.reach;
+    if (!hasSkillReviewCandidate("katana")) return 0;
+    return expansionLabRound.katanaMode === "ward" ? 193 : 125;
+  }
+  function canKnockKatanaWard(e) {
+    return e.type !== "boss" && e.hp > 0 && !e.knockQueue?.length && elapsed >= (e.katanaWardKnockAfter ?? 0);
+  }  function knockKatanaWard(e, origin) {
+    if (!canKnockKatanaWard(e)) return;
+    knockback(e, e.type === "tank" ? 18 : 32, origin);
+    e.katanaWardKnockAfter = elapsed + 1.05;
+  }
+  function releaseKatanaKnocks(wave, releaseAll) {
+    if (!wave.wardKnocks?.size) return;
+    const origin = { x:wave.originX, y:wave.originY };
+    for (const [enemy, along] of wave.wardKnocks) {
+      if (releaseAll || wave.hits.has(enemy) || wave.traveled >= along) {
+        knockKatanaWard(enemy, origin);
+        wave.wardKnocks.delete(enemy);
+      }
+    }
+  }
   const FINAL_BOSS_HINT_EVERY = 12;
   let finalBossHintT = 0;
   let victoryBossPos = null, victoryBossEnt = null, victorySeq = null;
@@ -617,7 +714,12 @@
     const review = window.COMPENDIUM_REVIEW;
     const fixture = compendiumFixture ? review.fixture(compendiumFixture) : null;
     const live = codexBack === "pause" || codexBack === "play";
-    const weapons = fixture ? {...WI, shikigami: window.GAME_SHIKIGAMI.CARD} : WI;
+    const showWolfGrowth = !fixture && (wolfGrowth() || (wolfGrowthReview && !expansionLabRound));
+    const showWolfV32 = !fixture && wolfMeteorVersion()===3.2;
+    const wolfDesc = showWolfGrowth ? shikigamiModule.GROWTH_DESC : showWolfV32
+      ? "Lv1–4 白狼單體撲咬。" + shikigamiModule.V32_AWAKENING : null;
+    const weapons = wolfDesc ? {...WI, shikigami:{...shikigamiModule.CARD, desc:wolfDesc}}
+      : fixture ? {...WI, shikigami: window.GAME_SHIKIGAMI.CARD} : WI;
     const requirements = id => STORE.activeSkillClearStage?.(id);
     const canLearn = id => !id.startsWith("fusion_") && !!weapons[id] &&
       (!requirements(id) || STORE.isActiveSkillUnlocked(id) || expansionLab && expansionIds.includes(id) ||
@@ -687,9 +789,11 @@
         return MUTATION_CONFIG[id]?.d || charmDetails(id) || UP.find(up => up.id === id)?.d ||
           weapons[id]?.desc || card.desc;
       },
-      levels: id => (id === "shikigami" ? window.GAME_SHIKIGAMI.UPGRADES : WEAPON_UPGRADES[id]) || [],
+      levels: id => (id === "shikigami" ? (showWolfGrowth ? shikigamiModule.GROWTH_UPGRADES : showWolfV32
+        ? [...shikigamiModule.UPGRADES.slice(0,4),shikigamiModule.V32_AWAKENING] : shikigamiModule.UPGRADES) : WEAPON_UPGRADES[id]) || [],
       related: id => Object.keys(MUTATION_CONFIG).filter(key => MUTATION_CONFIG[key].skillId === id),
-      shortEffect: card => UI.cardShort(card.emblem)?.s || MUTATION_CONFIG[card.emblem]?.d || card.desc,
+      shortEffect: card => wolfDesc && card.emblem === "shikigami" ? wolfDesc
+        : UI.cardShort(card.emblem)?.s || MUTATION_CONFIG[card.emblem]?.d || card.desc,
       wordArt: jp => window.DELIVERY_MEDIA?.pathForWord("image", jp),
       speak: jp => { AUDIO.unlockFromInput?.(); AUDIO.speak(jp); },
       mute: () => { if (!AUDIO.toggleMute()) AUDIO.unlockFromInput?.(); },
@@ -739,7 +843,8 @@
   // Only operation guidance: never reads the current word or mutates answer assistance.
   const tutorialIds = window.GAME_TUTORIAL_RULES.tutorialIds();
   const tutorialStorageKey = window.DEV_MODE?.isDevMode?.(window.location)
-    ? window.DEV_MODE.DEV_KEY + ":tutorial-v1" : "yokai-tutorial-v1";
+    ? (window.DEV_MODE.isMetaTrial?.(window.location) ? window.DEV_MODE.sessionKey(window.location) : window.DEV_MODE.DEV_KEY) + ":tutorial-v1"
+    : "yokai-tutorial-v1";
   const tutorialKey = (id, stageId = STAGE.id) =>
     window.GAME_TUTORIAL_RULES.tutorialKey(id, stageId);
   const tutorialKeys = window.GAME_TUTORIAL_RULES.acceptedKeys(
@@ -1260,39 +1365,68 @@
   function resolveAttackSpec(skillId, lvl, buildState, options = {}) {
     // Keep all live game state at the call site. The data-only resolver
     // returns the identical skill spec, without casting or changing state.
-    const spec = window.GAME_ATTACK_SPECS.resolveAttackSpec(skillId, lvl, buildState, {passiveRate:b.rate+lateStats.rate,...options}, {
+    const spec = window.GAME_ATTACK_SPECS.resolveAttackSpec(skillId, lvl, buildState, {
+      passiveRate:b.rate+lateStats.rate, quickSecondWave:hasSkillReviewCandidate("seal_nail") || balanceMode("seal_nail")==="c1",
+      sealRefinement:balanceMode("seal_nail"),
+      meteor:officialWolfRules ? 3.2 : wolfMeteorVersion(), wolfGrowth:wolfGrowth(),
+      katanaNearScale:historicalSkillReview ? expansionLabRound?.katanaNearScale ?? 0 : undefined,
+      needleTrial:needleReview ? expansionLabRound?.needleMode : balanceMode("needle"), ...options
+    }, {
       WL, W, b, buildMutations, buildDuos,
       getEffectiveRate, getEffectiveDmg, getEffectiveReachMultiplier,
       EVOLUTIONS: window.EVOLUTIONS
     });
     if (spec?.critChance > 0 && lateStats.crit) spec.critChance = Math.min(.5, spec.critChance + lateStats.crit);
-    return spec;
+    const mode=balanceMode(skillId);
+    return mode ? window.GAME_ATTACK_SPECS.refine(skillId,spec,mode) : spec;
   }
 
   const stageLab = window.DEV_MODE?.isStageLab?.(window.location) === true;
   const hasStage58Audio = () => (stageLab || STAGE.mapReleased === true) && !!window.STAGE58_AUDIO?.byStage?.[STAGE.id];
   const companionTrial = window.DEV_MODE?.isShikigamiTrial?.(window.location);
   const shikigamiModule = window.GAME_SHIKIGAMI;
+  const officialWolfRules = !!shikigamiModule && !historicalSkillReview && (needleReview || balanceReview || !companionTrial || standardRun);
   const shikigami = shikigamiModule?.create({
     species: companionTrial ? new URLSearchParams(window.location.search).get("species") || "hound" : "hound"
   }) ?? null;
   const WI = shikigami
     ? Object.assign(Object.fromEntries(Object.entries(window.GAME_CATALOG.WI)
-      .filter(([id])=>!expansionIds.includes(id))), {shikigami:shikigamiModule.CARD},
+      .filter(([id])=>!expansionIds.includes(id))), {shikigami:officialWolfRules ? shikigamiModule.CARD : shikigamiModule.LEGACY_CARD},
       Object.fromEntries(expansionIds.map(id=>[id,expansionApi.cards[id]])))
     : window.GAME_CATALOG.WI;
   const WEAPON_UPGRADES = shikigami
     ? { ...window.GAME_CATALOG.WEAPON_UPGRADES, shikigami: shikigamiModule.UPGRADES }
     : window.GAME_CATALOG.WEAPON_UPGRADES;
   const shikigamiArt = {};
+  const wolfHowlPath = () => officialWolfRules ? shikigamiModule.SFX_PATHS.howlWave : shikigamiModule.TRIAL_HOWL_PATH;
   const shikigamiCue = event => {
     const cue = event === "death" || event === "expire" ? "vanish" : event;
-    AUDIO.playOptionalCue?.("shikigami_" + cue, shikigamiModule.SFX_PATHS[cue], cue === "summon" ? .36 : .30);
+    AUDIO.playOptionalCue?.("shikigami_" + cue, cue === "howlWave" ? wolfHowlPath() : shikigamiModule.SFX_PATHS[cue],
+      cue === "summon" ? .36 : .30);
   };
+  function prepareApprovedSkillArt(id, level) {
+    if (level !== 5) return;
+    if (id === "katana" && !historicalSkillReview && !officialKatanaArt && window.GAME_KATANA_WARD_ART) {
+      officialKatanaArt = window.GAME_KATANA_WARD_ART.create(true, 1.5);
+      window.prepareSkillArt?.("katana", 4);
+    }
+    if (id === "shikigami" && officialWolfRules && shikigamiModule) {
+      const art = shikigamiArt.hound ??= shikigamiModule.loadArt("hound");
+      shikigamiModule.loadBlackArt(art);
+      shikigamiModule.loadMeteorArt(art, false);
+      shikigamiModule.loadRoleArt(art, true, false);
+      AUDIO.preloadOptionalCue?.(wolfHowlPath());
+    }
+  }
   const bambooCombat = window.BAMBOO_COMBAT;
   const kyotoProcession = window.KYOTO_PROCESSION;
-
   let proj = [], needles = [], needleQueued = [], winds = [], ghosts = [], dragonShots = [], dragonScorches = [], crosscuts = [], barrierPulses = [], sacredSanctuary = null, splitblasts = [], duoShockwaves = [], inkfireMarks = [], surgeT = SURGE_FIRST, fAng = 0, fireEmitT = 0, fireSfxT = 0, fireAttackT = 0;
+  function discardBattleObjects() {
+    proj = []; needles = []; needleQueued = []; winds = []; ghosts = []; dragonShots = []; dragonScorches = [];
+    crosscuts = []; barrierPulses = []; splitblasts = []; duoShockwaves = []; inkfireMarks = []; sacredSanctuary = null;
+    enemyBullets = []; gems = [];
+    FX.reset(); SKILLFX.reset();
+  }
   const inkTrail = window.GAME_VIOLET_SCENT.create();
   const inkTrailArt = window.GAME_VIOLET_SCENT.loadCandidateArt();
   const sealNailArt = window.GAME_SEAL_NAIL.loadCandidateArt();
@@ -1319,7 +1453,7 @@
         if (e.hp <= 0) continue;
         const ed = dist(P, e);
         if (ed > 210) continue;
-        hurt(e, 3.2 * getEffectiveDmg());
+        hurt(e, 3.2 * getEffectiveDmg(), false, false, "", "passive:oil_heal");
         knockback(e, 90);
       }
       burst(P.x, P.y, "#a5d6a7", 30);
@@ -1397,15 +1531,59 @@
     return `delivery:${STAGE.id}:${(window.CARD_DELIVERY && window.CARD_DELIVERY.SESSION_ID) || "s"}:${key}:${deliveryEventSeq}`;
   }
 
+  function deliveryOrderDetails(word, marks, source, namespace) {
+    const marksAtDispatch = window.CARD_COLLECTION?.clampMark(marks) ?? 0;
+    const order = { rev: false, life: 110, marksAtDispatch,
+      cardEventId: nextDeliveryEventId(word), mode: listening?.modeFor(marksAtDispatch) || "text" };
+    if (deliveryDiagnostics) {
+      order.diagnostic = deliveryDiagnostics.dispatch(STAGE.id, word, order, source, namespace, standardRun);
+    }
+    return order;
+  }
+
+  function closeDeliveryDiagnostic(order, outcome, completion = null) {
+    const row = order?.diagnostic;
+    if (!row || (row.outcome !== "issued" && row.outcome !== "picked-up")) return;
+    row.outcome = outcome;
+    row.completion = completion;
+    row.completedAt = new Date().toISOString();
+  }
+
+  function closeDeliveryDiagnostics(outcome) {
+    if (!deliveryDiagnostics) return;
+    closeDeliveryDiagnostic(job, outcome);
+    for (const order of orders) closeDeliveryDiagnostic(order, outcome);
+  }
+
+  function noteDeliveryFallback(picked) {
+    if (!picked.diagnostic || !picked.parcel?.fallback) return;
+    picked.diagnostic.pickupMode = "text";
+    picked.diagnostic.fallback = picked.parcel.fallback;
+  }
+
   function stampDeliveryCard(job, pos) {
     const api = window.CARD_DELIVERY;
-    if (!api || typeof api.openCards !== "function" || !job || !job.word || !job.cardEventId) return;
+    if (!api || typeof api.openCards !== "function" || !job || !job.word || !job.cardEventId) {
+      closeDeliveryDiagnostic(job, "delivered", { reason: "collection-unavailable" });
+      return;
+    }
+    let before = null;
     try {
       const bag = api.openCards(listeningLabStorage || localStorage, location);
-      const before = bag.marks(job.word.jp);
+      before = bag.marks(job.word.jp);
       const event = { id: job.cardEventId, jp: job.word.jp, kind: "delivery", ok: true };
       event.qualification = listening?.stampProof(job.parcel) || { mode: "text" };
       const result = bag.record(event);
+      if (job.diagnostic) {
+        closeDeliveryDiagnostic(job, "delivered", {
+          before: result?.marksBefore ?? before, after: bag.marks(job.word.jp),
+          awarded: result?.marksAfter > result?.marksBefore,
+          reason: result?.reason ?? null,
+          persisted: listeningLabStorage ? null : result?.persisted ?? null,
+          storageError: result?.storageError?.name ?? null,
+          qualification: event.qualification
+        });
+      }
       if (listeningLabStorage) listeningLab.showResult(`送達・${bag.marks(job.word.jp)}/4`);
       if (result && result.persisted === false && pos) say("印記尚未寫入本機", pos.x, pos.y - 78, "#efe2ff");
       if (result && result.newAwards && result.newAwards.length && pos) {
@@ -1419,6 +1597,7 @@
         say(`${job.word.jp}・言靈齊印 4/4`, pos.x, pos.y - 58, "#efe2ff");
       }
     } catch {
+      closeDeliveryDiagnostic(job, "delivered", { before, after: null, reason: "collection-error" });
       // 印記寫不進磁碟時，這一單仍然算送達。
     }
   }
@@ -1515,7 +1694,7 @@
       window.GAME_DELIVERY_RULES.excludedWordSets(enemies, orders, job);
 
     // 配送委託只看言靈圖鑑。Boss、護符聽題與熟練度仍走原來的 Study。
-    let chosenWord = null, marksAtDispatch = 0;
+    let chosenWord = null, marksAtDispatch = 0, markSource = "collection-unavailable", namespace = null;
     const cardApi = window.CARD_DELIVERY;
     if (cardApi && typeof cardApi.choose === "function") {
       let picked = null;
@@ -1527,6 +1706,8 @@
       if (!picked || !picked.word) return;
       chosenWord = picked.word;
       marksAtDispatch = picked.marksAtDispatch;
+      markSource = picked.source ?? "collection-unreported";
+      namespace = picked.namespace ?? cardApi.cardKey?.(location) ?? null;
     } else {
       const priorityMissed = window.GAME_DELIVERY_RULES.priorityMissedWords(
         ALL, jp => STORE.get(jp), livingMisWords, activeOrderWords
@@ -1546,9 +1727,7 @@
     // 詞先決定，再盡量送到教同一個詞的町屋；沒有對應房子時仍用這個詞。
     const openHouses = candidateHouses.filter(h => !busy.has(h.id));
     const dispatch = route => orders.push({
-      ...route, word: chosenWord, rev: false, life: 110,
-      cardEventId: nextDeliveryEventId(chosenWord), mode: listening?.modeFor(marksAtDispatch),
-      marksAtDispatch
+      ...route, word: chosenWord, ...deliveryOrderDetails(chosenWord, marksAtDispatch, markSource, namespace)
     });
 
     // rain-port playtest: shorten port deliveries close to first-stage travel;
@@ -1629,6 +1808,7 @@ if (isRainPort) {
   function togglePause() {
     if (state === "play") {
       state = "pause";
+      expansionSkills?.releaseFixedWeb();
       pausePage = "main";
       AUDIO.stopSpeech();
       RENDERER.clearShake();
@@ -1654,6 +1834,7 @@ if (isRainPort) {
     mudZones = [];
     bossBanners = [];
     expansionLabRound = expansionLabRandom = null;
+    discardBattleObjects();
     resetLateStats();
     if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id]) {
       enemies = [];
@@ -1831,7 +2012,22 @@ if (isRainPort) {
     previousAnswerPairs.clear();
     AUDIO.unlockFromInput?.();
     AUDIO.prepareMusic?.('play', stageId);
+    if (metaGauge) {
+      let equipped;
+      try { equipped = metaPanel?.profile.read().equipped; } catch {}
+      metaGauge.reset(equipped);
+    }
+    if (autoPlay) Object.assign(autoPlay, {
+      skills: {}, bosses: [], gems: { pickedUp: 0, xp: 0, droppedXP: 0, expiredXP: 0 },
+      combat: { byType: {}, bossByWave: {} }, rally: { calls: 0, boostedMobSeconds: 0, contactHits: 0 },
+      xpSpent: 0, inMudTime: 0,
+      hits: [], selections: [], offers: [], spawns: [],
+      movement: { intended: 0, actual: 0, blockedX: 0, blockedY: 0 },
+      answers: { delivery: { correct: 0, wrong: 0, timeout: 0 }, boss: { correct: 0, wrong: 0 } },
+      deliveryRoutes: [], distance: 0, death: null, lastHit: null, terminalLate: null
+    });
     AUDIO.restartMusic();
+    closeDeliveryDiagnostics("cancelled");
     expansionImpactAt = expansionTextAt = -Infinity;
     window.loadGameArt?.();
     window.loadStageMapArt?.(stageId);
@@ -1845,6 +2041,8 @@ if (isRainPort) {
     }
     configureStage(stageId);
     expansionLabRound = expansionLabRandom = null;
+    officialCombatSeed = window.crypto?.getRandomValues?.(new Uint32Array(1))[0] ?? (Date.now() >>> 0);
+    officialKatanaNearRandom = officialKatanaWindRandom = officialKatanaArt = undefined;
     bossLabRun = false;
     rainCycle.reset();
     weatherClock = 0;
@@ -1982,7 +2180,7 @@ if (isRainPort) {
     const weaponCard = (k, nextLvl) => {
       let consumed = false;
       const isNew = WL[k] === 0;
-      const descList = WEAPON_UPGRADES[k] || [];
+      const descList = (k === "shikigami" && wolfGrowth() ? shikigamiModule.GROWTH_UPGRADES : WEAPON_UPGRADES[k]) || [];
       const descText = descList[nextLvl - 1] || WI[k].desc;
       const choiceId = `weapon:${k}:${nextLvl}`;
 
@@ -2010,12 +2208,15 @@ if (isRainPort) {
         if (dev && isNew && (BAMBOO_STARTER_CHOICES.includes(k) || expansionIds.includes(k)))
           STORE.markSkillExperienced?.(k);
         window.useSkillArt?.(k, WL[k]);
+        prepareApprovedSkillArt(k, nextLvl);
         if (k === "katana") { wT.katana = 0; atkT = 0; }
         if (k === "boom") wT.boom = 0;
         if (k === "barrier") wT.barrier = 0;
         if (k === "needle") wT.needle = 0;
         if (k === "fire" || k === "thunder") wT[k] = 0;
         if (k === "fire" && WL[k] === 5) AUDIO.preloadDragon?.();
+        if (k === "shikigami" && nextLvl === 5 && !officialWolfRules && wolfMeteorVersion() >= 3.1)
+          AUDIO.preloadOptionalCue?.(wolfHowlPath());
         if (nextLvl === 5 && window.FUSION && typeof window.FUSION.onWeaponLevelUp === "function") {
           window.FUSION.onWeaponLevelUp();
         }
@@ -2362,8 +2563,14 @@ if (isRainPort) {
     const normalOffer = state === "play" && !isFreeCompensationChoice;
     buildRevision++;
     choices = getEligibleChoices(normalOffer);
+    if (autoPlay) autoPlay.offers.push({
+      time: elapsed, level, cards: choices.map(card => card.choiceId || card.id)
+    });
 
-    for (const choice of choices) if (choice.type === 'weapon') window.prepareSkillArt?.(choice.id, choice.lv);
+    for (const choice of choices) if (choice.type === 'weapon') {
+      window.prepareSkillArt?.(choice.id, choice.lv);
+      prepareApprovedSkillArt(choice.id, choice.lv);
+    }
     if (!choices.length) {
       if (isFreeCompensationChoice) {
         isFreeCompensationChoice = false;
@@ -2372,7 +2579,9 @@ if (isRainPort) {
         say("靈息充盈・無可選項目", P.x, P.y - 45, "#ffe9a0");
         return;
       }
-      xp = Math.max(0, xp - xpNeed());
+      const cost = xpNeed();
+      if (autoPlay) autoPlay.xpSpent += Math.min(xp, cost);
+      xp = Math.max(0, xp - cost);
       level++;
       state = "play";
       say("修行圓滿・繼續夜行", P.x, P.y - 45, "#ffe9a0");
@@ -2426,11 +2635,17 @@ if (isRainPort) {
       isFreeCompensationChoice = false;
       pendingFusionCompensation = false;
     } else {
+      if (autoPlay) autoPlay.xpSpent += Math.min(xp, req);
       xp = Math.max(0, xp - req);
       level++;
     }
     buildRevision++;
     // 融合卡只開確認面板，不能被一般升級收尾立刻蓋回 play。
+    if (autoPlay) autoPlay.selections.push({
+      time: elapsed, level, chosen: choice.choiceId || choice.id,
+      offered: choices.map(card => card.choiceId || card.id),
+      weapons: Object.entries(WL).filter(([, rank]) => rank > 0)
+    });
     if (state === "fusion") return { ok: true, revision: buildRevision, level, id: choice.id };
     state = "play";
     P.inv = 0.6;
@@ -2479,7 +2694,10 @@ if (isRainPort) {
     AUDIO.speakRecorded(parcel.audioPath, status => {
       if (job !== picked || !hiddenParcel(picked)) return;
       if (status === "heard") parcel.audioHeard = true;
-      else listening.downgrade(parcel, picked.word, "audio", [parcel.audioPath]);
+      else {
+        listening.downgrade(parcel, picked.word, "audio", [parcel.audioPath]);
+        noteDeliveryFallback(picked);
+      }
     });
   }
 
@@ -2493,6 +2711,7 @@ if (isRainPort) {
     if (state !== "play" || !inter || job) return;
     pendingPathAssist = null;
     const o = inter;
+    if (autoPlay) { autoPlay.distance = 0; autoPlay.pickupAt = elapsed; }
     orders = orders.filter(x => x !== o);
 
     // 干擾項優先挑選包裹單字自身所屬區的近義詞（如動物區 ねこ 優先配 いぬ、うさぎ）
@@ -2513,12 +2732,17 @@ if (isRainPort) {
       showMeaningT: 0,
       cardEventId: o.cardEventId,
       marksAtDispatch: o.marksAtDispatch,
+      diagnostic: o.diagnostic,
       parcel: o.mode === "listening" ? {
         mode: o.mode, fault: o.fault, review: o.marksAtDispatch === window.CARD_COLLECTION?.MARK_CAP,
         audioPath: window.DELIVERY_MEDIA?.pathForWord("audio", o.word.jp)
       } : null,
       assisted: enemies.some(e => e.type === "boss" && e.shield && e.word?.jp === o.word.jp && e.wasAssisted)
     };
+    if (job.diagnostic) {
+      job.diagnostic.outcome = "picked-up";
+      job.diagnostic.pickupMode = job.parcel ? "listening" : "text";
+    }
     nameT = 4.5;
     cargo = { x: pTrail.length > 0 ? pTrail[pTrail.length - 1].x : P.x - 44, y: pTrail.length > 0 ? pTrail[pTrail.length - 1].y : P.y + 10 };
     say("裝好了", P.x, P.y - 45, "#ffe9a0");
@@ -2528,8 +2752,9 @@ if (isRainPort) {
       const picked = job, parcel = job.parcel;
       const media = window.DELIVERY_MEDIA;
       const current = () => job === picked && hiddenParcel(picked);
-      void listening.prepare(parcel, picked.word, ALL, media, current,
+      const preparation = listening.prepare(parcel, picked.word, ALL, media, current,
         parcel.fault === "image" ? () => Promise.resolve(null) : undefined);
+      if (picked.diagnostic) void preparation.then(() => noteDeliveryFallback(picked));
       if (parcel.fault === "audio") parcel.audioPath = null;
       if (hiddenParcel()) playDeliveryPrompt(picked);
       else AUDIO.speak(o.word.jp, { duck: false });
@@ -2590,6 +2815,10 @@ if (isRainPort) {
     const w = heard ? j.parcel.options[i]?.word : j.ans[i];
     const pos = ansPos(j.to)[i];
     if (w == null || j.wrong?.includes(i)) return;
+    if (autoPlay) {
+      autoPlay.answers.delivery[w === j.word ? "correct" : "wrong"]++;
+      autoPlay.deliveryRoutes.push({ time: elapsed, pickupAt: autoPlay.pickupAt, distance: autoPlay.distance, correct: w === j.word });
+    }
     if (j.assisted) markBossAssisted(j.word);
 
     if (w === j.word) {
@@ -2598,6 +2827,10 @@ if (isRainPort) {
       job = null;
       nameT = 0;
       delivered++;
+      if (metaGauge) {
+        earnMetaCharge(30);
+        void metaPanel?.profile.earn(10);
+      }
       if (runHighlights) runHighlights.lowestOil=Math.min(runHighlights.lowestOil,Math.ceil(oil));
       grantSeal();
       const resultText = j.assisted ? "輔助送達！" : "配達完遂！";
@@ -2638,6 +2871,7 @@ if (isRainPort) {
     } else {
       // No retry after a wrong answer. This parcel is lost and receives no
       // delivery credit, oil refill, XP or collection mark.
+      closeDeliveryDiagnostic(j, "wrong-answer");
       job = null;
       inter = null;
       nameT = 0;
@@ -2660,7 +2894,7 @@ if (isRainPort) {
     if (heard) cv.focus?.({preventScroll:true});
   }
 
-  function hurtPlayer(amount, label) {
+  function hurtPlayer(amount, label, autoPlaySource, ralliedContact) {
     if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) return false;
     if (state !== "play" || P.inv > 0) return false;
     if (b.shield > 0) {
@@ -2676,6 +2910,13 @@ if (isRainPort) {
     }
     const actualDamage = charmGuardOilLoss(amount);
     oil -= actualDamage;
+    if (balanceReview && expansionLabRound?.balanceStats) expansionLabRound.balanceStats.oilLoss += actualDamage;
+    if (autoPlay) {
+      if (ralliedContact) autoPlay.rally.contactHits++;
+      autoPlay.lastHit = { time: elapsed, amount: actualDamage, source: autoPlaySource || label || "contact",
+        x: P.x, y: P.y, oilBefore: oil + actualDamage, oilAfter: Math.max(0, oil) };
+      autoPlay.hits.push(autoPlay.lastHit);
+    }
     lanternHitT = 0.42;
     P.inv = 1;
     playerHurtPoseT = 0.44; // +0.2 秒視覺時間，無敵與碰撞不變
@@ -2695,7 +2936,7 @@ if (isRainPort) {
     if (oil <= 0) {
       oil = 0;
       if (checkVictoryCondition()) startVictorySequence();
-      else loseRun();
+      else loseRun("damage");
       return true;
     }
     return false;
@@ -2723,7 +2964,7 @@ if (isRainPort) {
     return true;
   }
 
-  function hurt(e, dmg, isCrit = false, fromShatter = false, impactType = "") {
+  function hurt(e, dmg, isCrit = false, fromShatter = false, impactType = "", skillId = "", fixedHpDamage = false, bladeSound = null) {
     // Boss 封印反噬期間，即使有延遲傷害也不可造成任何玩家攻擊傷害。
     if ((state !== "play" && state !== "levelup") || e.dying || e.hp <= 0 || bossCurseRemaining > 0) return;
     if (e.shield) {
@@ -2734,16 +2975,54 @@ if (isRainPort) {
       }
       return;
     }
+    const hpBeforeHit = e.hp;
+    if(wolfMeteorVersion()>=3 && !fixedHpDamage && impactType!=="ink_confusion"){
+      const armor=shikigami.armorMultiplier(e);
+      if(armor>1 && (e.invulnerable || e.untargetable || e.done || e.vanish || e.revealT>0))return;
+      dmg*=armor;
+    }
     e.hp -= dmg;
+    if (balanceReview && expansionLabRound?.balanceStats) {
+      const stats = expansionLabRound.balanceStats;
+      stats.damage += Math.min(hpBeforeHit, dmg);
+      stats.hits++;
+      if (e.hp <= 0) stats.kills++;
+    }
+    if (autoPlay?.skills) {
+      const source = skillId || ({ blade: "katana", ink_poison: "ink_trail", ink_confusion: "ink_trail",
+        seal_nail: "seal_nail", shikigami: "shikigami" })[impactType] || "other";
+      const record = autoPlay.skills[source] ||= { damage: 0, kills: 0 };
+      record.damage += Math.min(hpBeforeHit, dmg);
+      if (e.hp <= 0) record.kills++;
+      const type = autoPlay.combat.byType[e.type] ||= { damage: 0, hits: 0, kills: 0, hitDistanceSum: 0 };
+      type.damage += Math.min(hpBeforeHit, dmg);
+      type.hits++;
+      type.hitDistanceSum += dist(P, e);
+      if (e.hp <= 0) type.kills++;
+      if (e.type === "boss") {
+        record.bossDamage = (record.bossDamage || 0) + Math.min(hpBeforeHit, dmg);
+        if (e.hp <= 0) record.bossKills = (record.bossKills || 0) + 1;
+        if (bossSchedule.isOfficialBoss(e)) {
+          const wave = autoPlay.combat.bossByWave[e.bossIndex + 1] ||= {};
+          const hit = wave[source] ||= { hits: 0, damage: 0, distanceSum: 0 };
+          hit.hits++;
+          hit.damage += Math.min(hpBeforeHit, dmg);
+          hit.distanceSum += dist(P, e);
+        }
+      }
+    }
     if (e.hp <= 0) {
       expansionSkills?.anchorDeath(e);
-      tryRollCharmDrop(e);
+      if (!expansionLabRound?.review) tryRollCharmDrop(e);
     }
-    const periodic = impactType === "expansion_periodic";
-    const batched = periodic || impactType === "expansion_burst";
+    const cutLabel = impactType === "expansion_slice";
+    const periodic = cutLabel || impactType === "expansion_periodic";
+    const batched = periodic || impactType === "expansion_burst" || impactType === "shikigami_meteor";
     const contactCue = !batched || elapsed - expansionImpactAt >= .18;
-    const showHit = batched && expansionHitLabel(e, periodic);
-    if (!periodic || showHit || contactCue) e.flash = 0.12;
+    const showHit = !cutLabel && batched && expansionHitLabel(e, periodic);
+    // The per-target cut raster carries the beat; keep the mob silhouette visible.
+    if (cutLabel) e.flash = Math.max(e.flash || 0,.055);
+    else if (!periodic || showHit || contactCue) e.flash = 0.12;
     const bladeHit = impactType === "blade" && !fromShatter;
     const bladeCue = bladeHit && (elapsed < lastBladeImpactAt || elapsed - lastBladeImpactAt >= 0.105);
     if (bladeHit) {
@@ -2757,7 +3036,9 @@ if (isRainPort) {
         const heavy = isCrit || e.type === "boss";
         RENDERER.triggerHitStop(isCrit ? 0.05 : heavy ? 0.042 : 0.025);
         HAPTICS.hit(isCrit);
-        AUDIO.impact?.(isCrit ? "crit" : heavy ? "heavy" : "normal");
+        const tier = isCrit ? "crit" : heavy ? "heavy" : "normal";
+        if (bladeSound) bladeSound(tier);
+        else AUDIO.impact?.(tier);
         // Small local contact flash/flecks only; no full-screen whiteout.
         FX.burst(e.x, e.y - 17, isCrit ? "#ffe4a0" : "#e8efff",
           isCrit ? 7 : 4, { speed: 130, life: 0.14, size: 5 });
@@ -2792,7 +3073,12 @@ if (isRainPort) {
       if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id]) delete e.hazard;
       const isOfficialBoss = bossSchedule.isOfficialBoss(e);
       if (isOfficialBoss) {
+        if (metaGauge) earnMetaCharge(20);
         bossSchedule.recordDefeat(e);
+        if (autoPlay) {
+          const record = autoPlay.bosses.find(boss => boss.wave === e.bossIndex + 1);
+          if (record) record.defeatedAt = elapsed;
+        }
         // Final Boss is a dedicated recording supplied by the artist:
         // no WebAudio synthetic explosion fallback under any circumstance.
         if (!(hasStage58Audio() && AUDIO.stageDefeatCue?.(e.final) === true)) {
@@ -2848,7 +3134,7 @@ if (isRainPort) {
         if (volley.hits.has(foe) || dist(e, foe) >= 105) continue;
         volley.hits.add(foe);
         extra++;
-        hurt(foe, 2.5 * getEffectiveDmg(), false, true);
+        hurt(foe, 2.5 * getEffectiveDmg(), false, true, "", "needle");
       }
     }
 
@@ -2912,11 +3198,16 @@ if (isRainPort) {
     }
   }
 
-  function loseRun() {
+  function loseRun(reason = "oil-depleted") {
     if (state === "lampout" || state === "lost") return;
     if (checkVictoryCondition()) {
       startVictorySequence();
       return;
+    }
+    closeDeliveryDiagnostics("run-lost");
+    if (autoPlay) {
+      autoPlay.death = { reason, lastHit: autoPlay.lastHit };
+      autoPlay.terminalLate = { ...lateStats };
     }
     dismissCombatModals();
     stopStageLabHazards();
@@ -2973,6 +3264,8 @@ if (isRainPort) {
 
   function startVictorySequence() {
     if (victorySeq || state !== "play") return;
+    if (autoPlay) autoPlay.terminalLate = { ...lateStats };
+    closeDeliveryDiagnostics("run-won");
     recordRunResult(true);
     stopStageLabHazards();
     const p = victoryBossPos || { x: P.x, y: P.y - 120 };
@@ -3202,6 +3495,11 @@ if (isRainPort) {
 
     // 2. 按鈕邊緣觸發判定 (Edge Trigger)
     const justPressed = i => gp.buttons[i]?.pressed && !gpPrevButtons[i];
+    if (metaPanel && state === "menu" && !CONTROLS.isOpen()) {
+      metaPanel.pad(justPressed);
+      gpPrevButtons = gp.buttons.map(b => b.pressed);
+      return;
+    }
 
     if (state === "codex" && compendium) {
       const dir = Math.abs(ax) > Math.abs(ay)
@@ -3329,6 +3627,7 @@ if (isRainPort) {
       else if (justPressed(5)) answerBoss(1);
       else if (justPressed(3) && bossQ.ans.length > 2) answerBoss(2);
     }
+    if (metaGauge && !bossQ && justPressed(3)) castMeta();
 
     // R3 右搖桿按下 (standard Gamepad button 11): 切換 2D / 2.5D。
     // 只在遊戲進行中觸發，不與 Y 重抽、A 確認或 Start 暫停衝突。
@@ -3400,6 +3699,7 @@ if (isRainPort) {
     if (i < 0 || i >= bossQ.ans.length) return;
     if (bossQ.wrong.includes(i)) return;
     const ok = bossQ.ans[i] === bs.word;
+    if (autoPlay) autoPlay.answers.boss[ok ? "correct" : "wrong"]++;
 
     if (ok) {
       const assisted = bs.wasAssisted || bossQ.wasAssisted || (job?.assisted && job.word.jp === bs.word.jp);
@@ -3490,7 +3790,7 @@ if (isRainPort) {
       const primaryCold = !primary.shield && !primary.vanish && !primary.done && ((primary.frostHits > 0) || (primary.freezeEnds && primary.freezeEnds > elapsed));
       const primaryBurned = !primary.shield && !primary.vanish && !primary.done && !!(primary.fireBurnEnds && primary.fireBurnEnds > elapsed);
       const before = primary.hp;
-      hurt(primary, q.closeBossAttach ? full * 1.55 : full);
+      hurt(primary, q.closeBossAttach ? full * 1.55 : full, false, false, "", "boom");
       if (primary.hp < before) {
         harmed = true;
         if (q.hasDuoFrostseal && !castState.frostsealUsed && primaryCold && primary.hp > 0 && !primary.vanish && !primary.done) {
@@ -3543,7 +3843,7 @@ if (isRainPort) {
       const eCold = !e.shield && !e.vanish && !e.done && ((e.frostHits > 0) || (e.freezeEnds && e.freezeEnds > elapsed));
       const eBurned = !e.shield && !e.vanish && !e.done && !!(e.fireBurnEnds && e.fireBurnEnds > elapsed);
       const before = e.hp;
-      hurt(e, splash);
+      hurt(e, splash, false, false, "", "boom");
       knockback(e, knock, q);
       if (e.hp < before) {
         harmed = true;
@@ -3769,22 +4069,25 @@ if (isRainPort) {
     combatBuildSnapshot = null;
     if (expansionSkills && !movement?.holdExpansion && expansionIds.some(id=>WL[id]>0)) {
       const build = combatBuildState(), specs = {};
-      expansionSkills.tick(dt,{player:P,enemies,levels:WL,blocked,random:expansionLabRandom || Math.random,
+      expansionSkills.tick(dt,{player:P,enemies,levels:WL,blocked,solids,bounds:runBounds,random:expansionLabRandom || Math.random,
         resolve:id=>specs[id] ??= resolveAttackSpec(id,WL[id],build),
-        hit:(e,damage,critical,feedback)=>hurt(e,damage,critical,false,
-          feedback === "direct" ? "expansion" : feedback === "burst" ? "expansion_burst" : "expansion_periodic") === true,
+        hit:(e,damage,critical,feedback,source)=>hurt(e,damage,critical,false,
+          feedback === "windSlice" ? "expansion_slice" : feedback === "direct" ? "expansion" : feedback === "burst" ? "expansion_burst" : "expansion_periodic",source) === true,
         crit:()=>rollCrit({critChance:Math.min(.5,window.GAME_COMBAT_MATH.critChance(.10,.10,b.crit)+lateStats.crit)}),
         running:()=>state==="play",
         reportPierce:runHighlights ? reportPierce : null,
         wasWindPulled:e=>elapsed-(e.lastWindPull ?? -Infinity)<=1.5,
         knock:(enemy,distance,origin)=>knockback(enemy,distance,origin),
-        cue:(id,event)=>expansionApi.playCue?.(AUDIO,id,event,elapsed),
+        cue:(id,event)=>expansionApi.playCue?.(AUDIO,id,event,elapsed,
+          trialBattleAudio && balanceMode(id)==="combat-d22"),
         cooldown:(id,left,max)=>{ wT[id]=left; wMax[id]=max; }});
       if (state !== "play") return;
     }
     if (WL.ink_trail > 0) {
+      const violetMode=balanceMode("ink_trail");
       inkTrail.tick({dt,level:WL.ink_trail,start:movement?.start,end:movement?.end,
         dashing:movement?.dashing ?? false,enemies,mutations:combatBuildState().mutations,
+        refine:violetMode ? cfg=>window.GAME_ATTACK_SPECS.refine("ink_trail",cfg,violetMode) : undefined,
         effectiveDamage:getEffectiveDmg(combatBuildState()),
         hit:(enemy,damage)=>hurt(enemy,damage,false,false,"ink_poison"),
         onEvent:kind=>{
@@ -3805,6 +4108,8 @@ if (isRainPort) {
     if (WL.seal_nail > 0) {
       sealNail.tick({dt,level:WL.seal_nail,start:movement?.start,end:movement?.end,
         dashing:movement?.dashing ?? false,enemies,mutations:buildMutations,
+        quickSecondWave:hasSkillReviewCandidate("seal_nail") || balanceMode("seal_nail")==="c1",
+        refinement:balanceMode("seal_nail"),
         effectiveDamage:getEffectiveDmg(combatBuildState()),
         hit:(enemy,damage)=>hurt(enemy,damage,false,false,"seal_nail"),
         onEvent:kind=>{
@@ -3822,13 +4127,20 @@ if (isRainPort) {
       wT.seal_nail=status.cooldown;
     }
     if (shikigami && WL.shikigami > 0) {
-      const species = WL.shikigami === 5 ? "hound" : shikigami.species;
+      const pair = WL.shikigami === 5 || (wolfGrowth() && WL.shikigami >= 3);
+      const species = pair ? "hound" : shikigami.species;
       const art = shikigamiArt[species] ??= shikigamiModule.loadArt(species);
-      if (WL.shikigami === 5) shikigamiModule.loadBlackArt(art);
-      shikigami.tick({ dt, player: P, enemies, level: WL.shikigami, blocked,
+      if (pair) shikigamiModule.loadBlackArt(art);
+      const meteor=wolfMeteorVersion();
+      if(meteor)shikigamiModule.loadMeteorArt(art, !officialWolfRules);
+      if(meteor>=3)shikigamiModule.loadRoleArt(art,meteor>=3.1,!officialWolfRules);
+      shikigami.tick({ dt, player: P, enemies, level: WL.shikigami, blocked, meteor, growth:wolfGrowth(), knock:knockback,
+        bossBodyRadius:window.STAGE_ROUTE_LAYOUTS?.[STAGE.id] ? 52 : 16,
+        roamSeed:expansionLabRound?.seed ?? officialCombatSeed,
         mutations: buildMutations,
         effectiveDamage: getEffectiveDmg(combatBuildState()),
-        hit: (enemy, damage) => hurt(enemy, damage, false, false, "shikigami"),
+        hit: (enemy, damage, attack, fixedHp) => hurt(enemy, damage, false, false,
+          meteor && attack!=="bite"?"shikigami_meteor":"shikigami","shikigami",fixedHp),
         onEvent: shikigamiCue });
       if (state !== "play") return;
       wT.shikigami = shikigami.cooldownRemaining();
@@ -3847,7 +4159,7 @@ if (isRainPort) {
             const damagePerTarget = im.damageBudget / hitTargets.length;
             for (const e of hitTargets) {
               if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
-                hurt(e, damagePerTarget, false);
+                hurt(e, damagePerTarget, false, false, "", "katana");
                 e.flash = 0.15;
               }
             }
@@ -3858,25 +4170,31 @@ if (isRainPort) {
     }
 
     // 1. 妖刀斬擊 (Katana) - 方向性扇形斬擊 (依玩家面朝方向前方 140 度扇形索敵，不擊中身後)
+    const katanaHits = expansionLabRound?.katanaHits;
     wT.katana = (wT.katana ?? atkT) - dt;
     atkT = wT.katana;
     if (WL.katana > 0 && wT.katana <= 0) {
       const spec = resolveAttackSpec("katana", WL.katana, combatBuildState(), { faceAng: P.faceAng || 0 });
-      const reach = spec.reach;
       const faceAng = P.faceAng || 0;
+      const aimX = Math.cos(faceAng), aimY = Math.sin(faceAng);
+      const wardReach = katanaWardReach(spec);
+      const dualScale = spec.nearSlash?.scale ?? 0;
+      const refinedWard = wardReach > 0 && (dualScale || expansionLabRound?.katanaMode === "ward");
+      const reach = wardReach || spec.reach;
       let hasEnemyInArc = false;
       for (const e of enemies) {
+        const inWardReach = refinedWard && (dualScale || e.type !== "boss") && dist(P, e) <= wardReach;
         // Lv5 is a straight wind blade. A wide cone may include targets
         // outside its actual horizontal corridor and waste an entire cast.
-        if (spec.isAwakened) {
+        if (spec.isAwakened && !inWardReach) {
           const dx=e.x-P.x,dy=e.y-P.y;
-          const along=dx*Math.cos(faceAng)+dy*Math.sin(faceAng);
-          const side=Math.abs(-dx*Math.sin(faceAng)+dy*Math.cos(faceAng));
+          const along=dx*aimX+dy*aimY;
+          const side=Math.abs(-dx*aimY+dy*aimX);
           if (along < 0 || along > spec.maxTravel ||
               side >= 180 + (e.type === "boss" ? 40 : 22)) continue;
         }
         if (e.hp > 0 && !e.shield && !e.vanish && !e.done && window.GAME_COMBAT_MATH.bladeArcContains(
-          P, e, spec.isAwakened ? spec.maxTravel : reach, faceAng, spec.arc
+          P, e, inWardReach ? wardReach : spec.isAwakened ? spec.maxTravel : reach, faceAng, spec.arc
         )) {
           hasEnemyInArc = true;
           break;
@@ -3889,20 +4207,58 @@ if (isRainPort) {
         playerAttackPoseT = Math.max(playerAttackPoseT, 0.56);
           window.SPRITECOOK_DEV?.restartAttack?.();
         const swingReach = spec.swingReach;
-        RENDERER.addSlashArc(P.x, P.y, swingReach, faceAng, 2.2, SKILLFX.tier(WL.katana));
-        SKILLFX.play("katana", "swing", WL.katana, { x: P.x, y: P.y, ang: faceAng, reach: swingReach });
+        if (!refinedWard) {
+          RENDERER.addSlashArc(P.x, P.y, swingReach, faceAng, 2.2, SKILLFX.tier(WL.katana));
+          SKILLFX.play("katana", "swing", WL.katana, { x: P.x, y: P.y, ang: faceAng, reach: swingReach });
+        }
 
         let qualifyingInkfireHit = null;
         const mainHits = new Set();
+        const nearHits = dualScale ? new Set() : mainHits;
+        const wardKnocks = dualScale && winds.length < 8 ? new Map() : null;
+        prepareApprovedSkillArt("katana", WL.katana);
+        const wardArt = katanaWardArt();
+        const nearRandom = dualScale && (expansionLabRound?.katanaNearRandom ??
+          (officialKatanaNearRandom ??= expansionApi.randomFor(officialCombatSeed ^ 0x9e3779b9)));
+        const wardSound = wardArt?.sounds(AUDIO);
+        let paintedWard = false;
+        if (wardReach && !refinedWard) SKILLFX.play("katana", "swing", 4, {x:P.x,y:P.y,ang:faceAng,reach:wardReach});
         // 僅判定面朝方向前方扇形範圍 (角度差 <= spec.arc 弧度，約 140 度角)
-        if (!spec.isAwakened) for (const e of enemies) {
+        if (!spec.isAwakened || wardReach) for (const e of enemies) {
+          if (wardReach && ((!dualScale && e.type === "boss") || e.shield || e.vanish || e.done)) continue;
           if (e.hp > 0 &&
               window.GAME_COMBAT_MATH.bladeArcContains(P, e, reach, faceAng, spec.arc)) {
-            mainHits.add(e);
+            nearHits.add(e);
+            const hpBefore = e.hp;
+            if (wardReach) {
+              const armor = e.type === "boss" ? spec.bossDamageMultiplier * spec.nearSlash.bossMultiplier :
+                e.type === "tank" ? spec.armoredDamageMultiplier : 1;
+              const crit = dualScale ? rollCrit(spec, undefined, undefined, nearRandom) : null;
+              hurt(e, spec.slashDmg * (dualScale || (refinedWard ? .82 : .65)) * armor * (crit?.mult ?? 1),
+                crit?.isCrit ?? false, false, "blade", "", false, wardSound?.near);
+              if (dualScale && e.hp >= hpBefore) {
+                nearHits.delete(e);
+                continue;
+              }
+              if (katanaHits && e.hp < hpBefore) katanaHits.near++;
+              if (refinedWard) {
+                if (nearHits.size === 1) {
+                  paintedWard = wardArt?.swing(P.x, P.y, faceAng, wardReach, elapsed);
+                  if (!paintedWard) RENDERER.addSlashArc(P.x, P.y, wardReach * .85, faceAng, 2.2, 4);
+                  SKILLFX.play("katana", "swing", 4, {x:P.x,y:P.y,ang:faceAng,reach:wardReach});
+                }
+                if (paintedWard) wardArt.contact(e.x, e.y);
+                if (nearHits.size <= 3) SKILLFX.play("katana", "hit", 5, {x:e.x,y:e.y,ang:faceAng,crit:crit?.isCrit});
+                // Let the actual projectile spend its own pierce slots before our push moves the target.
+                if (wardKnocks && canKnockKatanaWard(e)) wardKnocks.set(e, (e.x-P.x)*aimX + (e.y-P.y)*aimY);
+                else if (!wardKnocks) knockKatanaWard(e);
+              } else if (e.hp > 0) knockback(e, 38);
+              continue;
+            }
                 const wasBurned = !!(e.fireBurnEnds && e.fireBurnEnds > elapsed);
-                const hpBefore = e.hp;
                 const crit = rollCrit(spec);
                 hurt(e, spec.slashDmg * (e.type === "boss" ? spec.bossDamageMultiplier : e.type === "tank" ? spec.armoredDamageMultiplier : 1) * crit.mult, crit.isCrit, false, "blade");
+                if (katanaHits && e.hp < hpBefore) katanaHits.near++;
                 SKILLFX.play("katana", "hit", WL.katana, { x: e.x, y: e.y, ang: faceAng, crit: crit.isCrit });
                 if (spec.hasDuoInkfire && !qualifyingInkfireHit && wasBurned && e.hp < hpBefore && !e.shield && !e.vanish && !e.done) {
                   qualifyingInkfireHit = { x: e.x, y: e.y, baseDmg: spec.slashDmg };
@@ -3921,7 +4277,7 @@ if (isRainPort) {
           });
         }
         if (spec.isAwakened && winds.length < 8) winds.push({
-          x: P.x, y: P.y, originX: P.x, originY: P.y, vx: Math.cos(faceAng) * 1680, vy: Math.sin(faceAng) * 1680,
+          x: P.x, y: P.y, originX: P.x, originY: P.y, vx: aimX * 1680, vy: aimY * 1680,
           ang: faceAng, size: 360, life: 1.2, hits: new Set(),
           dmg: spec.windDmg, traveled: 0, maxTravel: spec.maxTravel,
           pierceLimit: spec.pierceLimit, pierceScale: spec.pierceScaleAfterThree,
@@ -3929,6 +4285,10 @@ if (isRainPort) {
           critLvl: spec.critLvl,
           critChance: spec.critChance,
           mainHits,
+          nearHits: dualScale ? nearHits : null,
+          wardHits: wardReach && !dualScale ? new Set(mainHits) : null,
+          wardKnocks,
+          bladeSound: wardSound?.wind,
           inkfireUsed: false
         });
         if (spec.hasCrosscut && crosscuts.length < 4) {
@@ -3948,6 +4308,8 @@ if (isRainPort) {
             level: WL.katana,
             hits: new Set(),
             mainHits,
+            nearHits: dualScale ? nearHits : null,
+            bladeSound: wardSound?.wind,
             derivationDepth: (spec.derivationDepth || 0) + 1,
             critLvl: spec.critLvl,
             critChance: spec.critChance,
@@ -3959,7 +4321,10 @@ if (isRainPort) {
     }
 
     for (const wave of winds) {
-      if (!EVOLUTIONS.move(wave, dt, null, 12)) continue;
+      if (!EVOLUTIONS.move(wave, dt, null, 12)) {
+        releaseKatanaKnocks(wave, true);
+        continue;
+      }
       wave.ang = Math.atan2(wave.vy, wave.vx);
       const stepDist = Math.hypot(wave.vx, wave.vy) * dt;
       const cap = wave.maxTravel || 720;
@@ -3978,22 +4343,31 @@ if (isRainPort) {
           burst(eb.x, eb.y, "#9bf7ff", 6);
         }
       }
+      const pierceCap = wave.pierceLimit || 6;
       for (const e of enemies) {
-        const pierceCap = wave.pierceLimit || 6;
-        if (!(e.hp > 0) || e.shield || e.vanish || e.done || wave.hits.size >= pierceCap || wave.hits.has(e)) continue;
+        if (!(e.hp > 0) || e.shield || e.vanish || e.done || wave.hits.size >= pierceCap ||
+            wave.hits.has(e) || wave.wardHits?.has(e)) continue;
         if (!window.GAME_COMBAT_MATH.katanaWaveContains(e, wave)) continue;
         const wasBurned = !!(e.fireBurnEnds && e.fireBurnEnds > elapsed);
         const hpBefore = e.hp;
         const hitIndex = wave.hits.size;
-        const alreadyHitByFirst = !!wave.crosscutSecondary && !!wave.mainHits?.has(e);
+        const alreadyHitByFirst = wave.crosscutSecondary && (wave.mainHits?.has(e) || wave.nearHits?.has(e));
         wave.hits.add(e);
         if (wave.mainHits) wave.mainHits.add(e);
         const pierceScale = hitIndex < 3 ? 1 : (wave.pierceScale || 0.75);
-        const crit = rollCrit(wave.attackSnapshot || wave);
+        // Close hits can trigger particles or drops that draw from Math.random.
+        const windRandom = historicalSkillReview ? undefined : (officialKatanaWindRandom ??= expansionApi.randomFor(officialCombatSeed));
+        const crit = rollCrit(wave.attackSnapshot || wave, undefined, undefined, windRandom);
         const damage = alreadyHitByFirst
           ? Number(((wave.attackSnapshot?.slashDmg || 0) * 0.40).toFixed(2)) : wave.dmg;
-        hurt(e, damage * pierceScale * (e.type === "boss" ? (wave.attackSnapshot?.bossDamageMultiplier || 1) : e.type === "tank" ? (wave.attackSnapshot?.armoredDamageMultiplier || 1) : 1) * crit.mult, crit.isCrit, false, "blade");
-        SKILLFX.play("katana", "hit", 5, { x: e.x, y: e.y, ang: wave.ang, crit: crit.isCrit });
+        hurt(e, damage * pierceScale * (e.type === "boss" ? (wave.attackSnapshot?.bossDamageMultiplier || 1) : e.type === "tank" ? (wave.attackSnapshot?.armoredDamageMultiplier || 1) : 1) * crit.mult, crit.isCrit, false, "blade", "", false, wave.bladeSound);
+        if (katanaHits && e.hp < hpBefore) {
+          if (wave.crosscutSecondary) katanaHits.crosscut++;
+          else {
+            katanaHits.wind++;
+            if (wave.nearHits?.has(e)) katanaHits.both++;
+          }
+        }        SKILLFX.play("katana", "hit", 5, { x: e.x, y: e.y, ang: wave.ang, crit: crit.isCrit });
         if (wave.attackSnapshot?.hasDuoInkfire && !wave.inkfireUsed && wasBurned && e.hp < hpBefore && !e.shield && !e.vanish && !e.done) {
           wave.inkfireUsed = true;
           if (inkfireMarks.length < 16) {
@@ -4014,6 +4388,7 @@ if (isRainPort) {
       // valid target in its advertised range. Rendering may cull off-screen
       // pixels, but combat flight must stop only at its world-distance cap.
       if (wave.traveled >= cap) wave.life = 0;
+      releaseKatanaKnocks(wave, wave.life <= 0 || wave.hits.size >= pierceCap);
     }
     winds = winds.filter(p => p.life > 0);
 
@@ -4035,7 +4410,7 @@ if (isRainPort) {
               maxTravel:spec.maxTravel,pierceLimit:spec.pierceLimit,
               pierceScale:spec.pierceScaleAfterThree,attackSnapshot:spec,
               critLvl:cc.critLvl,critChance:cc.critChance,
-              mainHits:cc.mainHits,crosscutSecondary:true,inkfireUsed:false
+              mainHits:cc.mainHits,crosscutSecondary:true,inkfireUsed:false,bladeSound:cc.bladeSound
             });
           }else if(cc.level!==5){
             RENDERER.addSlashArc(cc.x, cc.y, cc.reach, cc.crossAng, 2.0, tier, true);
@@ -4052,7 +4427,9 @@ if (isRainPort) {
                     ? Number((baseSlash * 0.40).toFixed(2))
                     : cc.dmg;
                   const crit = rollCrit(cc.attackSnapshot || cc);
+                  const hpBefore = e.hp;
                   hurt(e, finalDmg * (e.type === "boss" ? (cc.attackSnapshot?.bossDamageMultiplier || 1) : e.type === "tank" ? (cc.attackSnapshot?.armoredDamageMultiplier || 1) : 1) * crit.mult, crit.isCrit, false, "blade");
+                  if (katanaHits && e.hp < hpBefore) katanaHits.crosscut++;
                   SKILLFX.play("katana", "hit", cc.level, { x: e.x, y: e.y, ang: cc.crossAng, crit: crit.isCrit });
               }
             }
@@ -4061,6 +4438,7 @@ if (isRainPort) {
       }
       crosscuts = crosscuts.filter(cc => !cc.triggered);
     }
+    if (katanaHits && expansionLabRound.diagnostics) publishKatanaHits?.(katanaHits);
 
     // 1-F. 融合武器：奧義・墨焰斬 (fusion_inkblade)
     if (WL.fusion_inkblade > 0) {
@@ -4589,7 +4967,7 @@ if (isRainPort) {
             if (e.hp > 0 && !e.shield && !e.vanish && !e.done && dist(P, e) <= r) {
             hitAny = true;
             const crit = rollCrit(spec);
-            hurt(e, spec.damage * crit.mult, crit.isCrit);
+            hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "barrier");
             if (e.hp > 0 && e.type !== "boss" && spec.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, spec.slowDuration);
             if (spec.knockback > 0 && e.type !== "boss") knockback(e, spec.knockback);
             burst(e.x, e.y, "#ffe082", 6);
@@ -4631,7 +5009,7 @@ if (isRainPort) {
                 bp.hits.add(e);
                 hitAny = true;
                 const crit = rollCrit(bp.attackSnapshot || bp);
-                hurt(e, bp.damage * crit.mult, crit.isCrit);
+                hurt(e, bp.damage * crit.mult, crit.isCrit, false, "", "barrier");
                 if (e.hp > 0 && e.type !== "boss" && bp.attackSnapshot?.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, bp.attackSnapshot.slowDuration);
                 if (bp.knockback > 0 && e.type !== "boss") knockback(e, bp.knockback, bp);
                 burst(e.x, e.y, "#ffe082", 6);
@@ -4663,10 +5041,13 @@ if (isRainPort) {
       if (wT.needle <= 0 && needleQueued.length === 0) {
         const spec = resolveAttackSpec("needle", WL.needle, combatBuildState());
         wT.needle = wMax.needle = spec.cooldown;
+        const dualVolley = spec.needleTrial === "b" || spec.refinement;
+        const split = dualVolley && !spec.isAwakened;
+        const dualRadial = dualVolley && spec.isAwakened;
         const count = spec.count;
         const moveDir = move();
         let shootAng = 0;
-        if (spec.isAwakened) {
+        if (spec.isAwakened && !dualRadial) {
           const near = !spec.hasReturn && window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies, P, 240);
           shootAng = near?.type === "boss" ? Math.atan2(near.y - P.y, near.x - P.x) : P.faceAng || 0;
         } else if (Math.hypot(moveDir.x, moveDir.y) > 0.1) {
@@ -4680,18 +5061,33 @@ if (isRainPort) {
           // Delay the focused shot past the target's 0.2s needle hit gate.
           // Return needles keep their original radial paths in both legs.
           const volley = spec.frost ? { used: false, hits: new Set() } : null;
+          const followUp = hasSkillReviewCandidate("needle") && !spec.hasReturn && !dualRadial;
           for (let i = 0; i < count; i++) {
             needleQueued.push({
               wait: (i + 1) * spec.volleyInterval,
               angle: shootAng + i * Math.PI * 2 / count,
-              spec, volley, focus: i === 5 && !spec.hasReturn
+              spec, volley, focus: i === 5 && !spec.hasReturn && !followUp && !dualRadial,
+              needleBurst: spec.needleTrial === "b3" && i === 0
             });
           }
+          if (followUp) needleQueued.push({
+            wait:(count+1)*spec.volleyInterval, angle:shootAng, spec, volley, followUp
+          });
+          if (dualRadial) for (const wait of [.28,.52]) needleQueued.push({
+            wait, angle:shootAng, spec, volley, damageScale:spec.refinement?.focusScale ?? .85,
+            aimAtRelease:!!spec.refinement
+          });
         } else {
           const spread = spec.spread;
           const volley = spec.frost ? { used: false, hits: new Set() } : null;
-          for (let i = 0; i < count; i++) {
-            const a = shootAng + (i - (count - 1) / 2) * (spread / Math.max(1, count - 1));
+          const delayedCount = split ? (spec.level === 3 ? 2 : 1) : 0;
+          const firstCount = count - delayedCount;
+          if (split) for (let i=0;i<delayedCount;i++) needleQueued.push({
+            wait:.24, angle:shootAng+(i-(delayedCount-1)/2)*Math.PI*8/180, spec, volley, ground:true,
+            damageScale:spec.refinement?.splitScale
+          });
+          for (let i = 0; i < firstCount; i++) {
+            const a = shootAng + (i - (firstCount - 1) / 2) * (spread / Math.max(1, firstCount - 1));
             needles.push({
               x: P.x, y: P.y,
               originX: P.x, originY: P.y,
@@ -4736,6 +5132,7 @@ if (isRainPort) {
 
     // Lv5 每枚按順時針排程到點才出針；變異和傷害沿用施放時快照。
     const hadNeedleVolley = needleQueued.length > 0;
+    const lastNeedleSpec = needleQueued.at(-1)?.spec;
     for (const queued of needleQueued) {
       queued.wait -= dt;
       // Tolerate floating point slivers (0.15 - 0.05*3) so shots land
@@ -4745,11 +5142,17 @@ if (isRainPort) {
       // Back-mounted spirit needles: 60 upright pixels above the feet.
        // Combat stays on the ground plane. The back-mounted visual launch
        // lifts only the artwork, avoiding a 100px miss at tilt=0.6.
-       const originX = P.x - Math.cos(P.faceAng || 0) * 16;
+       const originX = P.x - (queued.ground ? 0 : Math.cos(P.faceAng || 0) * 16);
        const originY = P.y;
-       const visualLift = 60 / tiltK();
-       const near = queued.focus && window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies, P, 240);
-       const a = near?.type === "boss" ? Math.atan2(near.y - originY, near.x - originX) : queued.angle;
+       const visualLift = queued.ground ? 0 : 60 / tiltK();
+       const near = (queued.focus || queued.followUp) &&
+         window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies, P, queued.followUp ? 360 : 240);
+       if (queued.followUp && !near) continue;
+       const aimed = queued.aimAtRelease && window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies,
+         {x:originX,y:originY}, Math.min(spec.range, spec.life * spec.speed));
+       const a = aimed ? Math.atan2(aimed.y - originY, aimed.x - originX)
+         : queued.aimAtRelease ? P.faceAng || 0 : near && (queued.followUp || near.type === "boss")
+         ? Math.atan2(near.y - originY, near.x - originX) : queued.angle;
        needles.push({
          x: originX, y: originY, originX, originY, visualLift, visualAge:0,
         vx: Math.cos(a) * spec.speed, vy: Math.sin(a) * spec.speed,
@@ -4758,10 +5161,10 @@ if (isRainPort) {
         launchAng: a, ang: a, age: 0,
         aimX: originX + Math.cos(a) * spec.range,
         aimY: originY + Math.sin(a) * spec.range,
-        dmg: spec.damage, baseDmg: spec.baseDamage, speed: spec.speed,
+        dmg: spec.damage * (queued.damageScale ?? (queued.followUp ? .8 : 1)), baseDmg: spec.baseDamage, speed: spec.speed,
         range: spec.range, hits: new Set(), trail: 0,
         ice: spec.frost, frost: spec.frost,
-        tracking: spec.tracking, turnRate: spec.turnRate || 4.8,
+        tracking: spec.tracking, turnRate: spec.turnRate || (queued.ground ? 4.2 : 4.8),
         seekRange: spec.seekRange || 480, target: null,
         attackSnapshot: spec, volley: queued.volley,
         hasPierce: spec.hasPierce || false,
@@ -4776,14 +5179,18 @@ if (isRainPort) {
       SKILLFX.play("needle", "fire", spec.level, {
          x: originX + Math.cos(a) * 20, y: originY - visualLift + Math.sin(a) * 20, frost: spec.frost
       });
-      AUDIO.needle(spec.level); // Sound on EACH individual released shot.
+      if (queued.needleBurst) AUDIO.needleBurst();
+      else if (!spec.isAwakened || spec.needleTrial !== "b3") AUDIO.needle(spec.level);
     }
     needleQueued = needleQueued.filter(q => q.wait > 0.000001);
     // The volley itself is never counted as cooldown. The 1s timer begins
     // only once its final (eighth) projectile has actually been emitted.
     if (hadNeedleVolley && needleQueued.length === 0) {
       const spec = resolveAttackSpec("needle", WL.needle, combatBuildState());
-      wT.needle = wMax.needle = spec.cooldown;
+      if (lastNeedleSpec?.needleTrial) {
+        wMax.needle = lastNeedleSpec.cooldown;
+        wT.needle = lastNeedleSpec.cooldown - (lastNeedleSpec.level < 5 ? .24 : 0);
+      } else wT.needle = wMax.needle = spec.cooldown;
     }
 
     for (const nd of needles) {
@@ -4795,8 +5202,7 @@ if (isRainPort) {
       if (!nd.returning) {
         EVOLUTIONS.curve(nd, dt);
         if (nd.tracking && (!nd.curve || nd.curved || nd.curveDone)) {
-          if (!nd.target || nd.target.hp <= 0 || nd.target.shield || nd.target.vanish || nd.target.done ||
-              dist(nd, nd.target) > (nd.seekRange || 480)) {
+          if (!nd.target || nd.target.hp <= 0 || nd.target.shield || nd.target.vanish || nd.target.done ||              dist(nd, nd.target) > (nd.seekRange || 480)) {
             nd.target = null;
             nd.retargetT = (nd.retargetT || 0) - dt;
             if (nd.retargetT <= 0) {
@@ -4882,7 +5288,7 @@ if (isRainPort) {
               }
             }
           }
-          hurt(e, dmg);
+          hurt(e, dmg, false, false, "", "needle");
           if (!returnBonusHit && (nd.frost || nd.ice)) applyFrost(e, elapsed, nd.volley || null);
           SKILLFX.play("needle", "hit", nd.level ?? WL.needle, { x: nd.x, y: nd.y, frost: nd.frost });
         }
@@ -4968,7 +5374,7 @@ if (isRainPort) {
               sb.hits.add(e);
               const isPrimary = (e === sb.primaryTarget);
               const dmg = isPrimary ? sb.directDamage : sb.splashDamage;
-              hurt(e, dmg);
+              hurt(e, dmg, false, false, "", "boom");
             }
           }
         }
@@ -5068,7 +5474,7 @@ if (isRainPort) {
           if (window.GAME_COMBAT_MATH.foxfireOrbitContact(e, fx, fy, elapsed)) {
             e.ifr = elapsed + fireSpec.hitInterval;
             const hpBefore = e.hp;
-            hurt(e, fireSpec.contactDamage);
+            hurt(e, fireSpec.contactDamage, false, false, "", "fire");
             if (e.hp < hpBefore) {
               fireHit = true;
               if (e.hp > 0 && e.type !== "boss" && fireSpec.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, fireSpec.slowDuration);
@@ -5082,7 +5488,7 @@ if (isRainPort) {
       }
       if (fireHit && fireSfxT <= 0) { AUDIO.fireball(WL.fire); fireSfxT = 0.15; }
       // Lv1–3 僅維持環繞與接觸傷害；Lv4 才准許三顆脫離追擊。
-      if(WL.fire===4){
+      if(WL.fire===4 || fireSpec.earlyRelease){
         fireAttackT=Math.max(0,fireAttackT-dt);
         const targets=window.GAME_COMBAT_MATH.foxfireLaunchTargets(enemies, P);
         if(fireAttackT<=0 && targets.length && !ghosts.some(p=>p.fireAttack&&p.life>0)){
@@ -5097,7 +5503,7 @@ if (isRainPort) {
             spirit.hasDuoCinderseal = !!fireSpec.hasDuoCinderseal;
             ghosts.push(spirit);
           }
-          AUDIO.fireball(4); // Detached foxfire uses the same fire-lv1-4 sound as orbiting flames.
+          AUDIO.fireball(WL.fire); // Detached foxfire uses the same sound as orbiting flames.
           fireAttackT=fireSpec.spiritCooldown;
         }
       }
@@ -5196,7 +5602,7 @@ if (isRainPort) {
           spirit.hitSet.add(e);
           const spiritDmg = typeof spirit.spiritDamage === "number" ? spirit.spiritDamage : (2.1+(spirit.level||1)*0.9)*getEffectiveDmg();
           const hpBefore = e.hp;
-          hurt(e, spiritDmg);
+          hurt(e, spiritDmg, false, false, "", "fire");
           if (e.hp < hpBefore && (spirit.hasDuoInkfire || spirit.hasDuoCinderseal) && e.hp > 0 && !e.shield && !e.vanish && !e.done) {
             e.fireBurnEnds = elapsed + 1.0;
           }
@@ -5215,7 +5621,7 @@ if (isRainPort) {
       const splashDmg = typeof shot.dragonSplashDmg === "number" ? shot.dragonSplashDmg : 4*getEffectiveDmg();
       if(impact.target) {
         const hpBefore = impact.target.hp;
-        hurt(impact.target, directDmg);
+        hurt(impact.target, directDmg, false, false, "", "fire");
         if (impact.target.hp < hpBefore && (shot.hasDuoInkfire || shot.hasDuoCinderseal) && impact.target.hp > 0 && !impact.target.shield && !impact.target.vanish && !impact.target.done) {
           impact.target.fireBurnEnds = elapsed + 1.0;
         }
@@ -5223,7 +5629,7 @@ if (isRainPort) {
       for(const e of enemies) {
         if(e.hp>0&&e!==impact.target&&!e.shield&&Math.hypot(e.x-impact.x,e.y-impact.y)<140) {
           const hpBefore = e.hp;
-          hurt(e, splashDmg);
+          hurt(e, splashDmg, false, false, "", "fire");
           if (e.hp < hpBefore && (shot.hasDuoInkfire || shot.hasDuoCinderseal) && e.hp > 0 && !e.shield && !e.vanish && !e.done) {
             e.fireBurnEnds = elapsed + 1.0;
           }
@@ -5266,7 +5672,7 @@ if (isRainPort) {
             const damagePerTarget = scorch.damageBudget / hitTargets.length;
             for (const e of hitTargets) {
               if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
-                hurt(e, damagePerTarget, false);
+                hurt(e, damagePerTarget, false, false, "", "fire");
                 e.flash = 0.15;
                 e.scorchReady = Math.max(e.scorchReady || 0, elapsed + 0.3);
               }
@@ -5283,7 +5689,7 @@ if (isRainPort) {
           e.scorchReady = elapsed + 0.6;
           const scorchDmg = typeof scorch.scorchDamage === "number" ? scorch.scorchDamage : 1.8*getEffectiveDmg();
           const hpBefore = e.hp;
-          hurt(e, scorchDmg);
+          hurt(e, scorchDmg, false, false, "", "fire");
           if (e.hp < hpBefore && (scorch.hasDuoInkfire || scorch.hasDuoCinderseal) && e.hp > 0 && !e.shield && !e.vanish && !e.done) {
             e.fireBurnEnds = elapsed + 1.0;
           }
@@ -5304,7 +5710,7 @@ if (isRainPort) {
             const damagePerTarget = sw.damageBudget / hitTargets.length;
             for (const e of hitTargets) {
               if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
-                hurt(e, damagePerTarget, false);
+                hurt(e, damagePerTarget, false, false, "", "thunder");
                 e.flash = 0.15;
               }
             }
@@ -5342,15 +5748,14 @@ if (isRainPort) {
 
           if (spec.level === 5) {
             const anchors = selectedTargets;
-            anchors.forEach((anchor, i) => {
-              const delay = 0.06 + i * 0.12;
-              SKILLFX.play("thunder", "storm", 5, { x: anchor.x, y: anchor.y, r: spec.cloudRadius, delay });
-              SKILLFX.play("thunder", "strike", 5, { x: anchor.x, y: anchor.y, r: spec.cloudRadius, stormChild: true, delay: delay + 0.08 });
+            anchors.forEach(anchor => {
+              SKILLFX.play("thunder", "storm", 5, { x: anchor.x, y: anchor.y, r: spec.cloudRadius });
+              SKILLFX.play("thunder", "strike", 5, { x: anchor.x, y: anchor.y, r: spec.cloudRadius, stormChild: true, delay: 0 });
               for (const e of enemies) if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !struck.has(e) && dist(e, anchor) <= spec.cloudRadius) {
                 struck.add(e);
                 primaryTargets.push(e);
                 const hpBefore = e.hp;
-                hurt(e, spec.damage * crit.mult, crit.isCrit);
+                hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "thunder");
                 if (e.hp > 0 && spec.hasStun) e.slowT = Math.max(e.slowT || 0, e.type === "boss" ? spec.bossSlowDuration : spec.slowDuration);
                 e.flash = 0.22;
                 if (!qualifyingHitPoint && hasDuoThundercircle && hpBefore > e.hp && dist(e, circleCenter) <= barrierRadius && !e.vanish && !e.done) {
@@ -5363,9 +5768,9 @@ if (isRainPort) {
             for (const e of selectedTargets) {
               struck.add(e);
               primaryTargets.push(e);
-              SKILLFX.play("thunder", "strike", spec.level, { x: e.x, y: e.y, r: radius });
+              SKILLFX.play("thunder", "strike", spec.level, { x: e.x, y: e.y, r: radius, delay: 0 });
               const hpBefore = e.hp;
-              hurt(e, spec.damage * crit.mult, crit.isCrit);
+              hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "thunder");
               if (e.hp > 0 && spec.hasStun) e.slowT = Math.max(e.slowT || 0, e.type === "boss" ? spec.bossSlowDuration : spec.slowDuration);
               if (!qualifyingHitPoint && hasDuoThundercircle && hpBefore > e.hp && dist(e, circleCenter) <= barrierRadius && !e.vanish && !e.done) {
                 qualifyingHitPoint = { x: e.x, y: e.y };
@@ -5377,8 +5782,8 @@ if (isRainPort) {
             const branchTarget = window.GAME_COMBAT_MATH.thunderBranchTarget(enemies, primaryTargets, struck, spec.branchRadius);
             if (branchTarget) {
               struck.add(branchTarget);
-              SKILLFX.play("thunder", "strike", spec.level, { x: branchTarget.x, y: branchTarget.y, r: spec.branchRadius, branch: true });
-              hurt(branchTarget, spec.branchDamage * crit.mult, crit.isCrit);
+              SKILLFX.play("thunder", "strike", spec.level, { x: branchTarget.x, y: branchTarget.y, r: spec.branchRadius, branch: true, delay: 0 });
+              hurt(branchTarget, spec.branchDamage * crit.mult, crit.isCrit, false, "", "thunder");
               branchTarget.flash = 0.15;
             }
           }
@@ -5494,6 +5899,10 @@ if (isRainPort) {
 function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (STAGE.id === "sakura-pass" && enemies.filter(e => e.hp > 0 && e.type !== "boss").length >= MOB_DIFFICULTY.cap) return;
     const position = spawnPosition(closeAmbush ? rad : spawnRadius(rad), ang ?? Math.random() * 6.283, 26);
+    if (autoPlay && STAGE.id === "hyakki-kyoto" && elapsed >= 180 && elapsed <= 360) {
+      autoPlay.spawns.push({ time: elapsed, ring: !!ring, close: closeAmbush,
+        offset: position && { x: position.x - P.x, y: position.y - P.y } });
+    }
     if (!position) return;
     const r = Math.random();
 
@@ -5544,6 +5953,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (job.barrierTimer <= 0) {
         // Expire exactly once, whether still inside the shield or not.
         const expiredJob = job;
+        if (autoPlay) {
+          autoPlay.answers.delivery.timeout++;
+          autoPlay.deliveryRoutes.push({ time: elapsed, pickupAt: autoPlay.pickupAt, distance: autoPlay.distance, correct: false, timeout: true });
+        }
+        closeDeliveryDiagnostic(expiredJob, "answer-timeout");
         job = null;
         inter = null;
         nameT = 0;
@@ -5556,7 +5970,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         say("結界消散・答題逾時", P.x, P.y - 45, "#ff4d4d");
         AUDIO.deliverWrong();
         HAPTICS.deliverWrong();
-        if (oil <= 0) { oil = 0; loseRun(); return; }
+        if (oil <= 0) { oil = 0; loseRun("delivery-timeout"); return; }
       }
     }
     let quizNear = null;
@@ -5588,6 +6002,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     const safeRead = !!(job?.reading || quizNear);
     const holdExpansion = safeRead || deliveryOwnsReadingFrame || bossCurseRemaining > 0;
+    if (metaGauge && !holdExpansion && !document.hidden && !CONTROLS.isOpen()) earnMetaCharge(dt * 8);
     if (holdExpansion) expansionSkills?.suspend();
     // Clear pending traps during reading/curse; none can hit when the modal ends.
     if (safeRead || bossCurseRemaining > 0) { inkTrail.suspend(); sealNail.suspend(); }
@@ -5654,8 +6069,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     if (!safeRead && !expansionLabRound && !listeningLabStorage) {
       for (const o of orders) o.life -= dt;
-      const expired = orders.filter(o => o.life <= 0).length;
-      orders = orders.filter(o => o.life > 0);
+      const oldLength = orders.length;
+      orders = orders.filter(o => {
+        if (o.life > 0) return true;
+        closeDeliveryDiagnostic(o, "pickup-timeout");
+        return false;
+      });
+      const expired = oldLength - orders.length;
       if (expired) say("委託逾期", P.x, P.y - 45, "#ff8f8f");
       orderT -= dt;
       const desiredOrders = CFG.orderSlots(elapsed, delivered);
@@ -5684,9 +6104,18 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const nx = P.x + m.x * sp * dt / steps;
       const ny = P.y + m.y * sp * dt / steps;
       if (!blocked(nx, P.y)) P.x = nx;
+      else if (autoPlay) autoPlay.movement.blockedX += Math.abs(nx - P.x);
       if (!blocked(P.x, ny)) P.y = ny;
+      else if (autoPlay) autoPlay.movement.blockedY += Math.abs(ny - P.y);
     }
     syncWorld();
+    if (autoPlay) {
+      const actual = dist(P, inkMoveStart);
+      if (inMud && !safeRead) autoPlay.inMudTime += dt;
+      autoPlay.movement.intended += Math.hypot(m.x, m.y) * sp * dt;
+      autoPlay.movement.actual += actual;
+      if (job) autoPlay.distance += actual;
+    }
     // Use the current collision tiles before freezing combat for the frame.
     if (job?.reading) repelDeliveryMobs(job.to);
 
@@ -5819,7 +6248,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       e.attackT = Math.max(0, (e.attackT || 0) - dt);
       const confuseAim=window.GAME_CONFUSION.step(e,dt,enemies,P);
       const confusedWander = confuseAim === e.confuseWander;
-      const knocked = moveKnockback(e, dt);
+      const silkRoot=expansionSkills?.rooted(e);
+      if (silkRoot && e.knockQueue?.length) e.knockQueue.length=0;
+      const knocked = !silkRoot && moveKnockback(e, dt);
       if (e.freezeT > 0) {
         e.freezeT = Math.max(0, e.freezeEnds == null ? e.freezeT - dt : e.freezeEnds - elapsed);
         if (!(e.freezeT > 0 && (e.freezeEnds == null || elapsed < e.freezeEnds))) {
@@ -5831,6 +6262,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
       if (e.slowT > 0) e.slowT -= dt;
+      if(wolfMeteorVersion()>=3 && shikigami.isFeared(e)){
+        e.walking=false;
+        e.attackT=0;
+        e.kyotoShotWindup=e.snowShotWindup=e.lateShotWindup=false;
+        continue;
+      }
       if (e.type === "mis") {
         e.speed = MIS_SPEED;
       }
@@ -5986,21 +6423,29 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           e.pose = (e.attackT > 0) ? "attack" : "idle";
         }
       }
+      let rallyBoosted = false;
       if (kyotoProcession && STAGE.id === "hyakki-kyoto") {
         if (e.processionLeader) {
           const cue = kyotoProcession.step(e, P, enemies, dt, ally => ally === e
             ? aim !== P : !!shikigami && shikigami.targetForEnemy(ally, P) !== P);
           if (cue === "warning") say("百鬼報信", e.x, e.y - 52, "#ffdb99");
+          if (autoPlay && cue === "rally") autoPlay.rally.calls++;
           if (cue) AUDIO.stageLabCue?.("kyoto-rally", cue === "rally");
         }
         if (e.kyotoRally > 0) {
           e.kyotoRally = Math.max(0, e.kyotoRally - dt);
-          if (aim === P && e.type !== "boss" && curSpd === baseSpd && !(e.confusedT > 0)) curSpd *= 1.2;
+          if (aim === P && e.type !== "boss" && curSpd === baseSpd && !(e.confusedT > 0)) {
+            curSpd *= 1.2;
+            rallyBoosted = true;
+            if (autoPlay && dist(P, e) <= 220) autoPlay.rally.boostedMobSeconds += dt;
+          }
         }
       }
       if (confusedWander && e.bambooRush) delete e.bambooRush;
-      const bambooMotion = e.bambooSkirmisher && !revealing && !knocked && !confusedWander
+      const bambooMotion = !silkRoot && e.bambooSkirmisher && !revealing && !knocked && !confusedWander
         ? bambooCombat?.mobMotion(e, aim, dt, curSpd, blocked) : null;
+      if (bambooMotion?.rush && silkSpeed<1 && expansionSkills?.inWebArea())
+        bambooMotion.speed=Math.min(bambooMotion.speed,curSpd);
       const routeBoss = e.type === "boss" && inRouteLab;
       const moveRadius = routeBoss ? 52 : 16;
       const streetAim = routeLayout?.chasePoint?.(e, aim, WORLD_STATE.chunkWidth, WORLD_STATE.chunkHeight, moveRadius);
@@ -6015,7 +6460,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const drawnByWind = !knocked && !revealing && !bambooMotion?.rush &&
         expansionSkills?.pull(e,dt,P,blocked);
       if (drawnByWind && runHighlights) e.lastWindPull=elapsed;
-      const chaseStep = (bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
+      const chaseStep = (silkRoot || bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
         CFG.chaseStep(d, bambooMotion?.speed ?? curSpd, bambooMotion?.rush ? Math.min(dt, .15) : dt, e.type, !turning && STAGE_ENEMY.shots !== false);
       const step = turning ? Math.min(chaseStep, Math.hypot(dx, dy)) : chaseStep;
       const stepX = ((dx || (d === 1 && !dy ? 1 : 0)) / d) * step;
@@ -6132,7 +6577,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           && hazardHit && rainCycle.snapshot().heavy;
         const dmg=hazardHit ? hazardHit.damage*(heavyWater?1.10:1)
           : (e.type==="tank"?18:10);
-        if (hurtPlayer(dmg)) return;
+        if (hurtPlayer(dmg, undefined, autoPlay && (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type), rallyBoosted && !hazardHit)) return;
       }
     }
 
@@ -6267,6 +6712,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         AUDIO.startBossMusic?.();
       }
       bossSchedule.markSpawned(waveIndex);
+      if (autoPlay) autoPlay.bosses.push({ wave: waveIndex + 1, title: bossTitle, final: plan.role === "final", appearedAt: elapsed, defeatedAt: null });
       bossStage = bossSchedule.nextWaveIndex();
       bossT = bossSchedule.nextSpawnRemaining(elapsed);
       const spawnSay = plan.role === "final"
@@ -6320,7 +6766,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const att = getEffectiveMagnetRadius();
     for (const g of gems) {
       const d = dist(P, g);
-      if (d > GEM_DISTANCE) { g.done = true; continue; }
+      if (d > GEM_DISTANCE) {
+        if (autoPlay) autoPlay.gems.expiredXP += g.v;
+        g.done = true;
+        continue;
+      }
       if (d < att && d > 0) {
         const step = Math.min(d, (240 + (att - d) * 3) * dt);
         g.x += (P.x - g.x) * (step / d);
@@ -6328,6 +6778,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       if (d < 24) {
         xp += g.v;
+        if (autoPlay) {
+          autoPlay.gems.pickedUp++;
+          autoPlay.gems.xp += g.v;
+        }
         g.done = true;
         FX.gem(g.x, g.y);
         AUDIO.gem();
@@ -6808,7 +7262,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
 
-    if (!safeRead && state === "play" && xp >= xpNeed()) offerUp();
+    if (!safeRead && state === "play" && !expansionLabRound?.review && xp >= xpNeed()) offerUp();
   }
 
   let rainLoad = 1;
@@ -7209,6 +7663,42 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     if (expansionView) for (const effect of expansionEffects) if (effect.ground)
       expansionApi.paint(ctx, effect, expansionLabRound?.diagnostics, expansionView);
+    if (katanaReview && expansionLabRound?.diagnostics && WL.katana) {
+      const angle = P.faceAng || 0;
+      const spec = resolveAttackSpec("katana", WL.katana, combatBuildState());
+      const radius = spec.isAwakened ? katanaWardReach(spec) : spec.reach;
+      ctx.save();
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 5]);
+      if (radius) {
+        ctx.strokeStyle = "#ffd78c";
+        ctx.beginPath();
+        ctx.moveTo(P.x, P.y);
+        ctx.arc(P.x, P.y, radius, angle - spec.arc, angle + spec.arc);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#90edff";
+      for (const wave of winds) {
+        ctx.beginPath();
+        ctx.moveTo(wave.originX, wave.originY);
+        ctx.lineTo(wave.originX + Math.cos(wave.ang) * wave.maxTravel,
+          wave.originY + Math.sin(wave.ang) * wave.maxTravel);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(wave.x, wave.y, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        if(expansionLabRound.katanaRatioTrial){
+          // World-space ordinary-enemy window before the shared cone and travel limits.
+          ctx.save();
+          ctx.translate(wave.x,wave.y);
+          ctx.rotate(wave.ang);
+          ctx.strokeRect(-75,-202,150,404);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
 
     // 4. 委託氣泡移至頂層 (15.5) 繪製，確保永不被建築、角色或陰影遮擋
 
@@ -7515,7 +8005,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (sakuraStage || crowded) drawSanctuaryCanopy();
     if (portPerf) beginFx("enemyHazards");
     const arrival = stageLabArt?.image("arrival");
+    let bossWarningVisible=false;
     for (const e of enemies) {
+      if(e.type==="boss" && e.hp>0 && e.hazard?.phase==="telegraph")bossWarningVisible=true;
       if (arrival && e.type === "boss" && e.hp > 0) {
         const sinceArrival = elapsed - e.appearedAt;
         if (sinceArrival >= 0 && sinceArrival < 1.05 && nearView(e.x, e.y, 160)) {
@@ -7635,7 +8127,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       else if (actor.expansionEffect) expansionApi.paint(ctx,actor.expansionEffect,expansionLabRound?.diagnostics,expansionView,tiltK());
       else if (actor.companion) {
         const pose = actor.companion;
-        upright(pose.x, pose.y, () => shikigami.paint(ctx, shikigamiArt[pose.species], job?.reading ? .2 : 1, pose));
+        const opacity=job?.reading || (pose.phase && bossWarningVisible) ? .2
+          : pose.phase && dist(pose,P)<145 ? .42 : 1;
+        if(pose.howlT>0)shikigami.paintHowl(ctx,shikigamiArt[pose.species],pose,opacity);
+        upright(pose.x, pose.y, () => shikigami.paint(ctx, shikigamiArt[pose.species], opacity, pose));
       }
       else if (actor.house) {
         RENDERER.drawHouseShadow?.(actor.house);
@@ -7645,7 +8140,18 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         ctx.save();
         if (e.vanish != null) ctx.globalAlpha = Math.max(0, Math.min(1, e.vanish));
         RENDERER.drawMonsterShadow?.(e);
-        upright(e.x,e.y,()=>RENDERER.drawMonster(e, P, elapsed));
+        const wolfVersion=wolfMeteorVersion(), wolfStatuses=wolfVersion>=3;
+        const feared=wolfStatuses && shikigami.isFeared(e);
+        const armorBroken=wolfStatuses && shikigami.armorMultiplier(e)>1;
+        upright(e.x,e.y,()=>{
+          if(feared){
+            ctx.save();
+            ctx.translate(Math.sin(elapsed*80+(e.wob||0))*2,0);
+          }
+          RENDERER.drawMonster(e,P,elapsed);
+          if(feared)ctx.restore();
+          if(feared || armorBroken)shikigami.paintMarks(ctx,shikigamiArt.hound,e,feared,armorBroken,wolfVersion>=3.1);
+        });
         if(e.freezeT>0) upright(e.x,e.y,()=>SKILLFX.paint(ctx,'ice',5,{x:e.x,y:e.y,boss:e.type==='boss'}));
 
         ctx.restore();
@@ -7712,6 +8218,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
     }
+
+    if(wolfMeteorVersion()>=3.1)shikigami.paintHowlWave(ctx,shikigamiArt.hound,officialWolfRules || expansionLabRound?.howlVisual==="expanded");
 
     // 8. Weapon projectiles (after depth-sorted actors).
     if (portPerf) beginFx("skillProjectiles");
@@ -7864,8 +8372,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     inkTrail.paintEnemyImpacts(ctx, inkTrailArt, (x,y,paint)=>upright(x,y,paint));
     sealNail.paintPillar(ctx, sealNailArt, (x,y,paint)=>upright(x,y,paint), job?.reading ? .12 : 1);
     // 妖刀手繪刀氣屬於自發光前景：夜色遮罩後再合成，保持浮世繪青白與金色筆觸。
-    for(const p of winds)
-      upright(p.x,p.y,()=>SKILLFX.paint(ctx,"wind",5,p));
+    for(const p of winds){
+      if(narrowKatanaWind())SKILLFX.paint(ctx,"wind",5,p,true);
+      else upright(p.x,p.y,()=>SKILLFX.paint(ctx,"wind",5,p));
+    }
     // 黑龍改由 HUD 上層合成，避免再次被羅盤、提燈及任務 UI 蓋住。
     // The projectile floats above the world, separate from the ground fire.
     for(const shot of dragonShots){
@@ -7890,6 +8400,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       });
     }
     RENDERER.drawSlashArcs();
+    katanaWardArt()?.paint(ctx, elapsed, bossWarningVisible);
     if (portPerf) { endFx(); beginFx("hazardOverlays"); }
     // Rain-port warning edges are deliberately re-composited above the
     // sanctuary canopy, but below delivery captions and fixed HUD.
@@ -8222,6 +8733,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (!e.repeat && (e.code === "Enter" || e.code === "Escape")) recoverFrameError();
       return;
     }
+    if (metaGauge && e.code === "KeyU" && state === "play") {
+      if (!e.repeat) castMeta();
+      return;
+    }
     if (state === "codex" && compendium) {
       if (compendium.key(e, CONTROLS.action(e.code))) e.preventDefault();
       return;
@@ -8233,8 +8748,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       // The local Phase42 ZIP import button can retain DOM focus after the
       // file dialog closes. Keep real form fields isolated, but let a movement
       // key reclaim the canvas if that single helper button held the focus.
-      if (e.target?.id === "upgrade-art-picker-trigger" &&
-          ["KeyW","KeyA","KeyS","KeyD"].includes(e.code)) {
+      if ((e.target?.id === "upgrade-art-picker-trigger" &&
+          ["KeyW","KeyA","KeyS","KeyD"].includes(e.code)) ||
+          (metaPanel?.ownsCastControl?.(e.target) && !["Enter","Space","Tab"].includes(e.code))) {
         cv.focus?.({preventScroll:true});
       } else return;
     }
@@ -8749,6 +9265,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   // ---------- 遊戲幀迴圈 ----------
   let frameError = false;
   function recoverFrameError() {
+    closeDeliveryDiagnostics("frame-error");
     frameError = false;
     inkTrail.reset(); sealNail.reset(); shikigami?.reset(); expansionSkills?.reset();
     bossCastStagger = { lastTelegraphAt: -99, lastActiveAt: -99 };
@@ -8920,6 +9437,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     const shownParcel = job?.parcel && state === "play" && !tutorial && !artPending() && !isPortrait() && !CONTROLS.isOpen();
     listeningUI?.sync(shownParcel ? job.parcel : null, job?.reading === true);
+    metaPanel?.sync(state === "menu" && !tutorial && !CONTROLS.isOpen(),
+      state === "play" || state === "pause", metaGauge, canCastMeta(), state === "won" || state === "lost");
     // Noncombat rain carries on after the final Boss dies. It stops only when
     // leaving the run, pausing, or opening a reading/upgrade overlay.
     if (!holdPerfScene && STAGE.id === "rain-port" && (state === "play" || state === "victory") &&
@@ -9291,6 +9810,90 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     perfApi.mountPanel(document, api);
   }
 
+  if (autoPlay) {
+    const point = ({ x, y }) => ({ x, y });
+    const shape = ({ x, y, r, rx, ry, angle, inner, round }) => ({ x, y, r, rx, ry, angle, inner, round });
+    const enemyIds = new WeakMap();
+    let enemyId = 0;
+    let rangeRevision = -1, weaponRanges = {};
+    const nearby = entity => dist(P, entity) < 1350;
+    function dangerZones(enemy) {
+      const h = enemy.hazard;
+      if (!h || h.phase === "recovery" || h.hit) return [];
+      const lane = h.lanes?.[h.index];
+      return (lane?.zones || (lane ? [lane] : h.vortexes || [h])).map(zone => ({
+        ...shape(zone), kind: lane || h.vortexes ? "zone" : h.kind, phase: h.phase,
+        remaining: h.remaining ?? (h.duration - h.t), length: h.length, gapAngle: h.gapAngle,
+        gapWidth: h.gapWidth, safeOffset: h.safeOffset, safeWidth: h.safeWidth
+      }));
+    }
+    const snapshot = (details = true) => {
+      const orderHouse = ({ from, to, life }) => {
+        const box = solids.find(solid => solid.houseId === from.id);
+        return { from: point(from), to: point(to), life,
+          pickup: box ? { x: (box.x0 + box.x1) / 2, y: box.y1 + 24 } : { x: from.x, y: from.y + 69 } };
+      };
+      const live = enemies.filter(e => e.hp > 0 && !e.dying && !e.done);
+      const quizReady = bossQ && !job?.reading && bossQ.lock <= 0 && bossCurseRemaining <= 0;
+      const padsReady = job && deliveryPadsReady();
+      const answerOptions = padsReady ? (hiddenParcel() ? job.parcel.options.map(o => o.word) : job.ans) : [];
+      const sword = WL.katana && resolveAttackSpec("katana", WL.katana, getBuildState());
+      if (rangeRevision !== buildRevision) {
+        rangeRevision = buildRevision;
+        weaponRanges = {};
+        for (const id of ["thunder", "hamaya"]) {
+          if (!WL[id]) continue;
+          const { radius, range } = resolveAttackSpec(id, WL[id], getBuildState());
+          weaponRanges[id] = { radius, range };
+        }
+      }
+      return {
+        stage: STAGE.id, state, standardRun, frameError, tutorial: !!tutorial, ready: !artPending(),
+        elapsed, dawn: DAWN, oil, maxOil, level, xp, score, delivered, failed, goal: GOAL_DELIVERIES,
+        speed: getEffectiveMoveSpeed(), magnet: getEffectiveMagnetRadius(), weaponRanges: structuredClone(weaponRanges),
+        mud: mudZones.map(({x,y,r}) => ({x,y,r})), dashCd, dashT, inv: P.inv, player: point(P), face: P.faceAng,
+        sword: sword && { cooldown: wT.katana, reach: sword.isAwakened ? sword.maxTravel : sword.reach, awakened: sword.isAwakened },
+        interact: !!inter && !job, weaponLevels: { ...WL }, build: getBuildState(), passives: { ...b },
+        late: { ...(autoPlay.terminalLate || lateStats) },
+        choices: choices.map(c => ({ id: c.choiceId || c.id, name: c.n })), rerolls, choiceReady: levelupCooldown <= 0,
+        orders: orders.map(orderHouse),
+        job: job && {
+          word: job.word.jp, to: point(job.to), correct: answerOptions.indexOf(job.word),
+          pads: ansPos(job.to).slice(0, answerOptions.length).map((p, index) => ({
+            ...point(p), index, available: job.eliminatedIdx !== index && !job.wrong?.includes(index)
+          })),
+          reading: !!job.reading, hold: job.hold, index: job.idx, timeLeft: job.barrierTimer,
+          barrier: { x: job.to.x, y: job.to.y + 70, rx: 245, ry: 165 / tiltK() }
+        },
+        bossQuiz: bossQ && {
+          ready: !!quizReady, word: bossQ.word.jp, correct: bossQ.ans.indexOf(bossQ.word),
+          available: bossQ.ans.map((_, i) => i).filter(i => !bossQ.wrong.includes(i))
+        },
+        enemies: live.filter(e => e.type === "boss" || nearby(e)).map(e => {
+          if (!enemyIds.has(e)) enemyIds.set(e, ++enemyId);
+          return {
+            ...point(e), id: enemyIds.get(e), type: e.type, hp: e.hp, max: e.max, speed: e.speed,
+            shield: !!e.shield, final: !!e.final, required: bossSchedule.isOfficialBoss(e),
+            wave: e.bossIndex == null ? null : e.bossIndex + 1
+          };
+        }),
+        hazards: live.flatMap(dangerZones),
+        bullets: enemyBullets.filter(nearby).map(({x,y,vx,vy}) => ({x,y,vx,vy})),
+        gems: gems.filter(nearby).map(({x,y,v}) => ({x,y,v})),
+        solids: solids.map(({x0,y0,x1,y1}) => ({x0,y0,x1,y1})),
+        bounds: runBounds && Object.fromEntries(Object.entries(runBounds).filter(([,value]) => Number.isFinite(value))),
+        result: runSummary && { elapsed: runSummary.elapsedSeconds, delivered: runSummary.delivered, score: runSummary.score },
+        stats: JSON.parse(JSON.stringify(details ? autoPlay : {
+          bosses: autoPlay.bosses, death: autoPlay.death, lastHit: autoPlay.lastHit, movement: autoPlay.movement,
+          gems: { ...autoPlay.gems, onGroundXP: gems.reduce((sum, g) => sum + (g.done ? 0 : g.v), 0) },
+          combat: autoPlay.combat, rally: autoPlay.rally, xpSpent: autoPlay.xpSpent, inMudTime: autoPlay.inMudTime,
+          skills: autoPlay.skills, hitCount: autoPlay.hits?.length
+        }))
+      };
+    };
+    Object.defineProperty(window, "YOKAI_AUTOPLAY", { value: Object.freeze({ snapshot }) });
+  }
+
   if (window.DEV_MODE && typeof window.DEV_MODE.isDevMode === "function" && window.DEV_MODE.isDevMode(location)) {
     window.DEV_TOOLS = window.DEV_MODE;
     const nodes = window.OVERWORLD && window.OVERWORLD.STAGE_NODES;
@@ -9310,8 +9913,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           titleCardT = 0;
           runIntroOffered = true;
           spawnT = surgeT = orderT = Infinity;
-          orders = [{ ...route, word, mode: listening.modeFor(marks), marksAtDispatch: marks,
-            fault, cardEventId: nextDeliveryEventId(word) }];
+          closeDeliveryDiagnostic(route, "fixture-replaced");
+          orders = [{ ...route, word, fault,
+            ...deliveryOrderDetails(word, marks, "fixture-memory", window.CARD_DELIVERY.DEV_KEY) }];
           Object.assign(P, { x: route.from.x, y: route.from.y + 64 });
           RENDERER.setCam(P.x - W / 2, P.y - H / (2 * tiltK()));
           listeningLab.showResult(`起始印記 ${marks}/4`);
@@ -9337,6 +9941,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       nodes,
       preselect: asked || (listeningLab ? "night-town" : ""),
       listeningLab: listeningLab?.mount,
+      deliveryDiagnostics,
       getStage: id => window.CONTENT.getStage(id),
       onEnter(id) {
         start(id);
@@ -9358,46 +9963,120 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   }
 
   if (expansionLab && window.DEV_ACTIVE_SKILL_LAB) {
+    katanaArtTrial?.prepare();
+    if(meteorReview && wolfReviewVersions[reviewId]>=3.1){
+      const art=shikigamiArt.hound ??= shikigamiModule.loadArt("hound");
+      shikigamiModule.loadMeteorArt(art);
+      shikigamiModule.loadRoleArt(art,true);
+    }
+    const labSkills = needleReview ? ["needle"] : katanaReview ? ["katana"] : ["ink_trail","seal_nail","shikigami",...expansionApi.ids];
+    if (skillReview && !katanaReview && !needleReview) labSkills.unshift("katana","needle","fire","barrier","thunder","boom");
+    const needleBuilds = [["katana","barrier","shikigami"],["katana","boom","thunder"],["katana","hamaya","spider_silk"]];
+    const katanaBuilds = [
+      ["shikigami","hamaya","barrier"],
+      ["shikigami","boom","thunder"]
+    ];
+    const wolfBuilds=[
+      ["katana","hamaya","barrier"],
+      ["katana","boom","thunder"],
+      ["katana","ink_trail","wind_hole"]
+    ];
+    const reviewCandidates = {
+      katana: "近刃護身",
+      needle: "八方補針",
+      seal_nail: "迅速二重破封",
+      ...(meteorReview && {shikigami:"流星穿梭 V1"})
+    };
     function startExpansionLab(settings) {
-      start(STAGE.id);
-      expansionLabRound = settings;
+      const { scene } = settings;
+      const reviewStage = balanceReview && Object.hasOwn(window.CONTENT.STAGES, settings.stage) ? settings.stage
+        : scene === "kyoto" ? "hyakki-kyoto" : "night-town";
+      start(skillReview ? reviewStage : STAGE.id);
+      const first = settings.loadout[0];
+      const needleMode = needleReview && first?.id === "needle" && (["current","c1","a","b"].includes(settings.needleMode) ||
+        Object.hasOwn(window.GAME_ATTACK_SPECS.needleRefinements, settings.needleMode)) ? settings.needleMode : "current";
+      if (needleReview || balanceReview) officialCombatSeed = settings.seed >>> 0;
+      const balanceModes = balanceReview ? Object.fromEntries(settings.loadout.flatMap(({id})=>{
+        const value = settings.modes?.[id];
+        const modes = window.GAME_ATTACK_SPECS.balanceModes[id];
+        return modes && Object.hasOwn(modes,value) ? [[id,value]] : [];
+      })) : undefined;
+      const v2 = katanaReview && first?.rank === 5 && Object.hasOwn(katanaV2Scales, settings.katanaMode);
+      const katanaMode = katanaReview ? first?.rank === 4 ? "lv4" :
+        v2 || ["c1", "ward"].includes(settings.katanaMode) ? settings.katanaMode : "lv5" : null;
+      const growth = wolfGrowthReview && first?.id === "shikigami" && settings.wolfGrowth === "new";
+      const wantsCandidate = needleReview ? needleMode === "c1" : katanaReview ? v2 || katanaMode === "c1" || katanaMode === "ward" : growth || settings.candidate;
+      const candidateSkill = skillReview && wantsCandidate && first?.rank === 5 &&
+        Object.hasOwn(reviewCandidates,first.id) ? first.id : null;
+      const wolfVersion = growth ? 3.2 : candidateSkill==="shikigami" && [2,3,3.1,3.2].includes(settings.wolfVersion) ? settings.wolfVersion : 1;
+      const katanaRatio = katanaArtTrial && katanaMode === "v2-82" && ["new","large"].includes(settings.katanaRatio)
+        ? settings.katanaRatio : "original";
+      const howlVisual = wolfGrowthReview && settings.howlVisual === "expanded" ? "expanded" : "original";
+      expansionLabRound = { ...settings, review:skillReview, candidateSkill, katanaMode, needleMode, balanceModes,
+        balanceStats:balanceReview ? {damage:0,hits:0,kills:0,oilLoss:0} : undefined,
+        katanaRatio, katanaRatioTrial:katanaRatio!=="original", howlVisual,
+        katanaWardArt:katanaMode === "v2-82" ? katanaArtTrial?.create(katanaRatio!=="original",katanaRatio==="large"?1.5:1) : null,
+        critRandom:katanaReview ? expansionApi.randomFor(settings.seed) : null,
+        katanaNearScale:v2 ? katanaV2Scales[katanaMode] : 0,
+        katanaNearRandom:v2 ? expansionApi.randomFor(settings.seed ^ 0x9e3779b9) : null,
+        katanaHits:katanaReview ? {near:0,wind:0,both:0,crosscut:0} : null,
+        wolfGrowth:growth, wolfVersion };
+      if (katanaReview) publishKatanaHits?.(settings.diagnostics ? expansionLabRound.katanaHits : null);
+      if (expansionLabRound.katanaWardArt) katanaArtTrial.prepareAudio(AUDIO);
+      if(candidateSkill==="shikigami" && wolfVersion>=3.1)AUDIO.preloadOptionalCue?.(wolfHowlPath());
       expansionLabRandom = expansionApi.randomFor(settings.seed);
       tutorial = null;
       titleCardT = 0;
       runIntroOffered = true;
       spawnT = surgeT = orderT = Infinity;
       orders = [];
+      if (skillReview) WL.katana = 0;
       for (const {id,rank,mutations} of settings.loadout) {
         WL[id] = rank;
         for (const variant of mutations) addMutation(variant);
+        if (skillReview) window.useSkillArt?.(id,rank);
       }
+      if (katanaMode === "ward" || v2) window.prepareSkillArt?.("katana", 4);
+      if (katanaReview && WL.shikigami === 5) AUDIO.preloadOptionalCue?.(wolfHowlPath());
       buildRevision++;
+      if (skillReview && scene === "kyoto" && STAGE.id === "hyakki-kyoto") {
+        P.x = 1350;
+        P.y = (1 + 287.5/600) * WORLD_STATE.chunkHeight;
+        syncWorld(true);
+        RENDERER.setCam(P.x - W / 2, P.y - H / (2 * tiltK()));
+      }
       const fixtureRandom = expansionApi.randomFor(settings.seed);
+      const bossDistance = needleReview || balanceReview ? {closeBoss:100,midBoss:240,farBoss:360}[scene] : katanaReview ? {closeBoss:100,farBoss:360}[scene] : undefined;
       const types = {
-        normal:["ghost","runner","shooter","ghost","ghost"],
+        empty:[], normal:["ghost","runner","shooter","ghost","ghost"],
         solo:["ghost"],
         tank:["tank","tank","tank","tank","tank"], boss:["boss"],
-        bosses:["boss","boss","boss"], crowd:Array.from({length:96},(_,i)=>i%12===0?"tank":"ghost")
-      }[settings.scene];
+        bosses:["boss","boss","boss"], crowd:Array.from({length:96},(_,i)=>i%12===0?"tank":"ghost"),
+        kyoto:Array.from({length:36},(_,i)=>i%9===0?"runner":i%6===0?"tank":"ghost")
+      }[bossDistance ? "boss" : scene];
       for (const [i,type] of types.entries()) {
-        const distance = settings.scene==="crowd" ? 120+fixtureRandom()*204 : 154+i*14;
-        const startAngle = settings.scene==="crowd" ? fixtureRandom()*Math.PI*2 : i*.57-.36;
+        const distance = bossDistance ?? (scene==="crowd" ? 120+fixtureRandom()*204 : scene==="kyoto"
+          ? 125+Math.floor(i/4)*25+fixtureRandom()*12 : 154+i*14);
+        const startAngle = bossDistance ? 0 : scene==="crowd" ? fixtureRandom()*Math.PI*2 : scene==="kyoto"
+          ? i%4*Math.PI/2+(fixtureRandom()-.5)*.36 : i*.57-.36;
         for (let attempt=0; attempt<12; attempt++) {
           const angle=startAngle+attempt*Math.PI/6;
           const x=P.x+Math.cos(angle)*distance,y=P.y+Math.sin(angle)*distance;
           if (blocked(x,y,type==="boss" ? 52 : 16)) continue;
           const hp=type==="boss" ? 620 : type==="tank" ? 125 : 48;
-          enemies.push({x,y,type,hp,max:hp,speed:type==="boss"?55:type==="tank"?42:76,
+          enemies.push({x,y,type,hp,max:hp,speed:type==="boss"?55:type==="tank"?42:scene==="kyoto"&&type==="runner"?110:76,
             flash:0,slowT:0,wob:i,attackCd:1.2,stageId:STAGE.id,
+            processionLeader:scene==="kyoto" && type==="runner",
             bossIndex:i,officialWaveBoss:false,skillLabBoss:type==="boss",
             title:type==="boss"?"演練首領 "+(i+1):undefined});
+          if (bossDistance) P.faceAng = angle;
           break;
         }
       }
       window.VIEWPORT?.setTiltScale?.(settings.tilt);
       cv.focus?.({preventScroll:true});
     }
-    window.DEV_ACTIVE_SKILL_LAB.mount(expansionApi,{
+    publishKatanaHits = window.DEV_ACTIVE_SKILL_LAB.mount(expansionApi,{
       focusGame:()=>cv.focus?.({preventScroll:true}),
       start:startExpansionLab,
       late:(seed,tilt)=>{
@@ -9418,11 +10097,36 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       tilt:value=>window.VIEWPORT?.setTiltScale?.(value),
       build:()=>{ if (expansionLabRound) openCodex("build"); },
       draw:()=>{ if (expansionLabRound && state==="play") offerUp(); },
-      diagnostics:value=>{ if (expansionLabRound) expansionLabRound.diagnostics=value; },
+      switchWolves(version){
+        if(!meteorReview || !expansionLabRound?.review || WL.shikigami!==5 || wolfGrowth())return false;
+        expansionLabRound.candidateSkill=version?"shikigami":null;
+        expansionLabRound.wolfVersion=[2,3,3.1,3.2].includes(version)?version:1;
+        if(expansionLabRound.wolfVersion>=3.1)AUDIO.preloadOptionalCue?.(wolfHowlPath());
+        shikigami.reset();
+        return true;
+      },
+      diagnostics:value=>{
+        if (expansionLabRound) expansionLabRound.diagnostics=value;
+        if (katanaReview) publishKatanaHits?.(value ? expansionLabRound?.katanaHits : null);
+      },
       snapshot:()=>({
         state, elapsed, orderCount:orders.length,
+        stage:STAGE.id, scene:expansionLabRound?.scene, candidateSkill:expansionLabRound?.candidateSkill, oil,
+        ...(balanceReview && {balanceModes:expansionLabRound?.balanceModes && {...expansionLabRound.balanceModes},
+          balanceStats:expansionLabRound?.balanceStats && {...expansionLabRound.balanceStats}}),
+        ...(needleReview && {needleMode:expansionLabRound?.needleMode, seed:expansionLabRound?.seed,
+          needle:{cooldown:wT.needle, active:needles.length, queued:needleQueued.length}}),
+        ...((meteorReview || katanaReview) && {wolfVersion:wolfMeteorVersion()||0}),
+        ...(wolfGrowthReview && {wolfGrowth:wolfGrowth() ? "new" : "original", howlVisual:expansionLabRound?.howlVisual}),
+        ...(katanaReview && {katanaMode:expansionLabRound?.katanaMode,
+          katanaRatio:expansionLabRound?.katanaRatio ?? "original", sword:{cooldown:wT.katana,
+          hits:{...expansionLabRound?.katanaHits},
+          waves:winds.map(w=>({travel:w.traveled,cap:w.maxTravel,hits:w.hits.size}))}}),
         courier:{x:P.x,y:P.y},
-        enemies:enemies.filter(e=>e.hp>0).map(({x,y,hp,type})=>({x,y,hp,type})),
+        enemies:enemies.filter(e=>e.hp>0).map(e=>({
+          x:e.x,y:e.y,hp:e.hp,type:e.type,
+          ...(wolfMeteorVersion()>=3 && {feared:shikigami.isFeared(e),armor:shikigami.armorMultiplier(e)})
+        })),
         build:getBuildState(), choices:state==="levelup" ? choices.map(c=>c.choiceId) : [],
         level,rerolls,lateStats:{...lateStats},
         effects:expansionSkills.visuals(P).map(({id,event})=>({id,event})),
@@ -9430,11 +10134,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         shikigami:shikigami?.snapshot()
       })
     },{
-      ids:["ink_trail","seal_nail","shikigami",...expansionApi.ids].filter(id=>WI[id]&&WEAPON_UPGRADES[id]),
-      cards:WI,upgrades:WEAPON_UPGRADES,mutations:MUTATION_CONFIG
+      ids:labSkills.filter(id=>WI[id]&&WEAPON_UPGRADES[id]),
+      review:skillReview, needleReview, needleBuilds, katanaReview, katanaArtTrial:!!katanaArtTrial, meteorReview, wolfGrowthReview, wolfDefault:wolfReviewVersions[reviewId],
+      balanceReview, balanceModes:balanceReview ? window.GAME_ATTACK_SPECS.balanceModes : undefined,
+      balanceStages:balanceReview ? Object.values(window.CONTENT.STAGES).map(({id,name})=>({id,name})) : undefined,
+      candidates:reviewCandidates, katanaBuilds, katanaV2Scales, wolfBuilds, cards:WI,upgrades:WEAPON_UPGRADES,mutations:MUTATION_CONFIG
     });
   }
-
   // Fusion Lab — explicitly local dev-only. It never ships a test hook on the public host.
   const fusionLabAvailable = () => window.DEV_MODE?.isFusionLab?.(window.location) === true;
 
@@ -9604,6 +10310,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     compendiumFixture = window.COMPENDIUM_REVIEW.initial;
     openCodex(window.COMPENDIUM_REVIEW.tab);
   }
+  if (metaGauge) metaPanel = window.DEV_META.mount(document, {
+    cast: castMeta,
+    focusGame: () => cv.focus?.({preventScroll:true}),
+    start() {
+      if (state !== "menu" || isPortrait() || CONTROLS.isOpen()) return;
+      tutorialSkipped = true;
+      start("night-town");
+      cv.focus?.({preventScroll:true});
+    }
+  });
   initFusionBridge();
   requestAnimationFrame(frame);
 })();

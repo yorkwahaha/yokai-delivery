@@ -187,7 +187,7 @@ test('thunder Lv5 targeting behavior: up to 3 anchors, storm+strike per anchor, 
   assert.match(gameSrc,/const anchors = selectedTargets/);
   assert.match(gameSrc, /SKILLFX\.play\("thunder", "storm", 5/, 'Lv5 plays storm per anchor');
   assert.match(gameSrc, /SKILLFX\.play\("thunder", "strike", 5.*stormChild: true/, 'Lv5 plays strike with stormChild per anchor');
-  assert.match(gameSrc, /hurt\(e, spec\.damage \* crit\.mult, crit\.isCrit\)/, 'Lv5 applies damage per target');
+  assert.match(gameSrc, /hurt\(e, spec\.damage \* crit\.mult, crit\.isCrit, false, "", "thunder"\)/, 'Lv5 applies and attributes damage per target');
   assert.match(gameSrc, /dist\(e, anchor\) <= spec\.cloudRadius/, 'Lv5 hit detection uses cloudRadius');
   assert.match(gameSrc, /struck\.has\(e\)/, 'Lv5 prevents duplicate targets via struck Set');
   assert.match(gameSrc, /RENDERER\.triggerShake\(8\)/, 'Lv5 triggers screen shake');

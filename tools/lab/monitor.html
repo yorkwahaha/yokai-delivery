@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>妖怪宅配 AutoPlay Lab</title>
+  <link rel="stylesheet" href="/monitor.css">
+  <script src="/monitor.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="project">妖怪宅配</p>
+        <h1>AutoPlay Lab</h1>
+      </div>
+      <span id="connection" role="status">連線中</span>
+    </header>
+    <section class="panel controls" aria-label="批次控制">
+      <div><label for="batch">批次</label><select id="batch"><option value="">等待批次</option></select></div>
+      <button id="stop" type="button" disabled>安全停止批次</button>
+    </section>
+    <section class="panel" aria-labelledby="progress-label">
+      <h2 id="progress-label">批次進度</h2>
+      <div class="summary">
+        <div><span>已結算</span><strong id="done">—</strong></div>
+        <div><span>進行中</span><strong id="running">—</strong></div>
+        <div><span>通關率</span><strong id="win">—</strong></div>
+        <div><span>死亡</span><strong id="deaths">—</strong></div>
+      </div>
+      <progress id="progress" value="0" max="1" aria-labelledby="progress-label"></progress>
+      <p id="causes"></p>
+    </section>
+    <section class="panel">
+      <h2 id="active-label">執行中的 Bot</h2>
+      <div class="ledger" role="region" tabindex="0" aria-labelledby="active-label">
+        <table><thead><tr><th scope="col">關卡／Seed</th><th scope="col">遊戲時間</th><th scope="col">等級</th><th scope="col">燈油</th><th scope="col">配送</th><th scope="col">狀態</th><th scope="col">主動技能</th></tr></thead><tbody id="active"></tbody></table>
+      </div>
+    </section>
+    <section class="panel">
+      <h2 id="finished-label">逐局結果</h2>
+      <div class="ledger tall" role="region" tabindex="0" aria-labelledby="finished-label">
+        <table><thead><tr><th scope="col">關卡／Seed</th><th scope="col">結果</th><th scope="col">遊戲時間</th><th scope="col">等級</th><th scope="col">配送</th><th scope="col">原因</th><th scope="col">紀錄</th></tr></thead><tbody id="finished"></tbody></table>
+      </div>
+    </section>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2>停止目前批次</h2>
+        <p>正在遊玩的 Bot 會安全退出並保存目前紀錄。尚未開始的局數將取消。</p>
+        <div class="dialog-actions"><button value="cancel" autofocus>繼續執行</button><button value="stop" class="danger">停止批次</button></div>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

@@ -124,17 +124,227 @@
       "sha256": "b5b4fb7e95fa890abdce7ad1627f7e6d112d922668eeb2c31d3da042b50fc511",
       "archive": "art/ui-font-trials/YokaiTrialXuandong.woff2",
       "status": "dev_only"
+    },
+    {
+      "path": "assets/img/ui/awaken_seal.svg",
+      "sha256": "b5dcbc2ac7abc0e73b18d659640feafda676724a1021598398334e50ba1f14a4",
+      "bytes": 712
+    },
+    {
+      "path": "assets/img/ui/b12/surge_bg.webp",
+      "sha256": "a9da552c9e3b0d7a2b1161502b3c04086f0cdc5e2393049f8c08ddf91ce24122",
+      "bytes": 52202
+    },
+    {
+      "path": "assets/img/ui/b12/surge_warning.webp",
+      "sha256": "72edbeee4b475f713207a2bdeec4f1b66bf709229438fce2df1d8f80091e36ef",
+      "bytes": 93682
+    },
+    {
+      "path": "assets/img/ui/b13/menu_board.webp",
+      "sha256": "0838ff22e7a19df301aa79b79dc3c03eb4753f73a319fe6275e405cb6098ff46",
+      "bytes": 112734
+    },
+    {
+      "path": "assets/img/ui/b13/menu_button.webp",
+      "sha256": "b39cb41e4e4b7789fc0d77a4cd7090503049e0c519a8265222d3f43b1f33a8f5",
+      "bytes": 73726
+    },
+    {
+      "path": "assets/img/ui/b13/menu_button_danger.webp",
+      "sha256": "cc34ac4f1bdba2795d3771eeb197549877d11e807fd7cb77c32547f78d530c68",
+      "bytes": 52222
+    },
+    {
+      "path": "assets/img/ui/b13/surge_warning.webp",
+      "sha256": "fc75879d86162b6f40389190ad32346e3bf97eb3f46511684ca3a6a4e0c6481e",
+      "bytes": 152506
+    },
+    {
+      "path": "assets/img/ui/menu/exit__board.webp",
+      "sha256": "9a87c07105cb670b766f211eca47f1eed5126970554bec8df7192b0148eb328e",
+      "bytes": 138224
+    },
+    {
+      "path": "assets/img/ui/menu/pause__board.webp",
+      "sha256": "1fcb5e09c51dfa53c444af8f2b8482d087c4acce3fd3d4a18049b1758f9963f3",
+      "bytes": 175526
+    },
+    {
+      "path": "assets/img/ui/upgrade/illustrations/mut_fan.webp",
+      "sha256": "bf10dc90fb695f7caf850d4d4d6a11d36c8ea875f30fc4fd6a0440f53699bf43",
+      "bytes": 111134
+    },
+    {
+      "path": "assets/img/vfx/boss-night-town/charge.webp",
+      "sha256": "c71e5f66be7a06037086ce9d10c405e03ed3ca34f2063f67b030b2f1f11663c5",
+      "bytes": 116202
+    },
+    {
+      "path": "assets/img/vfx/boss-night-town/charge_aligned.webp",
+      "sha256": "5b8864f305c34d7a26d371b14a19e63eca580421669d8fade98ba5711b869e7e",
+      "bytes": 124386
+    },
+    {
+      "path": "assets/img/vfx/boss-night-town/slam.webp",
+      "sha256": "91708ab6ddaa720f50bd19ef6d6085a44b150d81479e0830ca7d3e8eebe9bb66",
+      "bytes": 197882
+    },
+    {
+      "path": "assets/img/words/ame.webp",
+      "sha256": "be349c25af012a6564c0374aa7afc9f3aff9a9821010291a8db3d3b3cabd0bb9",
+      "bytes": 1776
+    },
+    {
+      "path": "assets/img/words/eki.webp",
+      "sha256": "315d022b76f93c0339097d225842339d4e6cd734c25af37abfc156ccdd343681",
+      "bytes": 3056
+    },
+    {
+      "path": "assets/img/words/hashi.webp",
+      "sha256": "7e650b7fa6042f61a336dcdf80eb97cae71256d8dce7f12f54e3cbc00414023c",
+      "bytes": 3604
+    },
+    {
+      "path": "assets/img/words/hashiru.webp",
+      "sha256": "3715c90bc5868166621b365eb66ebef5d4b77dce2efd8ac55ccf070db9fccf5b",
+      "bytes": 2764
+    },
+    {
+      "path": "assets/img/words/hikouki.webp",
+      "sha256": "16c2604cd12508ceacc8d29ec605ffa33e6a288bda6fc97fdced5e4f308c9549",
+      "bytes": 4050
+    },
+    {
+      "path": "assets/img/words/hito.webp",
+      "sha256": "c1012e9e023f56bfacdcb702774d370309712b560cab14b3e0d1a673206f034e",
+      "bytes": 1842
+    },
+    {
+      "path": "assets/img/words/hoshi.webp",
+      "sha256": "7b2fd1706c6f5886cbe6e7c205ed75e43109e79b02bb53098b04631d1fa00a37",
+      "bytes": 6556
+    },
+    {
+      "path": "assets/img/words/ie.webp",
+      "sha256": "e10beedce6017f46614d2064b1c5d39ad66b12f892ca2e2a91f5334ea9b13b44",
+      "bytes": 1800
+    },
+    {
+      "path": "assets/img/words/inu.webp",
+      "sha256": "3a440c40491166133375d39b409ac77a7e26b683b6bf04f60ba94968a953ad3f",
+      "bytes": 6872
+    },
+    {
+      "path": "assets/img/words/isu.webp",
+      "sha256": "af92d63c9f70becb374fe4996da3e29a00c95d4d8d12962d4e208a3a0658a310",
+      "bytes": 2054
+    },
+    {
+      "path": "assets/img/words/kaeru.webp",
+      "sha256": "fa27d3c4103c1c5c1acc4a1019bbed287ba2a7a027cc82979ef4fe4f08ae8245",
+      "bytes": 6782
+    },
+    {
+      "path": "assets/img/words/kame.webp",
+      "sha256": "ddf12b45c678b017bbb6165baba2f6b9b407074d1acb2a9b24728f15b4b8ca5b",
+      "bytes": 5290
+    },
+    {
+      "path": "assets/img/words/kaminari.webp",
+      "sha256": "88723e215cbef8ff58a4069aa47f5ba64159361ed640ba7e494e90f399bc06b2",
+      "bytes": 3930
+    },
+    {
+      "path": "assets/img/words/kawa.webp",
+      "sha256": "813a4b86048796cc829019ddcaeae76a9259c79c1024ef5ccef4db65c0bac9d3",
+      "bytes": 3526
+    },
+    {
+      "path": "assets/img/words/kouen.webp",
+      "sha256": "a30097accd4c7f52c1798f4201292eff0e4e10a67d69447dad52af4c43d0f540",
+      "bytes": 3210
+    },
+    {
+      "path": "assets/img/words/kuruma.webp",
+      "sha256": "fc9f989e93289e8b4d5bfb8611b4d4a9c5fe752c03a8df20ec0e8ef0de990774",
+      "bytes": 4186
+    },
+    {
+      "path": "assets/img/words/mado.webp",
+      "sha256": "b4535a4c00da2e554503601a7b643894d083ded4061ff6f7ad7a3b8aead5525c",
+      "bytes": 1798
+    },
+    {
+      "path": "assets/img/words/neko.webp",
+      "sha256": "8a559a6d9ee2c6051f2c2ead1bbc70180948ef572cc9160bdd26d6d5deb77404",
+      "bytes": 1774
+    },
+    {
+      "path": "assets/img/words/neru.webp",
+      "sha256": "80696a9888a75dbf6c468d12be6ba4d2e4f22bd9b174145d4725a3fc8d6ad950",
+      "bytes": 2236
+    },
+    {
+      "path": "assets/img/words/nomu.webp",
+      "sha256": "70da4ad76555ecd0ec948cc0b2bf73b85d4c6e68c0faadef51980c160159a85f",
+      "bytes": 2976
+    },
+    {
+      "path": "assets/img/words/pan.webp",
+      "sha256": "da11417a86170d5b4f3c5dce2aac0913db584a33873bc1e85bb14f986740383a",
+      "bytes": 2502
+    },
+    {
+      "path": "assets/img/words/ramen.webp",
+      "sha256": "8cc4ea3bb41c69e37ecbe72b91976e0d8fc0b69d909bcad0a0b7b19a67cc71d4",
+      "bytes": 4060
+    },
+    {
+      "path": "assets/img/words/taberu.webp",
+      "sha256": "f414cc616856d244e8b551e82aa12543f7b8b5e387d5f7d63c94181dbfb7d881",
+      "bytes": 3522
+    },
+    {
+      "path": "assets/img/words/tori.webp",
+      "sha256": "506848f188caea73cb772dad212bf6aefc588c4338ceeb65e243fbf4f167752e",
+      "bytes": 5814
+    },
+    {
+      "path": "assets/img/words/tsuki.webp",
+      "sha256": "371fb602ba9a1f0a116488388d1b7de75fad2e383bcd480b2fb802ecc0ebee76",
+      "bytes": 4830
+    },
+    {
+      "path": "assets/img/words/tsukue.webp",
+      "sha256": "2c2c6388c3deb7cc3dd4573bcbb52250539bf6ebb15199f76f4a5bd7ead6a40b",
+      "bytes": 1996
+    },
+    {
+      "path": "assets/img/words/usagi.webp",
+      "sha256": "0a42103ca5e8e0ecbcabd6224f57f92949d302874093b83ebf265e7805b29e78",
+      "bytes": 5656
+    },
+    {
+      "path": "assets/img/words/yama.webp",
+      "sha256": "2b4864d6bf59ddbb83537adae57650081f4892857e007b17472edf8a5c503ea1",
+      "bytes": 3932
+    },
+    {
+      "path": "assets/img/words/yuki.webp",
+      "sha256": "17586d51115c76b0f32eb3512ed615a7bdccc290ca9ae8e122a28f6222bb8b13",
+      "bytes": 5040
     }
   ],
   "totals": {
-    "files": 1730,
+    "files": 1751,
     "by_status": {
-      "canonical": 329,
-      "trial_pending_review": 802,
-      "legacy_unmigrated": 390,
+      "canonical": 391,
+      "trial_pending_review": 795,
+      "legacy_unmigrated": 360,
       "legacy_alias_active": 95,
       "legacy_review_required": 62,
-      "legacy_source_pending_renderer": 52
+      "legacy_source_pending_renderer": 48
     }
   },
   "files": [
@@ -1719,56 +1929,56 @@
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__draw.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 4453,
-      "sha256": "b9fafc465de55ea18e1fcb80c03b654bf95bd37fc92b79a36d96e114914c693d"
+      "bytes": 25344,
+      "sha256": "2d3ba5db2a033e401d8c012de46182012f5886f7d2b3b6b3779412f2f58e056c"
     },
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__draw__lv05.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 7567,
-      "sha256": "27695cda7933a4c8bd1741ec1268e580bd90a103ef9f06d346cf7f69b23a887a"
+      "bytes": 31222,
+      "sha256": "af6c94cc7027bb7ff7d1992806af5e657c2168945dd818ad43b132bf99ae0128"
     },
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__heavy__lv05.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 7567,
-      "sha256": "9ecc18a03e3b3c9e4ef96ca2f698dd981de03178e1f0ed6dc1b3732c702904b0"
+      "bytes": 12248,
+      "sha256": "637f5f9c56930266fd2eab650b6306287178cb024743681ac16e191646c830b8"
     },
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__impact.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 2459,
-      "sha256": "07c8546c26f46512e49c159db456ee060a494dc6c1509ff3694bd0ecca45e0d3"
+      "bytes": 23195,
+      "sha256": "b12b882594da6b438fafb763d90da8b1f8636a2b1a6cb0ae241a7e6b9d14f71b"
     },
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__release.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 2950,
-      "sha256": "e48206f20625687ce2718f8e7a8c22202c2feb05017ab7cf68ae4f84207af454"
+      "bytes": 25920,
+      "sha256": "f1ddb387721bafb24f4936e4ddc6fa630fcad890d788accacc498e45e9434673"
     },
     {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__release__lv05.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 10075,
-      "sha256": "7a83d931370bc9bcfc4e0167d88c1de22caa69b3b731b86960cc212561d4cca0"
+      "bytes": 48150,
+      "sha256": "e832e86697b9363834393dfe39f1cf42ab8040e3b2af1466efbc028582a3c30c"
     },
     {
       "path": "assets/audio/sfx/skills/ice-ball/ice-ball__cast.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 2979,
-      "sha256": "187a9cc314f1ecf5f1473b1731842528e170cc82115fd9d5133e6c04bff4b734"
+      "bytes": 10592,
+      "sha256": "806fec0c335858cbe0f81d691482a263cd629d3eedaaf3719ea582ca66a02c34"
     },
     {
       "path": "assets/audio/sfx/skills/ice-ball/ice-ball__impact.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 2653,
-      "sha256": "e29b390019a625db036d9f24b34b2b908d0a00be82c6e6961ccab2054da6a6ab"
+      "bytes": 10696,
+      "sha256": "953c5cf44e4fa07a646e4abb2e26da22b72e562e15a950c0dff7d09dec790559"
     },
     {
       "path": "assets/audio/sfx/skills/ice-ball/ice-ball__shatter.mp3",
       "status": "legacy_unmigrated",
-      "bytes": 5429,
-      "sha256": "565c0adaa69b73ad8aa277438e823db68c0dd804338c5d7ebfe506e9109b8dd6"
+      "bytes": 12787,
+      "sha256": "de837568d5fa5764c0e28cf0647eb65d5f60389d52c2720b94e678e141ab4faa"
     },
     {
       "path": "assets/audio/sfx/skills/ink-trail/ink-trail__awaken__lv05.mp3",
@@ -1787,6 +1997,12 @@
       "status": "canonical",
       "bytes": 65088,
       "sha256": "b7579170dd5d2f5186bd1703c6468111aeb97fc21af7f8adea6ebf5f1155f08e"
+    },
+    {
+      "path": "assets/audio/sfx/skills/needle/needle__burst__lv05.mp3",
+      "status": "trial_pending_review",
+      "bytes": 10532,
+      "sha256": "d9936d354424b9a16a49f2361104e0e744efffe8a121462d442fdeb45dc4e730"
     },
     {
       "path": "assets/audio/sfx/skills/needle/needle__cast.mp3",
@@ -1829,6 +2045,12 @@
       "status": "legacy_unmigrated",
       "bytes": 9447,
       "sha256": "028d8bb64f8f91cdfcc26c8729155130bd3afb6575652e70ecc4e7112ad59054"
+    },
+    {
+      "path": "assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3",
+      "status": "canonical",
+      "bytes": 58752,
+      "sha256": "f158b5a046f935b005eb45f20cd3866e9c19847dce88e55ef9593b2ce1e29405"
     },
     {
       "path": "assets/audio/sfx/skills/shikigami/shikigami__hurt.mp3",
@@ -3145,6 +3367,54 @@
       "sha256": "4fc3763d236ee06281f5ae8e42c2af63352d5f97a36f4741e2c61f71b272546d"
     },
     {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f01.webp",
+      "status": "canonical",
+      "bytes": 73404,
+      "sha256": "28c81d80ee087076dcb08a47647024da755635a39c3e0c40524a008ed2f08ac2"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f02.webp",
+      "status": "canonical",
+      "bytes": 75830,
+      "sha256": "ecb9267e379c76dfba39d5a21a3a04693c34582c7968732338d72406d17e2369"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f03.webp",
+      "status": "canonical",
+      "bytes": 85952,
+      "sha256": "347a67d5a886785514625e0bcf774cc29783335df5445cc35adc187fe0944985"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f04.webp",
+      "status": "canonical",
+      "bytes": 83826,
+      "sha256": "bbf1339f70cb4b49d5d14ccea3134445239a4bac960a09d8b23a0679d77a3342"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f01.webp",
+      "status": "canonical",
+      "bytes": 73362,
+      "sha256": "f3e792ff760db1ea25195eb0b3f5a01262ba000239a5a0bd9a84fba9485c3808"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f02.webp",
+      "status": "canonical",
+      "bytes": 66994,
+      "sha256": "21a4a03e637a09489fd5baefd8a2a1090eac14b14fd5567a4b66138d47406625"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f03.webp",
+      "status": "canonical",
+      "bytes": 77906,
+      "sha256": "10e69d91ae9feecc528aeb4f71252da9d3aac0d4de5551a918cc00da319554d1"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f04.webp",
+      "status": "canonical",
+      "bytes": 83542,
+      "sha256": "49f78aa31db6d4e9fea13a83962e5b8c2cb3ee624aef818883cc16c2f7713073"
+    },
+    {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-bite__f01.webp",
       "status": "trial_pending_review",
       "bytes": 32110,
@@ -3167,6 +3437,42 @@
       "status": "trial_pending_review",
       "bytes": 32616,
       "sha256": "3f4ce5be909494889cfd871cabcccc577492be39a50ca2c0bb625d0ebf85295b"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f01.webp",
+      "status": "canonical",
+      "bytes": 106288,
+      "sha256": "3f1a7cfa3673d25d8ea0758e6f111ed8bab4081022b8d9694cf2ad506dc853f0"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f02.webp",
+      "status": "canonical",
+      "bytes": 116896,
+      "sha256": "272a5c5c2e8178ab7729fbae530e157d7a7c8bc7cb426c5eef8b614c8adf5e41"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f03.webp",
+      "status": "canonical",
+      "bytes": 129744,
+      "sha256": "91999618abfc5fade1beaf7543b6a6d6d2920bc04b61e56f17c06f6062d80c6e"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f04.webp",
+      "status": "canonical",
+      "bytes": 143746,
+      "sha256": "9f63f606364981bc786858a5bd1d7bbd5d25cd3d5d1b9d27a0ec9a15a9abaa26"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f05.webp",
+      "status": "canonical",
+      "bytes": 180522,
+      "sha256": "cdd86f100999f8097d6a9d744b7e973f93d1ff65e18523a28984798b76594fc9"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f06.webp",
+      "status": "canonical",
+      "bytes": 147772,
+      "sha256": "9237b24df21c334ea2013222ebd448717f3f5cf178bb0fa9799473bfbea0e184"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-idle__f01.webp",
@@ -7639,12 +7945,6 @@
       "sha256": "c5491157893ccf8286f1abc758a343d4d4a0decf473466cdc37603675e5536ff"
     },
     {
-      "path": "assets/img/ui/awaken_seal.svg",
-      "status": "legacy_unmigrated",
-      "bytes": 712,
-      "sha256": "b5dcbc2ac7abc0e73b18d659640feafda676724a1021598398334e50ba1f14a4"
-    },
-    {
       "path": "assets/img/ui/b12/camera_medallion.webp",
       "status": "trial_pending_review",
       "bytes": 15558,
@@ -7717,40 +8017,10 @@
       "sha256": "488ffc59ee602973b12c9278ce45d80f3dd115239a2e903e6c7aa453f74e0b71"
     },
     {
-      "path": "assets/img/ui/b12/surge_bg.webp",
-      "status": "trial_pending_review",
-      "bytes": 52202,
-      "sha256": "a9da552c9e3b0d7a2b1161502b3c04086f0cdc5e2393049f8c08ddf91ce24122"
-    },
-    {
-      "path": "assets/img/ui/b12/surge_warning.webp",
-      "status": "trial_pending_review",
-      "bytes": 93682,
-      "sha256": "72edbeee4b475f713207a2bdeec4f1b66bf709229438fce2df1d8f80091e36ef"
-    },
-    {
       "path": "assets/img/ui/b12/view_flat_medallion.webp",
       "status": "trial_pending_review",
       "bytes": 15800,
       "sha256": "dd6e1f78a64e0490bd0d359e9a4473b2187e27eef146bf0e52815eb5415838ca"
-    },
-    {
-      "path": "assets/img/ui/b13/menu_board.webp",
-      "status": "trial_pending_review",
-      "bytes": 112734,
-      "sha256": "0838ff22e7a19df301aa79b79dc3c03eb4753f73a319fe6275e405cb6098ff46"
-    },
-    {
-      "path": "assets/img/ui/b13/menu_button.webp",
-      "status": "trial_pending_review",
-      "bytes": 73726,
-      "sha256": "b39cb41e4e4b7789fc0d77a4cd7090503049e0c519a8265222d3f43b1f33a8f5"
-    },
-    {
-      "path": "assets/img/ui/b13/menu_button_danger.webp",
-      "status": "trial_pending_review",
-      "bytes": 52222,
-      "sha256": "cc34ac4f1bdba2795d3771eeb197549877d11e807fd7cb77c32547f78d530c68"
     },
     {
       "path": "assets/img/ui/b13/passive_crit.webp",
@@ -7805,12 +8075,6 @@
       "status": "trial_pending_review",
       "bytes": 33850,
       "sha256": "3ce68ed5c385c3d87976e73842a60ce6b0587acf60ebfbb75ce90ca50017233f"
-    },
-    {
-      "path": "assets/img/ui/b13/surge_warning.webp",
-      "status": "trial_pending_review",
-      "bytes": 152506,
-      "sha256": "fc75879d86162b6f40389190ad32346e3bf97eb3f46511684ca3a6a4e0c6481e"
     },
     {
       "path": "assets/img/ui/b14/surge_brush.webp",
@@ -8391,8 +8655,8 @@
     {
       "path": "assets/img/ui/menu/approved__button_normal.webp",
       "status": "legacy_unmigrated",
-      "bytes": 18956,
-      "sha256": "62f59cf4983aefc759efd6e404a4c5eebaf8871a49a800c2867be5d3c976fc6d"
+      "bytes": 9136,
+      "sha256": "31dea8cb7a1e05a5388506d32a84bf32d4d065616f1090f4ac9b5b9652d17c6a"
     },
     {
       "path": "assets/img/ui/menu/exit__blank.png",
@@ -8407,22 +8671,10 @@
       "sha256": "0097e66c26e38a9f87ca19de910afa89e3a1fd6ab433ef69827a81f8dd0a8bb8"
     },
     {
-      "path": "assets/img/ui/menu/exit__board.webp",
-      "status": "trial_pending_review",
-      "bytes": 138224,
-      "sha256": "9a87c07105cb670b766f211eca47f1eed5126970554bec8df7192b0148eb328e"
-    },
-    {
       "path": "assets/img/ui/menu/pause__approved.webp",
       "status": "legacy_unmigrated",
       "bytes": 577600,
       "sha256": "0f90b70fda139da2acfb848462e841aeb4048f0370c0b525f9c16c438798a0a4"
-    },
-    {
-      "path": "assets/img/ui/menu/pause__board.webp",
-      "status": "trial_pending_review",
-      "bytes": 175526,
-      "sha256": "1fcb5e09c51dfa53c444af8f2b8482d087c4acce3fd3d4a18049b1758f9963f3"
     },
     {
       "path": "assets/img/ui/menu/result__board.webp",
@@ -8433,8 +8685,8 @@
     {
       "path": "assets/img/ui/menu/result__button.webp",
       "status": "legacy_unmigrated",
-      "bytes": 19582,
-      "sha256": "444cd69401c45076cf8e9676f5c09eff092875fc39bc62048d93072347a94c27"
+      "bytes": 9276,
+      "sha256": "95c1a72e3ec65c29392b250ee57222a43d9ceeb2f76fbb36dad95093839566bd"
     },
     {
       "path": "assets/img/ui/menu/ui__upgrade-card-frame.png",
@@ -8845,12 +9097,6 @@
       "sha256": "79cf32737c65aaad4f2de5fb010a953c88874b891a965a9c9ca69248de335153"
     },
     {
-      "path": "assets/img/ui/upgrade/illustrations/mut_fan.webp",
-      "status": "legacy_source_pending_renderer",
-      "bytes": 111134,
-      "sha256": "bf10dc90fb695f7caf850d4d4d6a11d36c8ea875f30fc4fd6a0440f53699bf43"
-    },
-    {
       "path": "assets/img/ui/upgrade/illustrations/mut_frost.webp",
       "status": "legacy_source_pending_renderer",
       "bytes": 109496,
@@ -8959,18 +9205,6 @@
       "sha256": "5acd51f030f632dae7491acb579dcd4ee7dbce21440204cfff85c50b61b15d11"
     },
     {
-      "path": "assets/img/vfx/boss-night-town/charge.webp",
-      "status": "legacy_source_pending_renderer",
-      "bytes": 116202,
-      "sha256": "c71e5f66be7a06037086ce9d10c405e03ed3ca34f2063f67b030b2f1f11663c5"
-    },
-    {
-      "path": "assets/img/vfx/boss-night-town/charge_aligned.webp",
-      "status": "legacy_source_pending_renderer",
-      "bytes": 124386,
-      "sha256": "5b8864f305c34d7a26d371b14a19e63eca580421669d8fade98ba5711b869e7e"
-    },
-    {
       "path": "assets/img/vfx/boss-night-town/charge_aura.webp",
       "status": "legacy_source_pending_renderer",
       "bytes": 378104,
@@ -8993,12 +9227,6 @@
       "status": "legacy_source_pending_renderer",
       "bytes": 190242,
       "sha256": "bd81b262153cab09120d77afcaf192aac3eefafa3ac7b8473f47c43e76393aab"
-    },
-    {
-      "path": "assets/img/vfx/boss-night-town/slam.webp",
-      "status": "legacy_source_pending_renderer",
-      "bytes": 197882,
-      "sha256": "91708ab6ddaa720f50bd19ef6d6085a44b150d81479e0830ca7d3e8eebe9bb66"
     },
     {
       "path": "assets/img/vfx/boss-night-town/slam_earth_impact.webp",
@@ -9973,6 +10201,66 @@
       "sha256": "7c4373899db1ea53eea9eec1147726abbdbf4069ed57c7124becbdb4a0712a6d"
     },
     {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 8152,
+      "sha256": "e8b9f22927f6e490177c0b32857845c92f859b18442ee2c3b4ce525e20716356"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 23340,
+      "sha256": "2bfa378b04e3a6d405c1b64ad9833bc4693c8793ac10d61d6344557423ff9a13"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 29994,
+      "sha256": "8bc86a65b14bb459bcc505d6317c7d429ac8d51d3b78c41ad5e43c9e05628c76"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 9930,
+      "sha256": "e2db000fbe5b6808417fe858b8fea0e14833c7887b9a17fb6f714d242e352eb2"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 81854,
+      "sha256": "53e2ab53c51138e7f4bcd706b9627e6ec64fa81505742d4ce3791e81c1d4b6d1"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 154408,
+      "sha256": "41f309301f12623837c4ebd3b3039f2cb291a6a200e0eafd5bf4bb05793088c0"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 130628,
+      "sha256": "b8249167a150056cd1bf38ff7b99e9b6eed5398f89923ca1b2da423afed76e48"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 102514,
+      "sha256": "95ed6adc542febb00412f3386dff421d0bc7661ddd347bb520cfa2b25bb3be33"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f05.webp",
+      "status": "canonical",
+      "bytes": 49630,
+      "sha256": "3319749114d1227b87ecdf41f2046bb5f3af11659a4974bb31e3c83c7b07e9eb"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f06.webp",
+      "status": "canonical",
+      "bytes": 13376,
+      "sha256": "116d50501cb9ded3e967f529c6be98cd73950ec735f936527b1442c715c438f2"
+    },
+    {
       "path": "assets/img/vfx/skills/needle/needle__cast.webp",
       "status": "canonical",
       "bytes": 4198,
@@ -10045,16 +10333,238 @@
       "sha256": "5c92477e7c7f8dfb1dfd19cb8aebddc96e90258b85391942fa8f208d3fd5df96"
     },
     {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 4988,
+      "sha256": "e854ba463f256c8bf88536fb39e8ff9da10bcb3b6e644a308ee573dc4614a187"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 11128,
+      "sha256": "7c2ed3e60ab260234aa1979640afe840e35c3806e87fc9b4b30b759c93ad0699"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 16286,
+      "sha256": "5fc6664d986836e1c8dc1fd6b55df77dac66f4a6aa55a5b983e541f49c5ef352"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 9684,
+      "sha256": "e0ab18063eafdb9e3a9430b9d409614f0d0fa6271d424eb0388c135d02603aca"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 22512,
+      "sha256": "4ba4998e59642eb7621ab1676df56eca66fb38985ecf7cc5b09e04d1a60151ed"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 32918,
+      "sha256": "825a3041ef14c9f40ff5a08481dc6f135c5b9eff9c4814935695d51d15e30a26"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 13820,
+      "sha256": "073f0efeb73d87dc70a958ef20f33029d72d66bf8911c130ac838b61d92f8a3a"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 31926,
+      "sha256": "6208184e8d0fffdb185fe1270a2ba6766942698479dcdf373c2890d73392e2ab"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 76128,
+      "sha256": "174cc9c1551dd5cd351856992ec58b6e651b73bb8a474d60fd54dd855d750de8"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 115104,
+      "sha256": "3a962c2b7464835417fcca3a2445615c001c7e9c9dad20f7aecf98ec27a47309"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 147398,
+      "sha256": "a13f3c299c45e09881161e314e52dbc6240ef9d8fdfd07299d2223a02d7a7366"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f05.webp",
+      "status": "canonical",
+      "bytes": 69288,
+      "sha256": "5e4e6d5424a37adb1bf7436c4d313b58cf1ec37d77d3a5fb92456a0d9e904760"
+    },
+    {
       "path": "assets/img/vfx/skills/shikigami/shikigami__departure.webp",
       "status": "legacy_unmigrated",
       "bytes": 16970,
       "sha256": "13fa157011f296b6b744fe81c983694b81901ede9e92142d7bfc5bdad17d8922"
     },
     {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 9356,
+      "sha256": "26717199502f1a2988c33e46698b054aed78f23c38c7939dba04ad850e4caac6"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 12312,
+      "sha256": "d1849b31d9ccedb0692938eb731c2fdad2cab1b6eedc71fa3feca26da50a78ed"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 16640,
+      "sha256": "fecd68c49bef4bb53fbe03a94ae6131824217616e8c73ad2fe81f4ddb42761f3"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 11850,
+      "sha256": "74c47a32f182ce3f19d71932a6ce6d371b21d5798fae084fd6a8681df2274034"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 152744,
+      "sha256": "eade83ad990e88b7f1fbc3ccf2c8ca159b54792be7d4e6031527d2b40736f153"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 194714,
+      "sha256": "f41e53a7efce36e5e749d09805130e244d863636aca478de7c1b6708025a0c97"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 223818,
+      "sha256": "973750dd0dc5f19bfc32a3beea4a2313e4f0ae3a7bee7cc81054373b4dac5113"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 246336,
+      "sha256": "3fe755875371c82c3224224712df915ef5cc1a22c685d83cbce1ca323b1609ef"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f05.webp",
+      "status": "canonical",
+      "bytes": 250896,
+      "sha256": "c77bed3c10558fa5cb6274b4bc0e77ff622fb67410b299f890fe26f2c3d06873"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f06.webp",
+      "status": "canonical",
+      "bytes": 227106,
+      "sha256": "aea75fe682cb74c4438aa1619650754b09e71987aaa172ba9cfc84e9aefc893b"
+    },
+    {
       "path": "assets/img/vfx/skills/shikigami/shikigami__summon.webp",
       "status": "legacy_unmigrated",
       "bytes": 30288,
       "sha256": "a768d5643aca22634c3c80ea3390e95c417fa42dd845b8ec4e919dfecc32b3d5"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 124484,
+      "sha256": "b504e89b1fd3964b9ced16c9ea246ec329948056cf836c3700c11d623e9c03d1"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 160084,
+      "sha256": "992c3d70b7be072a5afe5d5da9c02ff07be3932e485c36787bba4e2913dbbccd"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 199464,
+      "sha256": "ebaab876d1f2ec1f67e0b5c995cb58dfe6e6235a64b8354063de3ca5b2c05743"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 218974,
+      "sha256": "500251b89dbe83aa94a15b72ffc536e40c4e163e573cf39c1554b0b315fa9b1a"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f05.webp",
+      "status": "canonical",
+      "bytes": 216810,
+      "sha256": "87296e3224a060745d1ec935a40ec27690da09e767d34958c9c8b4973c64ed53"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f06.webp",
+      "status": "canonical",
+      "bytes": 192588,
+      "sha256": "6fc233272add868475525019418bcd719b720c9946ba3369b2edf0e94054f9c5"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 15062,
+      "sha256": "6fdea7b6df1a2e5f75743be5634b0ca5e89095bc1221380b63c584f2a183b330"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 26284,
+      "sha256": "1aecab3cfc612782ffb64356242a0ff1be4455764cd62a592ca3b80fb3c2a673"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 37450,
+      "sha256": "b3a79a8f46b02bb6e06a2f3a1faf9992733f0696f6c7a3b5ff91b8025d9090f4"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 32694,
+      "sha256": "cdfb0842ebc757f7e10d96216ac464487947331b5f37406a95253ce0994d89b9"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 14088,
+      "sha256": "1152fe92657963139055a78177099f8ac03878c98a29073079abb045b83fb51f"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 25262,
+      "sha256": "1e604476a379369b1a0980cb8d2a107fcefbc2080acd56adfe8d99b00e3dd861"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 40004,
+      "sha256": "0557e52f6d326a483c43d7de3941a6bd07585b0f3e5e447c910eaa20d448ebad"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 40642,
+      "sha256": "f2aec41149699a83eb40a84a266550f6da23225ea2d0663a6936dee84f8e4558"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f05.webp",
+      "status": "canonical",
+      "bytes": 35850,
+      "sha256": "9c43804ea9cc8b54701bcf9ad66884e081b527b50458ad75f745600f1e3def26"
     },
     {
       "path": "assets/img/vfx/skills/spider-silk/spider-silk__bind.webp",
@@ -10219,46 +10729,10 @@
       "sha256": "8ad3e633b2c11d9f073b41879cdfa2a584fd30e05d4d8c71c8d091bf6c1eda9a"
     },
     {
-      "path": "assets/img/words/ame.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1776,
-      "sha256": "be349c25af012a6564c0374aa7afc9f3aff9a9821010291a8db3d3b3cabd0bb9"
-    },
-    {
-      "path": "assets/img/words/eki.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3056,
-      "sha256": "315d022b76f93c0339097d225842339d4e6cd734c25af37abfc156ccdd343681"
-    },
-    {
       "path": "assets/img/words/fune.webp",
       "status": "legacy_unmigrated",
       "bytes": 4500,
       "sha256": "b6190a775e00e2c21d84854526fb34aa632a4c30def5184d82c8508d01ed81c1"
-    },
-    {
-      "path": "assets/img/words/hashi.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3604,
-      "sha256": "7e650b7fa6042f61a336dcdf80eb97cae71256d8dce7f12f54e3cbc00414023c"
-    },
-    {
-      "path": "assets/img/words/hashiru.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2764,
-      "sha256": "3715c90bc5868166621b365eb66ebef5d4b77dce2efd8ac55ccf070db9fccf5b"
-    },
-    {
-      "path": "assets/img/words/hikouki.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4050,
-      "sha256": "16c2604cd12508ceacc8d29ec605ffa33e6a288bda6fc97fdced5e4f308c9549"
-    },
-    {
-      "path": "assets/img/words/hito.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1842,
-      "sha256": "c1012e9e023f56bfacdcb702774d370309712b560cab14b3e0d1a673206f034e"
     },
     {
       "path": "assets/img/words/hon.webp",
@@ -10267,94 +10741,10 @@
       "sha256": "8cfffd6431fa7a01a1ddc21cf4b4024ae69d5244f97c242b11a78d9af35ee384"
     },
     {
-      "path": "assets/img/words/hoshi.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 6556,
-      "sha256": "7b2fd1706c6f5886cbe6e7c205ed75e43109e79b02bb53098b04631d1fa00a37"
-    },
-    {
-      "path": "assets/img/words/ie.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1800,
-      "sha256": "e10beedce6017f46614d2064b1c5d39ad66b12f892ca2e2a91f5334ea9b13b44"
-    },
-    {
-      "path": "assets/img/words/inu.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 6872,
-      "sha256": "3a440c40491166133375d39b409ac77a7e26b683b6bf04f60ba94968a953ad3f"
-    },
-    {
-      "path": "assets/img/words/isu.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2054,
-      "sha256": "af92d63c9f70becb374fe4996da3e29a00c95d4d8d12962d4e208a3a0658a310"
-    },
-    {
-      "path": "assets/img/words/kaeru.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 6782,
-      "sha256": "fa27d3c4103c1c5c1acc4a1019bbed287ba2a7a027cc82979ef4fe4f08ae8245"
-    },
-    {
-      "path": "assets/img/words/kame.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 5290,
-      "sha256": "ddf12b45c678b017bbb6165baba2f6b9b407074d1acb2a9b24728f15b4b8ca5b"
-    },
-    {
-      "path": "assets/img/words/kaminari.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3930,
-      "sha256": "88723e215cbef8ff58a4069aa47f5ba64159361ed640ba7e494e90f399bc06b2"
-    },
-    {
       "path": "assets/img/words/kasa.webp",
       "status": "legacy_unmigrated",
       "bytes": 4088,
       "sha256": "4061659d31589a7a4c12e02ee4984c893d4f8ef0b22bdf6ee6ffca11289ca2ca"
-    },
-    {
-      "path": "assets/img/words/kawa.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3526,
-      "sha256": "813a4b86048796cc829019ddcaeae76a9259c79c1024ef5ccef4db65c0bac9d3"
-    },
-    {
-      "path": "assets/img/words/kouen.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3210,
-      "sha256": "a30097accd4c7f52c1798f4201292eff0e4e10a67d69447dad52af4c43d0f540"
-    },
-    {
-      "path": "assets/img/words/kuruma.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4186,
-      "sha256": "fc9f989e93289e8b4d5bfb8611b4d4a9c5fe752c03a8df20ec0e8ef0de990774"
-    },
-    {
-      "path": "assets/img/words/mado.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1798,
-      "sha256": "b4535a4c00da2e554503601a7b643894d083ded4061ff6f7ad7a3b8aead5525c"
-    },
-    {
-      "path": "assets/img/words/neko.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1774,
-      "sha256": "8a559a6d9ee2c6051f2c2ead1bbc70180948ef572cc9160bdd26d6d5deb77404"
-    },
-    {
-      "path": "assets/img/words/neru.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2236,
-      "sha256": "80696a9888a75dbf6c468d12be6ba4d2e4f22bd9b174145d4725a3fc8d6ad950"
-    },
-    {
-      "path": "assets/img/words/nomu.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2976,
-      "sha256": "70da4ad76555ecd0ec948cc0b2bf73b85d4c6e68c0faadef51980c160159a85f"
     },
     {
       "path": "assets/img/words/ocha.webp",
@@ -10367,18 +10757,6 @@
       "status": "legacy_unmigrated",
       "bytes": 2972,
       "sha256": "46da0689c3ce4298120ce299afd225fc6dc2e763d2753799d8a4bbe6146513ce"
-    },
-    {
-      "path": "assets/img/words/pan.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2502,
-      "sha256": "da11417a86170d5b4f3c5dce2aac0913db584a33873bc1e85bb14f986740383a"
-    },
-    {
-      "path": "assets/img/words/ramen.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4060,
-      "sha256": "8cc4ea3bb41c69e37ecbe72b91976e0d8fc0b69d909bcad0a0b7b19a67cc71d4"
     },
     {
       "path": "assets/img/words/ringo.webp",
@@ -10399,52 +10777,10 @@
       "sha256": "4bae3ef9173fd4ff58f96a3b83cc8ba4dc9ec01a636f8985e676d50f1f8f178d"
     },
     {
-      "path": "assets/img/words/taberu.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3522,
-      "sha256": "f414cc616856d244e8b551e82aa12543f7b8b5e387d5f7d63c94181dbfb7d881"
-    },
-    {
       "path": "assets/img/words/tako.webp",
       "status": "legacy_unmigrated",
       "bytes": 7688,
       "sha256": "020e2e58a27df227aaf42dff9b0043b73e1d4c7e59e885a5d96f0956f15dd00a"
-    },
-    {
-      "path": "assets/img/words/tori.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 5814,
-      "sha256": "506848f188caea73cb772dad212bf6aefc588c4338ceeb65e243fbf4f167752e"
-    },
-    {
-      "path": "assets/img/words/tsuki.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4830,
-      "sha256": "371fb602ba9a1f0a116488388d1b7de75fad2e383bcd480b2fb802ecc0ebee76"
-    },
-    {
-      "path": "assets/img/words/tsukue.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1996,
-      "sha256": "2c2c6388c3deb7cc3dd4573bcbb52250539bf6ebb15199f76f4a5bd7ead6a40b"
-    },
-    {
-      "path": "assets/img/words/usagi.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 5656,
-      "sha256": "0a42103ca5e8e0ecbcabd6224f57f92949d302874093b83ebf265e7805b29e78"
-    },
-    {
-      "path": "assets/img/words/yama.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3932,
-      "sha256": "2b4864d6bf59ddbb83537adae57650081f4892857e007b17472edf8a5c503ea1"
-    },
-    {
-      "path": "assets/img/words/yuki.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 5040,
-      "sha256": "17586d51115c76b0f32eb3512ed615a7bdccc290ca9ae8e122a28f6222bb8b13"
     },
     {
       "path": "assets/img/yokai/boss.webp",

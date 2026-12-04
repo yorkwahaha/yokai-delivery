@@ -10,7 +10,7 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 
-function loadUI({resultTrial=false}={}) {
+function loadUI({resultTrial=false,search=""}={}) {
   const traces = [];
   const images = [];
   const ctx = new Proxy({
@@ -42,7 +42,7 @@ function loadUI({resultTrial=false}={}) {
   }, { get: (o, k) => (k in o ? o[k] : () => {}) });
   const env = {
     window: {
-      location: {hostname: "127.0.0.1", search: ""},
+      location: {hostname: "127.0.0.1", search},
       VIEWPORT: {
         bounds: () => ({ left: -199, top: 0, right: 1099, bottom: 600, width: 1298, height: 600 }),
         hudBounds: () => ({ left: -168, top: 30, right: 1068, bottom: 569, width: 1236, height: 538 }),
@@ -114,6 +114,18 @@ test("勝敗結算：標題/三鈕/回顧列與狀態一致，且全在手機映
   assert.ok(texts.includes("全配送達成・天晴"), "勝利無誤配應顯示 clearText");
   assert.ok(!texts.some(t => t.includes("遺落的言靈")), "無誤配不應出現回顧頭");
   assert.ok(!texts.some(t=>/無提示答對|提示 \d+ 次|下次複習|星數僅記錄|今夜練習/.test(t)),"結算面板不可顯示學習報表文案");
+});
+
+test("結算新高分標記在兩種底板都沿用楷體",()=>{
+  for(const resultTrial of [false,true]){
+    for(const [search,text,face] of [["","新高分！","Yokai Trial MoonStars Kai T"],
+      ["?dev=1&uiFont=hanwang","新高分!","Yokai UI HanWang YanKai"]]){
+      const {UI,ctx,traces}=loadUI({resultTrial,search});
+      UI.drawEndScreen(ctx,"won",1234,6,0,[],0,{newBest:true});
+      const label=traces.find(row=>row.text===text);
+      assert.ok(label?.font.startsWith(`400 17px '${face}'`));
+    }
+  }
 });
 
 test("無字結算底板試用：勝敗共用圖片、文字與按鈕動態排版且點擊區一致",()=>{

@@ -5,6 +5,7 @@ from pathlib import Path
 from collections import Counter
 ROOT=Path(__file__).resolve().parent.parent
 REG=ROOT/'docs/ASSET_REGISTRY.json'; INV=ROOT/'docs/ASSET_INVENTORY.json'
+SKILL_REFINEMENTS='assets/img/skills/skill-refinements-manifest.json'
 JS=ROOT/'js/asset-paths.js'
 MEDIA={'.webp','.png','.jpg','.jpeg','.svg','.mp3','.ogg','.wav','.woff2'}
 PUBLIC_FONTS={name+'.woff2' for name in (
@@ -16,13 +17,20 @@ RETIRED_ALIAS_SOURCES={
  RETIRED_BARRIER,
  'assets/audio/BGM.mp3','assets/audio/BOSS.mp3','assets/audio/MAP.mp3',
 }
+# These byte-identical copies remain provenance records only. No old URL is routed.
+RETIRED_COPY_SOURCES={
+ 'assets/img/ui/upgrade/illustrations/mut_fan.webp',
+ 'assets/img/vfx/boss-night-town/charge.webp',
+ 'assets/img/vfx/boss-night-town/charge_aligned.webp',
+ 'assets/img/vfx/boss-night-town/slam.webp',
+}
 BAD=re.compile(r'(?:^|[_/.\\-])(candidate|trial|draft|new|final[0-9]*|seed[0-9]+|v[0-9]+|qwen|comfyui|nano)(?:[_/.\\-]|$)',re.I)
 STAGES=['night-town','rain-port','sakura-pass','bamboo-maze','hyakki-kyoto','snow-temple','spirit-ferry','yomi']
-# Seven historical locally reviewed image masters were inventoried while
-# ignored by Git. They may exist in the owner's original checkout, but not in
-# a clean clone / CI worktree. They are NOT shipped production dependencies.
+# Historical image masters and an explicitly local-only listening trial
+# are inventoried while ignored by Git. They are NOT shipped dependencies.
 # Keep their recorded hashes, so present local copies are still audited.
 OPTIONAL_LOCAL_ONLY={
+ 'assets/audio/sfx/skills/needle/needle__burst__lv05.mp3',
  'assets/img/vfx/boss-water-r8/rainVortex_v01.png',
  'assets/img/vfx/boss-water-r8/tidalFan_v01.png',
  'assets/img/vfx/boss-water-r8/tide_v03.png',
@@ -41,7 +49,8 @@ def valid_alias(e):
  original=ROOT/e['source'];target=ROOT/e['canonical']
  if not target.is_file() or digest(target)!=e['sha256']:return False
  if original.is_file():return digest(original)==e['sha256']
- if not e['route'] or e['source'] not in RETIRED_ALIAS_SOURCES:return False
+ allowed=RETIRED_ALIAS_SOURCES if e['route'] else RETIRED_COPY_SOURCES
+ if e['source'] not in allowed:return False
  retired=json.loads(INV.read_text(encoding='utf-8')).get('retired',[])
  return any(row['path']==e['source'] and row['sha256']==e['sha256'] for row in retired)
 def stage2_approved_sources():
@@ -83,7 +92,7 @@ def plan():
  approved_s2=stage2_approved_sources()
  def add(s,t,category,route=True):
   a=ROOT/s
-  if s in RETIRED_ALIAS_SOURCES and not a.is_file():
+  if s in (RETIRED_ALIAS_SOURCES if route else RETIRED_COPY_SOURCES) and not a.is_file():
    retired=next(e for e in json.loads(INV.read_text(encoding='utf-8')).get('retired',[]) if e['path']==s)
    entry=dict(source=s,canonical=t,category=category,route=route,sha256=retired['sha256'])
    assert valid_alias(entry),entry
@@ -167,14 +176,18 @@ def plan():
  # Distinct Boss effect packs. Original version names are removed from the
  # canonical name but not from the original bytes or manifest.
  for base,boss in [('boss-night-town','night-town-boss'),('boss-water-r8','ikari-umibozu')]:
-  for f in sorted((ROOT/'assets/img/vfx'/base).glob('*.webp')):
+  originals=set((ROOT/'assets/img/vfx'/base).glob('*.webp'))
+  originals.update(ROOT/p for p in RETIRED_COPY_SOURCES if p.startswith(f'assets/img/vfx/{base}/'))
+  for f in sorted(originals):
    role=re.sub(r'_v[0-9]+$','',f.stem).replace('_','-')
    role=re.sub(r'(?<=[a-z])(?=[A-Z])','-',role).lower()
    add(f.relative_to(ROOT).as_posix(),
        f'assets/img/vfx/enemies/{boss}/{boss}__{role}.webp','enemy_vfx',False)
  # User-facing skill and passive illustrations: source is currently a UI
  # upgrade sheet. No automated reroute: dimensions/crops have to be checked.
- for f in sorted((ROOT/'assets/img/ui/upgrade/illustrations').glob('*.webp')):
+ originals=set((ROOT/'assets/img/ui/upgrade/illustrations').glob('*.webp'))
+ originals.update(ROOT/p for p in RETIRED_COPY_SOURCES if p.startswith('assets/img/ui/upgrade/illustrations/'))
+ for f in sorted(originals):
   stem=f.stem.replace('_','-')
   add(f.relative_to(ROOT).as_posix(),
       f'assets/img/skills/{stem}/cards/{stem}__card.webp','skill_card',False)
@@ -207,6 +220,7 @@ def registry(entries):
  return dict(schema=1,updated='2026-10-31',authority='docs/ASSET_CONVENTIONS.md',
    stage_ids=STAGES,templates=templates,
    approvals={'delivery_img':['night-town','rain-port','sakura-pass','bamboo-maze'],'delivery_audio':['night-town'],
+              'skill_refinements':SKILL_REFINEMENTS,
               'stage_scene':{'sakura-pass':'assets/img/stages/sakura-pass/manifest.json'},
               'stage_enemy':{'rain-port':'assets/img/stages/rain-port/enemies-manifest.json'},
               'stage_2_existing_bundle':'assets/img/rain-port/s2-production/'},
@@ -234,6 +248,15 @@ def inventory(entries):
  skills=json.loads((ROOT/'assets/img/skills/skill-art-trial-manifest.json').read_text(encoding='utf-8'))
  bosses=json.loads((ROOT/'assets/img/enemies/boss-roster-trial-manifest.json').read_text(encoding='utf-8'))
  selected={x['path'] for slot in rain['slots'].values() for x in slot['sprites']}
+ refinements=json.loads((ROOT/SKILL_REFINEMENTS).read_text(encoding='utf-8'))
+ for asset in refinements['assets']+refinements['reused']:
+  path=asset['path']
+  assert path.startswith(('assets/img/','assets/audio/')) and not BAD.search(path),path
+  assert digest(ROOT/path)==asset['sha256'],('C2 approval hash mismatch',path)
+  source=ROOT/asset['source'] if asset.get('source') else None
+  if source and source.is_file():
+   assert digest(source)==asset['sha256'],('C2 approval source hash mismatch',source)
+ selected.update(asset['path'] for asset in refinements['assets'])
  selected.update(x['path'] for x in sakura['assets'] if x['status']=='USER_SELECTED_RUNTIME')
  selected.update(f'assets/img/delivery/{stage}/{index:02d}.webp'
                  for stage in ('rain-port','sakura-pass','bamboo-maze') for index in range(1,21))
@@ -258,7 +281,7 @@ def inventory(entries):
    elif path in selected:status='canonical'
    elif path.startswith(('assets/img/enemies/kyoto-crossroads-boss/','assets/img/enemies/snow-ice-pillar-boss/',
                          'assets/img/vfx/enemies/yomi-cinder-burst/')):status='trial_pending_review'
-   elif path in art_trials or path.startswith(('assets/audio/delivery/bamboo-maze/','assets/img/characters/shikigami/')):status='trial_pending_review'
+   elif path in art_trials or path=='assets/audio/sfx/skills/needle/needle__burst__lv05.mp3' or path.startswith(('assets/audio/delivery/bamboo-maze/','assets/img/characters/shikigami/')):status='trial_pending_review'
    elif path.startswith(('assets/img/vfx/enemies/sakura-tengu/','assets/audio/sfx/enemies/sakura-tengu/','assets/img/vfx/skills/violet-scent/','assets/img/vfx/skills/seal-nail/')) or path.startswith(tuple('assets/img/enemies/'+i+'/' for i in ('sakura-kodama','hanakage-fox','moss-tanuki','stone-lantern-kid','paper-umbrella-spirit','sakura-tengu','ancient-sakura-guardian','night-sakura-princess'))) or path.startswith(('assets/img/stages/sakura-pass/','assets/img/delivery/rain-port/','assets/audio/delivery/rain-port/','assets/img/delivery/sakura-pass/','assets/audio/delivery/sakura-pass/','assets/img/ui/charm-passive/b7/','assets/img/ui/charm-passive/b9/','assets/img/ui/charm-passive/b10/','assets/img/ui/charm-passive/b11/','assets/img/ui/b12/','assets/img/ui/b13/','assets/img/ui/b14/','assets/img/ui/passive/b9/','assets/img/ui/passive/washi-v2/')) or path in ('assets/img/ui/dash_medallion_b7.webp','assets/img/vfx/boss-night-town/seal_break_painted.webp'):status='trial_pending_review'
    elif path in ('assets/img/vfx/shield/ward_spirit_full.webp','assets/img/vfx/shield/ward_spirit_crack.webp','assets/img/vfx/shield/ward_bagua_full.webp','assets/img/vfx/shield/ward_bagua_break.webp','assets/img/vfx/boss-night-town/slam_earth_warning.webp','assets/img/vfx/boss-night-town/slam_earth_impact.webp','assets/img/vfx/boss-night-town/charge_aura.webp','assets/img/vfx/boss-night-town/charge_single_b13.webp'):status='trial_pending_review'
    elif path.startswith(('assets/img/ui/passive/warm/','assets/img/ui/charm-passive/clean/')) or path == 'assets/img/vfx/boss-night-town/charge_aligned.webp':status='canonical'

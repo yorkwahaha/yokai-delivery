@@ -2,6 +2,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const {createHash}=require('node:crypto');
+const inventory=new Map(JSON.parse(read('docs/ASSET_INVENTORY.json')).files.map(row=>[row.path,row]));
 const game=read('js/game.js'),ui=read('js/ui.js'),renderer=read('js/renderer.js');
 const segment=(src,start,end)=>{const a=src.indexOf(start);assert.ok(a>=0,start);const b=src.indexOf(end,a+start.length);assert.ok(b>a,end);return src.slice(a,b);};
 test('B13 pause to overworld requires confirmed navigation before preplaying MAP BGM',()=>{
@@ -38,12 +40,21 @@ test('B13 one raster boss charge lane has no extra arrows, line strokes or boxed
  const file=fs.readFileSync(path.join(root,'assets/img/vfx/boss-night-town/charge_single_b13.webp'));
  assert.equal(file.toString('ascii',8,12),'WEBP');
 });
-test('B13 actual fully painted title and fresh menu board + two matching button variants exist',()=>{
- for(const file of ['menu_board','menu_button','menu_button_danger','surge_warning']){
-   const f=fs.readFileSync(path.join(root,'assets/img/ui/b13',file+'.webp'));
+test('B13 painted surge, active pause/exit boards and two runtime button variants are backed by real rasters',()=>{
+ const files={exitBlank:'menu/exit__blank.webp',pauseApproved:'menu/pause__approved.webp',
+  shrineButtonNormal:'menu/approved__button_normal.webp',shrineButtonDanger:'menu/result__button.webp'};
+ for(const file of [...Object.values(files),'b14/surge_brush.webp']){
+   const asset='assets/img/ui/'+file;
+   const f=fs.readFileSync(path.join(root,asset));
+   assert.equal(f.toString('ascii',0,4),'RIFF',file);
    assert.equal(f.toString('ascii',8,12),'WEBP',file);
-   assert.ok(f.length>10000,file);
+   const row=inventory.get(asset);
+   assert.ok(row,asset);
+   assert.equal(f.length,row.bytes,file);
+   assert.equal(createHash('sha256').update(f).digest('hex'),row.sha256,file);
  }
+ for(const [key,file] of Object.entries(files)) assert.ok(ui.includes(`${key}:"assets/img/ui/${file}?v=`),key);
+ assert.match(ui,/tone==="danger"\?"shrineButtonDanger":"shrineButtonNormal"/);
  assert.match(ui,/const art=b14SurgeBrush/);
  assert.match(ui,/drawB13MenuButton\(ctx,b,label/);
  assert.match(ui,/ctx\.drawImage\(img,b\.x,faceY,b\.w,faceH\)/);

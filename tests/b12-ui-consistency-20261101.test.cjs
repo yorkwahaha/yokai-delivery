@@ -14,8 +14,11 @@ test('B12 nine authentic ComfyUI ink-painted accessory icons in local runtime',(
  assert.match(ui,/assets\/img\/ui\/b13\/passive_/);
 });
 test('B12 permanent yōkai surge warning uses illustrated baked-text raster not software outlined box',()=>{
- const f=fs.readFileSync(path.join(root,'assets/img/ui/b12/surge_warning.webp'));
+ const asset='assets/img/ui/b14/surge_brush.webp';
+ const f=fs.readFileSync(path.join(root,asset));
+ assert.equal(f.toString('ascii',0,4),'RIFF');
  assert.equal(f.toString('ascii',8,12),'WEBP');
+ assert.match(ui,/img\.onload=\(\)=>\{b14SurgeBrush=img;\};\s*img\.src="assets\/img\/ui\/b14\/surge_brush\.webp\?v=/);
  const fn=area(ui,'  function drawSurgeWarning(','  // 9. 關卡標題卡');
  assert.match(fn,/const art=b14SurgeBrush/);
  assert.match(fn,/ctx\.drawImage\(art,cx-ww\/2,yy,ww,hh\)/);
@@ -29,7 +32,7 @@ test('B12 held omamori rail preserves natural aspect ratio; no flattening',()=>{
  assert.match(fn,/const ww=art\.naturalWidth\*ratio,hh=art\.naturalHeight\*ratio/);
 });
 test('B12 Boss HP draws one named lacquer bar with a single actual health fill',()=>{
- const fn=area(ui,'  function drawBossBar(','  // 小繪馬覺醒印');
+ const fn=area(ui,'  function drawBossBar(','  // 2. 全螢幕 HUD');
  assert.match(fn,/const fillY=y\+17, fillH=Math\.max\(6,rowH-23\)/);
  assert.match(fn,/ctx\.fillRect\(x\+inset,fillY,\(w-inset\*2\)\*hp,fillH\)/);
  assert.match(fn,/ctx\.fillText\(tag\+"  "\+\(boss\.title\|\|"大妖"\)/);

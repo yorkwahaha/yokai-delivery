@@ -1,4 +1,5 @@
 /node_modules/
+!/package-lock.json
 /coverage/
 /.cleanup-archive/
 /art/media-source-backup/
@@ -14,6 +15,12 @@
 # Intentionally NOT part of the student-facing GitHub Pages build.
 /scratch/
 /art/
+
+# Local extracted review bundles and a user-approved listening trial with
+# provenance/redistribution still pending. Keep the originals on this PC.
+/black-wolf-v31-howl/
+/seal_nail_b2_candidate/
+/assets/audio/sfx/skills/needle/needle__burst__lv05.mp3
 
 # Kilo/Herdr personal machine settings and generated Python caches.
 /.kilo/

@@ -29,7 +29,7 @@ const originalChance=(base,step,critLvl,defaultCrit)=>{
 };
 function setup(stage='night-town',defaultCrit=1){
  const env={window:{},CFG:{BOSS_HP_BASE:[300,650,1100,1400],BOSS_OIL_REWARD:[35,35,20,35]},
-  STAGE:stage?{id:stage}:null,b:{crit:defaultCrit},calls:0};
+  STAGE:stage?{id:stage}:null,b:{crit:defaultCrit},calls:0,expansionLabRound:null};
  const rng=Object.create(Math);rng.random=()=>{env.calls++;return .31};
  env.Math=rng;
  vm.runInNewContext(combat,env);
@@ -82,7 +82,11 @@ test('Phase14 pure math module stays immutable and does not draw RNG or mutate c
  assert.equal(typeof env.window.GAME_COMBAT_MATH.critChance,'function');
  assert.equal(typeof env.window.GAME_COMBAT_MATH.bossBlueprint,'function');
  assert.doesNotMatch(combat,/Math\.random\s*\(|enemies\.push\s*\(|localStorage|document\./);
- assert.match(game,/const isCrit = Math\.random\(\) < chance/);
+ let trialCalls=0;
+ env.expansionLabRound={critRandom:()=>{trialCalls++;return .1;}};
+ assert.equal(env.wrap.rollCrit(.2).isCrit,true);
+ assert.equal(trialCalls,1,'exactly one DEV RNG draw per crit roll');
+ assert.equal(env.calls,0,'the DEV crit roll does not also draw from the normal stream');
 });
 test('Phase14 browser loads combat helper before main game with both phase-specific cache keys',()=>{
  const html=fs.readFileSync('index.html','utf8');

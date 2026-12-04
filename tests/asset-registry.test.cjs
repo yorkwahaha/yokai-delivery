@@ -49,13 +49,19 @@ test('ASSET-REGISTRY 全遊戲正式類別與關卡 ID 已鎖定，禁止候選�
 test('ASSET-REGISTRY 151 份來源與正式檔雜湊相同，99 筆經審核路由作 live alias',()=>{
  const refs=Object.entries(routes.aliases);
  assert.equal(refs.length,99);
+ const retiredAliases=new Set(['assets/img/vfx/raster/barrier_ground_45.webp','assets/audio/BGM.mp3',
+  'assets/audio/BOSS.mp3','assets/audio/MAP.mp3']);
+ const retiredCopies=new Set(['assets/img/ui/upgrade/illustrations/mut_fan.webp',
+  'assets/img/vfx/boss-night-town/charge.webp','assets/img/vfx/boss-night-town/charge_aligned.webp',
+  'assets/img/vfx/boss-night-town/slam.webp']);
  for(const entry of registry.aliases){
   const original=path.join(ROOT,entry.source);
   const result=fs.readFileSync(path.join(ROOT,entry.canonical));
-  if (new Set(['assets/img/vfx/raster/barrier_ground_45.webp', 'assets/audio/BGM.mp3',
-    'assets/audio/BOSS.mp3', 'assets/audio/MAP.mp3']).has(entry.source) && !fs.existsSync(original)) {
-    assert.equal(entry.route,true);
-    assert.equal(inventory.retired.find(row=>row.path===entry.source)?.sha256,entry.sha256);
+  if (!fs.existsSync(original) && (retiredAliases.has(entry.source) || retiredCopies.has(entry.source))) {
+    assert.equal(entry.route,retiredAliases.has(entry.source));
+    const archived=inventory.retired.find(row=>row.path===entry.source);
+    assert.equal(archived?.sha256,entry.sha256);
+    if (retiredCopies.has(entry.source)) assert.equal(archived?.bytes,result.length);
   } else assert.ok(fs.readFileSync(original).equals(result),entry.source+' -> '+entry.canonical);
   assert.equal(crypto.createHash('sha256').update(result).digest('hex'),entry.sha256);
   const input=entry.source+'?v=before';

@@ -7,7 +7,7 @@ const fs=require('node:fs');
 const source=fs.readFileSync('js/ui.js','utf8');
 
 function scene({approved=true,blank=false,sideBearings}={}){
-  const images=[],labels=[],strokes=[],gradient={addColorStop(){}};
+  const images=[],labels=[],strokes=[],requests=[],gradient={addColorStop(){}};
   const ctx=new Proxy({
     font:'400 18px serif',
     fillText(text,x,y,maxWidth){labels.push({text:String(text),font:this.font,x,y,maxWidth,shadowBlur:this.shadowBlur||0,align:this.textAlign});},
@@ -23,6 +23,7 @@ function scene({approved=true,blank=false,sideBearings}={}){
     naturalWidth=587;naturalHeight=323;
     set src(value){
       this._src=value;
+      requests.push(value);
       if(!blank && /exit__blank\.(png|webp)/.test(value))return;
       if(!approved && /assets\/img\/ui\/(menu|buttons)\//.test(value))return;
       this.onload?.();
@@ -32,8 +33,30 @@ function scene({approved=true,blank=false,sideBearings}={}){
   const sandbox={window:win,document:{getElementById:()=>({
     getBoundingClientRect:()=>({width:1280})})}};
   vm.runInNewContext(source,sandbox,{timeout:1500});
-  return {UI:win.UI,ctx,images,labels,strokes,win};
+  return {UI:win.UI,ctx,images,labels,strokes,requests,win};
 }
+
+test('startup never requests the retired delivery awakening seal or exposes its painter',()=>{
+ const s=scene();
+ assert.ok(s.requests.some(url=>url.includes('/illustrated/title_tag.webp')),'image fixture exercises real startup loads');
+ assert.ok(!s.requests.some(url=>url.includes('awaken_seal')));
+ assert.equal(s.UI.drawAwakeningTag,undefined);
+});
+
+test('desktop and compact HUD ignore retired delivery-seal data while painting active HUD labels',()=>{
+ const s=scene();
+ s.win.FX={glow(){}};
+ vm.runInNewContext(fs.readFileSync('js/viewport.js','utf8'),{window:s.win});
+ for(const [width,height] of [[1366,768],[844,390]]){
+  Object.assign(s.win,{innerWidth:width,innerHeight:height});
+  s.labels.length=0;
+  s.UI.drawHud(s.ctx,{x:0,y:0},100,100,10,300,5,0,1000,1,0,100,null,0,[],null,null,
+   false,false,{x:600,y:500,r:30},{x:700,y:500,r:30},{x:790,y:14,w:38,h:52},
+   {katana:1},{katana:{zh:'妖刀'}},{},0,6,0,1.8,false,{time:1,awakening:{seals:57,nextIn:2}});
+  assert.ok(s.labels.length>0,`HUD did not render at ${width}x${height}`);
+  assert.ok(!s.labels.some(row=>row.text==='×57'||row.text.includes('覺醒印')));
+ }
+});
 
 test('short landscape home keeps both footer lines below the touch target with open line spacing',()=>{
   const s=scene();

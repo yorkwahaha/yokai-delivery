@@ -1,0 +1,39 @@
+.dev-meta {
+  position: fixed;
+  z-index: 24;
+  padding: .75rem;
+  max-width: calc(100vw - 2rem);
+  box-sizing: border-box;
+  background: #fff2d7;
+  color: #39251d;
+  border: 2px solid #8c593e;
+  border-radius: 8px;
+  box-shadow: 0 3px 12px #1c1018a0;
+  font: 1rem/1.35 "Yokai Cargo TC", system-ui, sans-serif;
+}
+#dev-meta-shop {
+  inset: 2.75rem 1rem auto auto;
+  width: 23rem;
+  max-height: calc(100dvh - 3.75rem);
+  overflow: auto;
+}
+.dev-meta h2, .dev-meta p { margin: 0 0 .5rem; }
+.dev-meta .meta-items { display: grid; gap: .5rem; margin-bottom: .75rem; }
+.dev-meta button, .dev-meta select { font: inherit; min-height: 2.75rem; }
+.dev-meta button:not(:disabled) { cursor: pointer; }
+.dev-meta a { color: #693124; }
+.dev-meta :focus-visible { outline: 3px solid #8d3826; outline-offset: 2px; }
+#dev-meta-hud {
+  inset: auto auto max(1.75rem, env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  white-space: nowrap;
+  font-size: .9rem;
+}
+#dev-meta-hud progress { width: clamp(4rem, 13vw, 9rem); accent-color: #8e3829; }
+.meta-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#dev-meta-result-title { inset: auto 1rem 1rem auto; margin: 0; }
+@media (max-height: 520px) {
+  #dev-meta-hud { padding: .3rem; }
+  #dev-meta-hud span { display: none; }
+}

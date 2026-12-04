@@ -1,0 +1,970 @@
+{
+  "status": "APPROVED_BY_USER",
+  "runtime": "LOCAL_OFFICIAL",
+  "shikigami": "C2-A V3.2 growth and expanded howl",
+  "katana": "C2-B V2 82% large",
+  "assets": [
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f01.webp",
+      "sha256": "f3e792ff760db1ea25195eb0b3f5a01262ba000239a5a0bd9a84fba9485c3808",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-run__f01.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f02.webp",
+      "sha256": "21a4a03e637a09489fd5baefd8a2a1090eac14b14fd5567a4b66138d47406625",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-run__f02.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f03.webp",
+      "sha256": "10e69d91ae9feecc528aeb4f71252da9d3aac0d4de5551a918cc00da319554d1",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-run__f03.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-run__f04.webp",
+      "sha256": "49f78aa31db6d4e9fea13a83962e5b8c2cb3ee624aef818883cc16c2f7713073",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-run__f04.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f01.webp",
+      "sha256": "28c81d80ee087076dcb08a47647024da755635a39c3e0c40524a008ed2f08ac2",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-bite__f01.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f02.webp",
+      "sha256": "ecb9267e379c76dfba39d5a21a3a04693c34582c7968732338d72406d17e2369",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-bite__f02.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f03.webp",
+      "sha256": "347a67d5a886785514625e0bcf774cc29783335df5445cc35adc187fe0944985",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-bite__f03.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f04.webp",
+      "sha256": "bbf1339f70cb4b49d5d14ccea3134445239a4bac960a09d8b23a0679d77a3342",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-bite__f04.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "direction": "right"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f01.webp",
+      "sha256": "3f1a7cfa3673d25d8ea0758e6f111ed8bab4081022b8d9694cf2ad506dc853f0",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-howl__f01.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 1,
+      "direction": "right",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f02.webp",
+      "sha256": "272a5c5c2e8178ab7729fbae530e157d7a7c8bc7cb426c5eef8b614c8adf5e41",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-howl__f02.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 2,
+      "direction": "right",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f03.webp",
+      "sha256": "91999618abfc5fade1beaf7543b6a6d6d2920bc04b61e56f17c06f6062d80c6e",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-howl__f03.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 3,
+      "direction": "right",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f04.webp",
+      "sha256": "9f63f606364981bc786858a5bd1d7bbd5d25cd3d5d1b9d27a0ec9a15a9abaa26",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-howl__f04.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 4,
+      "direction": "right",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f05.webp",
+      "sha256": "cdd86f100999f8097d6a9d744b7e973f93d1ff65e18523a28984798b76594fc9",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-howl__f05.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 5,
+      "direction": "right",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f06.webp",
+      "sha256": "9237b24df21c334ea2013222ebd448717f3f5cf178bb0fa9799473bfbea0e184",
+      "source": "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-howl__f06.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 6,
+      "direction": "right",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f01.webp",
+      "sha256": "b504e89b1fd3964b9ced16c9ea246ec329948056cf836c3700c11d623e9c03d1",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f01.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 1,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f02.webp",
+      "sha256": "992c3d70b7be072a5afe5d5da9c02ff07be3932e485c36787bba4e2913dbbccd",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f02.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 2,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f03.webp",
+      "sha256": "ebaab876d1f2ec1f67e0b5c995cb58dfe6e6235a64b8354063de3ca5b2c05743",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f03.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 3,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f04.webp",
+      "sha256": "500251b89dbe83aa94a15b72ffc536e40c4e163e573cf39c1554b0b315fa9b1a",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f04.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 4,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f05.webp",
+      "sha256": "87296e3224a060745d1ec935a40ec27690da09e767d34958c9c8b4973c64ed53",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f05.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 5,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f06.webp",
+      "sha256": "6fc233272add868475525019418bcd719b720c9946ba3369b2edf0e94054f9c5",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f06.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 6,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f01.webp",
+      "sha256": "1152fe92657963139055a78177099f8ac03878c98a29073079abb045b83fb51f",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f01.webp",
+      "size": [
+        384,
+        128
+      ],
+      "anchor": [
+        352,
+        64
+      ],
+      "frame": 1,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f02.webp",
+      "sha256": "1e604476a379369b1a0980cb8d2a107fcefbc2080acd56adfe8d99b00e3dd861",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f02.webp",
+      "size": [
+        384,
+        128
+      ],
+      "anchor": [
+        352,
+        64
+      ],
+      "frame": 2,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f03.webp",
+      "sha256": "0557e52f6d326a483c43d7de3941a6bd07585b0f3e5e447c910eaa20d448ebad",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f03.webp",
+      "size": [
+        384,
+        128
+      ],
+      "anchor": [
+        352,
+        64
+      ],
+      "frame": 3,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f04.webp",
+      "sha256": "f2aec41149699a83eb40a84a266550f6da23225ea2d0663a6936dee84f8e4558",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f04.webp",
+      "size": [
+        384,
+        128
+      ],
+      "anchor": [
+        352,
+        64
+      ],
+      "frame": 4,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f05.webp",
+      "sha256": "9c43804ea9cc8b54701bcf9ad66884e081b527b50458ad75f745600f1e3def26",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-tail__lv05__f05.webp",
+      "size": [
+        384,
+        128
+      ],
+      "anchor": [
+        352,
+        64
+      ],
+      "frame": 5,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f01.webp",
+      "sha256": "6fdea7b6df1a2e5f75743be5634b0ca5e89095bc1221380b63c584f2a183b330",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f01.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 1,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f02.webp",
+      "sha256": "1aecab3cfc612782ffb64356242a0ff1be4455764cd62a592ca3b80fb3c2a673",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f02.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 2,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f03.webp",
+      "sha256": "b3a79a8f46b02bb6e06a2f3a1faf9992733f0696f6c7a3b5ff91b8025d9090f4",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f03.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 3,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f04.webp",
+      "sha256": "cdfb0842ebc757f7e10d96216ac464487947331b5f37406a95253ce0994d89b9",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__white-lightning-impact__lv05__f04.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 4,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/white-wolf-v31-vfx/manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f01.webp",
+      "sha256": "6208184e8d0fffdb185fe1270a2ba6766942698479dcdf373c2890d73392e2ab",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f01.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 1,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f02.webp",
+      "sha256": "174cc9c1551dd5cd351856992ec58b6e651b73bb8a474d60fd54dd855d750de8",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f02.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 2,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f03.webp",
+      "sha256": "3a962c2b7464835417fcca3a2445615c001c7e9c9dad20f7aecf98ec27a47309",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f03.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 3,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f04.webp",
+      "sha256": "a13f3c299c45e09881161e314e52dbc6240ef9d8fdfd07299d2223a02d7a7366",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f04.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 4,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f05.webp",
+      "sha256": "5e4e6d5424a37adb1bf7436c4d313b58cf1ec37d77d3a5fb92456a0d9e904760",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-spirit-aura__lv05__f05.webp",
+      "size": [
+        512,
+        352
+      ],
+      "anchor": [
+        256,
+        320
+      ],
+      "frame": 5,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f01.webp",
+      "sha256": "e0ab18063eafdb9e3a9430b9d409614f0d0fa6271d424eb0388c135d02603aca",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f01.webp",
+      "size": [
+        224,
+        192
+      ],
+      "anchor": [
+        112,
+        96
+      ],
+      "frame": 1,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f02.webp",
+      "sha256": "4ba4998e59642eb7621ab1676df56eca66fb38985ecf7cc5b09e04d1a60151ed",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f02.webp",
+      "size": [
+        224,
+        192
+      ],
+      "anchor": [
+        112,
+        96
+      ],
+      "frame": 2,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f03.webp",
+      "sha256": "825a3041ef14c9f40ff5a08481dc6f135c5b9eff9c4814935695d51d15e30a26",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f03.webp",
+      "size": [
+        224,
+        192
+      ],
+      "anchor": [
+        112,
+        96
+      ],
+      "frame": 3,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f04.webp",
+      "sha256": "073f0efeb73d87dc70a958ef20f33029d72d66bf8911c130ac838b61d92f8a3a",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__black-bite-impact__lv05__f04.webp",
+      "size": [
+        224,
+        192
+      ],
+      "anchor": [
+        112,
+        96
+      ],
+      "frame": 4,
+      "direction": "right",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f01.webp",
+      "sha256": "e854ba463f256c8bf88536fb39e8ff9da10bcb3b6e644a308ee573dc4614a187",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f01.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "frame": 1,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f02.webp",
+      "sha256": "7c2ed3e60ab260234aa1979640afe840e35c3806e87fc9b4b30b759c93ad0699",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f02.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "frame": 2,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f03.webp",
+      "sha256": "5fc6664d986836e1c8dc1fd6b55df77dac66f4a6aa55a5b983e541f49c5ef352",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f03.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        64
+      ],
+      "frame": 3,
+      "direction": "radial",
+      "sourceManifest": "art/dev-runtime/img/vfx/skills/shikigami/black-wolf-v31-vfx/black-wolf-v31-manifest.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f01.webp",
+      "sha256": "eade83ad990e88b7f1fbc3ccf2c8ca159b54792be7d4e6031527d2b40736f153",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f01.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 1,
+      "direction": "radial",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f02.webp",
+      "sha256": "f41e53a7efce36e5e749d09805130e244d863636aca478de7c1b6708025a0c97",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f02.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 2,
+      "direction": "radial",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f03.webp",
+      "sha256": "973750dd0dc5f19bfc32a3beea4a2313e4f0ae3a7bee7cc81054373b4dac5113",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f03.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 3,
+      "direction": "radial",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f04.webp",
+      "sha256": "3fe755875371c82c3224224712df915ef5cc1a22c685d83cbce1ca323b1609ef",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f04.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 4,
+      "direction": "radial",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f05.webp",
+      "sha256": "c77bed3c10558fa5cb6274b4bc0e77ff622fb67410b299f890fe26f2c3d06873",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f05.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 5,
+      "direction": "radial",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f06.webp",
+      "sha256": "aea75fe682cb74c4438aa1619650754b09e71987aaa172ba9cfc84e9aefc893b",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f06.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 6,
+      "direction": "radial",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f01.webp",
+      "sha256": "26717199502f1a2988c33e46698b054aed78f23c38c7939dba04ad850e4caac6",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f01.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        112
+      ],
+      "frame": 1,
+      "direction": "upright",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f02.webp",
+      "sha256": "d1849b31d9ccedb0692938eb731c2fdad2cab1b6eedc71fa3feca26da50a78ed",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f02.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        112
+      ],
+      "frame": 2,
+      "direction": "upright",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f03.webp",
+      "sha256": "fecd68c49bef4bb53fbe03a94ae6131824217616e8c73ad2fe81f4ddb42761f3",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f03.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        112
+      ],
+      "frame": 3,
+      "direction": "upright",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f04.webp",
+      "sha256": "74c47a32f182ce3f19d71932a6ce6d371b21d5798fae084fd6a8681df2274034",
+      "source": "art/dev-runtime/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f04.webp",
+      "size": [
+        128,
+        128
+      ],
+      "anchor": [
+        64,
+        112
+      ],
+      "frame": 4,
+      "direction": "upright",
+      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f01.webp",
+      "sha256": "53e2ab53c51138e7f4bcd706b9627e6ec64fa81505742d4ce3791e81c1d4b6d1",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-slash__lv05__f01.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 1,
+      "durationSeconds": 0.2
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f02.webp",
+      "sha256": "41f309301f12623837c4ebd3b3039f2cb291a6a200e0eafd5bf4bb05793088c0",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-slash__lv05__f02.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 2,
+      "durationSeconds": 0.2
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f03.webp",
+      "sha256": "b8249167a150056cd1bf38ff7b99e9b6eed5398f89923ca1b2da423afed76e48",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-slash__lv05__f03.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 3,
+      "durationSeconds": 0.2
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f04.webp",
+      "sha256": "95ed6adc542febb00412f3386dff421d0bc7661ddd347bb520cfa2b25bb3be33",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-slash__lv05__f04.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 4,
+      "durationSeconds": 0.2
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f05.webp",
+      "sha256": "3319749114d1227b87ecdf41f2046bb5f3af11659a4974bb31e3c83c7b07e9eb",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-slash__lv05__f05.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 5,
+      "durationSeconds": 0.2
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f06.webp",
+      "sha256": "116d50501cb9ded3e967f529c6be98cd73950ec735f936527b1442c715c438f2",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-slash__lv05__f06.webp",
+      "size": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        256
+      ],
+      "frame": 6,
+      "durationSeconds": 0.2
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f01.webp",
+      "sha256": "e8b9f22927f6e490177c0b32857845c92f859b18442ee2c3b4ce525e20716356",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-contact__lv05__f01.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 1,
+      "durationSeconds": 0.14
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f02.webp",
+      "sha256": "2bfa378b04e3a6d405c1b64ad9833bc4693c8793ac10d61d6344557423ff9a13",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-contact__lv05__f02.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 2,
+      "durationSeconds": 0.14
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f03.webp",
+      "sha256": "8bc86a65b14bb459bcc505d6317c7d429ac8d51d3b78c41ad5e43c9e05628c76",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-contact__lv05__f03.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 3,
+      "durationSeconds": 0.14
+    },
+    {
+      "path": "assets/img/vfx/skills/katana/katana__ward-contact__lv05__f04.webp",
+      "sha256": "e2db000fbe5b6808417fe858b8fea0e14833c7887b9a17fb6f714d242e352eb2",
+      "source": "art/dev-runtime/img/vfx/skills/katana/katana__ward-contact__lv05__f04.webp",
+      "size": [
+        192,
+        192
+      ],
+      "anchor": [
+        96,
+        96
+      ],
+      "frame": 4,
+      "durationSeconds": 0.14
+    },
+    {
+      "path": "assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3",
+      "sha256": "f158b5a046f935b005eb45f20cd3866e9c19847dce88e55ef9593b2ce1e29405",
+      "source": "art/dev-runtime/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3",
+      "durationSeconds": 2.3776
+    }
+  ],
+  "reused": [
+    {
+      "path": "assets/img/vfx/skills/katana/katana__slash__lv05.webp",
+      "sha256": "7c4373899db1ea53eea9eec1147726abbdbf4069ed57c7124becbdb4a0712a6d"
+    }
+  ]
+}

@@ -50,9 +50,10 @@ window.GAME_VIOLET_SCENT = (() => {
     let clouds=[],infections=new Map(),visuals=new Map(),travel=0,since=99,interval=TIERS[0].interval,revision=0;
     const reset=()=>{clouds=[];infections.clear();visuals.clear();travel=0;since=99;revision++;};
     const suspend=reset;
-    function tick({dt,level,start,end,enemies=[],effectiveDamage=1,mutations=[],hit,onEvent}){
+    function tick({dt,level,start,end,enemies=[],effectiveDamage=1,mutations=[],hit,onEvent,refine}){
       if(!(level>0)||!(dt>0))return;
-      const cfg=spec(level,effectiveDamage,mutations);
+      const base=spec(level,effectiveDamage,mutations);
+      const cfg=refine ? refine(base) : base;
       interval=cfg.interval;
       since=Math.min(99,since+dt);
       let keepClouds=0;

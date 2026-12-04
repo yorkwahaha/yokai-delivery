@@ -5,6 +5,51 @@
 const MARK_CAP = 4;
 // 已處理事件 id 只保留最近 EVENT_CAP 筆（物件保留插入順序，舊的先丟），避免存檔無限長大。
 const EVENT_CAP = 1000;
+// The first object vocabulary (e24d361) reused these four readings.
+const LEGACY_HOMOGRAPHS = Object.freeze({
+  はし: "night-town", あめ: "rain-port", さけ: "hyakki-kyoto", は: "snow-temple"
+});
+const OBJECT_VOCABULARY_CREATED = Date.UTC(2026, 10, 1, 5, 50, 13);
+const FIRST_SESSION_MONTH = Date.UTC(2026, 9, 1);
+
+function historicalDelivery(id) {
+  return /^delivery:([^:]+):(?:([a-z0-9]+):)?([^:]+):\d+$/.exec(id);
+}
+
+function isObsoleteMeaning(delivery, key) {
+  const stage = Object.hasOwn(LEGACY_HOMOGRAPHS, key) && LEGACY_HOMOGRAPHS[key];
+  if (!stage || !delivery) return false;
+  if (delivery[1] !== "yomi" && delivery[1] !== stage) return false;
+  if (key !== "はし" && delivery[1] === stage) return true;
+  // The old same-stage bridge and old Yomi need provenance beyond stage.
+  // Session IDs start with an eight-character base36 millisecond timestamp.
+  const session = delivery[2];
+  if (!session) return true;
+  const started = Number.parseInt(session.slice(0, 8), 36);
+  return started >= FIRST_SESSION_MONTH && started < OBJECT_VOCABULARY_CREATED;
+}
+
+function separateHistoricalMarks(state) {
+  const candidates = Object.keys(LEGACY_HOMOGRAPHS).filter(key =>
+    state.marks[key] > 0 && !Object.hasOwn(state.marks, `legacy:${key}`));
+  if (!candidates.length) return;
+  const ids = Object.keys(state.events);
+  if (!ids.length || ids.length >= EVENT_CAP) return;
+  const deliveries = ids.map(historicalDelivery);
+  if (deliveries.some(row => !row)) return;
+  for (const key of candidates) {
+    const matching = deliveries.filter(row => wordKey(row[3]) === key);
+    const marks = state.marks[key];
+    const obsolete = matching.filter(row => isObsoleteMeaning(row, key)).length;
+    // A capped mixed aggregate with more events than marks cannot be split reliably.
+    if (!obsolete || (matching.length !== marks &&
+        !(marks === MARK_CAP && obsolete === matching.length && obsolete > MARK_CAP))) continue;
+    const moved = Math.min(MARK_CAP, obsolete);
+    state.marks[`legacy:${key}`] = moved;
+    if (marks > moved) state.marks[key] -= moved;
+    else delete state.marks[key];
+  }
+}
 
 function pruneEvents(events) {
   const ids = Object.keys(events);
@@ -60,15 +105,21 @@ function loadState(raw) {
 // legacy 是 yokai-delivery-v1。m.ok / m.box 是熟練度，不是配送印記。
 function migrate(saved, legacy) {
   void legacy;
-  return loadState(saved);
+  const state = loadState(saved);
+  separateHistoricalMarks(state);
+  return state;
 }
 
 function parseEvent(event) {
   if (!event || typeof event !== "object") return null;
   if (typeof event.id !== "string" || !event.id) return null;
   if (event.kind !== "delivery" || typeof event.ok !== "boolean") return null;
-  const key = wordKey(event.jp);
+  let key = wordKey(event.jp);
   if (!key) return null;
+  if (event.qualification === undefined && Object.hasOwn(LEGACY_HOMOGRAPHS, key)) {
+    const delivery = historicalDelivery(event.id);
+    if (delivery && wordKey(delivery[3]) === key && isObsoleteMeaning(delivery, key)) key = `legacy:${key}`;
+  }
   return { id: event.id, key, ok: event.ok, qualification: event.qualification };
 }
 
@@ -88,7 +139,8 @@ function applyEvent(state, event) {
   if (parsed.ok && eligible) marks[parsed.key] = Math.min(MARK_CAP, before + 1);
   const awards = Object.assign(Object.create(null), base.awards);
   return { state: { v: 1, marks, events, awards }, applied: true,
-    reason: !parsed.ok ? "fail" : eligible ? "success" : "ineligible" };
+    reason: !parsed.ok ? "fail" : eligible ? "success" : "ineligible",
+    marksBefore: before, marksAfter: clampMark(marks[parsed.key]) };
 }
 
 function packWords(pack) {
@@ -200,6 +252,7 @@ const api = {
   MARK_CAP,
   EVENT_CAP,
   clampMark,
+  isCardDoc,
   wordKey,
   loadState,
   migrate,

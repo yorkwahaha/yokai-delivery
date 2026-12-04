@@ -228,7 +228,7 @@
   <script src="js/delivery-media.js?v=20261128-classroom-eight"></script>
   <script src="js/words.js?v=20261128-classroom-eight"></script>
   <script src="js/world.js?v=20261126-stage56"></script>
-  <script src="js/dev-mode.js?v=20261129-delivery"></script>
+  <script src="js/dev-mode.js?v=20261201-delivery-trace"></script>
   <script>
     if (window.DEV_MODE.isDevMode(location)) {
       const style = document.createElement("style");
@@ -309,7 +309,7 @@
   <script src="js/delivery-icon-art.js?v=20261128-neon"></script>
   <script src="js/delivery-listening.js?v=20261201-pickup-marks"></script>
   <script src="js/ui-delivery-listening.js?v=20261201-listen-once"></script>
-  <script src="js/game-skill-expansion.js?v=20261201-silk"></script>
+  <script src="js/game-skill-expansion.js?v=20261203-combat-review"></script>
   <script src="js/store.js?v=20261129-progress"></script>
   <script src="js/config.js?v=20261125-boss-schedule-unified"></script>
   <script src="js/viewport.js?v=20261128-audit-opt1"></script>
@@ -319,14 +319,14 @@
   <script src="js/assets.js?v=20261128-charge-v2"></script>
   <script src="js/delivery-fish-audio.js?v=20261101-s2b17"></script>
   <script src="js/stage58-audio.js?v=20261128-classroom-eight"></script>
-  <script src="js/audio.js?v=20261201-boss-mix"></script>
+  <script src="js/audio.js?v=20261203-needle-burst-user"></script>
   <script src="js/haptics.js?v=20261101-s2b17"></script>
   <script src="js/spritecook-dev.js?v=20261101-s2b17"></script>
   <script src="js/boss-roster-trial.js?v=20261120-classroom"></script>
   <script src="js/renderer.js?v=20261128-audit-opt1"></script>
   <script src="js/fx.js?v=20261128-audit-opt1"></script>
-  <script src="js/skillfx.js?v=20261128-audit-opt1"></script>
-  <script src="js/ui.js?v=20261201-pickup-marks"></script>
+  <script src="js/skillfx.js?v=20261202-c2-ratios"></script>
+  <script src="js/ui.js?v=20261203-result-best"></script>
   <script src="js/ui-upgrade-trial.js?v=20261129-late-stats"></script>
   <script src="js/overworld-layout.js?v=20261101-s2b17"></script>
   <script src="js/overworld.js?v=20261128-audit-opt1"></script>
@@ -334,8 +334,8 @@
   <script src="js/boss-sakura.js?v=20261127-f8"></script>
   <script src="js/boss-ai.js?v=20261127-f8"></script>
   <script src="js/story-dialogue.js?v=20261101-s2b17"></script>
-  <script src="js/card-collection.js?v=20261201-listening"></script>
-  <script src="js/card-delivery-bridge.js?v=20261201-listening"></script>
+  <script src="js/card-collection.js?v=20261201-delivery-identity"></script>
+  <script src="js/card-delivery-bridge.js?v=20261201-delivery-trace"></script>
   <script src="js/card-gallery-model.js?v=20261101-s2b17"></script>
   <script src="js/card-gallery-ui.js?v=20261128-audit-opt1"></script>
   <script>
@@ -345,7 +345,7 @@
     if (window.DEV_MODE?.isFusionLab?.(window.location))
       document.write('<script src="js/fusion.js?v=20261119-fusion-lab-r3"><' + '/script>');
     if (window.DEV_MODE?.isShikigamiEnabled?.(window.location))
-      document.write('<script src="js/game-shikigami.js?v=20261128-wolf-idle"><' + '/script>');
+      document.write('<script src="js/game-shikigami.js?v=20261203-c2-approved"><' + '/script>');
     if (window.DEV_MODE?.isBambooEnabled?.(window.location)) {
       document.write('<script src="js/stage-route-layouts.js?v=20261126-stage78"><' + '/script>');
       document.write('<script src="js/bamboo-combat.js?v=20261127-f8"><' + '/script>');
@@ -367,10 +367,11 @@
   <script src="js/game-build-rules.js?v=20261126-skill-expansion"></script>
   <script src="js/game-violet-scent.js?v=20261128-audit-opt1"></script>
   <script src="js/game-confusion.js?v=20261126-late-skills-v2"></script>
-  <script src="js/game-seal-nail.js?v=20261126-wolf-mine-v3"></script>
+  <script src="js/game-seal-nail.js?v=20261203-b2-embers3"></script>
   <script src="js/game-delivery-rules.js?v=20261128-late-route"></script>
-  <script src="js/game-attack-specs.js?v=20261129-late-stats"></script>
-  <script src="js/game-catalog.js?v=20261129-dragon-card"></script>
+  <script src="js/game-attack-specs.js?v=20261203-combat-review"></script>
+  <script src="js/game-catalog.js?v=20261203-c2-approved"></script>
+  <script src="js/game-katana-ward-art.js?v=20261203-c2-approved"></script>
   <script src="js/game-combat-math.js?v=20261125-boss-schedule-unified"></script>
   <script src="js/game-weather.js?v=20261124-ipad-phases"></script>
   <script src="js/game-charm-math.js?v=20261103-charm-phase5"></script>
@@ -392,10 +393,24 @@
   </script>
   <script>
     if (window.GAME_SKILL_EXPANSION?.lab(window)) {
-      document.write('<script src="js/dev-active-skill-lab.js?v=20261201-silk"><' + '/script>');
+      const params = new URLSearchParams(location.search);
+      if (params.get('review') === 'balance' && window.DEV_MODE.isLoopback(location) &&
+          !window.DEV_MODE.isDeliveryTrial(location)) {
+        document.write('<script src="js/dev-combat-review.js?v=20261203"><' + '/script>');
+      }
+      document.write('<script src="js/dev-active-skill-lab.js?v=20261203-combat-review"><' + '/script>');
+      if (params.get('review') === 'c2b' && params.get('katanaArt') === '1' &&
+          window.DEV_MODE.isLoopback(location) && !window.DEV_MODE.isDeliveryTrial(location)) {
+        document.write('<script src="js/dev-katana-ward-art.js?v=20261203-c2-approved"><' + '/script>');
+      }
     }
   </script>
-  <script src="js/game.js?v=20261201-pickup-marks"></script>
+  <script>
+    if (window.DEV_MODE.isMetaTrial(location)) {
+      document.write('<script src="js/dev-meta.js"><' + '/script>');
+    }
+  </script>
+  <script src="js/game.js?v=20261203-needle-burst"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).catch(() => {});
 </script>

@@ -1,5 +1,20 @@
 # 第五至八關音訊製作紀錄
 
+## 2026-12-02｜第五、六關現役配樂來源核對
+
+四首檔案均與本機 HEAD 相符。既有 stage58 manifest 及其原始路徑互相吻合，指向換曲前版本。比對現役 MP3 的容器標籤只能取得曲名與署名，四首的來源權利狀態均為 **USER_INPUT_REQUIRED**。
+
+| 現役音檔 | 最近替換 | SHA256 |
+| --- | --- | --- |
+| `hyakki-kyoto__battle.mp3` | `a73cf81` | `f9424ce087679c23cc880f8b1097e4718af638f845bacd396368bcb9c8533be0` |
+| `hyakki-kyoto__boss.mp3` | `a73cf81` | `eaf7a62890bc89867395a70219d9533279548f04e10d0c209776efd653dd2b03` |
+| `snow-temple__battle.mp3` | `0b7f6e7` | `e98b9e207a9a92bc871cc8f0a577f45dafc38ca926cbfbfb4b87af90f94d423f` |
+| `snow-temple__boss.mp3` | `0b7f6e7` | `476a657bff49b50c34d251e20e8fde79cc34746612e224b0fa185d22f87e11b5` |
+
+逐首補最初下載的音檔或能對應現檔的生成／授權頁，以及產出日期和當時適用的商用方案。京都戰鬥曲的 title 標有 Cover，另需底曲來源及允許改編和商用的證據。若四首來自同一方案，可用同一份方案證明搭配四個作品連結。 [來源核對 JSON](../scratch/a6-b3/bgm-provenance.json)
+
+夜行町及幽世渡口循環候選和現役音檔放在同一頁比較。正式音檔原樣保留。 [B3 集中試聽](http://127.0.0.1:8815/a6-b3/#loop) · [候選數據](../scratch/a6-b3/b3-report.md)
+
 2026-11-28：公開課堂試玩使用 70 個音檔，其中 57 個由 Stable Audio 3 Medium 本機生成、10 個為配樂、3 個為既有音訊的 DSP 版本。選用檔、來源及 SHA256 見 [公開音訊 manifest](../assets/audio/stage58-manifest.json)。模型權重和生成原稿留在本機。
 
 - Stability AI 的官方說明將自架 Stable Audio 3 Medium 列為 Community License 適用模型。研究／非商業與商業的條件不同。符合營收條件的商業用途仍須註冊，營收門檻為低於 US$1M。模型卡另列 Gemma 元件條款。專案擁有者仍須確認實際發布用途、適用資格與需要時的註冊紀錄。 [官方授權說明](https://kb.stability.ai/knowledge-base/stable-audio-commerical-and-usage-licensing) · [Community License](https://stability.ai/community-license-agreement) · [Stable Audio 3 Medium 模型卡](https://huggingface.co/stabilityai/stable-audio-3-medium) · [Gemma 條款](https://ai.google.dev/gemma/terms)

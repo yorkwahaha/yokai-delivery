@@ -249,6 +249,100 @@ function chooseAt(game, pool, exclude, roll) {
   return game.env.CARD_DELIVERY.openCards(game.storage, game.location).choose(pool, exclude, () => roll);
 }
 
+test("old rain-port rain stamps do not qualify Kyoto candy for listening", () => {
+  const storage = createStorage();
+  const game = boot({ storage, classroom: true });
+  const key = game.env.CARD_DELIVERY.OFFICIAL_KEY;
+  const oldIds = [1, 2].map(n => `delivery:rain-port:mh4nyms0x:あめ:${n}`);
+  const doc = { v: 1, marks: { あめ: 2 }, events: Object.fromEntries(oldIds.map(id => [id, true])) };
+  storage.setItem(key, JSON.stringify(doc));
+  game.useRandom(0);
+  game.start("hyakki-kyoto");
+  const candy = game.pool().find(word => word.jp === "あめ");
+  assert.equal(candy.zh, "糖果");
+  game.usePool([candy]);
+  game.clearOrders();
+  game.makeOrder();
+  assert.equal(game.orders()[0].marksAtDispatch, 0);
+  assert.equal(game.orders()[0].mode, "text");
+  assert.equal(JSON.parse(storage.getItem(key)).marks.あめ, 2, "only reading the save must never rewrite it");
+  deliver(game);
+  assert.equal(game.markOf("あめ"), 1);
+  assert.equal(game.markOf("legacy:あめ"), 2);
+});
+
+test("historical journal replays old bridge and new chopsticks as distinct cards", () => {
+  const storage = createStorage();
+  storage.key = index => [...storage.raw.keys()][index] ?? null;
+  Object.defineProperty(storage, "length", { get: () => storage.raw.size });
+  const game = boot({ storage, classroom: true });
+  const key = game.env.CARD_DELIVERY.OFFICIAL_KEY;
+  const oldSession = Date.UTC(2026, 9, 25).toString(36) + "abc";
+  const newSession = Date.UTC(2026, 10, 21).toString(36) + "abc";
+  storage.setItem(`${key}:journal-base`, JSON.stringify({ v: 1, marks: {}, events: {} }));
+  for (const [session, n] of [[oldSession, 1], [oldSession, 2], [newSession, 1]]) {
+    const id = `delivery:night-town:${session}:はし:${n}`;
+    storage.setItem(`${key}:journal-event:${encodeURIComponent(id)}`, JSON.stringify({ id, jp: "はし", kind: "delivery", ok: true }));
+  }
+  assert.equal(game.markOf("はし"), 1);
+  assert.equal(game.markOf("legacy:はし"), 2);
+});
+
+test("older unambiguous current marks and unattributed aggregates are preserved", () => {
+  const game = boot({ classroom: true });
+  const key = game.env.CARD_DELIVERY.OFFICIAL_KEY;
+  game.storage.setItem(key, JSON.stringify({ v: 1, marks: { さけ: 2, あめ: 2, はし: 3, は: 2 }, events: {
+    "delivery:rain-port:mj0ft0a0:さけ:1": true,
+    "delivery:rain-port:mj0ft0a0:さけ:2": true,
+    "delivery:rain-port:mj0ft0a0:あめ:1": true,
+    "delivery:hyakki-kyoto:mj0ft0a0:あめ:2": true
+  } }));
+  assert.equal(game.markOf("さけ"), 2);
+  assert.equal(game.markOf("あめ"), 1);
+  assert.equal(game.markOf("legacy:あめ"), 1);
+  assert.equal(game.markOf("はし"), 3);
+  assert.equal(game.markOf("は"), 2);
+});
+
+test("the full eight-stage dispatch draws every catalog word with its own persisted marks", () => {
+  const game = boot({ classroom: true, location: { hostname: "yorkwahaha.github.io", search: "" } });
+  const seen = new Map();
+  let verified = 0;
+  for (const stage of Object.values(game.env.CONTENT.STAGES)) {
+    game.useRandom(0);
+    game.start(stage.id);
+    const pool = game.pool();
+    assert.equal(pool.length, stage.id === "yomi" ? 140 : 20);
+    for (const word of pool) {
+      const key = game.env.CARD_COLLECTION.wordKey(word.jp);
+      if (seen.has(key)) assert.equal(seen.get(key), word.id, "only the same canonical word may share progress");
+      seen.set(key, word.id);
+    }
+    for (let step = 0; step <= 4; step++) {
+      const saved = Object.fromEntries(pool.map((word, i) => [word.jp, (i + step) % 5]));
+      game.writeMarks(saved);
+      const table = chooseAt(game, pool, [], 0).weights;
+      let cumulative = 0;
+      for (const entry of table.entries) {
+        game.useRandom((cumulative + entry.weight / 2) / table.sum);
+        cumulative += entry.weight;
+        game.clearOrders();
+        game.makeOrder();
+        const order = game.orders()[0];
+        assert.equal(order?.word.jp, entry.jp, stage.id);
+        assert.equal(order.marksAtDispatch, saved[entry.jp]);
+        assert.equal(order.mode, saved[entry.jp] >= 2 ? "listening" : "text");
+        const label = game.env.DELIVERY_LISTENING.pickupProgress(order.marksAtDispatch);
+        assert.equal(label.marks, saved[entry.jp]);
+        assert.equal(label.attempt, label.marks === 4 ? null : label.marks + 1);
+        verified++;
+      }
+    }
+  }
+  assert.equal(seen.size, 140);
+  assert.equal(verified, 1400);
+});
+
 test("rain-port starts with text for a fresh or mastery-only save and listening only from two saved marks", () => {
   const storage = createStorage();
   const game = boot({ storage, classroom: true });

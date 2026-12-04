@@ -72,8 +72,18 @@ test('initial failure counts are preserved rather than changed to false PASS',()
 test('retirement preserves all previously current files and byte-exact historical inventory',()=>{
   const {active,legacy}=lanes();
   assert.equal(retired.size,retiredManifest.files.length);
-  for(const name of retiredManifest.current_at_retirement)assert.ok(active.has(name),name+' current regression cannot disappear');
-  for(const name of retiredManifest.promoted)assert.ok(active.has(name),name+' newly verified regression must remain active');
+  const expected=new Set([...retiredManifest.current_at_retirement,...retiredManifest.promoted]);
+  const superseded=new Set();
+  for(const row of retiredManifest.superseded_current){
+    assert.ok(expected.has(row.file)&&!superseded.has(row.file),row.file+' must be a unique prior current file');
+    assert.ok(legacy.has(row.file)&&!active.has(row.file),row.file+' must remain runnable in the historical lane');
+    assert.ok(row.reason.length>=12&&row.replacements.length>0,row.file+' requires a reason and active coverage');
+    for(const next of row.replacements)assert.ok(active.has(next),next+' replacement must be active');
+    const text=fs.readFileSync(path.join(ROOT,'tests',row.file),'utf8').replace(/\r\n/g,'\n');
+    assert.equal(crypto.createHash('sha256').update(text).digest('hex'),row.sha256_lf,row.file+' original source');
+    superseded.add(row.file);
+  }
+  for(const name of expected)if(!superseded.has(name))assert.ok(active.has(name),name+' current regression cannot disappear');
   for(const [name,row] of retired){
     assert.ok(legacy.has(name)&&!active.has(name),name+' explicit historical lane');
     assert.match(row.sha256,/^[a-f0-9]{64}$/);

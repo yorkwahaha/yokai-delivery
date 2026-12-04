@@ -274,7 +274,7 @@ window.SKILLFX = (() => {
     fn(core?Math.min(rank,3):rank,params,rank);
     if(['katana','barrier','needle','boom','fire','thunder'].includes(id))accent(id,event,rank,params);
   }
-  function paint(ctx,id,level,params={}) {
+  function paint(ctx,id,level,params={},narrowWind=false) {
     const rank=tierOf(level);
     if(id==='boom' && drawOfudaProjectile(ctx,rank,params)) return;
     if(id==='boom'&&window.ONMYO_VFX?.ofuda){
@@ -285,7 +285,7 @@ window.SKILLFX = (() => {
     if(id==='fire'&&rank===5&&!params.orbit){dragonBody(ctx,params,rank);return;}
     if(id==='boom'&&rank===5){yinBody(ctx,params,rank);return;}
     if(!skills[id]?.body)return;
-    if(!['needle','boom','fire'].includes(id)){skills[id].body(ctx,rank,params,rank);return;}
+    if(!['needle','boom','fire'].includes(id)){skills[id].body(ctx,rank,params,rank,narrowWind);return;}
     const {x,y}=params,color=id==='needle'?(params.frost?'#7ed9ed':'#d9e7f0'):id==='boom'?'#ed8d4d':'#ffb464';
     FX.glow(ctx,x,y,(id==='needle'?[22,26,30,34,38]:[30,40,50,64,82])[rank-1],color,[0.15,0.18,0.2,0.23,0.28][rank-1]);
     // 程序化備援仍維持三段；body 額外拿完整 rank，五階點陣圖不再被壓成 Lv3。
@@ -817,16 +817,21 @@ window.SKILLFX = (() => {
   define('ghost',{body:(ctx,t,p)=>p.dragon?dragonBody(ctx,p):p.fireAttack?fireAttackBody(ctx,p):ghostBody(ctx,p)});
   define('wind',{
     trail(){},
-    body(ctx,t,{x,y,ang,size=360,flipY=false}){
+    body(ctx,t,{x,y,ang,size=360,flipY=false},rank,narrowWind){
       const ranked=rankedArt('katana',5);
       const art=ranked || window.ART?.katana_wave_ukiyoe;
       if(art && art.naturalWidth>0 && art.naturalHeight>0){
-        const h=size,w=h*art.naturalWidth/art.naturalHeight;
+        // Compensate for transparent margins: at 442 units, the painted tips
+        // reach about 85% of the ordinary enemy's 202-unit transverse window.
+        const h=narrowWind ? size*(520/360)*.85 : size;
+        // The bright front extends about 47% of the ranked square from center.
+        // At 160 world units across X, it lands near the ordinary enemy's 75-unit front.
+        const w=narrowWind ? size*(160/360) : h*art.naturalWidth/art.naturalHeight;
         // 新五階圖資產本身已按正確飛行方向繪製；舊單圖備援才需要鏡射。
         ctx.save();ctx.translate(x,y);ctx.rotate(ang);
         if(flipY)ctx.scale(1,-1);
         if(!ranked)ctx.scale(-1,1);
-        if(motion()){
+        if(motion() && !narrowWind){
           ctx.globalAlpha=0.08;
           ctx.drawImage(art,-w*0.5+14,-h*0.505,w*1.01,h*1.01);
         }

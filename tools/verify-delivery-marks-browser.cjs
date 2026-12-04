@@ -2,6 +2,7 @@
 
 // Controlled, short Chrome checks against the running DEV preview.
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs/promises");
 const { chromium } = require("playwright");
 
@@ -34,12 +35,12 @@ async function watch(page, options) {
   });
 }
 
-async function probeDelivery(page) {
+async function probeDelivery(page, baseline) {
   // Observe the working game via the HTTP response. Moving a courier onto a
   // pad still uses the shipping game's dwell, media, and answer handlers.
   await page.route("**/js/game.js?*", async route => {
     const response = await route.fetch();
-    const source = await response.text();
+    const source = baseline?.game || await response.text();
     const end = source.lastIndexOf("})();");
     assert.ok(end > 0);
     const hook = [
@@ -47,6 +48,18 @@ async function probeDelivery(page) {
       "  state: () => ({pickup:!!inter, job:!!job, inputMode,",
       "    heard:job?.parcel?.audioHeard, fallback:job?.parcel?.fallback, ready:deliveryPadsReadySafe(),",
       "    reading:!!job?.reading, title:STAGE.id}),",
+      "  order: () => orders[0] && ({id:orders[0].cardEventId, jp:orders[0].word.jp, marks:orders[0].marksAtDispatch, mode:orders[0].mode}),",
+      "  held: () => job && ({id:job.cardEventId, marks:job.marksAtDispatch, mode:job.parcel?.mode || 'text'}),",
+      "  screen: () => state,",
+      "  currentMarks: jp => CARD_DELIVERY.openCards(localStorage, location).marks(jp),",
+      "  depart(stage) { localStorage.setItem(OVERWORLD_LAST_KEY,stage); activateMenu('start'); confirmOverworld(); },",
+      "  shorten() { titleCardT=0; runIntroOffered=true; spawnT=surgeT=Infinity; },",
+      "  nearPickup() { const h=orders[0].from; Object.assign(P,{x:h.x,y:h.y+64}); },",
+      "  arrive() { Object.assign(P,{x:job.to.x,y:job.to.y+70}); },",
+      "  expirePickup() { orders[0].life=.01; orderT=0; },",
+      "  expireAnswer() { job.barrierTimer=.01; },",
+      "  leave() { togglePause(); activateMenu('menu'); activateMenu('exit-confirm'); },",
+      "  flood() { for (let i=0;i<68;i++) { orders=[]; makeOrder(); } },",
       "  touchPoint: () => { const v = VIEWPORT.get(); return [(btnE.x+v.offsetX)*v.scale,(btnE.y+v.offsetY)*v.scale]; },",
       "  aim(correct) {",
       "    const words = hiddenParcel() ? job.parcel.options.map(option => option.word) : job.ans;",
@@ -54,6 +67,19 @@ async function probeDelivery(page) {
       "  }",
       "};",
       "function deliveryPadsReadySafe() { return !!job && (!hiddenParcel() || listening.ready(job.parcel)); }",
+      "let wantedJp = null;",
+      "window.qaDelivery.target = jp => { wantedJp=jp; };",
+      "const drawDelivery = CARD_DELIVERY.choose;",
+      "CARD_DELIVERY.choose = (pool, excludes, random) => {",
+      "  if (!wantedJp) return drawDelivery(pool,excludes,random);",
+      "  const table = CARD_DELIVERY.openCards(localStorage,location).choose(pool,excludes,()=>0).weights;",
+      "  let offset=0;",
+      "  for (const entry of table?.entries || []) {",
+      "    if (entry.jp===wantedJp) return drawDelivery(pool,excludes,()=> (offset+entry.weight/2)/table.sum);",
+      "    offset+=entry.weight;",
+      "  }",
+      "  return drawDelivery(pool,excludes,random);",
+      "};",
       "window.qaAudio = [];",
       "const reportSpeech = AUDIO.speakRecorded;",
       "AUDIO.speakRecorded = (...args) => { window.qaAudio.push(args[0]); return reportSpeech.apply(AUDIO,args); };"
@@ -62,10 +88,198 @@ async function probeDelivery(page) {
   });
 }
 
+async function standardDelivery(browser, errors) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+  const bamboo = "bamboo-maze";
+  const officialSave = "yokai-delivery-cards-v1";
+  const baseline = process.argv.includes("--baseline") ? Object.fromEntries(
+    ["game", "dev-mode", "card-collection", "card-delivery-bridge"].map(name =>
+      [name, execFileSync("git", ["show", `0b7f6e7:js/${name}.js`], { encoding: "utf8" })])) : null;
+  const newPage = async () => {
+    const page = await context.newPage();
+    await watch(page, { errors });
+    if (baseline) {
+      for (const [name, body] of Object.entries(baseline)) {
+        if (name === "game") continue;
+        await page.route(`**/js/${name}.js?*`, route => route.fulfill({ body, contentType: "application/javascript" }));
+      }
+    }
+    await probeDelivery(page, baseline);
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("yokai-delivery-v1")) {
+        const stages = ["night-town", "rain-port", "sakura-pass", "bamboo-maze", "hyakki-kyoto", "snow-temple", "spirit-ferry", "yomi"];
+        localStorage.setItem("yokai-delivery-v1", JSON.stringify({ v: 1, m: {}, progress: {
+          unlocked: Object.fromEntries(stages.map(id => [id, true])),
+          completed: Object.fromEntries(stages.slice(0, -1).map(id => [id, true])), stages: {}
+        } }));
+      }
+      localStorage.setItem("yokai-tutorial-v1", '"skip"');
+      localStorage.setItem("yokai-delivery-dev-v1:tutorial-v1", '"skip"');
+    });
+    return page;
+  };
+  const enter = async (page, stage, jp, marks) => {
+    await page.goto(origin + "/");
+    await page.waitForFunction(() => window.qaDelivery?.screen() === "menu");
+    assert.equal(await page.locator("#dev-stage-picker").count(), 0);
+    await observePickup(page);
+    await page.evaluate(({ stage, jp }) => { qaDelivery.target(jp); qaDelivery.depart(stage); }, { stage, jp });
+    await page.waitForFunction(stage => qaDelivery.state().title === stage && qaDelivery.screen() === "play", stage);
+    await page.evaluate(() => qaDelivery.shorten());
+    const order = await page.evaluate(() => qaDelivery.order());
+    assert.ok(order?.id);
+    if (jp) assert.equal(order.jp, jp);
+    assert.equal(order.marks, marks);
+    assert.equal(order.mode, marks < 2 ? "text" : "listening");
+    assert.equal(await page.evaluate(jp => UI.wordGallery().cards.find(card => card.key === jp)?.marks, order.jp), marks);
+    return order;
+  };
+  const pickupOrder = async (page, order) => {
+    await page.evaluate(() => qaDelivery.nearPickup());
+    await page.waitForFunction(() => qaDelivery.state().pickup);
+    await page.waitForFunction(id => window.qaPickup?.id === id, order.id);
+    const labels = await page.evaluate(() => qaPickup.labels.map(row => row.text));
+    assert.ok(labels.includes(`目前收藏 ${order.marks}/4`));
+    assert.equal(labels.some(text => text.startsWith("聽辨貨箱")), order.mode === "listening");
+    await page.keyboard.press("KeyE");
+    await page.waitForFunction(() => qaDelivery.state().job);
+    assert.deepEqual(await page.evaluate(() => qaDelivery.held()), { id: order.id, marks: order.marks, mode: order.mode });
+    await page.waitForFunction(() => qaDelivery.state().ready || qaDelivery.state().fallback);
+    assert.equal(await page.evaluate(() => qaDelivery.state().fallback ?? null), null);
+  };
+  const arrive = async page => {
+    await page.evaluate(() => qaDelivery.arrive());
+    await page.waitForFunction(() => qaDelivery.state().reading);
+  };
+  const answer = async (page, correct) => {
+    await arrive(page);
+    await page.evaluate(correct => qaDelivery.aim(correct), correct);
+    await page.waitForFunction(() => !qaDelivery.state().job);
+  };
+  const mark = (page, jp) => page.evaluate(jp => qaDelivery.currentMarks(jp), jp);
+  const downloadTrace = async page => {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "下載配送診斷 JSON", exact: true }).click();
+    return JSON.parse(await fs.readFile(await (await download).path(), "utf8"));
+  };
+  try {
+    const a = await newPage();
+    let order = await enter(a, bamboo, null, 0);
+    const { jp } = order;
+    assert.equal(await a.evaluate(key => localStorage.getItem(key), officialSave), null);
+    await pickupOrder(a, order);
+    await a.evaluate(() => qaDelivery.leave());
+    assert.equal(await a.evaluate(() => qaDelivery.screen()), "menu");
+    assert.equal(await mark(a, jp), 0);
+
+    order = await enter(a, bamboo, jp, 0);
+    await pickupOrder(a, order);
+    await answer(a, false);
+    assert.equal(await mark(a, jp), 0);
+    order = await enter(a, bamboo, jp, 0);
+    await pickupOrder(a, order);
+    await arrive(a);
+    await a.evaluate(() => qaDelivery.expireAnswer());
+    await a.waitForFunction(() => !qaDelivery.state().job);
+    assert.equal(await mark(a, jp), 0);
+
+    order = await enter(a, bamboo, jp, 0);
+    await a.evaluate(() => qaDelivery.expirePickup());
+    await a.waitForFunction(id => qaDelivery.order()?.id && qaDelivery.order().id !== id, order.id);
+    const replacement = await a.evaluate(() => qaDelivery.order());
+    assert.deepEqual({ ...replacement, id: order.id }, order);
+    await pickupOrder(a, replacement);
+    assert.equal(await mark(a, jp), 0);
+    await answer(a, true);
+    assert.equal(await mark(a, jp), 1);
+
+    const tabB = await newPage();
+    order = await enter(a, bamboo, jp, 1);
+    await pickupOrder(a, order);
+    const second = await enter(tabB, bamboo, jp, 1);
+    assert.notEqual(second.id, order.id);
+    await pickupOrder(tabB, second);
+    await answer(tabB, true);
+    assert.equal(await mark(a, jp), 2);
+    assert.equal(await a.evaluate(jp => UI.wordGallery().cards.find(card => card.key === jp)?.marks, jp), 2);
+    assert.equal((await a.evaluate(() => qaDelivery.held())).mode, "text");
+    await answer(a, true);
+    assert.equal(await mark(a, jp), 2, "stale text order cannot award a listening stamp");
+
+    await enter(tabB, "yomi", jp, 2);
+    for (const marks of [2, 3, 4]) {
+      order = await enter(a, bamboo, jp, marks);
+      await pickupOrder(a, order);
+      assert.equal(await a.evaluate(() => qaDelivery.state().heard), true);
+      await answer(a, true);
+      assert.equal(await mark(tabB, jp), Math.min(marks + 1, 4));
+    }
+    const officialBeforeDev = await a.evaluate(key => localStorage.getItem(key), officialSave);
+    console.log("PASS", baseline ? "0b7f6e7" : "local", "official Bamboo", jp,
+      "0→1→2→3→4→4, new tab, Yomi, labels/gallery, unchanged dispatch, wrong/expired/cancel/reissue");
+    if (baseline) return;
+
+    await a.goto(origin + "/?dev=1&deliveryTrial=1&stage=" + bamboo);
+    await observePickup(a);
+    await a.getByRole("button", { name: "開發選關", exact: true }).click();
+    await a.getByRole("button", { name: "直接進關", exact: true }).click();
+    await a.waitForFunction(() => qaDelivery.screen() === "play" && qaDelivery.state().title === "bamboo-maze");
+    await a.evaluate(() => qaDelivery.shorten());
+    order = await a.evaluate(() => qaDelivery.order());
+    await pickupOrder(a, order);
+    await answer(a, true);
+    await a.evaluate(() => qaDelivery.leave());
+    const report = await downloadTrace(a);
+    const row = report.orders.find(row => row.orderId === order.id);
+    assert.equal(row.namespace, "yokai-delivery-dev-cards-v1");
+    assert.equal(row.standardRules, true);
+    assert.equal(row.source, "collection-empty");
+    assert.equal(row.wordId.startsWith("delivery-bamboo-maze-"), true);
+    assert.equal(row.packId.startsWith("delivery-bamboo-maze-"), true);
+    assert.equal(row.marksAtDispatch, 0);
+    assert.equal(row.challengeMark, 1);
+    assert.equal(row.mode, "text");
+    assert.equal(row.pickupMode, "text");
+    assert.equal(row.outcome, "delivered");
+    assert.equal(row.completion.awarded, true);
+    assert.deepEqual([row.completion.before, row.completion.after, row.completion.persisted], [0, 1, true]);
+    assert.ok(report.scripts.some(src => src.includes("game.js?v=")));
+    await a.evaluate(jp => qaDelivery.target(jp), order.jp);
+    await a.getByRole("button", { name: "直接進關", exact: true }).click();
+    await a.evaluate(() => qaDelivery.shorten());
+    const retry = await a.evaluate(() => qaDelivery.order());
+    await pickupOrder(a, retry);
+    await answer(a, false);
+    await a.evaluate(() => qaDelivery.leave());
+    const retryRow = (await downloadTrace(a)).orders.find(row => row.orderId === retry.id);
+    assert.deepEqual([retryRow.source, retryRow.marksAtDispatch, retryRow.outcome, retryRow.completion],
+      ["collection-journal", 1, "wrong-answer", null]);
+    await a.evaluate(() => qaDelivery.flood());
+    const bounded = await downloadTrace(a);
+    assert.equal(bounded.orders.length, 64);
+    assert.ok(bounded.dropped >= 5);
+    assert.equal(bounded.orders.some(row => row.orderId === order.id), false);
+    assert.equal(await a.evaluate(key => localStorage.getItem(key), officialSave), officialBeforeDev);
+    console.log("PASS DEV Bamboo JSON download, lifecycle, source, isolated namespace and 64-order capacity");
+
+    const fixturePage = await newPage();
+    await delivery(fixturePage, origin, bamboo, { marks: 2 });
+    await fixturePage.evaluate(() => qaDelivery.leave());
+    // The lab opens its controls outside the regular stage selector panel.
+    await fixturePage.getByRole("button", { name: "開發選關", exact: true }).click();
+    const fixtureTrace = (await downloadTrace(fixturePage)).orders.find(row => row.source === "fixture-memory");
+    assert.deepEqual([fixtureTrace.mode, fixtureTrace.completion.before, fixtureTrace.completion.after, fixtureTrace.completion.persisted],
+      ["listening", 2, 3, null]);
+    assert.equal(await fixturePage.evaluate(key => localStorage.getItem(key), officialSave), officialBeforeDev);
+    console.log("PASS DEV Bamboo listening fixture remains isolated and distinctly labelled in the trace");
+  } finally { await context.close(); }
+}
+
 async function observePickup(page) {
   await page.evaluate(() => {
     const draw = UI.drawPickupOrder;
     UI.drawPickupOrder = (ctx, order, x, y) => {
+      if (window.qaDelivery?.order()?.id !== order.cardEventId) return draw(ctx, order, x, y);
       const fillText = ctx.fillText, drawImage = ctx.drawImage;
       const labels = [], images = [];
       ctx.fillText = function(text, tx, ty, maxWidth) {
@@ -80,7 +294,7 @@ async function observePickup(page) {
       };
       try { draw(ctx, order, x, y); }
       finally { ctx.fillText = fillText; ctx.drawImage = drawImage; }
-      window.qaPickup = { labels, images, jp: order.word.jp, zh: order.word.zh };
+      window.qaPickup = { id: order.cardEventId, labels, images, jp: order.word.jp, zh: order.word.zh };
     };
   });
 }
@@ -339,6 +553,11 @@ async function galleryCache(browser) {
     isMobile: true, hasTouch: true, serviceWorkers: "block" });
   const errors = [];
   try {
+    if (process.argv.includes("--standard")) {
+      await standardDelivery(browser, errors);
+      assert.deepEqual(errors, []);
+      return;
+    }
     if (process.env.YOKAI_BATTLE_GALLERY_ONLY === '1') {
       await battleGallery(desktop, origin, {errors});
       await battleGallery(tablet, lan, {errors,touch:true});

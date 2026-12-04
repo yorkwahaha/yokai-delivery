@@ -400,7 +400,8 @@
   const isStageCompleted = stageId => { syncJournal(); return d.progress.completed[stageId] === true; };
   const skillClearStage = Object.freeze({ ink_trail: "night-town", seal_nail: "rain-port", shikigami: "sakura-pass" });
   const expansionRelease = id => root.GAME_SKILL_EXPANSION?.releases[id];
-  const publicSkillPool = K === OFFICIAL_KEY || root.DEV_MODE?.isDeliveryTrial?.(root.location) === true;
+  const publicSkillPool = K === OFFICIAL_KEY || root.DEV_MODE?.isDeliveryTrial?.(root.location) === true
+    || root.DEV_MODE?.isMetaTrial?.(root.location) === true;
   function isExpansionSkillQualified(id) {
     return expansionRelease(id)?.published === true && publicSkillPool;
   }

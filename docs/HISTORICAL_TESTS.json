@@ -619,6 +619,14 @@
     "viewport.test.cjs",
     "water-slam-alpha-sfx-20261102.test.cjs"
   ],
+  "superseded_current": [
+    {
+      "file": "playtest-r8-ui.test.cjs",
+      "sha256_lf": "5fff54f3ca2037de6207e84fbc59bf100cc09e3b6f7d575b3ad5ec88107dafbd",
+      "reason": "R8 directly invokes the delivery-seal painter retired by d136c56. Current startup, HUD, and level-up UI are covered by the retirement regressions.",
+      "replacements": ["game-ui-washi-redesign.test.cjs", "game-ui-upgrade-phase42.test.cjs", "v3-core.test.cjs"]
+    }
+  ],
   "promoted": [
     "phase-f3-audio-20261127.test.cjs",
     "ink-variants-seal-nail-20261117.test.cjs"

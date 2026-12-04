@@ -26,6 +26,9 @@ const frozenHistorical=new Set([
 
 const currentPrefix=/^(game-.*phase\d+|game-combat-audit-hardening|core-(multi-enemy-stage|stateful-contracts)|audit-p1-|audio-gamepad-home-hotfix|phase2-geometry-audit|third-audit-regressions|water-slam-alpha-sfx|combat-targeting|combat-boundaries-stage-tutorial|boom-behavior|boss-(music|telegraph-delegate|ring-sweep)|evolutions|fx\.|skillfx\.|game-balance|progression|v3-boss-ai|v3-core|v3-contract-gate)/;
 const currentExact=new Set([
+  'tool-lab-properties.test.cjs',
+  'tool-lab-autoplay-policy.test.cjs',
+  'tool-lab-a4.test.cjs',
   'audit-20261128-hardening.test.cjs',
   'public-release-contract.test.cjs',
   'active-skills-10-13.test.cjs',
@@ -112,11 +115,11 @@ const currentExact=new Set([
   'muse-boss-phone-read.test.cjs',
   'b10-charm-ui-20261101.test.cjs',
   'audio-flow-polish-r1.test.cjs',
-  // Second independent review: current multi-Boss quiz, six-skill whitelist
-  // and compact horizontal UI each pass without changing their contracts.
+  // Second independent review: current multi-Boss quiz and six-skill whitelist.
   'b3-night-town-boss-quiz.test.cjs',
   'b3-night-town-six-skills.test.cjs',
-  'playtest-r8-ui.test.cjs',
+  // R8's original three tests require the retired delivery-seal renderer.
+  // Leave their source in the historical lane and test its absence in current UI.
   // Individually verified passing historic files; frozen snapshots stay archival.
   'agy-m1-n3.test.cjs',
   'agy-m1-n4.test.cjs',

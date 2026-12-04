@@ -282,12 +282,17 @@ const YOKAI_SKILL_EXPANSION = (() => {
   const eligibleForPull = e => valid(e) && e.type!=="boss" && !e.displacementImmune &&
     !e.knockbackImmune && !(e.freezeT>0) && !e.knockQueue?.length && !e.bambooRush &&
     !e.revealT && (!e.hazard || e.hazard.phase==="recover");
+  const windResistant = e => armored(e) || e.type==="shiome";
 
   function create() {
     const grid=createGrid();
     const cooldowns=Object.fromEntries(ids.map(id=>[id,0]));
     let arrows=[], bowTrail=null, balls=[], shards=[], flashes=[], bow=null, follow=null, web=null, winds=[];
+    let trails=[];
+    const ribbons=new Map(), cutMarks=new Map(), labelSlots=new Set();
+    let clock=0, webSlowUntil=new WeakMap();
     const clear = () => {
+      trails=[]; ribbons.clear(); cutMarks.clear(); labelSlots.clear(); clock=0; webSlowUntil=new WeakMap();
       arrows=[]; bowTrail=null; balls=[]; shards=[]; flashes=[]; bow=null; follow=null; web=null; winds=[]; grid.clear();
     };
     function reset() {
@@ -298,9 +303,9 @@ const YOKAI_SKILL_EXPANSION = (() => {
       if (flashes.length >= 16) flashes.shift();
       flashes.push({id,event,x,y,time:.26,...extra});
     }
-    function damage(env,enemy,amount,critEligible=true,feedback="direct") {
+    function damage(env,enemy,amount,critEligible,feedback,skillId) {
       const crit=critEligible && env.crit?.();
-      return env.hit(enemy,amount*(crit ? crit.mult : 1),!!crit?.isCrit,feedback);
+      return env.hit(enemy,amount*(crit ? crit.mult : 1),!!crit?.isCrit,feedback,skillId);
     }
     function bowTarget(origin, s) {
       return grid.nearest(origin,s.range,undefined,(e,d)=>{
@@ -361,7 +366,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
           flash(p.id,primary ? "heavy" : "impact",e.x,e.y,heavy?{visualWidth:primary?260:150,foreground:true,lift:16,awakened:true}:{});
           env.cue?.(p.id,heavy ? "heavy" : "impact");
           const hpBefore=e.hp;
-          damage(env,e,p.s.damage*scale*type*distant,true,heavy&&!primary?"burst":"direct");
+          damage(env,e,p.s.damage*scale*type*distant,true,heavy&&!primary?"burst":"direct","hamaya");
           if (heavy && env.reportPierce && e.hp < hpBefore) {
             p.damagedCount=(p.damagedCount || 0)+1;
             if (env.wasWindPulled(e)) p.pulledCount=(p.pulledCount || 0)+1;
@@ -419,6 +424,16 @@ const YOKAI_SKILL_EXPANSION = (() => {
       const first=grid.nearest(env.player,s.range);
       if (!first) return false;
       const cast={bossImpact:new Set(),bossShatter:new Set()};
+      if (s.combatReview?.billiards) {
+        const launched=window.DEV_COMBAT_REVIEW.launchBalls(s,env,grid,first);
+        balls.push(...launched);
+        if (launched.length) env.cue?.(id,"cast");
+        return launched.length>0;
+      }
+      if (s.combatReview) {
+        cast.duel=first.type==="boss" && !grid.nearest(first,s.bounce,e=>e!==first);
+        if (s.combatReview.finish) cast.finishes=new Set();
+      }
       if (s.awakened) {
         const origin=position(env.player);
         const aim=Math.atan2(first.y-origin.y,first.x-origin.x);
@@ -427,7 +442,8 @@ const YOKAI_SKILL_EXPANSION = (() => {
           const x=origin.x+Math.cos(angle)*14, y=origin.y+Math.sin(angle)*14;
           balls.push({x,y,id,event:"ball",target:i===0?first:null,s,cast,origin,
             scale:i===0?1:.55,life:s.life,hits:new Set(),angle,spin:angle,
-            launchAngle:angle,launchLeft:s.launchDistance,awakened:true,visualWidth:58});
+            launchAngle:angle,launchLeft:i===0 && cast.duel ? Math.min(48,s.launchDistance) : s.launchDistance,
+            awakened:true,visualWidth:58});
         }
         flash(id,"cast",origin.x,origin.y,{awakened:true,visualWidth:94});
         env.cue?.(id,"cast");
@@ -456,8 +472,10 @@ const YOKAI_SKILL_EXPANSION = (() => {
       const {s,cast,lastImpact,id}=ball;
       if (!s.shards || !lastImpact || !env.running()) return;
       const {x,y}=lastImpact;
-      flash(id,"shatter",x,y,{radius:s.shardRange,awakened:s.awakened});
-      env.cue?.(id,"shatter");
+      if (!ball.shatterShown) {
+        flash(id,"shatter",x,y,{radius:s.shardRange,awakened:s.awakened});
+        env.cue?.(id,"shatter");
+      }
       const cap=Math.min(s.shards,14-shards.length);
       const targets=[];
       grid.circle(lastImpact,s.shardRange,(e,d)=>{
@@ -479,21 +497,85 @@ const YOKAI_SKILL_EXPANSION = (() => {
       const t=Math.min(1,speed*dt/(length || 1));
       return {x:p.x+dx*t,y:p.y+dy*t};
     }
+    function iceFollow(ball) {
+      const {s,hits}=ball;
+      if (hits.size>=s.hits) return null;
+      const finishing=s.combatReview && hits.size>=2;
+      const threshold=finishing ? s.damage*s.impact*ball.scale*(hits.size===s.hits-1 ? s.combatReview.last : 1.55) : 0;
+      return grid.nearest(ball,s.bounce,e=>canBounce(ball,e),
+        finishing ? e=>e.type!=="boss" && e.hp<=threshold ? 0 : 1 : undefined);
+    }
+    function iceEcho(ball,target) {
+      const {x,y,s,cast,id}=ball;
+      if (!cast.duel || !s.combatReview.echo || cast.bossShatter.has(target) || shards.length>=14 || !grid.has(target)) return;
+      cast.bossShatter.add(target);
+      shards.push({x,y,id,event:"shard",target,life:.48,delay:.26,echo:true,awakened:s.awakened,
+        angle:Math.atan2(target.y-y,target.x-x),amount:s.damage*s.boss*s.combatReview.echo*ball.scale});
+    }
+    function iceTrail(ball,endX,endY) {
+      const {x,y}=ball;
+      if (ball.s.combatReview.ribbon) {
+        let ribbon=ribbons.get(ball);
+        if (!ribbon) {ribbon={runs:[]};ribbons.set(ball,ribbon);}
+        const length=Math.hypot(endX-x,endY-y),angle=Math.atan2(endY-y,endX-x);
+        if (!length) return;
+        const last=ribbon.runs.at(-1);
+        if (last && Math.abs(last.angle-angle)<1e-8 && last.endX===x && last.endY===y) {
+          last.endX=endX;last.endY=endY;last.length+=length;
+        } else ribbon.runs.push({id:"ice_ball",event:"iceTrail",ball,x,y,endX,endY,angle,length,ground:true,ribbon:true});
+        ribbon.fade=.14;
+        const tilt=window.VIEWPORT?.tiltScale?.() || 1;
+        const projected=run=>Math.hypot(run.endX-run.x,(run.endY-run.y)*tilt);
+        let excess=ribbon.runs.reduce((sum,run)=>sum+projected(run),0)-ball.visualWidth*5;
+        while (excess>1e-7 && ribbon.runs.length) {
+          const head=ribbon.runs[0],screenLength=projected(head);
+          const cut=Math.min(screenLength,excess),trim=head.length*cut/screenLength;
+          head.x+=Math.cos(head.angle)*trim;head.y+=Math.sin(head.angle)*trim;
+          head.length-=trim;excess-=cut;
+          if (head.length<1e-7) ribbon.runs.shift();
+        }
+        return;
+      }
+      if (trails.length>=48) trails.shift();
+      trails.push({id:"ice_ball",event:"iceTrail",ball,endX,endY,x,y,ground:true,time:.12,
+        angle:Math.atan2(endY-y,endX-x),length:Math.hypot(endX-x,endY-y)});
+    }
     function stepBalls(dt,env) {
       for (const p of shards) {
         if (!env.running()) break;
+        if (p.delay>0 && (p.delay-=dt)>0) continue;
         p.life-=dt;
         if (p.life<=0 || !grid.has(p.target)) { p.life=0; continue; }
         const end=advance(p,dt,820);
         if (contact(p.x,p.y,end.x,end.y,p.target,11)!==Infinity) {
           p.life=0;
-          damage(env,p.target,p.amount);
+          if (p.echo) {
+            const hp=p.target.hp;
+            damage(env,p.target,p.amount,false,"burst","ice_ball");
+            if (p.target.hp<hp) {
+              flash(p.id,"shatter",p.target.x,p.target.y,{radius:46,awakened:p.awakened});
+              env.cue?.(p.id,"shatter");
+            }
+          } else damage(env,p.target,p.amount,true,"direct","ice_ball");
         } else Object.assign(p,end);
       }
       shards=shards.filter(p=>p.life>0);
       for (const p of balls) {
         if (!env.running()) break;
         p.life-=dt;
+        if (p.s.combatReview?.billiards) {
+          if (p.life>0) window.DEV_COMBAT_REVIEW.rollBall(p,dt,env,grid,contact,(e,amount,origin,budget)=>{
+            const hp=e.hp,crit=env.crit?.();
+            const requested=Math.min(budget,amount*(crit?.mult ?? 1));
+            env.hit(e,requested,!!crit?.isCrit,"direct",p.id);
+            if (e.hp>=hp) return false;
+            if (e.type!=="boss" && !e.displacementImmune && !e.knockbackImmune)
+              env.knock?.(e,windResistant(e) ? 13 : 46,origin);
+            return requested;
+          },(wall,x=p.x,y=p.y)=>flash(p.id,wall ? "shard" : "impact",x,y,
+            {angle:p.angle,visualWidth:wall ? 28 : 42,time:.16}),iceTrail);
+          continue;
+        }
         p.spin+=dt*8;
         const launching=p.s.awakened && p.launchLeft>0;
         if (p.life>0 && !launching && (!grid.has(p.target) || !canBounce(p,p.target))) {
@@ -529,16 +611,50 @@ const YOKAI_SKILL_EXPANSION = (() => {
         if (boss) p.cast.bossImpact.add(target);
         flash(p.id,"impact",p.x,p.y,{awakened:p.s.awakened});
         env.cue?.(p.id,"impact");
-        damage(env,target,p.s.damage*p.s.impact*p.scale*(boss?p.s.boss:1));
-        p.target=p.hits.size<p.s.hits && grid.nearest(p,p.s.bounce,e=>canBounce(p,e));
+        const review=p.s.combatReview;
+        if (review) {
+          const next=iceFollow(p);
+          const terminal=p.hits.size>=p.s.hits || p.hits.size>=3 && !next;
+          const scale=boss ? p.s.boss : window.DEV_COMBAT_REVIEW.iceRebound(p,terminal);
+          const hp=target.hp;
+          damage(env,target,p.s.damage*p.s.impact*p.scale*scale,true,"direct","ice_ball");
+          if (boss && target.hp<hp) iceEcho(p,target);
+          if (!boss && target.hp<hp && terminal && review.finish && env.running()) {
+            const finish=window.DEV_COMBAT_REVIEW.iceBlast(grid,p,(e,amount)=>{
+              const before=e.hp;
+              damage(env,e,amount,false,"burst","ice_ball");
+              return e.hp<before;
+            },env.running);
+            if (finish.hits) {
+              p.shatterShown=true;
+              flash(p.id,"shatter",p.x,p.y,{radius:finish.radius,awakened:p.s.awakened});
+              env.cue?.(p.id,"shatter");
+            }
+          }
+          p.target=grid.has(next) ? next : iceFollow(p);
+        } else {
+          damage(env,target,p.s.damage*p.s.impact*p.scale*(boss?p.s.boss:1),true,"direct","ice_ball");
+          p.target=p.hits.size<p.s.hits && grid.nearest(p,p.s.bounce,e=>canBounce(p,e));
+        }
         if (!p.target) { p.life=0; fracture(p,env); }
       }
       balls=balls.filter(p=>p.life>0);
     }
 
     function weave(env,s) {
+      const review=s.combatReview;
+      if (review?.area) {
+        const area=window.DEV_COMBAT_REVIEW.webArea(env,s);
+        if (!area) return false;
+        web={s,area,age:0,exposure:new WeakMap(),castFrom:position(env.player),actors:env.enemies};
+        env.cue?.("spider_silk","cast");
+        return true;
+      }
       const candidates=[];
-      grid.circle(env.player,s.range,(enemy,distance)=>candidates.push({enemy,distance}),Infinity);
+      grid.circle(env.player,s.range,(enemy,distance)=>{
+        if (!review?.fixed || enemy.type==="boss" || enemy.type!=="mis" && !enemy.displacementImmune &&
+            !enemy.knockbackImmune && !enemy.bambooRush && !enemy.revealT) candidates.push({enemy,distance});
+      },Infinity);
       if (!candidates.length) return false;
       candidates.sort((a,b)=>a.distance-b.distance);
       const nodes=[], edges=[];
@@ -569,7 +685,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
       }
       function addAnchor(enemy) {
         const anchor={...position(enemy),enemy};
-        for (const a of nodes) if (connects(a,anchor))
+        if (!review) for (const a of nodes) if (connects(a,anchor))
           edges.push({a,b:anchor,lastA:position(a),lastB:position(anchor)});
         nodes.push(anchor);
       }
@@ -592,31 +708,43 @@ const YOKAI_SKILL_EXPANSION = (() => {
         if (!next) break;
         addAnchor(next);
       }
+      if (review) for (const {a,b} of window.DEV_COMBAT_REVIEW.silkLinks(nodes,connects,review.extraLinks[s.level-3]))
+        edges.push({a,b,lastA:position(a),lastB:position(b)});
       const observations=new WeakMap();
       if (edges.length) for (const enemy of env.enemies) if (valid(enemy)) observations.set(enemy,position(enemy));
       web={nodes,edges,s,castFrom:position(env.player),age:0,nextTick:silkTickInterval,count:0,
-        observations,lastHits:new WeakMap(),bound:new Map(nodes.map(node=>[node.enemy,node]))};
+        observations,lastHits:new WeakMap(),bound:new Map(nodes.map(node=>[node.enemy,node])),echoes:0};
       env.cue?.("spider_silk","cast");
       for (const {enemy} of nodes) {
         if (!env.running()) break;
-        if (grid.has(enemy)) damage(env,enemy,silkDamage(s.bindDamage,enemy,s),false,"burst");
+        if (grid.has(enemy)) damage(env,enemy,silkDamage(s.bindDamage,enemy,s),false,"burst","spider_silk");
       }
       return true;
     }
 
     function anchorDeath(enemy) {
-      const anchor=web?.bound.get(enemy);
+      const anchor=web?.bound?.get(enemy);
       if (!anchor) return;
-      anchor.x=enemy.x;
-      anchor.y=enemy.y;
+      if (!web.s.combatReview?.fixed) Object.assign(anchor,position(enemy));
       anchor.enemy=null;
       web.bound.delete(enemy);
     }
 
     function silkCollapse(field,env) {
       const {s,nodes,edges,bound}=field, id="spider_silk";
+      const review=s.combatReview;
       const solo=nodes.length===1;
-      const strength=(s.awakened ? 1.75 : solo ? 1.25 : 0)+s.backcut;
+      const loneBoss=solo && nodes[0].enemy?.type==="boss";
+      const strength=(loneBoss && review ? review.solo : s.awakened ? review?.close ?? 1.75 :
+        solo ? 1.25 : review ? .65 : 0)+s.backcut;
+      if (review?.fixed) {
+        for (const {a,b} of edges) flash(id,"thread",a.x,a.y,{lift:30,awakened:s.awakened,
+          collapseThread:true,angle:Math.atan2(b.y-a.y,b.x-a.x),length:Math.sqrt(gap(a,b))});
+        if (loneBoss && grid.has(nodes[0].enemy)) damage(env,nodes[0].enemy,
+          silkDamage(s.damage*strength,nodes[0].enemy,s),false,"burst",id);
+        env.cue?.(id,"collapse");
+        return;
+      }
       if (!strength) return;
       const center={x:0,y:0};
       for (const node of nodes) { center.x+=node.x/nodes.length; center.y+=node.y/nodes.length; }
@@ -631,7 +759,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
       function cut(e,scale) {
         if (!remaining || !scale || !env.running() || !grid.has(e)) return;
         remaining--;
-        damage(env,e,silkDamage(s.damage*scale,e,s),false,"burst");
+        damage(env,e,silkDamage(s.damage*scale,e,s),false,"burst","spider_silk");
       }
       for (const e of bound.keys()) cut(e,strength);
       const nearbyScale=!s.awakened && solo ? s.backcut : strength;
@@ -640,14 +768,22 @@ const YOKAI_SKILL_EXPANSION = (() => {
         const minX=Math.min(...nodes.map(n=>n.x))-radius, maxX=Math.max(...nodes.map(n=>n.x))+radius;
         const minY=Math.min(...nodes.map(n=>n.y))-radius, maxY=Math.max(...nodes.map(n=>n.y))+radius;
         grid.visit(minX,minY,maxX,maxY,e=>{
+          if (review?.intersections) {
+            if (bound.has(e) || !remaining) return;
+            let lines=0;
+            for (const {a,b} of edges) if (closeSegments(e,e,a,b,58) && ++lines===2) break;
+            if (lines || gap(center,e)<=radius**2) cut(e,nearbyScale+(lines===2 ? review.intersections : 0));
+            return;
+          }
           if (!bound.has(e) && (gap(center,e)<=radius**2 ||
               edges.some(({a,b})=>closeSegments(e,e,a,b,65)))) cut(e,nearbyScale);
         });
-      } else grid.circle(center,radius,e=>{ if (!bound.has(e)) cut(e,nearbyScale); });
+      } else grid.circle(center,radius,e=>{ if (!bound.has(e)) cut(e,review ? s.backcut : nearbyScale); });
     }
 
     function silkCrossings(field,env) {
       const {s,edges,bound,observations,lastHits}=field;
+      const review=s.combatReview;
       const hitLimit=s.awakened?48:36;
       if (!edges.length || field.count>=hitLimit) return;
       let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
@@ -672,14 +808,28 @@ const YOKAI_SKILL_EXPANSION = (() => {
         const left=Math.min(x0,e.x), top=Math.min(y0,e.y), right=Math.max(x0,e.x), bottom=Math.max(y0,e.y);
         if (right<minX || left>maxX || bottom<minY || top>maxY) continue;
         const history=lastHits.get(e);
-        if (history && (history.count>=2 || field.age-history.age<.60-1e-7)) continue;
+        if (history && (!review?.fixed && history.count>=2 || field.age-history.age<(review?.interval ?? .60)-1e-7)) continue;
         const start={x:x0,y:y0};
-        const crossed=edges.some(edge=>right>=edge.minX && left<=edge.maxX &&
+        const crossed=edges.find(edge=>right>=edge.minX && left<=edge.maxX &&
           bottom>=edge.minY && top<=edge.maxY && crossesSilk(start,e,edge));
         if (!crossed) continue;
+        if (review) {
+          const hp=e.hp;
+          const cue=damage(env,e,silkDamage(s.damage*review.cut,e,s),false,"periodic","spider_silk");
+          if (!(e.hp<hp)) continue;
+          if (review.fixed && e.type!=="boss") webSlowUntil.set(e,{until:clock+review.slowLife,mult:1-review.slow});
+          crossed.cutUntil=field.age+.18;
+          field.count+=1;
+          lastHits.set(e,{age:field.age,count:(history?.count || 0)+1});
+          if (cue) {
+            flash("spider_silk","cut",e.x,e.y,{lift:30,visualWidth:s.awakened?112:82});
+            env.cue?.("spider_silk","cut");
+          }
+          continue;
+        }
         field.count++;
         lastHits.set(e,{age:field.age,count:(history?.count || 0)+1});
-        if (damage(env,e,silkDamage(s.damage,e,s),false,"periodic") !== false) {
+        if (damage(env,e,silkDamage(s.damage,e,s),false,"periodic","spider_silk") !== false) {
           flash("spider_silk","cut",e.x,e.y,{lift:30,visualWidth:s.awakened?112:82});
           env.cue?.("spider_silk","cut");
         }
@@ -691,17 +841,47 @@ const YOKAI_SKILL_EXPANSION = (() => {
 
     function silkTick(dt,env) {
       const field=web, {s,bound}=field;
+      if (field.area) {
+        field.actors=env.enemies;
+        const lived=Math.min(dt,s.life-field.age),review=window.DEV_COMBAT_REVIEW;
+        field.age+=dt;
+        let cut=false;
+        for (const e of env.enemies) {
+          if (!env.running()) break;
+          if (!review.targetable(e) || !review.insideWeb(field.area,e)) { field.exposure.delete(e); continue; }
+          let exposure=(field.exposure.get(e) || 0)+lived;
+          while (exposure+1e-7>=.25 && review.targetable(e) && env.running()) {
+            exposure-=.25;
+            const hp=e.hp;
+            damage(env,e,silkDamage(s.damage*.25*(s.awakened ? 3.2 : 2.4)*(s.combatReview.dpsScale ?? 1),e,s),false,"periodic","spider_silk");
+            cut ||= hp>e.hp;
+          }
+          field.exposure.set(e,Math.max(0,exposure));
+        }
+        if (cut) env.cue?.("spider_silk","cut");
+        if (field.age>=s.life-1e-7) web=null;
+        return;
+      }
       field.age+=dt;
       for (const [enemy,node] of bound) {
         if (!grid.has(enemy)) anchorDeath(enemy);
-        else { node.x=enemy.x; node.y=enemy.y; }
+        else if (!s.combatReview?.fixed) { node.x=enemy.x; node.y=enemy.y; }
       }
       while (field.nextTick<=field.age+1e-7 && field.nextTick<s.life-1e-7 && env.running()) {
         field.nextTick+=silkTickInterval;
         for (const enemy of bound.keys()) {
           if (!env.running()) break;
-          if (grid.has(enemy)) damage(env,enemy,silkDamage(s.tickDamage,enemy,s),false,"periodic");
+          if (grid.has(enemy)) damage(env,enemy,silkDamage(s.tickDamage,enemy,s),false,"periodic","spider_silk");
         }
+      }
+      const lone=field.nodes.length===1 && field.nodes[0].enemy;
+      const echo=s.combatReview?.echo;
+      if (echo && lone?.type==="boss" && field.echoes<2 &&
+          field.age+1e-7>=.90+field.echoes*.95 && env.running() && grid.has(lone)) {
+        field.echoes++;
+        const hp=lone.hp;
+        damage(env,lone,silkDamage(s.damage*echo,lone,s),false,"burst","spider_silk");
+        if (lone.hp<hp) flash("spider_silk","cut",lone.x,lone.y,{lift:42,visualWidth:104});
       }
       silkCrossings(field,env);
       if (field.age>=s.life-1e-7 && env.running()) {
@@ -752,31 +932,64 @@ const YOKAI_SKILL_EXPANSION = (() => {
       }
       winds=[makeField(chosen,s,"main")];
       if (s.awakened) {
-        const small={...s,twin:false,damage:s.damage*.50,radius:s.radius*.58,
+        const small={...s,twin:false,damage:s.damage*(s.combatReview?.cluster ? .75 : .50),radius:s.radius*.58,
           power:s.power*.72,pullCap:Math.floor(s.pullCap/2),hitCap:Math.floor(s.hitCap/2),
           drift:70,spinRate:8.5};
         // Randomized safe centers, distributed around the player instead of
         // stacking at the same enemy. Bounded search for narrow streets.
         for (let i=0;i<2;i++) {
           const phase=random()*Math.PI*2, radial=random();
-          let point;
-          for (let attempt=0;attempt<24;attempt++) {
+          let point, bestSite=-1, legalSites=0;
+          if (s.combatReview?.cluster) point=window.DEV_COMBAT_REVIEW.smallSite(env,grid,winds,small,safeCenter);
+          const hasCluster=!!point;
+          for (let attempt=0;!hasCluster && attempt<24;attempt++) {
             const angle=phase+attempt*Math.PI*(3-Math.sqrt(5));
             const radius=attempt<12?155+radial*(s.range-155):112+(attempt%3)*45;
             const candidate={x:env.player.x+Math.cos(angle)*radius,y:env.player.y+Math.sin(angle)*radius};
             if (safeCenter(candidate,env) && winds.every(f=>gap(f,candidate)>=100**2)) {
+              if (s.combatReview?.hold) {
+                const score=window.DEV_COMBAT_REVIEW.windSiteScore(grid,candidate,small.radius,winds,eligibleForPull,windResistant);
+                if (score>bestSite) { point=candidate; bestSite=score; }
+                if (++legalSites===6) break;
+                continue;
+              }
               point=candidate;break;
             }
           }
           if (!point) {
             point=centers.find(c=>safeCenter(c,env)&&winds.every(f=>gap(f,c)>=70**2));
           }
+          if (!point && s.combatReview?.hold) {
+            // A second legal street pocket may be close to another well.
+            for (let n=0;n<24;n++) {
+              const angle=phase+n*Math.PI/6, radius=n<12 ? 118 : 158;
+              const candidate={x:env.player.x+Math.cos(angle)*radius,y:env.player.y+Math.sin(angle)*radius};
+              if (safeCenter(candidate,env) && winds.every(f=>gap(f,candidate)>=42**2)) { point=candidate; break; }
+            }
+          }
           // In a genuinely confined corridor keep only legal fields.
           if (point) winds.push(makeField(point,small,"small"));
         }
       }
+      if (s.combatReview?.cluster) cast.fields=winds;
       env.cue?.("wind_hole","open");
+      if (s.combatReview?.cuts) for (const field of winds) sliceWind(field,env);
       return true;
+    }
+    function sliceWind(field,env) {
+      window.DEV_COMBAT_REVIEW.cutWind(grid,field,env,(e,amount)=>{
+        const hp=e.hp;
+        const labels=field.s.combatReview.cutLabels;
+        damage(env,e,amount,false,labels ? "windSlice" : "periodic","wind_hole");
+        if (e.hp>=hp) return;
+        if (labels) {
+          const previous=cutMarks.get(e);
+          if (previous) labelSlots.delete(previous.slot);
+          const mark=window.DEV_COMBAT_REVIEW.cutMark(e,Math.min(hp,hp-e.hp),labelSlots);
+          labelSlots.add(mark.slot);
+          cutMarks.set(e,{...mark,angle:field.spin,expires:clock+.20});
+        } else flash("wind_hole","slice",e.x,e.y,{angle:field.spin,visualWidth:40,time:.13});
+      });
     }
     function driftWind(field,dt,env) {
       const {s}=field;
@@ -803,30 +1016,45 @@ const YOKAI_SKILL_EXPANSION = (() => {
         const {s}=field;
         field.left-=dt;
         if (field.left<=1e-7) {
-          flash(id,"burst",field.x,field.y,{radius:s.radius,ground:true});
-          burst=true;
-          let remaining=s.hitCap;
-          grid.circle(field,s.radius,e=>{
-            if (!remaining || !env.running()) return;
-            // A boss cannot take stacked simultaneous primary bursts.
-            if (e.type==="boss" && field.cast.bossHits.has(e)) return;
-            if (e.type==="boss") field.cast.bossHits.add(e);
-            remaining--;
-            damage(env,e,s.damage*(e.type==="boss" ? s.boss : 1),false,"burst");
-          });
+          if (!s.combatReview?.cuts) {
+            flash(id,"burst",field.x,field.y,{radius:s.radius,ground:true});
+            burst=true;
+            if (s.combatReview?.hold) {
+              window.DEV_COMBAT_REVIEW.windBurst(grid,field,(e,scale)=>{
+                damage(env,e,s.damage*scale*(e.type==="boss" ? s.boss : 1),false,"burst",id);
+              },env.running);
+            } else {
+              let remaining=s.hitCap;
+              grid.circle(field,s.radius,e=>{
+                if (!remaining || !env.running()) return;
+                // A boss cannot take stacked simultaneous primary bursts.
+                if (e.type==="boss" && field.cast.bossHits.has(e)) return;
+                if (e.type==="boss") field.cast.bossHits.add(e);
+                remaining--;
+                damage(env,e,s.damage*(e.type==="boss" ? s.boss : 1),false,"burst","wind_hole");
+              });
+            }
+          }
           if (s.twin && field.role==="main" && env.running() && safeCenter(field,env)) {
             const secondary={...s,awakened:false,twin:false,damage:s.damage*.50,radius:s.radius*.68,
-              power:s.power*.72,life:.85,pullCap:Math.floor(s.pullCap/2),hitCap:Math.floor(s.hitCap/2),
+              power:s.power*.72,life:s.combatReview?.beat ? 1.8 : .85,pullCap:Math.floor(s.pullCap/2),hitCap:Math.floor(s.hitCap/2),
               drift:0,spinRate:1.45,count:1};
-            next.push({...position(field),origin:position(field),s:secondary,left:secondary.life,
-              sample:0,affected:new Set(),role:"secondary",cast:{bossHits:new Set()},spin:secondary.life*1.45});
+            const continuation={...position(field),origin:position(field),s:secondary,left:secondary.life,
+              sample:0,affected:new Set(),role:"secondary",cast:{bossHits:new Set()},spin:secondary.life*1.45};
+            if (s.combatReview?.beat) {
+              continuation.cast=field.cast;
+              continuation.castOffset=s.life;
+              sliceWind(continuation,env);
+            }
+            next.push(continuation);
             opened=true;
           }
           continue;
         }
         driftWind(field,dt,env);
         field.spin-=dt*s.spinRate;
-        if (s.awakened && field.left<=.35 && !field.compressed) {
+        if (s.combatReview?.cuts && !s.combatReview.cluster) sliceWind(field,env);
+        if (!s.combatReview?.cuts && s.awakened && field.left<=.35 && !field.compressed) {
           field.compressed=true;compress=true;
         }
         if (!field.suction && s.life-field.left>=.20) {
@@ -836,34 +1064,45 @@ const YOKAI_SKILL_EXPANSION = (() => {
         if (field.sample<=0) {
           field.sample+=.12;
           field.affected.clear();
-          grid.circle(field,s.radius,e=>{
+          if (s.combatReview) window.DEV_COMBAT_REVIEW.windTargets(grid,field,eligibleForPull,windResistant);
+          else grid.circle(field,s.radius,e=>{
             if (field.affected.size<s.pullCap && eligibleForPull(e)) field.affected.add(e);
           });
         }
         next.push(field);
       }
       winds=next;
+      for (const field of winds) if (field.s.combatReview?.cluster) {
+        field.cast.fields=winds;
+        sliceWind(field,env);
+      }
       if (burst) env.cue?.(id,"burst");
       if (opened) env.cue?.(id,"open");
       if (compress) env.cue?.(id,"compress");
       if (suction) env.cue?.(id,"suction");
     }
     function pull(e,dt,player,blocked) {
-      if (!eligibleForPull(e)) return false;
+      if (!eligibleForPull(e) || rooted(e)) return false;
       // One enemy is pulled by at most one vortex per frame. Choose the
       // nearest eligible center, never sum three movement vectors.
       let field,best=Infinity;
       for (const candidate of winds) {
         if (!candidate.affected.has(e) || gap(candidate,player)<110**2) continue;
         const distance=gap(candidate,e);
-        if (distance>14**2 && distance<=candidate.s.radius**2 && distance<best) {
+        if ((distance>14**2 || candidate.s.combatReview?.cuts || candidate.s.combatReview?.hold && !windResistant(e)) &&
+            distance<=candidate.s.radius**2 && distance<best) {
           field=candidate;best=distance;
         }
       }
       if (!field) return false;
+      const review=field.s.combatReview;
+      const resistant=review && windResistant(e);
+      if (review?.cuts) return window.DEV_COMBAT_REVIEW.orbit(field,e,dt,player,blocked,resistant);
+      const core=review?.hold && !resistant ? 6 : 14;
+      if (best<=core**2) return true;
       const dx=field.x-e.x,dy=field.y-e.y;
       const distance=Math.sqrt(best);
-      const step=Math.min(distance-14,field.s.power*(field.compressed ? 1.45 : 1)*dt);
+      const step=Math.min(distance-core,field.s.power*(resistant ? .55 : 1)*(field.compressed ? 1.45 : 1)*dt);
       const count=Math.max(1,Math.ceil(step/8));
       const sx=dx/distance*step/count,sy=dy/distance*step/count;
       let moved=false;
@@ -876,17 +1115,41 @@ const YOKAI_SKILL_EXPANSION = (() => {
       return moved;
     }
     function slow(e) {
+      if (web?.area) {
+        const review=window.DEV_COMBAT_REVIEW;
+        if (e.type==="boss" || e.displacementImmune || e.knockbackImmune ||
+            !review.targetable(e) || !review.insideWeb(web.area,e)) return 1;
+        return windResistant(e) ? .50 : .18;
+      }
+      if (rooted(e)) return 0;
+      const crossing=webSlowUntil.get(e);
+      if (crossing && crossing.until>clock) return crossing.mult;
+      if (web?.s.combatReview?.fixed) return 1;
       return web?.bound.has(e) && e.type!=="boss" && valid(e) ? 1-web.s.slow : 1;
     }
 
+    function releaseFixedWeb() {
+      if (web?.area || web?.s.combatReview?.fixed) web=null;
+      webSlowUntil=new WeakMap();
+    }
+    function rooted(e) {
+      return !!web?.s.combatReview?.fixed && web.bound.has(e) && e.type!=="boss" &&
+        valid(e) && web.age<web.s.life*(windResistant(e) ? .55 : 1);
+    }
     function tick(dt,env) {
+      clock+=dt;
       let due=false;
       for (const id of ids) if (env.levels[id]>0) {
         cooldowns[id]=Math.max(0,cooldowns[id]-dt);
         due ||= cooldowns[id]===0;
       }
+      for (const [e,mark] of cutMarks) if (clock>=mark.expires) {
+        labelSlots.delete(mark.slot);cutMarks.delete(e);
+      }
       for (const fx of flashes) fx.time-=dt;
       flashes=flashes.filter(fx=>fx.time>0);
+      for (const [ball,ribbon] of ribbons) if ((ribbon.fade-=dt)<=0) ribbons.delete(ball);
+      if (trails.length) trails=trails.filter(fx=>(fx.time-=dt)>0);
       if(bowTrail && (bowTrail.time-=dt)<=0)bowTrail=null;
       if (due || bow || follow || arrows.length || balls.length || shards.length || web || winds.length) {
         grid.rebuild(env.enemies);
@@ -926,24 +1189,57 @@ const YOKAI_SKILL_EXPANSION = (() => {
         draw.push({id:"hamaya",event:"draw",...point,angle,lift:19,depth:player.y-.01,
           awakened,foreground:awakened,visualWidth:awakened?94+charge*42:undefined});
       }
-      if (web) {
+      if (web?.area) {
+        const id="spider_silk";
+        draw.push({id,event:"webArea",ground:true,area:web.area,x:web.area.x,y:web.area.y});
+        if (web.s.combatReview.redWeb) {
+          const layered=web.s.combatReview.layeredSilk;
+          if (layered && web.age<.53) {
+            const tilt=window.VIEWPORT?.tiltScale?.() || 1;
+            const a={x:web.castFrom.x,y:web.castFrom.y-25/tilt};
+            for (const [i,node] of web.area.nodes.entries()) {
+              const t=web.age-(i%3)*.045;
+              if (t<0) continue;
+              draw.push({id,event:"launch",...a,lift:0,foreground:true,threadWidth:62,
+                angle:Math.atan2(node.y-a.y,node.x-a.x),length:Math.sqrt(gap(a,node))*Math.min(1,.06+t/.26),
+                time:.53-web.age});
+            }
+          } else if (!layered && web.age<.36) for (const node of web.area.nodes) {
+            const a=web.castFrom;
+            draw.push({id,event:"launch",...a,lift:22,awakened:true,foreground:true,
+              angle:Math.atan2(node.y-a.y,node.x-a.x),length:Math.sqrt(gap(a,node))*Math.min(1,.1+web.age/.18),
+              time:.36-web.age});
+          }
+          const review=window.DEV_COMBAT_REVIEW;
+          for (const e of web.actors) if (review.targetable(e) && review.insideWeb(web.area,e))
+            draw.push({id,event:"bind",x:e.x,y:e.y,lift:e.type==="boss" ? 27 : 13,foreground:true,
+              visualWidth:Math.max(layered ? 54 : 40,(e.r || 18)*(layered ? 2.65 : 2.1)),
+              visualHeight:(e.type==="boss" ? 36 : 22)*(layered ? 1.55 : 1),opacity:layered ? 1 : .84});
+        }
+      } else if (web) {
+        const endpoint=node=>web.s.combatReview?.fixed ? node : node.enemy || node;
         const id="spider_silk", lift=30, awakened=web.s.awakened;
         // The launch is cosmetic. Only web.edges participate in crossing damage.
         if (web.age<.38) {
           const a=web.castFrom;
-          for (const node of awakened ? web.nodes : [web.nodes[0]]) {
-            const b=node.enemy || node;
+          for (const node of awakened || web.s.combatReview ? web.nodes : [web.nodes[0]]) {
+            const b=endpoint(node);
             draw.push({id,event:"launch",lift,awakened,...a,
               angle:Math.atan2(b.y-a.y,b.x-a.x),
               length:Math.sqrt(gap(a,b))*Math.min(1,.12+web.age/.24),time:.38-web.age});
           }
         }
-        for (const {a:anchorA,b:anchorB} of web.edges) {
-          const a=anchorA.enemy || anchorA, b=anchorB.enemy || anchorB;
+        for (const {a:anchorA,b:anchorB,cutUntil} of web.edges) {
+          const a=endpoint(anchorA), b=endpoint(anchorB);
+          const cutThread=cutUntil>web.age;
           draw.push({id,event:"thread",lift,awakened,...position(a),
+            ...(web.s.combatReview && {cutThread,opacity:cutThread ? 1 : .55}),
             angle:Math.atan2(b.y-a.y,b.x-a.x),length:Math.sqrt(gap(a,b))});
         }
-        for (const target of web.bound.keys()) {
+        if (web.s.combatReview?.fixed) for (const node of web.nodes) {
+          draw.push({id,event:"bind",...position(node),visualWidth:awakened?92:64,lift});
+        }
+        else for (const target of web.bound.keys()) {
           if (!valid(target)) continue;
           const boss=target.type==="boss";
           draw.push({id,event:"bind",...position(target),
@@ -952,11 +1248,41 @@ const YOKAI_SKILL_EXPANSION = (() => {
         }
       }
       for (const wind of winds) draw.push({id:"wind_hole",event:"field",ground:true,x:wind.x,y:wind.y,
-        radius:wind.s.radius,angle:wind.spin,compressed:wind.compressed,awakened:wind.s.awakened,role:wind.role});
+        radius:wind.s.radius,angle:wind.spin,opacity:wind.s.combatReview?.cuts ? Math.min(1,wind.left/.30) : 1,compressed:wind.compressed,awakened:wind.s.awakened,role:wind.role});
+      for (const field of winds) if (field.s.combatReview?.cuts) {
+        const fade=Math.min(1,field.left/.30);
+        for (let i=0;i<5;i++) {
+          const angle=field.spin+i*Math.PI*2/5;
+          const r=field.s.radius*(.48+.08*i);
+          draw.push({id:"wind_hole",event:"slice",x:field.x+Math.cos(angle)*r,
+            y:field.y+Math.sin(angle)*r,angle:angle+Math.PI/2,visualWidth:r*.7,ground:!!field.s.combatReview.cutLabels,opacity:(field.s.combatReview.cutLabels ? .40 : .7)*fade});
+        }
+      }
       if(bowTrail?.length>0)draw.push(bowTrail);
+      for (const ribbon of ribbons.values()) for (const run of ribbon.runs)
+        draw.push({...run,opacity:Math.min(1,ribbon.fade/.12)});
+      if (trails.length) {
+        const last=new Map();
+        for (const piece of trails) {
+          const run=last.get(piece.ball);
+          if (run && run.angle===piece.angle && run.endX===piece.x && run.endY===piece.y) {
+            run.length+=piece.length;run.endX=piece.endX;run.endY=piece.endY;run.time=piece.time;
+          } else {
+            const next={...piece};
+            last.set(piece.ball,next); draw.push(next);
+          }
+        }
+      }
+      for (const [e,mark] of cutMarks) {
+        draw.push({id:"wind_hole",event:"slice",x:e.x,y:e.y,angle:mark.angle,foreground:true,
+          lift:16,visualWidth:38,opacity:Math.min(1,(mark.expires-clock)/.11)});
+      }
+      for (const mark of cutMarks.values()) draw.push({id:"wind_hole",event:"cutLabel",...mark,
+        foreground:true,life:mark.expires-clock});
       return [...draw,...arrows,...balls,...shards,...flashes];
     }
-    return {tick,reset,suspend:clear,visuals,pull,slow,anchorDeath};
+    return {tick,reset,suspend:clear,visuals,pull,slow,rooted,releaseFixedWeb,anchorDeath,
+      inWebArea:()=>!!web?.area};
   }
 
   const localArt=typeof window==="undefined" || !window.location || lab(window);
@@ -1062,11 +1388,112 @@ const YOKAI_SKILL_EXPANSION = (() => {
   }
   function paint(ctx,effect,diagnostics,view,tilt=1) {
     const {x,y,event,radius,angle}=effect;
+    if (event==="cutLabel") {
+      const lift=(.20-effect.life)*18;
+      if (!insideView(view,x,y-lift/tilt,-21,42,22/tilt,0)) return;
+      ctx.save();ctx.translate(x,y-lift/tilt);ctx.scale(1,1/tilt);
+      ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.globalAlpha*=Math.min(1,effect.life/.04);
+      ctx.lineWidth=3;ctx.strokeStyle="#182622";ctx.fillStyle="#e9ffcd";
+      ctx.strokeText(effect.value,0,0);ctx.fillText(effect.value,0,0);ctx.restore();
+      return;
+    }
+    if (event==="webArea") {
+      const art=artImage("spider_silk:thread"),{nodes,w,h}=effect.area;
+      if (!art || !insideView(view,x,y,-w/2,w,h,0)) return;
+      const area=effect.area;
+      if (area.strands && area.layer) {ctx.drawImage(area.layer,area.x0,area.y0,area.w,area.h);return;}
+      let pen=ctx,layer;
+      if (area.strands && typeof document!=="undefined") {
+        layer=document.createElement("canvas");
+        layer.width=Math.ceil(w);layer.height=Math.ceil(h);
+        pen=layer.getContext("2d") || ctx;
+      }
+      pen.save();
+      if (pen!==ctx) {pen.scale(layer.width/w,layer.height/h);pen.translate(-area.x0,-area.y0);}
+      pen.beginPath();
+      pen.moveTo(nodes[0].x,nodes[0].y);
+      for (const node of nodes.slice(1)) pen.lineTo(node.x,node.y);
+      pen.closePath();pen.clip();
+      function strand(a,b,width) {
+        pen.save();pen.translate(a.x,a.y);pen.rotate(Math.atan2(b.y-a.y,b.x-a.x));
+        pen.drawImage(art,0,-width/2,Math.hypot(b.x-a.x,b.y-a.y),width);
+        pen.restore();
+      }
+      if (area.strands) {
+        for (const {a,b,width} of area.strands) strand(a,b,width);
+        if (pen!==ctx) {
+          pen.globalCompositeOperation="source-atop";pen.fillStyle="rgba(174,22,36,.34)";
+          pen.fillRect(area.x0,area.y0,w,h);
+        }
+        pen.restore();
+        if (pen!==ctx) {area.layer=layer;ctx.drawImage(layer,area.x0,area.y0,w,h);}
+        return;
+      }
+      for (let i=0;i<nodes.length;i++) {
+        const a=nodes[i],b=nodes[(i+1)%nodes.length];
+        strand({x,y},a,12);
+        for (const scale of [.33,.66,1]) strand({x:x+(a.x-x)*scale,y:y+(a.y-y)*scale},
+          {x:x+(b.x-x)*scale,y:y+(b.y-y)*scale},scale===1 ? 24 : 12);
+      }
+      ctx.restore();return;
+    }
     const silkLaunch=effect.id==="spider_silk" && event==="launch";
     const silkLine=silkLaunch || event==="thread";
-    const surge=effect.id==="hamaya"&&event==="surge", stretched=silkLine||surge;
-    const key=effect.id+":"+(silkLaunch?"thread":surge?"awaken":event==="charge"?"heavy":event==="field"&&effect.compressed?"compress":event);
+    const surge=effect.id==="hamaya"&&event==="surge", stretched=silkLine||surge||event==="iceTrail";
+    const key=event==="iceTrail" ? "ice_ball:shard" : event==="slice" ? "spider_silk:cut" : effect.id+":"+(silkLaunch?"thread":surge?"awaken":event==="charge"?"heavy":event==="field"&&effect.compressed?"compress":event);
     const art=artImage(key) || (effect.compressed ? artImage(effect.id+":"+event) : null);
+    if (event==="iceTrail" && effect.ball?.s.combatReview.wideTrail && art) {
+      const k=window.VIEWPORT?.tiltScale?.() || 1;
+      const dx=effect.endX-x,dy=(effect.endY-y)*k;
+      const length=Math.hypot(dx,dy),rotation=Math.atan2(dy,dx),width=effect.ball.visualWidth*.92;
+      if (!insideView(view,x,y,0,length,width,rotation,1/k)) return;
+      ctx.save();
+      // Clip the broad ink to the near side of nearby native walls as well as
+      // sweeping the narrower physical ball. This also covers a 1-unit wall.
+      const pad=width/2+1,worldPad=pad/k;
+      let x0=Math.min(x,effect.endX)-pad,x1=Math.max(x,effect.endX)+pad;
+      let y0=Math.min(y,effect.endY)-worldPad,y1=Math.max(y,effect.endY)+worldPad;
+      const bounds=effect.ball.trailBounds;
+      if (bounds) {
+        x0=Math.max(x0,bounds.minX);x1=Math.min(x1,bounds.maxX);
+        y0=Math.max(y0,bounds.minY);y1=Math.min(y1,bounds.maxY);
+      }
+      for (const wall of effect.ball.trailSolids || []) {
+        if (x1<=wall.x0 || x0>=wall.x1 || y1<=wall.y0 || y0>=wall.y1) continue;
+        let left=wall.x0,right=wall.x1,top=wall.y0,bottom=wall.y1;
+        if (Math.max(x,effect.endX)<=left) right=x1;
+        else if (Math.min(x,effect.endX)>=right) left=x0;
+        else if (Math.max(y,effect.endY)<=top) bottom=y1;
+        else if (Math.min(y,effect.endY)>=bottom) top=y0;
+        else {
+          // A diagonal sweep past a corner may be separated only by the
+          // direction perpendicular to the segment, not by either world axis.
+          const worldLength=Math.hypot(dx,effect.endY-y);
+          const nx=-(effect.endY-y)/worldLength,ny=dx/worldLength;
+          const a=nx*((nx>0 ? left : right)-x)+ny*((ny>0 ? top : bottom)-y);
+          const b=nx*((nx>0 ? right : left)-x)+ny*((ny>0 ? bottom : top)-y);
+          if (a>=0 || b<=0) {
+            const edge=a>=0 ? a : b;
+            const span=(x1-x0)+(y1-y0)+1;
+            const far=a>=0 ? -span : span;
+            const point=(u,v)=>[x+nx*u+ny*v,y+ny*u-nx*v];
+            ctx.beginPath();ctx.moveTo(...point(edge,-span));ctx.lineTo(...point(edge,span));
+            ctx.lineTo(...point(far,span));ctx.lineTo(...point(far,-span));ctx.closePath();ctx.clip();
+            continue;
+          }
+        }
+        ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);
+        ctx.rect(left,top,right-left,bottom-top);ctx.clip("evenodd");
+      }
+      ctx.beginPath();ctx.rect(x0,y0,Math.max(0,x1-x0),Math.max(0,y1-y0));ctx.clip();
+      ctx.translate(x,y);ctx.scale(1,1/k);ctx.rotate(rotation);
+      ctx.globalAlpha*=effect.opacity;
+      // Crop the registered 256×72 shard to its ink bounds. Width stays in
+      // upright ball units even on a vertical run at the official .60 tilt.
+      ctx.drawImage(art,6,9,244,53,0,-width/2,length,width);
+      ctx.restore();return;
+    }
     if (art && (!stretched || effect.length>0)) {
       const slope=angle ?? 0;
       const scaleY=effect.ground ? 1 : 1/tilt;
@@ -1077,8 +1504,8 @@ const YOKAI_SKILL_EXPANSION = (() => {
       // This burst raster contains a pre-flattened ellipse (194 of 384 rows).
       // Normalize it in world space before applying the single ground projection.
       const preflattened=key==="wind_hole:burst" && /wind-hole__burst(?:__chatgpt)?\.webp$/.test(artPath(key)||"");
-      const height=surge?120:silkLine ? (effect.awakened ? 38 : 18) :
-        width*art.naturalHeight/art.naturalWidth*(preflattened ? 384/194 : 1);
+      const height=event==="iceTrail"?(effect.ribbon ? 24 : 14):surge?120:silkLine ? effect.threadWidth ?? (effect.awakened ? 38 : 18)*(effect.cutThread ? 1.32 : 1) :
+        effect.visualHeight ?? width*art.naturalHeight/art.naturalWidth*(preflattened ? 384/194 : 1);
       const left=stretched?0:event==="arrow" || event==="awaken" || event==="shard"?-width*.85:-width/2;
       // Upright air sprites retain their aspect ratio and projected direction.
       const paintY=y-(effect.ground ? 0 : (effect.lift ?? 10)*scaleY);
@@ -1095,7 +1522,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
         ctx.restore();
       }
     }
-    if (!diagnostics || silkLaunch || surge || event==="charge") return;
+    if (!diagnostics || event==="iceTrail" || silkLaunch || surge || event==="charge") return;
     const line=event==="arrow" || event==="awaken" || event==="thread";
     const guideRadius=radius || (event==="draw" ? 25 : 11);
     const guideLeft=event==="thread" ? 0 : line ? -36 : -guideRadius;
@@ -1134,17 +1561,23 @@ const YOKAI_SKILL_EXPANSION = (() => {
     "wind_hole:compress":Object.freeze({id:"wind_hole",event:"compress",key:"wind_hole:compress",name:"冥風・風穴・壓縮 Lv5",when:"Lv5 爆發前 0.35s 壓縮",path:sfxRoot+"wind-hole/wind-hole__compress__lv05.mp3",volume:.68,priority:"P0",throttleMs:220,loop:false}),
     "wind_hole:burst":Object.freeze({id:"wind_hole",event:"burst",key:"wind_hole:burst",name:"冥風・風穴・終爆",when:"風壓終爆（唯一扣血時點）",path:sfxRoot+"wind-hole/wind-hole__burst.mp3",volume:.80,priority:"P0",throttleMs:160,loop:false})
   });
+  // D2 uses the existing short recording on a separate mixer voice from live silk.
+  const windSliceCue=Object.freeze({...sfxCatalog["spider_silk:cut"],id:"wind_hole",event:"slice",
+    key:"wind_hole:slice",name:"冥風・八拍切割"});
+  const windSliceTrialCue=Object.freeze({...windSliceCue, throttleMs:200,
+    path:"art/dev-runtime/audio/sfx/skills/wind-hole/wind-hole__slice.mp3"});
   const cueLastAt=new WeakMap();
-  function playCue(audio,id,event,elapsed) {
+  function playCue(audio,id,event,elapsed,trialSlice=false) {
     if (!audio) return false;
     const key=id+":"+event;
-    const spec=sfxCatalog[key];
+    const trial=trialSlice && key==="wind_hole:slice";
+    const spec=key==="wind_hole:slice" ? trial ? windSliceTrialCue : windSliceCue : sfxCatalog[key];
     const now=Number.isFinite(elapsed) ? elapsed : (typeof performance!=="undefined" ? performance.now()/1000 : null);
     if (now!==null && spec?.throttleMs) {
       let table=cueLastAt.get(audio);
       if (!table) { table=new Map(); cueLastAt.set(audio,table); }
       const prev=table.get(key);
-      if (prev!==undefined && now>=prev && (now-prev)*1000<spec.throttleMs) return false;
+      if (prev!==undefined && now>=prev && (now-prev)*1000+1e-6<spec.throttleMs) return false;
       table.set(key,now);
     }
     const fallback=()=>{
@@ -1153,6 +1586,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
       else audio.impact?.(strong ? "heavy" : "normal");
     };
     if (spec && typeof audio.playExpansionCue==="function") {
+      if (trial) return audio.playExpansionCue(spec,()=>audio.playExpansionCue(windSliceCue,fallback));
       return audio.playExpansionCue(spec,fallback);
     }
     fallback();

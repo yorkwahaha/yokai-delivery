@@ -7,6 +7,7 @@ const cards = typeof module === "object" && module.exports
 
 const OFFICIAL_KEY = "yokai-delivery-cards-v1";
 const DEV_KEY = "yokai-delivery-dev-cards-v1";
+const META_KEY = "yokai-delivery-dev-meta-v1:cards";
 const LEARNING_KEY = "yokai-delivery-v1";
 
 function isDev(loc) {
@@ -14,12 +15,13 @@ function isDev(loc) {
   const tools = typeof globalThis !== "undefined" ? globalThis.DEV_MODE : null;
   if (tools && typeof tools.isDevMode === "function" && loc && loc.hostname) return tools.isDevMode(loc);
   const host = String(loc && loc.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") return false;
   const raw = String(loc && loc.search || "");
-  const dev = new URLSearchParams(raw.charAt(0) === "?" ? raw.slice(1) : raw).get("dev");
-  return (host === "localhost" || host === "127.0.0.1" || host === "::1") && dev === "1";
+  return new URLSearchParams(raw.charAt(0) === "?" ? raw.slice(1) : raw).get("dev") === "1";
 }
 
 function cardKey(loc) {
+  if (globalThis.DEV_MODE?.isMetaTrial?.(loc)) return META_KEY;
   return isDev(loc) ? DEV_KEY : OFFICIAL_KEY;
 }
 
@@ -61,11 +63,12 @@ function choose(words, exclude, rnd) {
   let storage;
   try { storage = localStorage; } catch {}
   const loc = typeof location !== "undefined" ? location : {};
+  const fallback = source => ({ ...chooseDeliveryWord(words, {}, exclude, rnd), source, namespace: cardKey(loc) });
   if (!storage || typeof storage.getItem !== "function") {
-    return chooseDeliveryWord(words, {}, exclude, rnd);
+    return fallback("storage-unavailable");
   }
   try { return openCards(storage, loc).choose(words, exclude, rnd); }
-  catch { return chooseDeliveryWord(words, {}, exclude, rnd); }
+  catch { return fallback("storage-read-error"); }
 }
 
 function readRaw(storage, key) {
@@ -112,7 +115,7 @@ if (typeof globalThis.addEventListener === "function") {
   globalThis.addEventListener("storage", event => {
     const key = event && event.key;
     if (key === null || typeof key === "string" &&
-        (key.startsWith(OFFICIAL_KEY) || key.startsWith(DEV_KEY))) {
+        (key.startsWith(OFFICIAL_KEY) || key.startsWith(DEV_KEY) || key.startsWith(META_KEY))) {
       progressRevision++;
     }
   });
@@ -121,24 +124,31 @@ if (typeof globalThis.addEventListener === "function") {
 // 快取：同一份 storage／key 的原始字串沒變時，不重 parse／migrate。
 const parsedCache = new WeakMap();
 
-function cachedState(storage, key) {
+function cachedState(storage, key, trace) {
   let text = null;
-  try { text = storage.getItem(key); } catch { text = null; }
+  let readError = false;
+  try { text = storage.getItem(key); } catch { readError = true; }
   let byKey = parsedCache.get(storage);
   if (!byKey) { byKey = new Map(); parsedCache.set(storage, byKey); }
   const hit = byKey.get(key);
-  if (hit && hit.text === text) return copyState(hit.state);
+  if (hit && hit.text === text) {
+    if (trace) trace.source = readError ? "storage-read-error" : hit.source;
+    return copyState(hit.state);
+  }
   let raw = null;
   try { raw = JSON.parse(text || "null"); } catch { raw = null; }
   const state = cards.migrate(raw, raw ? undefined : readRaw(storage, LEARNING_KEY));
-  byKey.set(key, { text, state: copyState(state) });
+  const valid = cards.isCardDoc?.(raw) ?? Boolean(raw);
+  const source = text === null ? "collection-empty" : valid ? "collection-save" : "collection-invalid";
+  if (trace) trace.source = readError ? "storage-read-error" : source;
+  byKey.set(key, { text, source, state: copyState(state) });
   return copyState(state);
 }
 
 function rememberSaved(storage, key, text, state) {
   let byKey = parsedCache.get(storage);
   if (!byKey) { byKey = new Map(); parsedCache.set(storage, byKey); }
-  byKey.set(key, { text, state: copyState(state) });
+  byKey.set(key, { text, source: "collection-save", state: copyState(state) });
 }
 
 function copyState(state) {
@@ -197,14 +207,14 @@ function orderedJournal(rows) {
   // Session IDs sort independently of time. Rebuild the text stamps before listening stamps.
   return entries.sort((a, b) => phase(a.event) - phase(b.event));
 }
-function journalState(storage, key, catalog, cacheReplay) {
-  if (!journalAvailable(storage)) return cachedState(storage, key);
+function journalState(storage, key, catalog, cacheReplay, trace) {
+  if (!journalAvailable(storage)) return cachedState(storage, key, trace);
   const baseKey = journalBaseKey(key), prefix = journalEventPrefix(key);
   let views = viewsByStorage.get(storage);
   if (cacheReplay && !views) { views = new Map(); viewsByStorage.set(storage, views); }
   for (let attempt = 0; attempt < 2; attempt++) {
     const baseText = storage.getItem(baseKey);
-    if (baseText === null) return cachedState(storage, key);
+    if (baseText === null) return cachedState(storage, key, trace);
     const ids = [];
     for (let i = 0; i < storage.length; i++) {
       const name = storage.key(i);
@@ -214,6 +224,7 @@ function journalState(storage, key, catalog, cacheReplay) {
     // only when the checkpoint stayed fixed across all of the event reads.
     const rows = new Map(ids.sort().map(id => [id, storage.getItem(id)]));
     if (storage.getItem(baseKey) !== baseText) continue;
+    if (trace) trace.source = "collection-journal";
 
     const previous = cacheReplay ? views.get(key) : null;
     if (previous?.baseText === baseText && previous.rows.size === rows.size &&
@@ -344,13 +355,14 @@ function openCards(storage, loc, packs) {
   const pending = pendingFor(storage, key);
   const customCatalog = Array.isArray(packs);
   const catalog = customCatalog ? packs : defaultPacks();
-  const refresh = () => {
-    let current = journalState(storage, key, catalog, !customCatalog);
+  const refresh = trace => {
+    let current = journalState(storage, key, catalog, !customCatalog, trace);
     for (const event of pending.values()) {
       const step = cards.applyEvent(current, event);
       if (!step.applied) continue;
       const owned = current.awards;
       current = step.state;
+      if (trace && step.marksAfter > step.marksBefore) trace.pending.add(cards.wordKey(event.jp));
       if (event.ok) {
         const newAwards = freshAwards(catalog, owned, current.marks);
         if (newAwards.length) {
@@ -414,8 +426,11 @@ function openCards(storage, loc, packs) {
       }
     },
     choose(words, exclude, rnd) {
-      state = refresh();
-      return chooseDeliveryWord(words, state.marks, exclude, rnd);
+      const trace = { source: "collection-save", pending: new Set() };
+      state = refresh(trace);
+      const choice = chooseDeliveryWord(words, state.marks, exclude, rnd);
+      const pending = trace.pending.has(cards.wordKey(choice.word?.jp));
+      return { ...choice, source: pending ? `${trace.source}+pending` : trace.source, namespace: key };
     }
   };
 }

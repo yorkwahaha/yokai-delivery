@@ -42,6 +42,7 @@
     "delivery_audio": [
       "night-town"
     ],
+    "skill_refinements": "assets/img/skills/skill-refinements-manifest.json",
     "stage_scene": {
       "sakura-pass": "assets/img/stages/sakura-pass/manifest.json"
     },

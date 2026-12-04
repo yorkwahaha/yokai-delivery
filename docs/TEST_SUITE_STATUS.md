@@ -1,5 +1,56 @@
 # 現行測試與歷史退役
 
+2026-12-03｜玩家回饋複查。聚焦 **20／20**，`npm test` **1,561 PASS／0 FAIL／1 既有 TODO**，Chrome **11／11**，素材 **1,746 檔／151 aliases/copies**。B3 高精進每輪 10 支／1 次發射 cue，桌面及手機模擬缺檔回退且同類起播同時最多 1、滑動秒峰值 2。結算兩版型字型及文字已測。固定種子 36 場短測風穴、妖絲、妖毬。真人耳聽、實體裝置、封印釘正式幀待驗。 [結果與收據](../scratch/balance-round2/report.md#玩家回饋複查2026-12-03)
+
+2026-12-03｜全技能隔離精修與構築研究。聚焦 **21／21**；`npm test` **1,559 PASS／0 FAIL／1 既有 TODO**；Chrome Lab **17／17**（集中入口 5 項，含桌面、平板與手機橫向視窗，零 browser errors）；清冊 1,746 檔／151 aliases/copies。完成 B3 14 種子獨立複查、封印釘八種子、九招候選、十三招定位、各 220 構築及八關壓力。額外驗證 512 靈玉、MP3 音效重播和離場資源清理。實體裝置、自然配送及圖音人審待驗。 [數據與重跑方式](../scratch/balance-round2/report.md)
+
+2026-12-03｜C2-C2～C6 靈針精修。`npm test` **1,554 PASS／0 FAIL／1 既有 TODO**；靈針聚焦 **16／16**；Chrome Lab **12／12**，含 C2-C **4／4** 與正式妖刀／式神入口。桌面、平板與手機橫向視窗完成受控操作檢查。資產清冊 1,746 檔／151 aliases/copies 通過。新增兩輪和八種子驗收共 2,904 場、39,780 模擬秒。B3 僅為集中 DEV 預設，真實裝置、自然跑關及音色待玩家。 [工程結果與收據](../scratch/c2-c/report.md#c2c-refinement) · [完整比較](../scratch/c2-c/refinement-tables.md)
+
+2026-12-03｜C2-C 靈針隔離 DEV 初測。`npm test` **1,544 PASS／0 FAIL／1 既有 TODO**（包含新增六項專項）；`node --test tests/game-balance-c2c-needle.test.cjs` 6/6；`npm run lab:browser -- --grep C2-C` 1/1，零 browser errors（本輪僅重跑新瀏覽器專項）。414 場、5,724 模擬秒皆完成；A/B 尚未通過所有成長及移動戰鬥門檻，維持 DEV 候選，未升正式版。 [量測與限制](../scratch/c2-c/report.md)
+
+2026-12-03｜C2-A／C2-B 無 DEV 參數正式結案。聚焦 **73 PASS**，`npm test` **1,538 PASS／0 FAIL／1 既有 TODO**，Chrome Lab **8／8**，包含 7 項既有 DEV／工具檢查及 1 項無參數正式戰鬥。Python 清冊為 **1,746 現存檔／151 aliases/copies**。62 份正式圖音逐檔 SHA256 相符。 [聚焦](../scratch/c2-closeout-focused.log) · [完整](../scratch/c2-closeout-regression.log) · [Chrome Lab](../scratch/c2-closeout-chrome-final.log)
+
+- 正式網址的受控場景驗證 Lv1–4 式神生命與狼數、Lv5 三波實繪及首波恐懼、狼嚎原聲播放一次、妖刀雙段與十字獨立扣血、Boss 減傷，以及近刃擊殺與暴擊擲骰均不改變風刃的暴擊序列。Chrome 核對 62 份正式請求、八向腳點、tilt=.60、Boss 預警降亮、兩招覺醒卡與夜行典籍，零瀏覽器錯誤。
+- 啟用 Service Worker 的 Chrome 158 另驗 62 份素材均以各自內容修訂入快取。離線近刃圖片回應 200，狼嚎 Range 回應 206（1,024 bytes）。實體 iPad／手機、自然通關及專屬近刃錄音仍待驗。 [Worker 收據](../scratch/c2-closeout-chrome-worker.log)
+- Playwright 重建預設輸出目錄，C2-A 舊報告連結的狼嚎附圖為本輪同測項重拍。原報告、量測與日誌保留，先前附圖的原始位元未驗證。
+
+2026-12-03｜C2-A／C2-B 正式路徑整合。重跑 `npm test`：**1,535 PASS／0 FAIL／1 既有 TODO**。C2-A／C2-B 三個專項檔 **45 PASS／0 FAIL**；`npm run lab:browser`：**7／7**（DEV Lab，零 browser errors）；`python tools/asset_registry.py --check`：1,746 files／151 aliases/copies PASS。正式清冊 62 項 SHA256 全數相符。無 DEV URL 的 VM 驗到 Lv3 白狼／黑狼，以及 Lv5 妖刀近距目標兩段扣血、遠距目標風刃扣血。實體 iPad／手機、自然通關仍待驗；新 C2-C 只有設計紀錄，無新實測。
+
+2026-12-03｜C2 狼嚎持續外擴、妖刀近刃 ×1.5。聚焦 **78 PASS**，完整 **1,535 PASS／0 FAIL／1 既有 TODO**，Chrome Lab **7／7**。三種視窗尺寸中，三波墨波逐畫面外擴且同步淡出，單幀最多一圈。妖刀八向、腳點、tilt=.60、風刃維持 160×442 及 Boss 預警通過。狼嚎重跑 52 筆、妖刀 66 組三方案均逐場相同。實體 iPad／手機及玩家手感待驗。 [聚焦](../scratch/c2-a/player-vfx-scale-focused.log) · [完整](../scratch/c2-a/player-vfx-scale-regression.log) · [Chrome](../scratch/c2-a/player-vfx-scale-chrome.log)
+
+2026-12-03｜C2 玩家微調。聚焦 **76 PASS**，完整 **1,533 PASS／0 FAIL／1 既有 TODO**，Chrome Lab **7／7**，零瀏覽器錯誤及退役 SVG 請求。三波墨波、近刃八向與 Boss 預警、式神五級切換與典籍分別通過。波紋單幀最多 1 圈。狼嚎 52 筆與妖刀 66 組逐場比對戰鬥結果一致，另有 172 場式神成長比較。玩家美術、手感與實體裝置驗收待完成。 [聚焦](../scratch/c2-a/player-polish-focused-final.log) · [完整](../scratch/c2-a/player-polish-regression.log) · [Chrome](../scratch/c2-a/player-polish-chrome-lab.log)
+
+2026-12-03｜黑狼 V3.2 與妖刀視覺比例。聚焦 **38 PASS**，完整 **1,528 PASS／0 FAIL／1 既有 TODO**，Chrome Lab **6／6**，零瀏覽器錯誤及退役 SVG 請求。Chrome 另驗 2.65 秒鎖定、三波實繪、原聲單次啟動、八向刀鋒、Boss 預警與備援。96 隻密群中，黑狼波紋單幀峰值 1 → 1，妖刀相關 raster 4 → 5。既有 43 張式神、十張妖刀及狼嚎音效 SHA256 均吻合。 [黑狼固定種子](../scratch/c2-a/report-v31.md#v32-長嘯候選) · [妖刀與 Chrome](../scratch/c2-b/report.md#近大遠小候選)
+
+2026-12-02｜獨立資產回歸修復。完整現行 **1,525 PASS／0 FAIL／1 既有 TODO**，聚焦 **138 PASS**，Chrome Lab **5／5**。六項資產失敗首次見於 22:35:43（台北時間），覺醒印 404 為退役 HUD 的圖片初始化殘留。R8 印記專用歷史案例保留原檔，現行改由啟動、畫面與升級檢查驗證退役狀態。 [六項根因與個別影響](../scratch/c2-b/regression-root-causes.md)
+
+2026-12-02｜C2-B V2 候選美術。聚焦 **73 PASS**。完整回歸 **1,520 PASS／6 FAIL／1 既有 TODO**，接手前同六個 FAIL，涉及資產清冊與舊版別名、B12／B13 美術、媒體快取版號與已移除 SVG。Chrome 受控畫面驗到十幀、八向、同幀及缺圖備援。既有 Playwright Lab 五測受 `awaken_seal.svg` 404 影響。整合前後 315 場逐欄一致。 [本輪技術收據](../scratch/c2-b/report.md#v2-美術整合)
+
+2026-12-02｜C2-B 雙段斬擊 V2。共用工作樹 **1,523 PASS／0 FAIL／1 既有 TODO**，聚焦 90 PASS，Playwright Lab 5／5。驗到近刃和主風刃重疊、風刃先碰撞再擊退、六體與消普通彈、十字第三段、被動、變異及 DEV 命中數。315 場主比較、12 場 Boss 無減傷對照，81 筆舊方案可配對資料逐場吻合。 [V2 證據](../scratch/c2-b/report.md#v2-驗證)
+
+2026-12-02｜C2-B 妖刀 Lv5。共用工作樹 **1,518 PASS／0 FAIL／1 既有 TODO**，聚焦 85 PASS，Playwright Lab 5／5。固定敵群重現 C1 並比對 214 場，含四單卡、六雙卡及兩套四技能構築。Chrome 驗到四方案、近遠 raster、四槽、變異上限與正式存檔隔離。 [C2-B 證據](../scratch/c2-b/report.md)
+
+2026-12-02｜C2-A V3.1 美術整合。共用工作樹 **1,512 PASS／0 FAIL／1 既有 TODO**，白黑狼聚焦 21 PASS，Playwright Lab 4／4，資產清冊 1,726 檔／151 別名通過。另有 43 張新圖逐檔解碼、清冊追加及 Chrome 實繪證據，47 場平衡量測與整合前逐筆一致。 [美術驗收](../scratch/c2-a/report-v31.md#美術整合驗收)
+
+2026-12-02｜C2-A V3.1。共用工作樹 **1,512 PASS／0 FAIL／1 既有 TODO**，聚焦 67 PASS、Playwright Lab 4／4。Chrome 驗到前搖無恐懼、遠近依波前受控、蒼紫 raster 擴散及玩家狼嚎原聲啟動一次。 [測試與 47 場量測](../scratch/c2-a/report-v31.md)
+
+2026-12-02｜C2-A V3。共用工作樹 **1,510 PASS／0 FAIL／1 既有 TODO**，聚焦 65 PASS，Playwright Lab 4／4，清冊 1,726 檔／151 別名通過。新增七項 V3 測試，涵蓋職責、破甲與合法性、恐懼與敵人行動、四單卡六雙卡、窄巷遊蕩及出怪即接手。 [67 場量測及 Chrome 收據](../scratch/c2-a/report-v3.md)
+
+2026-12-02｜C2-A V2。共用工作樹完整回歸 **1,503 PASS／0 FAIL／1 既有 TODO**，聚焦 58 PASS，Playwright Lab 4／4，清冊 1,726 檔／151 別名通過。Chrome 另驗 V1／V2／現行切換、22 秒無敵人跟隨、跑步／待機畫格、本體 alpha 1 及隔離存檔。 [V2 對照與原始收據](../scratch/c2-a/report-v2.md)
+
+2026-12-02｜C2-A。共用工作樹執行 `npm test` 得 **1,497 PASS／0 FAIL／1 既有 TODO**。四張黑狼 WebP 以原始位元移入 DEV，原清冊檢查 **1,726 檔／151 aliases 通過**。聚焦 52 PASS，含新增六項穿梭測試；既有 Playwright Lab 4／4，另以 Chrome 核對 C2-A 畫幀、SFX、切換及存檔隔離。 [固定樣本及收據](../scratch/c2-a/report.md)
+
+2026-12-02｜C1。聚焦 **93 PASS**，Playwright Lab **4／4**，包含十三招兩階、三候選、京都街口、窄橫屏及正式存檔隔離。共用工作樹完整回歸 **1,490 PASS／1 FAIL／1 既有 TODO**，唯一 FAIL 為本輪期間出現在正式目錄的四張未登錄黑狼撲咬候選。隔離副本只排除該候選資料夾，完整回歸 **1,491 PASS／0 FAIL／1 既有 TODO**，清冊 **1,726 檔／151 alias 通過**。候選檔保留原位。 [C1 收據](../scratch/c1/report.md#驗證狀態)
+
+2026-12-02｜A6／B3。現行完整回歸 **1,483 PASS／0 FAIL／1 既有 TODO**，Playwright Lab **3／3**。B3 桌面、390 px 兩視口驗 18 個音訊入口、狼動畫、字型及 pixelmatch。資產清冊 **1,726 檔／151 alias 通過**。實體裝置、自然試玩與最終音色仍由玩家驗收。 [候選及證據](../scratch/a6-b3/b3-report.md)
+
+2026-12-02｜A5／B2。本機 `npm test` **1,479 PASS／0 FAIL／1 既有 TODO**，Playwright Lab **3／3**。AutoPlay 用獨立程序短測逐局停止、續跑、跳過及原收據位元一致。八關 Chrome 兩視口、直式轉向保護及卡面樣本共 17 份收據，0 頁面錯誤、0 缺檔。資產清冊 **1,726 檔／151 alias 通過**。實體 iPad、自然試玩與素材聽看仍待玩家驗收。 [A5 證據](../scratch/a5-b2/a5-report.md) · [B2 證據](../scratch/a5-b2/b2-report.md)
+
+2026-12-01｜配送印記追查。203 檔，**1,469 PASS／0 FAIL／1 既有 TODO**（1,470 項，退出碼 0）。舊版兩項失敗重現「雨／糖果」及「橋樑／筷子」共用印記。修正後均通過。八關正式抽詞驗過 280 個關卡詞條 × 5 種收藏進度，共 1,400 筆，涵蓋 140 個不同單字。
+
+- `node tools/verify-delivery-marks-browser.cjs --standard` 經正式旅路入口驗過第四關真取貨、題音及踩答題墊。全新收藏下同詞達 0→1→2→3→4→4。答錯、兩種逾時及取消不蓋印。跨分頁已發文字單維持快照，黃泉境及圖鑑讀到正確收藏。另驗 DEV JSON、64 筆上限和命名空間。加 `--baseline` 載入 `0b7f6e7` 原始配送模組作對照，未重現第四關異常。
+- Chrome 由已啟用的 Service Worker 控制時重新整理，四個配送相關 JS 均從本機 HTTP 回應取得，媒體快取無 HTML 或 JS。玩家發生異常時的存檔與實體 iPad 尚未驗證。
+
 2026-12-01｜前六關 BGM 及圖鑑發布：現行 203 檔，**1,465 PASS／0 FAIL／1 既有 TODO**（1,466 項，退出碼 0）。第四及第六關各兩首新 MP3 已核准，重建資產清冊與媒體修訂，八關 Boss 相對戰鬥曲 +4.5 LU（±1 LU）及至少 1 dBTP 單軌餘裕通過。正式 SFX 無變動。實體 iPad 與戰鬥混音聽感仍待真人驗收。
 
 

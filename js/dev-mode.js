@@ -28,7 +28,7 @@ function isDeliveryTrial(loc) {
 }
 
 function usesStandardRules(loc) {
-  return !isDevMode(loc) || isDeliveryTrial(loc);
+  return !isDevMode(loc) || isDeliveryTrial(loc) || isMetaTrial(loc);
 }
 
 function isShikigamiTrial(loc) {
@@ -72,7 +72,14 @@ function isShikigamiEnabled(loc) {
 }
 
 function sessionKey(loc) {
+  if (isMetaTrial(loc)) return "yokai-delivery-dev-meta-v1";
   return isDevMode(loc) ? DEV_KEY : OFFICIAL_KEY;
+}
+
+function isMetaTrial(loc) {
+  const params = searchParams(loc);
+  return isLoopback(loc) && isStageLab(loc) && !isDeliveryTrial(loc)
+    && params.get("meta") === "1" && !params.has("skillLab");
 }
 
 function stageNodes(nodes) {
@@ -126,7 +133,7 @@ function readProgress(storage, loc) {
 
 function writeProgress(storage, loc, data) {
   const key = sessionKey(loc);
-  if (isDevMode(loc) && key !== DEV_KEY) throw new Error("dev mode refused the official save");
+  if (isDevMode(loc) && key === OFFICIAL_KEY) throw new Error("dev mode refused the official save");
   storage.setItem(key, JSON.stringify(data));
   return key;
 }
@@ -150,6 +157,51 @@ function finish(storage, loc, stageId) {
   data.progress.unlocked[stageId] = true;
   writeProgress(storage, loc, data);
   return data;
+}
+
+function createDeliveryDiagnostics(doc) {
+  const capacity = 64;
+  const rows = new Array(capacity);
+  let issued = 0;
+  function snapshot() {
+    const count = Math.min(issued, capacity);
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      dropped: issued - count,
+      scripts: Array.from(doc.scripts || [], script => script.getAttribute("src") || "").filter(src =>
+        /^js\/(?:game|dev-mode|card-collection|card-delivery-bridge|delivery-listening|delivery-lexicon|words|ui)\.js\b/.test(src)),
+      serviceWorker: doc.defaultView?.navigator?.serviceWorker?.controller?.scriptURL || null,
+      orders: Array.from({ length: count }, (_, i) => rows[(issued - count + i) % capacity])
+    };
+  }
+  return {
+    dispatch(stageId, word, order, source, namespace, standardRules) {
+      const { id, jp, packId } = word;
+      const marks = order.marksAtDispatch;
+      const row = {
+        issuedAt: new Date().toISOString(), stageId, orderId: order.cardEventId,
+        wordId: id ?? null, jp, packId: packId ?? null,
+        marksAtDispatch: marks, challengeMark: marks < 4 ? marks + 1 : null,
+        mode: order.mode, source, namespace, standardRules,
+        pickupMode: null, fallback: null, outcome: "issued", completion: null
+      };
+      rows[issued++ % capacity] = row;
+      return row;
+    },
+    download() {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" }));
+      const link = doc.createElement("a");
+      link.href = url;
+      link.download = "yokai-delivery-diagnostics.json";
+      doc.body.appendChild(link);
+      try { link.click(); }
+      finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      }
+    }
+  };
 }
 
 function mountDevPanel(doc, opts) {
@@ -199,6 +251,13 @@ function mountDevPanel(doc, opts) {
   panel.appendChild(select);
   const lab = o.listeningLab?.(panel, select);
   if (!lab) panel.appendChild(go);
+  if (o.deliveryDiagnostics) {
+    const download = doc.createElement("button");
+    download.type = "button";
+    download.textContent = "下載配送診斷 JSON";
+    download.addEventListener("click", o.deliveryDiagnostics.download);
+    panel.appendChild(download);
+  }
   host.appendChild(toggle);
   host.appendChild(panel);
   if (lab) {
@@ -227,6 +286,7 @@ const api = {
   usesStandardRules,
   isShikigamiTrial,
   isStageLab,
+  isMetaTrial,
   isFusionLab,
   isSakuraPlaytest,
   isBambooEnabled,
@@ -240,6 +300,7 @@ const api = {
   writeProgress,
   remember,
   finish,
+  createDeliveryDiagnostics,
   mountDevPanel
 };
 
