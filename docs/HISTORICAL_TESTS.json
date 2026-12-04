@@ -418,6 +418,13 @@
       "file": "v3-ui.test.cjs",
       "sha256": "b40d2df5d602bf94c1702c3f2166abf1c6fe03b450af08226d934ccfbc684bf0",
       "bytes": 8156
+    },
+    {
+      "file": "game-balance-c1.test.cjs",
+      "sha256": "095be6aca98f59d4ca48bdcc939734df6c70b16f9835789781997c54f8ef5f45",
+      "bytes": 4771,
+      "archive_root": ".cleanup-archive/history/20261204-c2/tests",
+      "source_revision": "a47f7a09d6619e5e0ed4d9585bb7cc3c4d5cdf3f"
     }
   ],
   "current_at_retirement": [
@@ -624,7 +631,11 @@
       "file": "playtest-r8-ui.test.cjs",
       "sha256_lf": "5fff54f3ca2037de6207e84fbc59bf100cc09e3b6f7d575b3ad5ec88107dafbd",
       "reason": "R8 directly invokes the delivery-seal painter retired by d136c56. Current startup, HUD, and level-up UI are covered by the retirement regressions.",
-      "replacements": ["game-ui-washi-redesign.test.cjs", "game-ui-upgrade-phase42.test.cjs", "v3-core.test.cjs"]
+      "replacements": [
+        "game-ui-washi-redesign.test.cjs",
+        "game-ui-upgrade-phase42.test.cjs",
+        "v3-core.test.cjs"
+      ]
     }
   ],
   "promoted": [

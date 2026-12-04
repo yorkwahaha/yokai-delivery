@@ -194,12 +194,13 @@ test('lantern and pickup enhancements change the live capacity, refill and gem m
 
 const skills=['katana','barrier','fire','boom','thunder','needle','ink_trail','seal_nail','shikigami','hamaya','spider_silk','ice_ball','wind_hole'];
 const reachField={katana:'maxTravel',barrier:'radius',boom:'radius',thunder:'radius',needle:'life',hamaya:'range',ice_ball:'range'};
-const rateSkill=new Set(['barrier','needle','hamaya','spider_silk','ice_ball','wind_hole']);
+const rateSkill=new Set(['katana','barrier','needle','hamaya','spider_silk','ice_ball','wind_hole']);
 const critSkill=new Set(['katana','barrier','thunder','hamaya','ice_ball']);
 test('all thirteen live attack specs respect rate floors, crit caps and actual range dimensions', () => {
   const g=scene();
   g.forcePostCapForTest();
   const specs=()=>Object.fromEntries(skills.map(id=>[id,g.lateDraftForTest.spec(id,5)]));
+  g.lateDraftForTest.resetOrdinaryRate();
   const before=specs();
   accept(g,'late:rate');
   accept(g,'late:reach');
@@ -211,7 +212,7 @@ test('all thirteen live attack specs respect rate floors, crit caps and actual r
   for (const id of skills) {
     const a=before[id],b=after[id];
     assert.ok(a && b,id);
-    if (rateSkill.has(id) && id!=='barrier') assert.ok(b.cooldown<a.cooldown,id);
+    if (rateSkill.has(id)) assert.ok(b.cooldown<a.cooldown,id);
     else assert.equal(b.cooldown,a.cooldown,id);
     assert.equal(b.charge,a.charge,id+' charge');
     if (reachField[id]) assert.ok(b[reachField[id]]>a[reachField[id]],id);
@@ -257,8 +258,10 @@ test('reach crosses a real barrier hit boundary and rate changes the next combat
     g.forcePostCapForTest();
     g.setWeaponRank('barrier',5);
     g.setWeaponRank('fire',0);
+    g.lateDraftForTest.resetOrdinaryRate();
     if(boosted) {
       accept(g,'late:reach');
+      g.lateDraftForTest.resetOrdinaryRate();
       accept(g,'late:rate');
     }
     g.setBuildMutations([]);
@@ -295,8 +298,8 @@ test('the real cast timers use late cadence without changing fixed-frequency ski
     const run=(boosted)=>{
       const g=scene();
       g.forcePostCapForTest();
-      if(boosted) accept(g,'late:rate');
       g.lateDraftForTest.resetOrdinaryRate();
+      if(boosted) accept(g,'late:rate');
       g.setBuildMutations([]);
       g.combatScene(id,[{dx:130,speed:0}],[],1);
       g.update(1/60);
@@ -315,6 +318,7 @@ test('the crit card crosses a live critical-roll threshold without changing the 
     g.forcePostCapForTest();
     g.setWeaponRank('barrier',5);
     g.setWeaponRank('fire',0);
+    g.lateDraftForTest.resetOrdinaryRate();
     if(boosted) assert.equal(accept(g,'late:crit').amountText,'+2 點');
     g.setBuildMutations([]);
     g.combatScene('barrier',[{dx:120,speed:0}],[],1);

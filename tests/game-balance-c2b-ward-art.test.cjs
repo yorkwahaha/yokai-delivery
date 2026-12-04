@@ -12,8 +12,8 @@ function assetFixture({ ready = true, audioStatus = 204 } = {}) {
   const window = { Image: class { complete = ready; naturalWidth = ready ? 512 : 0; } };
   const requests = [];
   const fetch = async (url, options) => { requests.push([url, options?.method]); return {status:audioStatus}; };
-  vm.runInNewContext(read('game-katana-ward-art.js') + '\n' + read('dev-katana-ward-art.js'), {window,fetch});
-  return { api:window.DEV_KATANA_WARD_ART, requests };
+  vm.runInNewContext(read('game-katana-ward-art.js'), {window,fetch});
+  return { api:window.GAME_KATANA_WARD_ART, requests };
 }
 
 test('Ward art plays six and four anchored frames on the world transform and limits overlapping contacts', () => {
@@ -56,10 +56,7 @@ test('Ward audio reserves the optional asset and gates a single heavy cue across
     sound.near('crit');
     sound.wind('heavy');
     assert.deepEqual(effects,['heavy','normal','normal']);
-    assert.equal(requests.length,1);
-    assert.equal(requests[0][1],'HEAD');
-    assert.equal(preloads.length,status===200 ? 1 : 0);
-    assert.equal(dedicated.length,status===200 ? 1 : 0);
+    assert.deepEqual([requests.length,preloads.length,dedicated.length],[0,0,0]);
   }
 });
 
@@ -129,18 +126,18 @@ test('The enlarged red slash scales both axes by 1.5 and keeps contact art at it
   }
 });
 
-test('Only the approved art mode starts the slash and contacts on the near damage tick', () => {
+test('The approved art always starts the slash and contacts on the near damage tick', () => {
   const marker = '  const W = 900, H = 600;';
   const source = read('game.js').replace(marker,`
     window.wardEvents = [];
     window.DEV_ACTIVE_SKILL_LAB = { mount(_api, actions) {window.katanaActions=actions;} };
-    window.DEV_KATANA_WARD_ART = { prepare(){}, prepareAudio(){}, create(){ return {
+    window.GAME_KATANA_WARD_ART = { prepare(){}, prepareAudio(){}, create(){ return {
       swing(...args){ window.wardEvents.push(['swing',elapsed,args]); return true; },
       contact(x,y){ window.wardEvents.push(['contact',elapsed,window.enemyUnderTest.hp,x,y]); },
       sounds(){return {};}
     }; } };
   `+marker);
-  for (const [mode, flag, count] of [['v2-82',true,2],['v2-82',false,0],['v2-90',true,0]]) {
+  for (const [mode, flag, count] of [['v2-82',true,2],['v2-82',false,2],['v2-90',true,2]]) {
     const game = loadGame({location:{hostname:'localhost',search:'?dev=1&skillLab=expansion&review=c2b'+(flag?'&katanaArt=1':'')},gameSource:source});
     game.env.katanaActions.start({scene:'empty',seed:1201,tilt:.6,stationary:true,katanaMode:mode,
       loadout:[{id:'katana',rank:5,mutations:[]}]});

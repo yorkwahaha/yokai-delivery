@@ -14,17 +14,16 @@ window.GAME_SEAL_NAIL = (() => {
   const EFFECT_LIFETIMES={burst:.64,break:.82,awaken:.84,fallout:1.02};
   const ready=img=>img?.naturalWidth>0&&img?.naturalHeight>0;
   const eligible=e=>!!e&&e.hp>0&&!e.dying&&!e.shield&&!e.vanish&&!e.done&&!e.invulnerable&&!e.untargetable;
-  function spec(level,damage=1,mutations=[],{staged=false,quickSecondWave=false,refinement}={}){
+  function spec(level,damage=1,mutations=[],{staged=false}={}){
     const cfg=TIERS[Math.max(0,Math.min(4,(level|0)-1))];
     const factor=cfg.factor*(mutations.includes("mut_seal_nail_deep")?1.25:1);
-    const refund=level>=3&&refinement==="a", reserve=level>=3&&(refinement==="b"||refinement==="c");
+    const reserve=staged&&level>=3;
     return {...cfg,level,factor,damage:factor*damage,secondDamage:level===5?factor*damage*.60:0,
-      ...(refund&&{triggerRefund:.24}),
       ...(reserve&&{life:cfg.life+.60,maxPins:Math.max(3,cfg.maxPins)}),
       radius:cfg.radius*(mutations.includes("mut_seal_nail_wide")?1.25:1),
       triggerRadius:TRIGGER_RADIUS+(mutations.includes("mut_seal_nail_near")?20:0),
       cooldown:cfg.cooldown*(mutations.includes("mut_seal_nail_swift")?.82:1),
-      secondDelay:refund?.32:staged&&!quickSecondWave?AWAKEN_DELAY:.24,secondOffset:reserve?76:94,
+      secondDelay:staged?AWAKEN_DELAY:.24,secondOffset:reserve?76:94,
       bossMultiplier:BOSS_MULTIPLIER,maxTargets:MAX_TARGETS,
       cadenceEligible:false,reachEligible:false,critEligible:false};
   }
@@ -43,10 +42,9 @@ window.GAME_SEAL_NAIL = (() => {
     }
     return art;
   }
-  // DEV B2 frames are visual-only. The caller supplies the isolated balance refinement.
   function loadB2Art(){
     if(typeof window.Image!=="function")return {};
-    const path="art/dev-runtime/img/vfx/skills/seal-nail/seal-nail__";
+    const path="assets/img/vfx/skills/seal-nail/seal-nail__";
     const frames=(role,n)=>Array.from({length:n},(_,i)=>{
       const img=new window.Image();img.decoding="async";
       img.src=path+role+"__f"+String(i+1).padStart(2,"0")+".webp";return img;
@@ -96,11 +94,11 @@ window.GAME_SEAL_NAIL = (() => {
       }
       return true;
     }
-    function tick({dt,level,start,end,dashing=false,enemies=[],hit,effectiveDamage=1,mutations=[],onEvent,quickSecondWave=false,refinement}){
+    function tick({dt,level,start,end,dashing=false,enemies=[],hit,effectiveDamage=1,mutations=[],onEvent}){
       if(level<=0||!(dt>0))return;
-      const cfg=spec(level,effectiveDamage,mutations,{staged,quickSecondWave,refinement});
+      const cfg=spec(level,effectiveDamage,mutations,{staged});
       visualLevel=level;
-      useB2Art=staged&&refinement==="c"&&!/(?:^|[?&])sealArt=legacy(?:&|$)/.test(window.location?.search||"");
+      useB2Art=staged&&level>=3;
       if(useB2Art&&!b2Art)b2Art=loadB2Art();
       const nextSwift=mutations.includes("mut_seal_nail_swift");
       if(nextSwift&&!swift)cooldown*=.82;
@@ -129,13 +127,12 @@ window.GAME_SEAL_NAIL = (() => {
         const {x,y}=pin;
         const angle=Math.hypot(trigger.x-x,trigger.y-y)>1e-6?Math.atan2(trigger.y-y,trigger.x-x):pin.angle;
         pins.splice(i,1);
-        if(cfg.triggerRefund)cooldown=Math.max(0,cooldown-cfg.triggerRefund);
         if(!blast(x,y,cfg.radius,cfg.damage,enemies,hit,current))return;
         effect("burst",x,y,cfg.radius);
         onEvent?.("burst");
         if(level===5){
           const time=cfg.secondDelay;
-          const offset=refinement==="c"&&trigger.type==="boss" ? 94 : cfg.secondOffset;
+          const offset=staged&&trigger.type==="boss" ? 94 : cfg.secondOffset;
           delayed.push({x:x+Math.cos(angle)*offset,y:y+Math.sin(angle)*offset,
             radius:cfg.radius*.78,damage:cfg.secondDamage,time,initialTime:time,angle});
         }
@@ -171,7 +168,7 @@ window.GAME_SEAL_NAIL = (() => {
         const frame=useB2Art?frameAt(group,(age%.56)/.56):null;
         if(frame){
           const alpha=fade*Math.min(1,pin.life/.45);
-          // Compensate for the candidate frames' generous transparent margins.
+          // Compensate for the animation frames' generous transparent margins.
           // Keep the authored foot anchors and the actual trigger ring unchanged.
           if(visualLevel>=5)paintFrame(ctx,frame,pin.x,pin.y,336,252,.5,2/3,alpha);
           else {const size=visualLevel===4?228:216;paintFrame(ctx,frame,pin.x,pin.y,size,size,.5,.5,alpha);}

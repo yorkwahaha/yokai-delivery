@@ -337,11 +337,11 @@
     }
   ],
   "totals": {
-    "files": 1751,
+    "files": 1765,
     "by_status": {
-      "canonical": 391,
+      "canonical": 406,
       "trial_pending_review": 795,
-      "legacy_unmigrated": 360,
+      "legacy_unmigrated": 359,
       "legacy_alias_active": 95,
       "legacy_review_required": 62,
       "legacy_source_pending_renderer": 48
@@ -1927,12 +1927,6 @@
       "sha256": "256d44c41f92271e426b544a1b3a76764d3ee52d7fcb0ed11930fe5d31d1cfae"
     },
     {
-      "path": "assets/audio/sfx/skills/hamaya/hamaya__draw.mp3",
-      "status": "legacy_unmigrated",
-      "bytes": 25344,
-      "sha256": "2d3ba5db2a033e401d8c012de46182012f5886f7d2b3b6b3779412f2f58e056c"
-    },
-    {
       "path": "assets/audio/sfx/skills/hamaya/hamaya__draw__lv05.mp3",
       "status": "legacy_unmigrated",
       "bytes": 31222,
@@ -2045,12 +2039,6 @@
       "status": "legacy_unmigrated",
       "bytes": 9447,
       "sha256": "028d8bb64f8f91cdfcc26c8729155130bd3afb6575652e70ecc4e7112ad59054"
-    },
-    {
-      "path": "assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3",
-      "status": "canonical",
-      "bytes": 58752,
-      "sha256": "f158b5a046f935b005eb45f20cd3866e9c19847dce88e55ef9593b2ce1e29405"
     },
     {
       "path": "assets/audio/sfx/skills/shikigami/shikigami__hurt.mp3",
@@ -10273,6 +10261,42 @@
       "sha256": "d03a42999f3006ba0d37f3179be00eef172f160e452abdb229434e6b259c7bc4"
     },
     {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__armed__lv03__f01.webp",
+      "status": "canonical",
+      "bytes": 15692,
+      "sha256": "8e02f40f9355e88b7a67666a02725c49e1600d21a217784abad90092eb68f27b"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__armed__lv03__f02.webp",
+      "status": "canonical",
+      "bytes": 16024,
+      "sha256": "f318ea1d674be508f658cccc34a5477a5913cfa21cf3a644bf82083669afa3d4"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__armed__lv03__f03.webp",
+      "status": "canonical",
+      "bytes": 15818,
+      "sha256": "b266e3432290f60ad93d43065bbf9d2650ea2a3526298445ac44f9bfd66984cf"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__armed__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 14568,
+      "sha256": "1085cfd2c00333e51c8f149cd20c4f0c89c347f3b8e6bd55ffd489bdd03e77ab"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__armed__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 15524,
+      "sha256": "af5a9dc3e05b2edbcc153299b03bd536bbc432085caf3a106fcbe848007d2f29"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__armed__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 16490,
+      "sha256": "18e85cf36e916de62005088d354b21941963078a226f42492ad1e2893bfb21a4"
+    },
+    {
       "path": "assets/img/vfx/skills/seal-nail/seal-nail__break.webp",
       "status": "trial_pending_review",
       "bytes": 179584,
@@ -10315,6 +10339,42 @@
       "sha256": "67e07b02c203bb6e976aaa8d5658b58e0d73870e2cc5d99a1626266796c23696"
     },
     {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__rupture__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 83998,
+      "sha256": "45c9d708c403d81fd879b2fc4001beb071d086312fb092be7d078f21887e9bbf"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__rupture__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 93168,
+      "sha256": "b3c9bad4d1440e896331ac6960eb98a541115081574c93f5c469e57f3f1d5c3f"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__rupture__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 51548,
+      "sha256": "42bde0b1064cbe452e8787fbefb6d653a8168476cd9230344d0e9ef77875db4b"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__rupture__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 59636,
+      "sha256": "1e5130ae787111f2ca2ffa685385a38bbde5853c9ba0f3d1b0a1197504fbac69"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__rupture__lv05__f05.webp",
+      "status": "canonical",
+      "bytes": 26146,
+      "sha256": "142041058c19c19c8fb53bcf047ed339e30e1f486d41f104b2f52177517598e7"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__rupture__lv05__f06.webp",
+      "status": "canonical",
+      "bytes": 10026,
+      "sha256": "5004582e7eeece7df0ebed4a50788a8711b195b9e07cc1891380ec243208fd91"
+    },
+    {
       "path": "assets/img/vfx/skills/seal-nail/seal-nail__shards.webp",
       "status": "trial_pending_review",
       "bytes": 32022,
@@ -10331,6 +10391,30 @@
       "status": "trial_pending_review",
       "bytes": 32304,
       "sha256": "5c92477e7c7f8dfb1dfd19cb8aebddc96e90258b85391942fa8f208d3fd5df96"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__warning__lv05__f01.webp",
+      "status": "canonical",
+      "bytes": 23152,
+      "sha256": "126d047345ee048a20e402187349a79290dd8143af9123e74093eeb33ecbed0d"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__warning__lv05__f02.webp",
+      "status": "canonical",
+      "bytes": 16860,
+      "sha256": "6049b6b7a4abe086e61b7fb316a9ac10ce36e14029840ac5a9c2d369ff33c8d4"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__warning__lv05__f03.webp",
+      "status": "canonical",
+      "bytes": 10462,
+      "sha256": "9d58ab4735a88fd8716d1186b3741f767e496fade92c0093a612d2629edead31"
+    },
+    {
+      "path": "assets/img/vfx/skills/seal-nail/seal-nail__warning__lv05__f04.webp",
+      "status": "canonical",
+      "bytes": 8162,
+      "sha256": "9ff87327a890dba9c0ad1a9cdf9f19f6aa7b8e23e27e57a0361d934de0b33a50"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__armor-crack__lv05__f01.webp",

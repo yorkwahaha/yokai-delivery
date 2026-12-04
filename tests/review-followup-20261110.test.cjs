@@ -50,7 +50,7 @@ test('current attack specs: Lv5 needle benefits from rate; boom/thunder do not p
       needleCount: () => 8, boomCount: () => 2
     }
   });
-  assert.equal(spec('needle', 0).cooldown, 1);
+  assert.equal(spec('needle', 0).cooldown, .58);
   assert.ok(spec('needle', 2).cooldown < spec('needle', 0).cooldown);
   assert.equal(spec('boom', 0).cooldown, spec('boom', 2).cooldown);
   assert.equal(spec('thunder', 0).cooldown, spec('thunder', 2).cooldown);

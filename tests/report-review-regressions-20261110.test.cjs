@@ -64,6 +64,7 @@ test('Lv4 frost mutation shares a death-shatter volley across eight needles', ()
   g.setBuildMutations(['mut_frost']);
   g.armWeapons();
   g.weapons(.05);
+  g.weapons(.24);
   const shots = g.snapshot().needles;
   assert.equal(shots.length, 8);
   assert.ok(shots[0].volley);

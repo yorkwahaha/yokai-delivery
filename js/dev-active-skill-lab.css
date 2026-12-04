@@ -43,13 +43,6 @@
 @media (pointer: coarse) {
   #active-skill-lab :is(label,button,input,select) { min-block-size: 44px; }
 }
-@media (min-height: 501px) {
-  #active-skill-lab:is([data-review="c2c"],[data-review="balance"]):not([open]) {
-    inset-inline: 0;
-    inline-size: max-content;
-    margin-inline: auto;
-  }
-}
 @media (max-height: 500px) and (orientation: landscape) {
   #active-skill-lab {
     inset-block-start: auto;

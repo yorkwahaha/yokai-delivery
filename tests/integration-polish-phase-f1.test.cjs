@@ -25,20 +25,18 @@ const foe = (x, y = 0, type = "ghost") => ({x, y, type, hp: 500});
 const deliveryStages=["night-town","rain-port","sakura-pass","bamboo-maze","hyakki-kyoto",
   "snow-temple","spirit-ferry","yomi"];
 
-test("wind applies no periodic damage and preserves both burst caps with 16 and 32 enemies", () => {
-  for (const count of [16, 32]) {
-    const enemies = Array.from({length: count}, (_, i) => foe(180 + i));
-    // The original single-field/twin contract is unchanged through Lv4.
-    const run = fight({wind_hole: 4}, enemies, ["mut_wind_hole_twin"]);
-    run.step(2.29);
-    assert.equal(run.hits.length, 0);
-    run.step(.03);
-    assert.equal(run.hits.length, Math.min(15, count));
-    run.step(.86);
-    assert.equal(run.hits.length, Math.min(15, count) + 7);
-    assert.deepEqual(run.hits.map(h => h.feedback), Array(run.hits.length).fill("burst"));
-    const total = run.hits.reduce((sum, h) => sum + h.amount, 0);
-    assert.ok(Math.abs(total - (Math.min(15, count) + 3.5) * 7.1) < 1e-8);
+test("wind applies at most eight periodic cuts and leaves no ending burst at Lv5",()=>{
+  for(const count of [16,32]){
+    const enemies=Array.from({length:count},()=>foe(220));
+    const run=fight({wind_hole:5},enemies);
+    run.step(1.6);
+    for(const enemy of enemies){
+      const cuts=run.hits.filter(hit=>hit.enemy===enemy);
+      assert.equal(cuts.length,8);
+      assert.ok(cuts.every(hit=>hit.feedback==="windSlice"));
+    }
+    run.step(1);
+    assert.ok(!run.hits.some(hit=>hit.feedback==="burst"));
   }
 });
 
@@ -209,51 +207,27 @@ test("actual Lv5 arrow knocks every damaged surviving mob despite shared contact
   assert.ok(foes.every(e=>e.hp>0&&!e.knockQueue?.length));
 });
 
-test("silk collapse hits near and far live endpoints once, with Boss resistance", () => {
-  for (const [level, distance, variants, scale] of [
-    [5, 90, [], 1.75],
-    [5, 240, [], 1.75],
-    [5, 300, ["mut_spider_silk_range"], 1.75],
-    [4, 105, ["mut_spider_silk_return"], .55],
-    [4, 280, ["mut_spider_silk_range", "mut_spider_silk_return"], .55],
-    [5, 300, ["mut_spider_silk_range", "mut_spider_silk_return"], 2.30]
-  ]) {
-    const left = foe(140, -distance / 2, "boss"), right = foe(140, distance / 2);
-    const collapse = fight({spider_silk: level}, [left, right], variants);
-    collapse.step(.01);
-    collapse.step(api.spec("spider_silk",level).life);
-    const bursts=collapse.hits.slice(2).filter(h=>h.feedback==="burst");
-    assert.equal(bursts.length, 2);
-    assert.equal(new Set(bursts.map(h => h.enemy)).size, 2);
-    assert.ok(Math.abs(bursts.find(h=>h.enemy===right).amount-api.spec("spider_silk",level).damage*scale) < 1e-8);
-    assert.ok(Math.abs(left.hp - 500 - (right.hp - 500) * .85) < 1e-8);
-  }
-  const overlap = [foe(120), foe(120), foe(120), foe(120)];
-  const run = fight({spider_silk: 5}, overlap);
-  run.step(.02);
-  overlap[0].hp = 0;
-  run.step(3.2);
-  const collapseHits = run.hits.slice(1).filter(h => h.feedback === "burst").map(h => h.enemy);
-  assert.equal(collapseHits.length, 3);
-  assert.equal(new Set(collapseHits).size, 3);
-  assert.ok(!collapseHits.includes(overlap[0]));
+test("silk return only hits living occupants and keeps Boss resistance",()=>{
+  const boss=foe(120,0,"boss"),ghost=foe(120,30),escaped=foe(120,-30);
+  const run=fight({spider_silk:5},[boss,ghost,escaped],["mut_spider_silk_return"]);
+  run.step(.4);escaped.x=900;
+  run.step(3);
+  const hits=run.hits.filter(h=>h.feedback==="burst");
+  assert.deepEqual(hits.map(h=>h.enemy),[boss,ghost]);
+  assert.ok(Math.abs(hits[0].amount-hits[1].amount*.85)<1e-8);
 });
 
-test("silk reserves the 20-hit collapse budget for live endpoints even if they separate", () => {
-  const nodes=[foe(145,-150),foe(145,150),foe(146,0)];
-  const enemies=[...nodes];
-  const run=fight({spider_silk:5},enemies,["mut_spider_silk_range"]);
-  run.step(.01);
-  nodes[2].x=900;
-  const crowd=Array.from({length:25},()=>foe(145,30));
-  const justOutside=foe(400,410);
-  enemies.push(...crowd,justOutside);
-  run.step(3.2);
-  const hits=run.hits.slice(3).filter(h=>h.feedback==="burst").map(h=>h.enemy);
-  assert.equal(hits.length,20);
-  assert.equal(new Set(hits).size,20);
-  assert.ok(hits.includes(nodes[0]) && hits.includes(nodes[1]));
-  assert.ok(hits.includes(nodes[2]) && !hits.includes(justOutside));
+test("silk clears outgoing targets and does not leave lingering area damage after expiry",()=>{
+  const a=foe(135),b=foe(137);
+  const run=fight({spider_silk:5},[a,b]);
+  run.step(.5);
+  const hp=b.hp;
+  b.x=900;
+  run.step(3);
+  assert.equal(b.hp,hp);
+  const endingHp=a.hp;
+  run.step(.3);
+  assert.equal(a.hp,endingHp);
 });
 
 test("expansion culling uses raster size and thread endpoints, with stable zero spin on ice", async () => {

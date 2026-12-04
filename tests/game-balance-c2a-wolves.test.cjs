@@ -417,7 +417,7 @@ test('Official wolves without DEV grow from one to two and use the V3.2 control 
   assert.deepEqual([...pulses],[1,2,3]);
   assert.ok(feared);
   assert.deepEqual(audio.filter(([cue])=>cue==='shikigami_howlWave'),[
-    ['shikigami_howlWave','assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3',.3]
+    ['shikigami_howlWave',null,.3]
   ]);
 });
 
@@ -435,7 +435,7 @@ test('C2-A V3 共用傷害入口只乘一次，比例傷害、護盾及反噬有
   boss.shield=true;assert.equal(loss(boss),0);boss.shield=false;
   boss.invulnerable=true;assert.equal(loss(boss),0);boss.invulnerable=false;
   curse(1);assert.equal(loss(boss),0);curse(0);
-  game.env.wolfLab.switchWolves(2);
+  pack.reset();
   assert.equal(pack.armorMultiplier(boss),1);
   assert.equal(loss(boss),10);
 });
@@ -448,14 +448,14 @@ test('C2-A V3 遊戲迴圈恐懼期間停走、停射但保留既有擊退及狀
   const tank=add(119,{type:'tank',freezeT:.60});
   add(141,{invulnerable:true});
   add(135,{type:'runner'});
-  game.update(.01);
+  for(let i=0;i<90 && !(pack.isFeared(shooter) && pack.isFeared(tank));i++) game.update(.01);
   assert.ok(pack.isFeared(shooter) && pack.isFeared(tank));
   const white=pack.body();
   Object.assign(white,{flight:null,phase:'idle',attackTimer:.85});
-  const at=[shooter.x,shooter.y], cd=shooter.shootCd;
+  const at=[shooter.x,shooter.y], cd=shooter.shootCd, priorBullets=bullets();
   for(let i=0;i<50;i++)game.update(.01);
   assert.deepEqual([shooter.x,shooter.y],at);
-  assert.equal(shooter.walking,false);assert.equal(shooter.shootCd,cd);assert.equal(bullets(),0);
+  assert.equal(shooter.walking,false);assert.equal(shooter.shootCd,cd);assert.equal(bullets(),priorBullets);
   assert.ok(shooter.slowT<1.1 && shooter.confusedT<.7 && tank.freezeT<.60);
   shooter.knockQueue=[{dx:1,dy:0,remaining:10}];
   game.update(.01);assert.ok(shooter.x>at[0]);

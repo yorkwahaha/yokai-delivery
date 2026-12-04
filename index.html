@@ -228,7 +228,7 @@
   <script src="js/delivery-media.js?v=20261128-classroom-eight"></script>
   <script src="js/words.js?v=20261128-classroom-eight"></script>
   <script src="js/world.js?v=20261126-stage56"></script>
-  <script src="js/dev-mode.js?v=20261201-delivery-trace"></script>
+  <script src="js/dev-mode.js?v=20261204-c2"></script>
   <script>
     if (window.DEV_MODE.isDevMode(location)) {
       const style = document.createElement("style");
@@ -309,7 +309,10 @@
   <script src="js/delivery-icon-art.js?v=20261128-neon"></script>
   <script src="js/delivery-listening.js?v=20261201-pickup-marks"></script>
   <script src="js/ui-delivery-listening.js?v=20261201-listen-once"></script>
-  <script src="js/game-skill-expansion.js?v=20261204-d23"></script>
+  <script src="js/game-enemy-spacing.js?v=20261204-c2"></script>
+  <script src="js/game-skill-fields.js?v=20261204-c2"></script>
+  <script src="js/game-silk-art.js?v=20261204-c2"></script>
+  <script src="js/game-skill-expansion.js?v=20261204-c2"></script>
   <script src="js/store.js?v=20261129-progress"></script>
   <script src="js/config.js?v=20261125-boss-schedule-unified"></script>
   <script src="js/viewport.js?v=20261128-audit-opt1"></script>
@@ -319,11 +322,11 @@
   <script src="js/assets.js?v=20261128-charge-v2"></script>
   <script src="js/delivery-fish-audio.js?v=20261101-s2b17"></script>
   <script src="js/stage58-audio.js?v=20261128-classroom-eight"></script>
-  <script src="js/audio.js?v=20261203-needle-burst-user"></script>
+  <script src="js/audio.js?v=20261204-c2"></script>
   <script src="js/haptics.js?v=20261101-s2b17"></script>
   <script src="js/spritecook-dev.js?v=20261101-s2b17"></script>
   <script src="js/boss-roster-trial.js?v=20261120-classroom"></script>
-  <script src="js/renderer.js?v=20261128-audit-opt1"></script>
+  <script src="js/renderer.js?v=20261204-c2"></script>
   <script src="js/fx.js?v=20261128-audit-opt1"></script>
   <script src="js/skillfx.js?v=20261202-c2-ratios"></script>
   <script src="js/ui.js?v=20261203-result-best"></script>
@@ -367,9 +370,9 @@
   <script src="js/game-build-rules.js?v=20261126-skill-expansion"></script>
   <script src="js/game-violet-scent.js?v=20261128-audit-opt1"></script>
   <script src="js/game-confusion.js?v=20261126-late-skills-v2"></script>
-  <script src="js/game-seal-nail.js?v=20261203-b2-embers3"></script>
+  <script src="js/game-seal-nail.js?v=20261204-c2"></script>
   <script src="js/game-delivery-rules.js?v=20261128-late-route"></script>
-  <script src="js/game-attack-specs.js?v=20261204-d23"></script>
+  <script src="js/game-attack-specs.js?v=20261204-c2"></script>
   <script src="js/game-catalog.js?v=20261203-c2-approved"></script>
   <script src="js/game-katana-ward-art.js?v=20261203-c2-approved"></script>
   <script src="js/game-combat-math.js?v=20261125-boss-schedule-unified"></script>
@@ -393,17 +396,7 @@
   </script>
   <script>
     if (window.GAME_SKILL_EXPANSION?.lab(window)) {
-      const params = new URLSearchParams(location.search);
-      if (params.get('review') === 'balance' && window.DEV_MODE.isLoopback(location) &&
-          !window.DEV_MODE.isDeliveryTrial(location)) {
-        document.write('<script src="js/dev-combat-review.js?v=20261204-d23"><' + '/script>');
-        document.write('<script src="js/dev-silk-d23.js?v=20261204"><' + '/script>');
-      }
-      document.write('<script src="js/dev-active-skill-lab.js?v=20261204-d23"><' + '/script>');
-      if (params.get('review') === 'c2b' && params.get('katanaArt') === '1' &&
-          window.DEV_MODE.isLoopback(location) && !window.DEV_MODE.isDeliveryTrial(location)) {
-        document.write('<script src="js/dev-katana-ward-art.js?v=20261203-c2-approved"><' + '/script>');
-      }
+      document.write('<script src="js/dev-active-skill-lab.js?v=20261204-c2"><' + '/script>');
     }
   </script>
   <script>
@@ -411,7 +404,7 @@
       document.write('<script src="js/dev-meta.js"><' + '/script>');
     }
   </script>
-  <script src="js/game.js?v=20261203-needle-burst"></script>
+  <script src="js/game.js?v=20261204-c2"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).catch(() => {});
 </script>

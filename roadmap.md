@@ -1,5 +1,21 @@
 # Yokai Delivery｜現行進度與最近收據
 
+## 2026-12-04｜C2 十三招技能精修暫時結案
+
+- 本輪停止全面技能平衡與視覺重製。正式與 [集中 DEV 技能演練](http://127.0.0.1:8837/?dev=1&stageLab=1&skillLab=expansion) 共用規格及戰鬥入口，保留十三招、八關、等級、變異、固定種子、診斷、四技能構築、自動試玩和平衡量測。另有 [商城、秘傳奧義與收藏](http://127.0.0.1:8837/?dev=1&stageLab=1&meta=1)。
+- 妖刀採 V2 近刃 82%、Boss 近刃 ×0.5、金青風刃及放大近刃。白狼式神採 V3.2，Lv3 起雙狼，Lv5 白狼群攻、黑狼破甲及三波狼嚎。靈針採 B3 補針及八向加雙聚針，封印釘採 B2 踩心、留釘、覺醒二段與前景火星。
+- 風穴 Lv3 起按敵計八刀，Lv5 一主兩副且自然消散。妖毬 Lv3 起穿敵、遇牆最多八次反彈。普通怪側推 130、重甲 13、Boss 免疫。尾帶使用單色半透明藍。候選球速 1116／1488 仍待選，結案快照先沿用正式球速。妖絲採固定網域、入網緩速及分段展網，先沿用兩案共用的開地展網，狹巷實體繫索待選。其餘狐火、靈陣、天狐雷、陰陽符、紫藤毒香、神弓延用現行規格。
+- 風穴、妖毬、妖絲個別命中音和黑狼原聲的再散布授權待證，採 loopback 本機路徑。靈針 WAV 母檔／專案 DSP 腳本與採用 MP3 雜湊相符。清除歷代版本選項與試音服務，原始檔與收據保留於 `.cleanup-archive/history/20261204-c2/`。[音效來源](docs/SFX_SOURCE_AUDIT_20261107.md) · [在地收據](scratch/balance-round2/c2-close-audio.md)
+
+## 2026-12-04｜D2.4 手感、分離與命中音候選
+
+- 妖毬新增 [1116 雙側擊飛](http://127.0.0.1:8836/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=ice_ball&mode=combat-d24-1116-side&hitAudio=a&spacingTrial=1)／[1488 雙側擊飛](http://127.0.0.1:8836/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=ice_ball&mode=combat-d24-1488-side&hitAudio=a&spacingTrial=1)。空地神弓 Lv5／妖毬普通怪實移 260／130；重甲 13、Boss 免疫。聚焦 48 PASS、Chrome 兩檔短測通過、完整現行 1,624 PASS／0 FAIL／1 既有 TODO。[擊飛收據](scratch/balance-round2/report.md#d24-妖毬雙側擊飛)
+
+- [集中 DEV 8836](http://127.0.0.1:8836/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=ice_ball&mode=combat-d24-1116-2&hitAudio=a) 提供妖毬 1116／1488 × 擊退 2／3 四組與單色尾帶。風穴沿用戰鬥浮字字型、描邊及最多一位小數，保留貼敵漂移與八刀。
+- 柔性分離可獨立切換。96 怪頭對頭短測，兩種子一般追擊的 12 單位內敵對從 599／614 降到 202／216，風穴從 78／65 到 11／4。桌面 Chrome 分離新增耗時 p95 約 0.30 ms。未驗 iPad、真人穿行與長局。
+- [三招 A/B 試聽](http://127.0.0.1:8836/scratch/balance-round2/d24-listen.html) 及遊戲內命中音選擇皆可用。AGI 十二檔 48 kHz mono，Chrome 已解碼，受控聲部上限 3 個 P1／共 6 個。Grok 唯讀無 P0／P1。候選待耳聽與手感選定。[測試與截圖](scratch/balance-round2/report.md#d24-手感分離與傷害音效)
+- 聚焦 46 PASS，Chrome 本輪 14 場短測與聲部檢查通過，歷代 D2.2／D2.3 Chrome 10 PASS。完整現行 1,622 PASS／0 FAIL／1 既有 TODO。尚未提交、推送或部署。
+
 ## 2026-12-04｜D2.3 三招視覺候選
 
 - [風穴 D2.3](http://127.0.0.1:8834/?dev=1&stageLab=1&skillLab=expansion&review=balance&skill=wind_hole&mode=combat-d23) 用貼敵浮字與短切痕。40／96／110 敵逐刀傷害與 D2.2 相同。Chrome 密群峰值 82 個逐敵浮字，150 ms 內淡出。

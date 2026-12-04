@@ -1,13 +1,15 @@
 # Yokai Delivery 音效來源盤點（2026-11-07）
 
-## 2026-12-03｜靈針 B3 Lv5 八向發射
+## 2026-12-04｜C2 採用音檔
 
-- 玩家已提供 `assets/audio/sfx/skills/needle/needle__burst__lv05.mp3`（48 kHz mono MP3、480 ms、10,532 bytes、SHA-256 `d9936d354424b9a16a49f2361104e0e744efffe8a121462d442fdeb45dc4e730`），隔離 B3 優先試聽此檔，素材清冊標記待驗收，來源／授權待補。原創合成試音保留於 `art/dev-runtime/audio/sfx/skills/needle/`，DEV 加 `needleAudio=trial` 可比較。首支出針起播 1 次，每 550 ms 最多受理一次；缺檔回退單發音一次。 [來源、SHA-256 與交件規格](../scratch/balance-round2/media-spec.md#靈針-lv5-整輪發射)
+- 靈針 B3 採用 48 kHz 單聲道整輪發射音（SHA256 `d9936d354424b9a16a49f2361104e0e744efffe8a121462d442fdeb45dc4e730`）。採用檔與本機 `needle__burst__lv05__8shot_xiu.mp3` 母檔逐位元相符，來源為專案 DSP 腳本 `make-needle-burst-8shot-xiu.cjs`。每輪只起播一次。缺檔使用一次單發聲。
+- 玩家覆換的妖毬撞敵／撞牆、風穴切割、妖絲初縛／持續音均保留原始 bytes，使用 loopback canonical URL。來源與再散布權限待核，公開播放通用回饋音。妖絲持續檔與既有神弓蓄弦檔同 SHA256。神弓蓄弦原始素材來源記於下方，當前成品與混音來源的雜湊連結仍待證。這份相同位元內容使用本機限定路徑，公開蓄弦採通用回饋。
+- [本機逐檔來源及雜湊](../scratch/balance-round2/c2-close-audio.md)
 
 ## 妖刀近刃音效待辦
 
 - 正式專屬重音槽預留 `assets/audio/sfx/skills/katana/katana__ward-impact__lv05.mp3`。實檔待補；正式入口使用既有 `AUDIO.impact(tier)`，同揮近刃、風刃及十字共用一次重音預算。交檔後再核對音量、延遲及實機聽感。 [C2-B 音效收據](../scratch/c2-b/report.md#v2-美術整合)
-- 黑狼三波長嘯使用玩家提供的原聲 `assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3`，起手後 0.25 秒觸發一次。 [來源與 SHA256](../assets/img/skills/skill-refinements-manifest.json)
+- 黑狼原聲的雜湊為 `f158b5a046f935b005eb45f20cd3866e9c19847dce88e55ef9593b2ce1e29405`，保留在本機。起手後 0.25 秒觸發一次。已知舊公開 commit 含這支音檔，現行發布快照排除該原聲，待核補作者、來源及再散布許可。
 
 ## 2026-12-01｜破魔・神弓蓄弦
 

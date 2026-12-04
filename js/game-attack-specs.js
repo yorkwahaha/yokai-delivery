@@ -2,79 +2,7 @@
 // Runtime build values and evolution helpers are explicitly supplied by game.js.
 // No gameplay state mutation, weapon casting, random draw, or asset loading here.
 window.GAME_ATTACK_SPECS = (() => {
-  const needleRefinements = Object.freeze({
-    "b2-35": Object.freeze({ splitScale:.35, focusScale:.85, afterVolley:.73 }),
-    "b2-50": Object.freeze({ splitScale:.50, focusScale:.85, afterVolley:.73 }),
-    "b3": Object.freeze({ splitScale:.35, focusScale:.72, afterVolley:.58 })
-  });
-  const refinements = {
-    wind_hole:{
-      a:["A 留穴牽引",{power:[1.14,1.10],drift:[1,.70]}],
-      b:["B 短穴收束",{life:[.91,.88],radius:[.96,.94],damage:[1.10,1.16]}]
-    },
-    fire:{
-      a:["A 離火接應",{spiritDamage:[.84,1],scorchRadius:[1,1.13],dragonSplashDmg:[1,.94]}],
-      b:["B 緊環餘燼",{rx:[.90,.90],ry:[.90,.90],contactDamage:[1.12,1.12],
-        scorchRadius:[1,.91],scorchDuration:[1,1.18],dragonScorchDmg:[1,1.12]}]
-    },
-    barrier:{
-      a:["A 近身護潮",{knockback:[1.12,1.12],damage:[.94,.94]}],
-      b:["B 收圈迎擊",{radius:[.93,.92],pulseRadius:[.93,.92],damage:[1.13,1.13]}]
-    },
-    thunder:{
-      a:["A 廣域雷錨",{radius:[1.12,1.13],branchRadius:[1.12,1.13],damage:[.96,.96],branchDamage:[.96,.96]}],
-      b:["B 短拍雷擊",{cooldown:[.95,.90],radius:[.94,.92],damage:[.98,1],branchDamage:[.98,1]}]
-    },
-    boom:{
-      a:["A 短引符",{fuse:[.85,.85],radius:[.97,.97],splitblastRadius:[.97,.97]}],
-      b:["B 疏扇擴爆",{spread:[1.20,1.18],splashDamage:[1.12,1.08],damage:[.97,.97],splitblastSplashDamage:[1.12,1.08],splitblastDirectDamage:[.97,.97]}]
-    },
-    ink_trail:{
-      a:["A 寬徑紫藤",{radius:[1.11,1.10],dps:[.96,.96]}],
-      b:["B 密鋪留香",{distance:[.90,.88],life:[1.08,1.08],poisonLife:[1.10,1.15],dps:[.97,1]}]
-    },
-    hamaya:{
-      a:["A 速引神弓",{charge:[.86,.83],damage:[.96,.96]}],
-      b:["B 遠霞貫箭",{range:[1.14,1.12],charge:[1.09,1.06],damage:[.98,1.04]}]
-    },
-    spider_silk:{
-      a:["A 繫步成網",{slow:[1.12,1.10],life:[1.08,1.07],length:[.97,.97]}],
-      b:["B 收絲加壓",{bindDamage:[1.15,1.14],tickDamage:[1.12,1.10],life:[.94,.94]}]
-    },
-    ice_ball:{
-      a:["A 冰毬連彈",{bounce:[1.12,1.10],fieldRadius:[1,1.08],damage:[.97,.97]}],
-      b:["B 疾投碎冰",{speed:[1.13,1.13],shardRange:[1.10,1.16],shardDamage:[.96,.96]}]
-    }
-  };
-  const balanceModes = Object.freeze({
-    needle:Object.freeze({b3:"B3 疾輪聚針"}),
-    seal_nail:Object.freeze({a:"A 踩陣續釘",b:"B 留釘近爆",c:"B2 按敵留釘",c1:"C1 迅速二重破封"}),
-    ...Object.fromEntries(Object.entries(refinements).map(([id,values])=>[id,
-      Object.freeze({
-        ...Object.fromEntries(Object.entries(values).map(([mode,[label]])=>[mode,label])),
-        ...(id==="wind_hole" && {"combat-a":"A 現行風穴","combat-b":"B 廣域牽引","combat-c":"C 聚心與副穴",
-          "combat-c-tail":"C 聚心與副穴＋衰減終爆","combat-d":"D 旋風絞殺","combat-d2":"D2 全員八刀","combat-d21":"D2.1 副穴分群","combat-d22":"D2.2 逐敵八刀","combat-d23":"D2.3 隨敵浮字"}),
-        ...(id==="spider_silk" && {"combat-a":"A 現行妖絲","combat-b":"B 多點鋒網・孤點收束","combat-c":"C 交錯收網・孤點回拍","combat-d":"D 定身殺陣","combat-d2":"D2 妖絲網域","combat-d21":"D2.1 朱絲結網","combat-d22":"D2.2 朱絲放射網","combat-d23-e1":"D2.3 E1 妖網・地縛","combat-d23-e2":"D2.3 E2 妖網・縛界"}),
-        ...(id==="ice_ball" && {"combat-a":"A 現行妖毬","combat-b":"B 躍至末擊","combat-c":"C 終跳碎冰・單王回音","combat-d":"D 冰魄撞球・8 撞","combat-d-six":"D 冰魄撞球・6 撞","combat-d2":"D2 穿敵冰痕・8 牆撞","combat-d21":"D2.1 疾行冰痕・8 牆撞","combat-d22":"D2.2 闊刃冰痕・8 牆撞","combat-d23":"D2.3 等寬冰痕・8 牆撞","combat-d2-six":"D2 穿敵冰痕・6 牆撞"})
-      }) ]))
-  });
-
-  function refine(id, result, mode) {
-    if (typeof mode==="string" && mode.startsWith("combat-")) return window.DEV_COMBAT_REVIEW?.configure(id,result,mode) ?? result;
-    const profile = refinements[id]?.[mode];
-    if (!result || result.level < 3 || !Array.isArray(profile)) return result;
-    const index = Number(result.level === 5);
-    for (const [field, factors] of Object.entries(profile[1])) result[field] *= factors[index];
-    if (id === "fire" && mode === "a" && result.level === 3) {
-      result.attackCount = 1;
-      result.earlyRelease = true;
-    }
-    if (id === "barrier") {
-      if (mode === "a" && result.level === 3) result.knockback = Math.max(32, result.knockback);
-      if (result.sanctuary) result.sanctuary.radius = result.radius;
-    }
-    return result;
-  }
+  const needleRefinement = Object.freeze({ splitScale:.35, focusScale:.72, afterVolley:.58 });
 
   function resolveAttackSpec(skillId, lvl, buildState, options = {}, deps) {
     const {WL, W, b, buildMutations = [], buildDuos = [], getEffectiveRate,
@@ -110,7 +38,7 @@ window.GAME_ATTACK_SPECS = (() => {
     if (lateSkill) {
       const mutations = (buildState?.mutations || buildMutations || []).filter(id => id.startsWith(`mut_${skillId}_`));
       const config = skillId === "seal_nail"
-        ? lateSkill.spec(level, baseDmg, mutations, {staged:true, quickSecondWave:options.quickSecondWave,refinement:options.sealRefinement})
+        ? lateSkill.spec(level, baseDmg, mutations, {staged:true})
         : lateSkill.spec(level, baseDmg, mutations, options.meteor ?? 3.2, options.wolfGrowth ?? true);
       return { skillId, ...config,
         isAwakened: level === 5, source: mutations.length ? "mutation" : "base", derivationDepth: 0 };
@@ -138,7 +66,7 @@ window.GAME_ATTACK_SPECS = (() => {
         ? options.critLvl
         : (buildState?.passives?.crit ?? b.crit ?? 0);
       const critChance = Math.min(0.5, 0.2 + critLvl * 0.15);
-      const nearScale = level === 5 ? options.katanaNearScale ?? .82 : 0;
+      const nearScale = level === 5 ? .82 : 0;
       return {
         skillId: "katana",
         level,
@@ -174,12 +102,9 @@ window.GAME_ATTACK_SPECS = (() => {
     if (skillId === "needle") {
       const isAwakened = level === 5;
       const needleFloor = 0.45;
-      // Lv5: eight shots over 0.4s, THEN a full 1.0s base cooldown.
-      // Charm cadence still applies to the cooldown, not the firing interval.
-      const mode = options.needleTrial;
-      const refinement = level >= 3 && Object.hasOwn(needleRefinements, mode) ? needleRefinements[mode] : null;
-      const needleTrial = (refinement || mode === "b" && level >= 3 || mode === "a" && isAwakened) ? mode : null;
-      const afterVolley = refinement?.afterVolley ?? (needleTrial === "a" ? .70 : needleTrial === "b" ? .73 : 1.0);
+      // B3 adds a delayed split at Lv3–4 and two aimed shots to the Lv5 radial volley.
+      const refinement = level >= 3 ? needleRefinement : null;
+      const afterVolley = needleRefinement.afterVolley;
       const cooldown = isAwakened ? Math.max(0.45, afterVolley - baseRate * 0.1)
         : Math.max(needleFloor, 1.25 - level * 0.16 - baseRate * 0.1);
       const rawCount = EVOLUTIONS?.needleCount ? EVOLUTIONS.needleCount(level) : [3, 5, 7, 8, 8][Math.max(0, Math.min(4, level - 1))];
@@ -230,7 +155,6 @@ window.GAME_ATTACK_SPECS = (() => {
         level,
         isAwakened,
         radialVolley: isAwakened,
-        ...(needleTrial && {needleTrial}),
         ...(refinement && {refinement}),
         volleyInterval: isAwakened ? 0.05 : 0,
         source: needleMutations.length > 0 ? "mutation" : "base",
@@ -844,5 +768,5 @@ window.GAME_ATTACK_SPECS = (() => {
     };
   }
 
-  return Object.freeze({ resolveAttackSpec, needleRefinements, balanceModes, refine });
+  return Object.freeze({ resolveAttackSpec });
 })();

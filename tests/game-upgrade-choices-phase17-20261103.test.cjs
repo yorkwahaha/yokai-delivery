@@ -189,5 +189,5 @@ test('full builds reject a fully saturated next effect, while future ranks and o
  g.setWeaponRank('barrier',0);
  g.setWeaponRank('needle',4);
  for(let i=0;i<2;i++) g.tune('rate').f();
- assert.ok(draw('rate'),'rank 4 is at its floor but rank 5 still benefits');
+ assert.equal(draw('rate'),undefined,'both B3 ranks are already at their rate floor');
 });

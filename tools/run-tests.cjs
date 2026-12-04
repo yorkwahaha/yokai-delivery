@@ -212,14 +212,14 @@ if(mode==='list'){
 }
 function sourceFor(name){
   const row=retired.get(name);
-  const archived=path.join(ROOT,retiredManifest.archive_root,name);
+  const archived=path.join(ROOT,row.archive_root || retiredManifest.archive_root,name);
   if(fs.existsSync(archived)){
     const bytes=fs.readFileSync(archived);
     if(digest(bytes)!==row.sha256)throw Error('Archive hash mismatch: '+name);
     return bytes;
   }
   // Fresh checkouts can recover clean retired source from the pinned Git object.
-  const result=cp.spawnSync('git',['show',retiredManifest.source_revision+':tests/'+name],{cwd:ROOT,maxBuffer:8*1024*1024});
+  const result=cp.spawnSync('git',['show',(row.source_revision || retiredManifest.source_revision)+':tests/'+name],{cwd:ROOT,maxBuffer:8*1024*1024});
   if(result.status===0){
     if(digest(result.stdout)===row.sha256)return result.stdout;
     const text=result.stdout.toString('utf8');

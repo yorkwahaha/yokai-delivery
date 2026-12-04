@@ -213,7 +213,7 @@
   // 擊退用逐幀位移，保留碰撞而不是在施放當幀直接跳到終點。
   const KNOCK_SPEED = 520;
   function knockback(e, distance, origin = null) {
-    if (e.type === "boss" || e.hp <= 0 || !distance || expansionSkills?.rooted(e)) return;
+    if (e.type === "boss" || e.hp <= 0 || !distance) return;
     const from = origin || P;
     const length = dist(from, e) || 1;
     const sign = Math.sign(distance);
@@ -438,11 +438,9 @@
   let gpOverworldDir = "";
   let elapsed = 0, animElapsed = 0, warnDawnT = 0, oil = 100, maxOil = 100, level = 1, xp = 0, score = 0, delivered = 0, failed = 0, runCoins = 0;
   const metaGauge = window.DEV_META?.createGauge();
-  const trialBattleAudio = window.DEV_MODE?.isLoopback?.(window.location) === true
-    && new URLSearchParams(window.location.search).get("trialAudio") === "1";
   let metaPanel;
   function metaCue(event, fallback) {
-    if (trialBattleAudio && typeof AUDIO.playExpansionCue === "function") {
+    if (metaGauge && typeof AUDIO.playExpansionCue === "function") {
       AUDIO.playExpansionCue({key:"meta:"+event,path:"art/dev-runtime/audio/sfx/meta/"+event+".mp3",
         volume:.55,priority:"P0"}, fallback);
     } else fallback?.();
@@ -599,19 +597,6 @@
   })();
   const expansionApi = window.GAME_SKILL_EXPANSION;
   const expansionLab = expansionApi?.lab(window);
-  const reviewId = expansionLab && new URLSearchParams(window.location?.search).get("review");
-  const wolfReviewVersions = {"c2a":1,"c2a-v2":2,"c2a-v3":3,"c2a-v31":3.1,"c2a-v32":3.2};
-  const meteorReview = Object.hasOwn(wolfReviewVersions,reviewId) && window.DEV_MODE?.isLoopback?.(window.location);
-  const katanaReview = reviewId === "c2b" && window.DEV_MODE?.isLoopback?.(window.location) &&
-    !window.DEV_MODE.isDeliveryTrial(window.location);
-  const katanaArtTrial = katanaReview && new URLSearchParams(window.location.search).get("katanaArt") === "1"
-    ? window.DEV_KATANA_WARD_ART : null;
-  const needleReview = !!expansionLab && reviewId === "c2c" && window.DEV_MODE?.isLoopback?.(window.location) && !window.DEV_MODE.isDeliveryTrial(window.location);
-  const balanceReview = !!expansionLab && reviewId === "balance" && window.DEV_MODE?.isLoopback?.(window.location) && !window.DEV_MODE.isDeliveryTrial(window.location);
-  const skillReview = expansionLab && !window.DEV_MODE?.isDeliveryTrial?.(window.location) &&
-    (reviewId === "c1" || meteorReview || katanaReview || needleReview || balanceReview);
-  const historicalSkillReview = skillReview && !needleReview && !balanceReview;
-  const wolfGrowthReview = skillReview && meteorReview && reviewId === "c2a-v32";
   const standardRun = window.DEV_MODE?.usesStandardRules?.(window.location) !== false;
   const autoPlay = standardRun && window.DEV_MODE?.isDeliveryTrial?.(window.location) &&
     window.DEV_MODE.isLoopback(window.location) &&
@@ -628,20 +613,7 @@
   let expansionLabRound = null, expansionLabRandom = null;
   let officialCombatSeed = 0, officialKatanaNearRandom, officialKatanaWindRandom, officialKatanaArt;
   let publishKatanaHits;
-  const katanaV2Scales = { "v2-82": .82, "v2-90": .90, "v2-100": 1 };
-  const hasSkillReviewCandidate = id => expansionLabRound?.candidateSkill === id && WL[id] === 5;
-  const balanceMode = id => balanceReview ? expansionLabRound?.balanceModes?.[id] : undefined;
-  const wolfGrowth = () => officialWolfRules || expansionLabRound?.wolfGrowth === true;
-  const wolfMeteorVersion = () => WL.shikigami !== 5 ? 0 :
-    officialWolfRules ? 3.2 : katanaReview && expansionLabRound ? 3.1 :
-    wolfGrowth() || hasSkillReviewCandidate("shikigami") ? expansionLabRound?.wolfVersion ?? 1 : 0;
-  const katanaWardArt = () => historicalSkillReview ? expansionLabRound?.katanaWardArt : officialKatanaArt;
-  const narrowKatanaWind = () => historicalSkillReview ? expansionLabRound?.katanaRatioTrial : true;
-  function katanaWardReach(spec) {
-    if (spec.nearSlash) return spec.nearSlash.reach;
-    if (!hasSkillReviewCandidate("katana")) return 0;
-    return expansionLabRound.katanaMode === "ward" ? 193 : 125;
-  }
+  const wolfMeteorVersion = () => WL.shikigami === 5 ? 3.2 : 0;
   function canKnockKatanaWard(e) {
     return e.type !== "boss" && e.hp > 0 && !e.knockQueue?.length && elapsed >= (e.katanaWardKnockAfter ?? 0);
   }  function knockKatanaWard(e, origin) {
@@ -714,7 +686,7 @@
     const review = window.COMPENDIUM_REVIEW;
     const fixture = compendiumFixture ? review.fixture(compendiumFixture) : null;
     const live = codexBack === "pause" || codexBack === "play";
-    const showWolfGrowth = !fixture && (wolfGrowth() || (wolfGrowthReview && !expansionLabRound));
+    const showWolfGrowth = !fixture;
     const showWolfV32 = !fixture && wolfMeteorVersion()===3.2;
     const wolfDesc = showWolfGrowth ? shikigamiModule.GROWTH_DESC : showWolfV32
       ? "Lv1–4 白狼單體撲咬。" + shikigamiModule.V32_AWAKENING : null;
@@ -1366,39 +1338,30 @@
     // Keep all live game state at the call site. The data-only resolver
     // returns the identical skill spec, without casting or changing state.
     const spec = window.GAME_ATTACK_SPECS.resolveAttackSpec(skillId, lvl, buildState, {
-      passiveRate:b.rate+lateStats.rate, quickSecondWave:hasSkillReviewCandidate("seal_nail") || balanceMode("seal_nail")==="c1",
-      sealRefinement:balanceMode("seal_nail"),
-      meteor:officialWolfRules ? 3.2 : wolfMeteorVersion(), wolfGrowth:wolfGrowth(),
-      katanaNearScale:historicalSkillReview ? expansionLabRound?.katanaNearScale ?? 0 : undefined,
-      needleTrial:needleReview ? expansionLabRound?.needleMode : balanceMode("needle"), ...options
+      passiveRate:b.rate+lateStats.rate, ...options
     }, {
       WL, W, b, buildMutations, buildDuos,
       getEffectiveRate, getEffectiveDmg, getEffectiveReachMultiplier,
       EVOLUTIONS: window.EVOLUTIONS
     });
     if (spec?.critChance > 0 && lateStats.crit) spec.critChance = Math.min(.5, spec.critChance + lateStats.crit);
-    const mode=balanceMode(skillId);
-    return mode ? window.GAME_ATTACK_SPECS.refine(skillId,spec,mode) : spec;
+    return spec;
   }
 
   const stageLab = window.DEV_MODE?.isStageLab?.(window.location) === true;
   const hasStage58Audio = () => (stageLab || STAGE.mapReleased === true) && !!window.STAGE58_AUDIO?.byStage?.[STAGE.id];
-  const companionTrial = window.DEV_MODE?.isShikigamiTrial?.(window.location);
   const shikigamiModule = window.GAME_SHIKIGAMI;
-  const officialWolfRules = !!shikigamiModule && !historicalSkillReview && (needleReview || balanceReview || !companionTrial || standardRun);
-  const shikigami = shikigamiModule?.create({
-    species: companionTrial ? new URLSearchParams(window.location.search).get("species") || "hound" : "hound"
-  }) ?? null;
+  const shikigami = shikigamiModule?.create({species:"hound"}) ?? null;
   const WI = shikigami
     ? Object.assign(Object.fromEntries(Object.entries(window.GAME_CATALOG.WI)
-      .filter(([id])=>!expansionIds.includes(id))), {shikigami:officialWolfRules ? shikigamiModule.CARD : shikigamiModule.LEGACY_CARD},
+      .filter(([id])=>!expansionIds.includes(id))), {shikigami:shikigamiModule.CARD},
       Object.fromEntries(expansionIds.map(id=>[id,expansionApi.cards[id]])))
     : window.GAME_CATALOG.WI;
   const WEAPON_UPGRADES = shikigami
     ? { ...window.GAME_CATALOG.WEAPON_UPGRADES, shikigami: shikigamiModule.UPGRADES }
     : window.GAME_CATALOG.WEAPON_UPGRADES;
   const shikigamiArt = {};
-  const wolfHowlPath = () => officialWolfRules ? shikigamiModule.SFX_PATHS.howlWave : shikigamiModule.TRIAL_HOWL_PATH;
+  const wolfHowlPath = () => window.DEV_MODE?.isLoopback?.(window.location) ? shikigamiModule.SFX_PATHS.howlWave : null;
   const shikigamiCue = event => {
     const cue = event === "death" || event === "expire" ? "vanish" : event;
     AUDIO.playOptionalCue?.("shikigami_" + cue, cue === "howlWave" ? wolfHowlPath() : shikigamiModule.SFX_PATHS[cue],
@@ -1406,11 +1369,11 @@
   };
   function prepareApprovedSkillArt(id, level) {
     if (level !== 5) return;
-    if (id === "katana" && !historicalSkillReview && !officialKatanaArt && window.GAME_KATANA_WARD_ART) {
+    if (id === "katana" && !officialKatanaArt && window.GAME_KATANA_WARD_ART) {
       officialKatanaArt = window.GAME_KATANA_WARD_ART.create(true, 1.5);
       window.prepareSkillArt?.("katana", 4);
     }
-    if (id === "shikigami" && officialWolfRules && shikigamiModule) {
+    if (id === "shikigami" && shikigamiModule) {
       const art = shikigamiArt.hound ??= shikigamiModule.loadArt("hound");
       shikigamiModule.loadBlackArt(art);
       shikigamiModule.loadMeteorArt(art, false);
@@ -1808,7 +1771,7 @@ if (isRainPort) {
   function togglePause() {
     if (state === "play") {
       state = "pause";
-      expansionSkills?.releaseFixedWeb();
+      expansionSkills?.releaseWebArea();
       pausePage = "main";
       AUDIO.stopSpeech();
       RENDERER.clearShake();
@@ -2180,7 +2143,7 @@ if (isRainPort) {
     const weaponCard = (k, nextLvl) => {
       let consumed = false;
       const isNew = WL[k] === 0;
-      const descList = (k === "shikigami" && wolfGrowth() ? shikigamiModule.GROWTH_UPGRADES : WEAPON_UPGRADES[k]) || [];
+      const descList = (k === "shikigami" ? shikigamiModule.GROWTH_UPGRADES : WEAPON_UPGRADES[k]) || [];
       const descText = descList[nextLvl - 1] || WI[k].desc;
       const choiceId = `weapon:${k}:${nextLvl}`;
 
@@ -2215,8 +2178,6 @@ if (isRainPort) {
         if (k === "needle") wT.needle = 0;
         if (k === "fire" || k === "thunder") wT[k] = 0;
         if (k === "fire" && WL[k] === 5) AUDIO.preloadDragon?.();
-        if (k === "shikigami" && nextLvl === 5 && !officialWolfRules && wolfMeteorVersion() >= 3.1)
-          AUDIO.preloadOptionalCue?.(wolfHowlPath());
         if (nextLvl === 5 && window.FUSION && typeof window.FUSION.onWeaponLevelUp === "function") {
           window.FUSION.onWeaponLevelUp();
         }
@@ -2910,7 +2871,7 @@ if (isRainPort) {
     }
     const actualDamage = charmGuardOilLoss(amount);
     oil -= actualDamage;
-    if (balanceReview && expansionLabRound?.balanceStats) expansionLabRound.balanceStats.oilLoss += actualDamage;
+    if (expansionLabRound?.balanceStats) expansionLabRound.balanceStats.oilLoss += actualDamage;
     if (autoPlay) {
       if (ralliedContact) autoPlay.rally.contactHits++;
       autoPlay.lastHit = { time: elapsed, amount: actualDamage, source: autoPlaySource || label || "contact",
@@ -2982,7 +2943,7 @@ if (isRainPort) {
       dmg*=armor;
     }
     e.hp -= dmg;
-    if (balanceReview && expansionLabRound?.balanceStats) {
+    if (expansionLabRound?.balanceStats) {
       const stats = expansionLabRound.balanceStats;
       stats.damage += Math.min(hpBeforeHit, dmg);
       stats.hits++;
@@ -4078,16 +4039,13 @@ if (isRainPort) {
         reportPierce:runHighlights ? reportPierce : null,
         wasWindPulled:e=>elapsed-(e.lastWindPull ?? -Infinity)<=1.5,
         knock:(enemy,distance,origin)=>knockback(enemy,distance,origin),
-        cue:(id,event)=>expansionApi.playCue?.(AUDIO,id,event,elapsed,
-          trialBattleAudio && balanceMode(id)==="combat-d22"),
+        cue:(id,event)=>expansionApi.playCue?.(AUDIO,id,event,elapsed),
         cooldown:(id,left,max)=>{ wT[id]=left; wMax[id]=max; }});
       if (state !== "play") return;
     }
     if (WL.ink_trail > 0) {
-      const violetMode=balanceMode("ink_trail");
       inkTrail.tick({dt,level:WL.ink_trail,start:movement?.start,end:movement?.end,
         dashing:movement?.dashing ?? false,enemies,mutations:combatBuildState().mutations,
-        refine:violetMode ? cfg=>window.GAME_ATTACK_SPECS.refine("ink_trail",cfg,violetMode) : undefined,
         effectiveDamage:getEffectiveDmg(combatBuildState()),
         hit:(enemy,damage)=>hurt(enemy,damage,false,false,"ink_poison"),
         onEvent:kind=>{
@@ -4108,8 +4066,6 @@ if (isRainPort) {
     if (WL.seal_nail > 0) {
       sealNail.tick({dt,level:WL.seal_nail,start:movement?.start,end:movement?.end,
         dashing:movement?.dashing ?? false,enemies,mutations:buildMutations,
-        quickSecondWave:hasSkillReviewCandidate("seal_nail") || balanceMode("seal_nail")==="c1",
-        refinement:balanceMode("seal_nail"),
         effectiveDamage:getEffectiveDmg(combatBuildState()),
         hit:(enemy,damage)=>hurt(enemy,damage,false,false,"seal_nail"),
         onEvent:kind=>{
@@ -4127,14 +4083,14 @@ if (isRainPort) {
       wT.seal_nail=status.cooldown;
     }
     if (shikigami && WL.shikigami > 0) {
-      const pair = WL.shikigami === 5 || (wolfGrowth() && WL.shikigami >= 3);
+      const pair = WL.shikigami >= 3;
       const species = pair ? "hound" : shikigami.species;
       const art = shikigamiArt[species] ??= shikigamiModule.loadArt(species);
       if (pair) shikigamiModule.loadBlackArt(art);
       const meteor=wolfMeteorVersion();
-      if(meteor)shikigamiModule.loadMeteorArt(art, !officialWolfRules);
-      if(meteor>=3)shikigamiModule.loadRoleArt(art,meteor>=3.1,!officialWolfRules);
-      shikigami.tick({ dt, player: P, enemies, level: WL.shikigami, blocked, meteor, growth:wolfGrowth(), knock:knockback,
+      if(meteor)shikigamiModule.loadMeteorArt(art);
+      if(meteor>=3)shikigamiModule.loadRoleArt(art,meteor>=3.1);
+      shikigami.tick({ dt, player: P, enemies, level: WL.shikigami, blocked, meteor, growth:true, knock:knockback,
         bossBodyRadius:window.STAGE_ROUTE_LAYOUTS?.[STAGE.id] ? 52 : 16,
         roamSeed:expansionLabRound?.seed ?? officialCombatSeed,
         mutations: buildMutations,
@@ -4177,9 +4133,9 @@ if (isRainPort) {
       const spec = resolveAttackSpec("katana", WL.katana, combatBuildState(), { faceAng: P.faceAng || 0 });
       const faceAng = P.faceAng || 0;
       const aimX = Math.cos(faceAng), aimY = Math.sin(faceAng);
-      const wardReach = katanaWardReach(spec);
+      const wardReach = spec.nearSlash?.reach ?? 0;
       const dualScale = spec.nearSlash?.scale ?? 0;
-      const refinedWard = wardReach > 0 && (dualScale || expansionLabRound?.katanaMode === "ward");
+      const refinedWard = wardReach > 0;
       const reach = wardReach || spec.reach;
       let hasEnemyInArc = false;
       for (const e of enemies) {
@@ -4217,12 +4173,10 @@ if (isRainPort) {
         const nearHits = dualScale ? new Set() : mainHits;
         const wardKnocks = dualScale && winds.length < 8 ? new Map() : null;
         prepareApprovedSkillArt("katana", WL.katana);
-        const wardArt = katanaWardArt();
-        const nearRandom = dualScale && (expansionLabRound?.katanaNearRandom ??
-          (officialKatanaNearRandom ??= expansionApi.randomFor(officialCombatSeed ^ 0x9e3779b9)));
+        const wardArt = officialKatanaArt;
+        const nearRandom = dualScale && (officialKatanaNearRandom ??= expansionApi.randomFor(officialCombatSeed ^ 0x9e3779b9));
         const wardSound = wardArt?.sounds(AUDIO);
         let paintedWard = false;
-        if (wardReach && !refinedWard) SKILLFX.play("katana", "swing", 4, {x:P.x,y:P.y,ang:faceAng,reach:wardReach});
         // 僅判定面朝方向前方扇形範圍 (角度差 <= spec.arc 弧度，約 140 度角)
         if (!spec.isAwakened || wardReach) for (const e of enemies) {
           if (wardReach && ((!dualScale && e.type === "boss") || e.shield || e.vanish || e.done)) continue;
@@ -4234,7 +4188,7 @@ if (isRainPort) {
               const armor = e.type === "boss" ? spec.bossDamageMultiplier * spec.nearSlash.bossMultiplier :
                 e.type === "tank" ? spec.armoredDamageMultiplier : 1;
               const crit = dualScale ? rollCrit(spec, undefined, undefined, nearRandom) : null;
-              hurt(e, spec.slashDmg * (dualScale || (refinedWard ? .82 : .65)) * armor * (crit?.mult ?? 1),
+              hurt(e, spec.slashDmg * dualScale * armor * (crit?.mult ?? 1),
                 crit?.isCrit ?? false, false, "blade", "", false, wardSound?.near);
               if (dualScale && e.hp >= hpBefore) {
                 nearHits.delete(e);
@@ -4356,7 +4310,7 @@ if (isRainPort) {
         if (wave.mainHits) wave.mainHits.add(e);
         const pierceScale = hitIndex < 3 ? 1 : (wave.pierceScale || 0.75);
         // Close hits can trigger particles or drops that draw from Math.random.
-        const windRandom = historicalSkillReview ? undefined : (officialKatanaWindRandom ??= expansionApi.randomFor(officialCombatSeed));
+        const windRandom = (officialKatanaWindRandom ??= expansionApi.randomFor(officialCombatSeed));
         const crit = rollCrit(wave.attackSnapshot || wave, undefined, undefined, windRandom);
         const damage = alreadyHitByFirst
           ? Number(((wave.attackSnapshot?.slashDmg || 0) * 0.40).toFixed(2)) : wave.dmg;
@@ -5041,16 +4995,11 @@ if (isRainPort) {
       if (wT.needle <= 0 && needleQueued.length === 0) {
         const spec = resolveAttackSpec("needle", WL.needle, combatBuildState());
         wT.needle = wMax.needle = spec.cooldown;
-        const dualVolley = spec.needleTrial === "b" || spec.refinement;
-        const split = dualVolley && !spec.isAwakened;
-        const dualRadial = dualVolley && spec.isAwakened;
+        const split = spec.refinement && !spec.isAwakened;
         const count = spec.count;
         const moveDir = move();
         let shootAng = 0;
-        if (spec.isAwakened && !dualRadial) {
-          const near = !spec.hasReturn && window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies, P, 240);
-          shootAng = near?.type === "boss" ? Math.atan2(near.y - P.y, near.x - P.x) : P.faceAng || 0;
-        } else if (Math.hypot(moveDir.x, moveDir.y) > 0.1) {
+        if (Math.hypot(moveDir.x, moveDir.y) > 0.1) {
           shootAng = Math.atan2(moveDir.y, moveDir.x);
         } else {
           const near = window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies, P, 450);
@@ -5061,21 +5010,16 @@ if (isRainPort) {
           // Delay the focused shot past the target's 0.2s needle hit gate.
           // Return needles keep their original radial paths in both legs.
           const volley = spec.frost ? { used: false, hits: new Set() } : null;
-          const followUp = hasSkillReviewCandidate("needle") && !spec.hasReturn && !dualRadial;
           for (let i = 0; i < count; i++) {
             needleQueued.push({
               wait: (i + 1) * spec.volleyInterval,
               angle: shootAng + i * Math.PI * 2 / count,
-              spec, volley, focus: i === 5 && !spec.hasReturn && !followUp && !dualRadial,
-              needleBurst: spec.needleTrial === "b3" && i === 0
+              spec, volley, needleBurst: i === 0
             });
           }
-          if (followUp) needleQueued.push({
-            wait:(count+1)*spec.volleyInterval, angle:shootAng, spec, volley, followUp
-          });
-          if (dualRadial) for (const wait of [.28,.52]) needleQueued.push({
-            wait, angle:shootAng, spec, volley, damageScale:spec.refinement?.focusScale ?? .85,
-            aimAtRelease:!!spec.refinement
+          for (const wait of [.28,.52]) needleQueued.push({
+            wait, angle:shootAng, spec, volley, damageScale:spec.refinement.focusScale,
+            aimAtRelease:true
           });
         } else {
           const spread = spec.spread;
@@ -5145,14 +5089,10 @@ if (isRainPort) {
        const originX = P.x - (queued.ground ? 0 : Math.cos(P.faceAng || 0) * 16);
        const originY = P.y;
        const visualLift = queued.ground ? 0 : 60 / tiltK();
-       const near = (queued.focus || queued.followUp) &&
-         window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies, P, queued.followUp ? 360 : 240);
-       if (queued.followUp && !near) continue;
        const aimed = queued.aimAtRelease && window.GAME_COMBAT_MATH.nearestLaunchTarget(enemies,
          {x:originX,y:originY}, Math.min(spec.range, spec.life * spec.speed));
        const a = aimed ? Math.atan2(aimed.y - originY, aimed.x - originX)
-         : queued.aimAtRelease ? P.faceAng || 0 : near && (queued.followUp || near.type === "boss")
-         ? Math.atan2(near.y - originY, near.x - originX) : queued.angle;
+         : queued.aimAtRelease ? P.faceAng || 0 : queued.angle;
        needles.push({
          x: originX, y: originY, originX, originY, visualLift, visualAge:0,
         vx: Math.cos(a) * spec.speed, vy: Math.sin(a) * spec.speed,
@@ -5161,7 +5101,7 @@ if (isRainPort) {
         launchAng: a, ang: a, age: 0,
         aimX: originX + Math.cos(a) * spec.range,
         aimY: originY + Math.sin(a) * spec.range,
-        dmg: spec.damage * (queued.damageScale ?? (queued.followUp ? .8 : 1)), baseDmg: spec.baseDamage, speed: spec.speed,
+        dmg: spec.damage * (queued.damageScale ?? 1), baseDmg: spec.baseDamage, speed: spec.speed,
         range: spec.range, hits: new Set(), trail: 0,
         ice: spec.frost, frost: spec.frost,
         tracking: spec.tracking, turnRate: spec.turnRate || (queued.ground ? 4.2 : 4.8),
@@ -5180,14 +5120,14 @@ if (isRainPort) {
          x: originX + Math.cos(a) * 20, y: originY - visualLift + Math.sin(a) * 20, frost: spec.frost
       });
       if (queued.needleBurst) AUDIO.needleBurst();
-      else if (!spec.isAwakened || spec.needleTrial !== "b3") AUDIO.needle(spec.level);
+      else if (!spec.isAwakened) AUDIO.needle(spec.level);
     }
     needleQueued = needleQueued.filter(q => q.wait > 0.000001);
     // The volley itself is never counted as cooldown. The 1s timer begins
     // only once its final (eighth) projectile has actually been emitted.
     if (hadNeedleVolley && needleQueued.length === 0) {
       const spec = resolveAttackSpec("needle", WL.needle, combatBuildState());
-      if (lastNeedleSpec?.needleTrial) {
+      if (lastNeedleSpec?.refinement) {
         wMax.needle = lastNeedleSpec.cooldown;
         wT.needle = lastNeedleSpec.cooldown - (lastNeedleSpec.level < 5 ? .24 : 0);
       } else wT.needle = wMax.needle = spec.cooldown;
@@ -6240,6 +6180,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const isRainPortNormal = isRainPortNormalMode();
     const routeLayout = window.STAGE_ROUTE_LAYOUTS?.[STAGE.id];
     const inRouteLab = !!routeLayout;
+    const separate = !expansionLabRound?.stationary ? window.GAME_ENEMY_SPACING?.frame(enemies) : null;
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       e.flash = Math.max(0, e.flash - dt);
@@ -6248,9 +6189,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       e.attackT = Math.max(0, (e.attackT || 0) - dt);
       const confuseAim=window.GAME_CONFUSION.step(e,dt,enemies,P);
       const confusedWander = confuseAim === e.confuseWander;
-      const silkRoot=expansionSkills?.rooted(e);
-      if (silkRoot && e.knockQueue?.length) e.knockQueue.length=0;
-      const knocked = !silkRoot && moveKnockback(e, dt);
+      const knocked = moveKnockback(e, dt);
       if (e.freezeT > 0) {
         e.freezeT = Math.max(0, e.freezeEnds == null ? e.freezeT - dt : e.freezeEnds - elapsed);
         if (!(e.freezeT > 0 && (e.freezeEnds == null || elapsed < e.freezeEnds))) {
@@ -6442,7 +6381,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
       if (confusedWander && e.bambooRush) delete e.bambooRush;
-      const bambooMotion = !silkRoot && e.bambooSkirmisher && !revealing && !knocked && !confusedWander
+      const bambooMotion = e.bambooSkirmisher && !revealing && !knocked && !confusedWander
         ? bambooCombat?.mobMotion(e, aim, dt, curSpd, blocked) : null;
       if (bambooMotion?.rush && silkSpeed<1 && expansionSkills?.inWebArea())
         bambooMotion.speed=Math.min(bambooMotion.speed,curSpd);
@@ -6460,7 +6399,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const drawnByWind = !knocked && !revealing && !bambooMotion?.rush &&
         expansionSkills?.pull(e,dt,P,blocked);
       if (drawnByWind && runHighlights) e.lastWindPull=elapsed;
-      const chaseStep = (silkRoot || bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
+      const chaseStep = (bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
         CFG.chaseStep(d, bambooMotion?.speed ?? curSpd, bambooMotion?.rush ? Math.min(dt, .15) : dt, e.type, !turning && STAGE_ENEMY.shots !== false);
       const step = turning ? Math.min(chaseStep, Math.hypot(dx, dy)) : chaseStep;
       const stepX = ((dx || (d === 1 && !dy ? 1 : 0)) / d) * step;
@@ -6506,6 +6445,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       } else if (e.type !== "mis") {
         e.stuckT = 0;
       }
+      if (separate && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold)
+        separate(e,P,blocked,dt,(drawnByWind ? .50 : 1)*silkSpeed);
       e.walking = !knocked && !revealing && (e.x !== oldX || e.y !== oldY || harborSidestep);
       // 真移動方向記錄：移動時更新 faceAng，停止/凍結/暫停/擊退/揭露不轉向
       if (e.walking && (e.x !== oldX || e.y !== oldY)) {
@@ -7663,7 +7604,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     if (expansionView) for (const effect of expansionEffects) if (effect.ground)
       expansionApi.paint(ctx, effect, expansionLabRound?.diagnostics, expansionView);
-    if (katanaReview && expansionLabRound?.diagnostics && WL.katana) {
+    if (expansionLabRound?.diagnostics && WL.katana) {
       const angle = P.faceAng || 0;
       const spec = resolveAttackSpec("katana", WL.katana, combatBuildState());
       const radius = spec.isAwakened ? katanaWardReach(spec) : spec.reach;
@@ -7688,7 +7629,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         ctx.beginPath();
         ctx.arc(wave.x, wave.y, 8, 0, Math.PI * 2);
         ctx.stroke();
-        if(expansionLabRound.katanaRatioTrial){
+        {
           // World-space ordinary-enemy window before the shared cone and travel limits.
           ctx.save();
           ctx.translate(wave.x,wave.y);
@@ -8219,7 +8160,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
 
-    if(wolfMeteorVersion()>=3.1)shikigami.paintHowlWave(ctx,shikigamiArt.hound,officialWolfRules || expansionLabRound?.howlVisual==="expanded");
+    if(wolfMeteorVersion()>=3.1)shikigami.paintHowlWave(ctx,shikigamiArt.hound,true);
 
     // 8. Weapon projectiles (after depth-sorted actors).
     if (portPerf) beginFx("skillProjectiles");
@@ -8373,8 +8314,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     sealNail.paintPillar(ctx, sealNailArt, (x,y,paint)=>upright(x,y,paint), job?.reading ? .12 : 1);
     // 妖刀手繪刀氣屬於自發光前景：夜色遮罩後再合成，保持浮世繪青白與金色筆觸。
     for(const p of winds){
-      if(narrowKatanaWind())SKILLFX.paint(ctx,"wind",5,p,true);
-      else upright(p.x,p.y,()=>SKILLFX.paint(ctx,"wind",5,p));
+      SKILLFX.paint(ctx,"wind",5,p,true);
     }
     // 黑龍改由 HUD 上層合成，避免再次被羅盤、提燈及任務 UI 蓋住。
     // The projectile floats above the world, separate from the ground fire.
@@ -8400,7 +8340,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       });
     }
     RENDERER.drawSlashArcs();
-    katanaWardArt()?.paint(ctx, elapsed, bossWarningVisible);
+    officialKatanaArt?.paint(ctx, elapsed, bossWarningVisible);
     if (portPerf) { endFx(); beginFx("hazardOverlays"); }
     // Rain-port warning edges are deliberately re-composited above the
     // sanctuary canopy, but below delivery captions and fixed HUD.
@@ -9963,90 +9903,38 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   }
 
   if (expansionLab && window.DEV_ACTIVE_SKILL_LAB) {
-    katanaArtTrial?.prepare();
-    if(meteorReview && wolfReviewVersions[reviewId]>=3.1){
-      const art=shikigamiArt.hound ??= shikigamiModule.loadArt("hound");
-      shikigamiModule.loadMeteorArt(art);
-      shikigamiModule.loadRoleArt(art,true);
-    }
-    const labSkills = needleReview ? ["needle"] : katanaReview ? ["katana"] : ["ink_trail","seal_nail","shikigami",...expansionApi.ids];
-    if (skillReview && !katanaReview && !needleReview) labSkills.unshift("katana","needle","fire","barrier","thunder","boom");
-    const needleBuilds = [["katana","barrier","shikigami"],["katana","boom","thunder"],["katana","hamaya","spider_silk"]];
-    const katanaBuilds = [
-      ["shikigami","hamaya","barrier"],
-      ["shikigami","boom","thunder"]
-    ];
-    const wolfBuilds=[
-      ["katana","hamaya","barrier"],
-      ["katana","boom","thunder"],
-      ["katana","ink_trail","wind_hole"]
-    ];
-    const reviewCandidates = {
-      katana: "近刃護身",
-      needle: "八方補針",
-      seal_nail: "迅速二重破封",
-      ...(meteorReview && {shikigami:"流星穿梭 V1"})
-    };
+    const labSkills = ["katana","needle","fire","barrier","thunder","boom","ink_trail","seal_nail","shikigami",...expansionApi.ids];
     function startExpansionLab(settings) {
       const { scene } = settings;
-      const reviewStage = balanceReview && Object.hasOwn(window.CONTENT.STAGES, settings.stage) ? settings.stage
+      const stage = Object.hasOwn(window.CONTENT.STAGES, settings.stage) ? settings.stage
         : scene === "kyoto" ? "hyakki-kyoto" : "night-town";
-      start(skillReview ? reviewStage : STAGE.id);
-      const first = settings.loadout[0];
-      const needleMode = needleReview && first?.id === "needle" && (["current","c1","a","b"].includes(settings.needleMode) ||
-        Object.hasOwn(window.GAME_ATTACK_SPECS.needleRefinements, settings.needleMode)) ? settings.needleMode : "current";
-      if (needleReview || balanceReview) officialCombatSeed = settings.seed >>> 0;
-      const balanceModes = balanceReview ? Object.fromEntries(settings.loadout.flatMap(({id})=>{
-        const value = settings.modes?.[id];
-        const modes = window.GAME_ATTACK_SPECS.balanceModes[id];
-        return modes && Object.hasOwn(modes,value) ? [[id,value]] : [];
-      })) : undefined;
-      const v2 = katanaReview && first?.rank === 5 && Object.hasOwn(katanaV2Scales, settings.katanaMode);
-      const katanaMode = katanaReview ? first?.rank === 4 ? "lv4" :
-        v2 || ["c1", "ward"].includes(settings.katanaMode) ? settings.katanaMode : "lv5" : null;
-      const growth = wolfGrowthReview && first?.id === "shikigami" && settings.wolfGrowth === "new";
-      const wantsCandidate = needleReview ? needleMode === "c1" : katanaReview ? v2 || katanaMode === "c1" || katanaMode === "ward" : growth || settings.candidate;
-      const candidateSkill = skillReview && wantsCandidate && first?.rank === 5 &&
-        Object.hasOwn(reviewCandidates,first.id) ? first.id : null;
-      const wolfVersion = growth ? 3.2 : candidateSkill==="shikigami" && [2,3,3.1,3.2].includes(settings.wolfVersion) ? settings.wolfVersion : 1;
-      const katanaRatio = katanaArtTrial && katanaMode === "v2-82" && ["new","large"].includes(settings.katanaRatio)
-        ? settings.katanaRatio : "original";
-      const howlVisual = wolfGrowthReview && settings.howlVisual === "expanded" ? "expanded" : "original";
-      expansionLabRound = { ...settings, review:skillReview, candidateSkill, katanaMode, needleMode, balanceModes,
-        balanceStats:balanceReview ? {damage:0,hits:0,kills:0,oilLoss:0} : undefined,
-        katanaRatio, katanaRatioTrial:katanaRatio!=="original", howlVisual,
-        katanaWardArt:katanaMode === "v2-82" ? katanaArtTrial?.create(katanaRatio!=="original",katanaRatio==="large"?1.5:1) : null,
-        critRandom:katanaReview ? expansionApi.randomFor(settings.seed) : null,
-        katanaNearScale:v2 ? katanaV2Scales[katanaMode] : 0,
-        katanaNearRandom:v2 ? expansionApi.randomFor(settings.seed ^ 0x9e3779b9) : null,
-        katanaHits:katanaReview ? {near:0,wind:0,both:0,crosscut:0} : null,
-        wolfGrowth:growth, wolfVersion };
-      if (katanaReview) publishKatanaHits?.(settings.diagnostics ? expansionLabRound.katanaHits : null);
-      if (expansionLabRound.katanaWardArt) katanaArtTrial.prepareAudio(AUDIO);
-      if(candidateSkill==="shikigami" && wolfVersion>=3.1)AUDIO.preloadOptionalCue?.(wolfHowlPath());
-      expansionLabRandom = expansionApi.randomFor(settings.seed);
+      start(stage);
+      officialCombatSeed = settings.seed >>> 0;
+      expansionLabRandom = expansionApi.randomFor(officialCombatSeed);
+      expansionLabRound = {...settings, review:true, balanceStats:{damage:0,hits:0,kills:0,oilLoss:0},
+        katanaHits:{near:0,wind:0,both:0,crosscut:0}};
+      publishKatanaHits?.(settings.diagnostics ? expansionLabRound.katanaHits : null);
       tutorial = null;
       titleCardT = 0;
       runIntroOffered = true;
       spawnT = surgeT = orderT = Infinity;
       orders = [];
-      if (skillReview) WL.katana = 0;
+      WL.katana = 0;
       for (const {id,rank,mutations} of settings.loadout) {
         WL[id] = rank;
         for (const variant of mutations) addMutation(variant);
-        if (skillReview) window.useSkillArt?.(id,rank);
+        window.useSkillArt?.(id,rank);
+        prepareApprovedSkillArt(id,rank);
       }
-      if (katanaMode === "ward" || v2) window.prepareSkillArt?.("katana", 4);
-      if (katanaReview && WL.shikigami === 5) AUDIO.preloadOptionalCue?.(wolfHowlPath());
       buildRevision++;
-      if (skillReview && scene === "kyoto" && STAGE.id === "hyakki-kyoto") {
+      if (scene === "kyoto" && STAGE.id === "hyakki-kyoto") {
         P.x = 1350;
         P.y = (1 + 287.5/600) * WORLD_STATE.chunkHeight;
         syncWorld(true);
         RENDERER.setCam(P.x - W / 2, P.y - H / (2 * tiltK()));
       }
       const fixtureRandom = expansionApi.randomFor(settings.seed);
-      const bossDistance = needleReview || balanceReview ? {closeBoss:100,midBoss:240,farBoss:360}[scene] : katanaReview ? {closeBoss:100,farBoss:360}[scene] : undefined;
+      const bossDistance = {closeBoss:100,midBoss:240,farBoss:360}[scene];
       const types = {
         empty:[], normal:["ghost","runner","shooter","ghost","ghost"],
         solo:["ghost"],
@@ -10097,31 +9985,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       tilt:value=>window.VIEWPORT?.setTiltScale?.(value),
       build:()=>{ if (expansionLabRound) openCodex("build"); },
       draw:()=>{ if (expansionLabRound && state==="play") offerUp(); },
-      switchWolves(version){
-        if(!meteorReview || !expansionLabRound?.review || WL.shikigami!==5 || wolfGrowth())return false;
-        expansionLabRound.candidateSkill=version?"shikigami":null;
-        expansionLabRound.wolfVersion=[2,3,3.1,3.2].includes(version)?version:1;
-        if(expansionLabRound.wolfVersion>=3.1)AUDIO.preloadOptionalCue?.(wolfHowlPath());
-        shikigami.reset();
-        return true;
-      },
       diagnostics:value=>{
         if (expansionLabRound) expansionLabRound.diagnostics=value;
-        if (katanaReview) publishKatanaHits?.(value ? expansionLabRound?.katanaHits : null);
+        publishKatanaHits?.(value ? expansionLabRound?.katanaHits : null);
       },
       snapshot:()=>({
-        state, elapsed, orderCount:orders.length,
-        stage:STAGE.id, scene:expansionLabRound?.scene, candidateSkill:expansionLabRound?.candidateSkill, oil,
-        ...(balanceReview && {balanceModes:expansionLabRound?.balanceModes && {...expansionLabRound.balanceModes},
-          balanceStats:expansionLabRound?.balanceStats && {...expansionLabRound.balanceStats}}),
-        ...(needleReview && {needleMode:expansionLabRound?.needleMode, seed:expansionLabRound?.seed,
-          needle:{cooldown:wT.needle, active:needles.length, queued:needleQueued.length}}),
-        ...((meteorReview || katanaReview) && {wolfVersion:wolfMeteorVersion()||0}),
-        ...(wolfGrowthReview && {wolfGrowth:wolfGrowth() ? "new" : "original", howlVisual:expansionLabRound?.howlVisual}),
-        ...(katanaReview && {katanaMode:expansionLabRound?.katanaMode,
-          katanaRatio:expansionLabRound?.katanaRatio ?? "original", sword:{cooldown:wT.katana,
-          hits:{...expansionLabRound?.katanaHits},
-          waves:winds.map(w=>({travel:w.traveled,cap:w.maxTravel,hits:w.hits.size}))}}),
+        state, elapsed, orderCount:orders.length, stage:STAGE.id, scene:expansionLabRound?.scene,
+        seed:expansionLabRound?.seed, oil, balanceStats:expansionLabRound?.balanceStats && {...expansionLabRound.balanceStats},
+        needle:{cooldown:wT.needle, active:needles.length, queued:needleQueued.length},
+        sword:{cooldown:wT.katana, hits:{...expansionLabRound?.katanaHits},
+          waves:winds.map(w=>({travel:w.traveled,cap:w.maxTravel,hits:w.hits.size}))},
         courier:{x:P.x,y:P.y},
         enemies:enemies.filter(e=>e.hp>0).map(e=>({
           x:e.x,y:e.y,hp:e.hp,type:e.type,
@@ -10135,10 +10008,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       })
     },{
       ids:labSkills.filter(id=>WI[id]&&WEAPON_UPGRADES[id]),
-      review:skillReview, needleReview, needleBuilds, katanaReview, katanaArtTrial:!!katanaArtTrial, meteorReview, wolfGrowthReview, wolfDefault:wolfReviewVersions[reviewId],
-      balanceReview, balanceModes:balanceReview ? window.GAME_ATTACK_SPECS.balanceModes : undefined,
-      balanceStages:balanceReview ? Object.values(window.CONTENT.STAGES).map(({id,name})=>({id,name})) : undefined,
-      candidates:reviewCandidates, katanaBuilds, katanaV2Scales, wolfBuilds, cards:WI,upgrades:WEAPON_UPGRADES,mutations:MUTATION_CONFIG
+      stages:Object.values(window.CONTENT.STAGES).map(({id,name})=>({id,name})),
+      cards:WI,upgrades:WEAPON_UPGRADES,mutations:MUTATION_CONFIG
     });
   }
   // Fusion Lab — explicitly local dev-only. It never ships a test hook on the public host.

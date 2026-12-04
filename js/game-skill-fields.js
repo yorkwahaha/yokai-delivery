@@ -1,38 +1,17 @@
 "use strict";
 
-// Loaded only for the loopback balance lab. A uses the unmodified game spec.
-window.DEV_COMBAT_REVIEW = (() => {
-  const windB=Object.freeze({hold:false,tail:false});
-  const windC=Object.freeze({hold:true,tail:false});
-  const reboundProgression=[1,1.20,1.42,1.62];
-  const profiles={
-    wind_hole:{"combat-d23":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true,cutLabels:true,localLabels:true}),"combat-d22":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true,cutLabels:true}),"combat-d21":Object.freeze({hold:true,cuts:8,beat:.20,cluster:true}),"combat-d2":Object.freeze({hold:true,cuts:8,beat:.20}),"combat-d":Object.freeze({hold:true,cuts:8}),"combat-b":windB,"combat-c":windC,"combat-c-tail":Object.freeze({hold:true,tail:true})},
-    spider_silk:{
-      "combat-d23-e1":Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true,silkArt:"e1"}),
-      "combat-d23-e2":Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true,silkArt:"e2"}),
-      "combat-d22":Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true}),"combat-d21":Object.freeze({area:true,redWeb:true,dpsScale:.28}),
-      "combat-d2":Object.freeze({area:true}),
-      "combat-d":Object.freeze({fixed:true,extraLinks:[1,2,4],interval:.46,cut:.96,solo:2.8,echo:1.25,slow:.40,slowLife:1}),
-      "combat-b":Object.freeze({extraLinks:[1,2,3],interval:.64,cut:1.02,close:1.75,solo:5.2,echo:0}),
-      "combat-c":Object.freeze({extraLinks:[1,2,4],interval:.46,cut:.96,close:1.75,intersections:.45,solo:2.8,echo:1.25})
-    },
-    ice_ball:{
-      "combat-d23":Object.freeze({billiards:8,pierce:true,ribbon:true,wideTrail:true,inkRibbon:true}),
-      "combat-d22":Object.freeze({billiards:8,pierce:true,ribbon:true,wideTrail:true}),"combat-d21":Object.freeze({billiards:8,pierce:true,ribbon:true}),
-      "combat-d2":Object.freeze({billiards:8,pierce:true}),
-      "combat-d2-six":Object.freeze({billiards:6,pierce:true}),
-      "combat-d":Object.freeze({billiards:8}),
-      "combat-d-six":Object.freeze({billiards:6}),
-      "combat-b":Object.freeze({last:3.65,finish:0,echo:0}),
-      "combat-c":Object.freeze({last:1.75,finish:1.65,echo:.92})
-    }
-  };
+// Geometry and impact rules shared by the field skills.
+const YOKAI_SKILL_FIELDS = (() => {
+  const profiles=Object.freeze({
+    wind_hole:Object.freeze({cuts:8,beat:.20,cluster:true,cutLabels:true,localLabels:true,stockLabels:true}),
+    spider_silk:Object.freeze({area:true,redWeb:true,dpsScale:.28,layeredSilk:true,silkArt:"e1"}),
+    ice_ball:Object.freeze({billiards:8,pierce:true,ribbon:true,wideTrail:true,inkRibbon:true,flatRibbon:true,sideKnock:true})
+  });
 
-  function configure(id,spec,mode) {
-    const profile=profiles[id]?.[mode];
-    if (spec?.level>=3 && profile) {
-      spec.combatReview=profile;
-      if (profile.ribbon) spec.speed*=1.2;
+  function configure(id,spec) {
+    const profile=profiles[id];
+    if (spec.level>=3 && profile) {
+      spec.field=profile;
       if (id==="spider_silk") spec.count=[4,5,6][spec.level-3];
     }
     return spec;
@@ -45,7 +24,7 @@ window.DEV_COMBAT_REVIEW = (() => {
       if (resistant(e)) heavy.push({e,distance});
       else field.affected.add(e);
     },Infinity);
-    if (field.s.combatReview.hold) heavy.sort((a,b)=>a.distance-b.distance);
+    heavy.sort((a,b)=>a.distance-b.distance);
     for (let i=0;i<Math.min(field.s.pullCap,heavy.length);i++) field.affected.add(heavy[i].e);
   }
 
@@ -75,38 +54,17 @@ window.DEV_COMBAT_REVIEW = (() => {
     },Infinity);
     return best;
   }
-  function windBurst(grid,field,hit,running) {
-    const {s,cast}=field;
-    const targets=[];
-    grid.circle(field,s.radius,(e,distance)=>targets.push({e,distance}),Infinity);
-    targets.sort((a,b)=>a.distance-b.distance);
-    let count=0;
-    const tail=s.combatReview.tail ? field.role==="main" ? 6 : 3 : 0;
-    for (const {e} of targets) {
-      if (count>=s.hitCap+tail || !running()) break;
-      if (e.type==="boss") {
-        if (cast.bossHits.has(e)) continue;
-        cast.bossHits.add(e);
-      }
-      hit(e,count++<s.hitCap ? 1 : .45);
-    }
-  }
-
   const targetable=e=>e.hp>0 && e.type!=="mis" && !e.dying && !e.shield && !e.vanish &&
     !e.done && !e.invulnerable && !e.untargetable && !(e.revealT>0);
 
   function cutWind(grid,field,env,hit) {
-    const {s,cast}=field, cuts=s.combatReview.cuts;
+    const {s,cast}=field, cuts=s.field.cuts;
     const age=(field.castOffset || 0)+s.life-field.left;
-    field.cutCount ??= 0;
     cast.cuts ??= new WeakMap();
-    // Release one C-sized group of slices per beat, so a packed first frame
-    // cannot spend the entire lifetime budget before an orbit has formed.
-    const beat=s.combatReview.beat;
-    const available=beat ? Infinity : s.hitCap*Math.min(cuts,1+Math.floor((age+1e-7)*cuts/s.life));
+    const beat=s.field.beat;
     grid.circle(field,s.radius,e=>{
-      if (!env.running() || field.cutCount>=available || e.type==="mis" || beat && !targetable(e)) return;
-      if (s.combatReview.cluster && cast.fields) {
+      if (!env.running() || !targetable(e) || env.solids?.some(solid=>crossesSolid(field.x,field.y,e,solid))) return;
+      if (s.field.cluster && cast.fields) {
         const distance=(e.x-field.x)**2+(e.y-field.y)**2;
         if (cast.fields.some(f=>f!==field && f.left>0 &&
           (e.x-f.x)**2+(e.y-f.y)**2<Math.min(distance,f.s.radius**2))) return;
@@ -114,34 +72,15 @@ window.DEV_COMBAT_REVIEW = (() => {
       const record=cast.cuts.get(e);
       if (record && (record.count>=cuts || age+1e-7<record.next)) return;
       const hp=e.hp;
-      const amount=beat && record ? record.amount : s.damage/cuts*(e.type==="boss" ? s.boss : 1);
+      const amount=record ? record.amount : s.damage/cuts*(e.type==="boss" ? s.boss : 1);
       hit(e,amount);
       if (e.hp>=hp) return;
-      field.cutCount++;
-      cast.cuts.set(e,{count:(record?.count || 0)+1,amount,next:age+(beat || s.life/cuts)});
-      if (age+(beat ? 1e-7 : 0) >= (cast.nextSound ?? 0)) {
-        if (beat) env.cue?.("wind_hole","slice");
-        else env.cue?.("spider_silk","cut");
-        cast.nextSound=age+(beat || .16);
+      cast.cuts.set(e,{count:(record?.count || 0)+1,amount,next:age+beat});
+      if (age+1e-7 >= (cast.nextSound ?? 0)) {
+        env.cue?.("wind_hole","slice");
+        cast.nextSound=age+beat;
       }
     },Infinity);
-  }
-
-  // Reserve the nearest free screen-space cell for the lifetime of this hit.
-  // The number stays at its impact site while the enemy continues to orbit.
-  function cutMark(enemy,amount,occupied) {
-    const tilt=window.VIEWPORT?.tiltScale?.() || 1;
-    const col=Math.round(enemy.x/44),row=Math.round((enemy.y*tilt-31)/21);
-    function cell(dx,dy) {
-      const i=col+dx,j=row+dy,slot=i+","+j;
-      if (!occupied.has(slot)) return {x:i*44,y:j*21/tilt,slot,value:String(Number(amount.toFixed(2)))};
-    }
-    let mark=cell(0,0);
-    for (let r=1;!mark;r++) {
-      for (let i=-r;i<=r && !mark;i++) mark=cell(i,-r) || cell(i,r);
-      for (let j=1-r;j<r && !mark;j++) mark=cell(-r,j) || cell(r,j);
-    }
-    return mark;
   }
 
   function orbit(field,e,dt,player,blocked,heavy) {
@@ -174,7 +113,7 @@ window.DEV_COMBAT_REVIEW = (() => {
   function webArea(env,s) {
     const {player,solids=[],bounds}=env;
     if (env.blocked(player.x,player.y,3)) return null;
-    const reach=[142,182,235][s.level-3], margin=3;
+    const reach=[142,182,235][s.level-3]*s.webReach, margin=3;
     let best;
     for (const order of [["x","y"],["y","x"]]) {
       const box={x0:player.x,x1:player.x,y0:player.y,y1:player.y};
@@ -199,7 +138,7 @@ window.DEV_COMBAT_REVIEW = (() => {
     const nodes=[[x0+c,y0],[x1-c,y0],[x1,y0+c],[x1,y1-c],[x1-c,y1],[x0+c,y1],[x0,y1-c],[x0,y0+c]]
       .map(([x,y])=>({x,y}));
     const area={...best,c,nodes,x:(x1+x0)/2,y:(y1+y0)/2};
-    if (s.combatReview?.redWeb) spinRedWeb(area,solids,env.blocked,s.combatReview.layeredSilk);
+    if (s.field?.redWeb) spinRedWeb(area,solids,env.blocked,s.field.layeredSilk);
     return area;
   }
   function spinRedWeb(area,solids,blocked,layered) {
@@ -271,30 +210,12 @@ window.DEV_COMBAT_REVIEW = (() => {
     return dx>=0 && dy>=0 && dx+dy>=area.c;
   }
 
-  function silkLinks(nodes,connects,extras) {
-    const links=[], crossLinks=[];
-    for (let i=1;i<nodes.length;i++) {
-      const b=nodes[i];
-      let near,far;
-      for (let n=0;n<i;n++) {
-        const a=nodes[n];
-        if (!connects(a,b)) continue;
-        const distance=(a.x-b.x)**2+(a.y-b.y)**2;
-        if (!near || distance<near.distance) near={a,b,distance};
-        if (!far || distance>=far.distance) far={a,b,distance};
-      }
-      if (near) links.push(near);
-      if (far && far.a!==near.a) crossLinks.push(far);
-    }
-    crossLinks.sort((a,b)=>b.distance-a.distance);
-    return links.concat(crossLinks.slice(0,extras));
-  }
-
   function launchBalls(s,env,grid,first) {
     const {player}=env;
     if (env.blocked(player.x,player.y,s.radius)) return [];
     const second=grid.nearest(player,s.range,e=>e!==first);
     const cast=new WeakMap(), balls=[];
+    cast.bossShatter=new Set();
     for (let i=0;i<s.count;i++) {
       const target=i===0 ? first : i===1 ? second : null;
       const aim=target ? Math.atan2(target.y-player.y,target.x-player.x) : (env.random || Math.random)()*2*Math.PI;
@@ -304,21 +225,21 @@ window.DEV_COMBAT_REVIEW = (() => {
         if (!env.blocked(player.x+Math.cos(angle)*8,player.y+Math.sin(angle)*8,s.radius)) break;
       }
       balls.push({id:"ice_ball",event:"ball",x:player.x,y:player.y,s,cast,life:s.life,angle,
-        vx:Math.cos(angle)*s.speed,vy:Math.sin(angle)*s.speed,spin:angle,remaining:s.combatReview.billiards,
-        ...(s.combatReview.wideTrail && {trailSolids:env.solids,trailBounds:env.bounds}),
+        vx:Math.cos(angle)*s.speed,vy:Math.sin(angle)*s.speed,spin:angle,remaining:s.field.billiards,
+        ...(s.field.wideTrail && {trailSolids:env.solids,trailBounds:env.bounds}),
         touching:new Set(),scale:i ? .55 : 1,awakened:s.awakened,visualWidth:s.awakened ? 58 : 44});
     }
     return balls;
   }
 
   // Sweep a circle against the four offset faces and four rounded corners of each native solid.
-  function firstContact(p,dx,dy,env,grid,circleTime) {
+  function firstContact(p,dx,dy,env,circleTime) {
     const r=p.s.radius;
-    let t=Infinity,nx=0,ny=0,enemy=null;
-    function offer(time,x,y,e=null) {
+    let t=Infinity,nx=0,ny=0;
+    function offer(time,x,y) {
       if (time< -1e-8 || time>1 || !Number.isFinite(time) || time>t+1e-7 || dx*x+dy*y>=-1e-9) return;
-      if (time<t-1e-7) { t=Math.max(0,time); nx=x; ny=y; enemy=e; }
-      else if (!e) { nx=enemy ? x : nx+x; ny=enemy ? y : ny+y; enemy=null; }
+      if (time<t-1e-7) { t=Math.max(0,time); nx=x; ny=y; }
+      else { nx+=x; ny+=y; }
     }
     const xEnd=p.x+dx,yEnd=p.y+dy;
     const left=Math.min(p.x,xEnd),right=Math.max(p.x,xEnd),top=Math.min(p.y,yEnd),bottom=Math.max(p.y,yEnd);
@@ -343,18 +264,7 @@ window.DEV_COMBAT_REVIEW = (() => {
         }
       }
     }
-    if (p.s.combatReview.pierce) return {t,nx,ny,enemy:null};
-    // Use the grid's membership query at the largest supported enemy radius.
-    grid.visit(left-r-80,top-r-80,right+r+80,bottom+r+80,e=>{
-      if (p.touching.has(e)) return;
-      const radius=r+enemyRadius(e);
-      const time=circleTime(p.x,p.y,xEnd,yEnd,e,radius);
-      if (!Number.isFinite(time)) return;
-      const x=p.x+dx*time-e.x,y=p.y+dy*time-e.y,length=Math.hypot(x,y);
-      if (length<1e-6) offer(time,-p.vx/p.s.speed,-p.vy/p.s.speed,e);
-      else offer(time,x/length,y/length,e);
-    },Infinity);
-    return {t,nx,ny,enemy};
+    return {t,nx,ny};
   }
 
   const enemyRadius=e=>Math.min(80,e.r || (e.type==="boss" ? 33 : 17));
@@ -389,19 +299,27 @@ window.DEV_COMBAT_REVIEW = (() => {
     for (const {e,t} of contacts) {
       if (!env.running()) break;
       // The hit radii can overlap across a thin wall even when the ball sweep stops at it.
-      if (p.s.combatReview.wideTrail && env.solids?.some(s=>crossesSolid(p.x+dx*t,p.y+dy*t,e,s))) continue;
+      if (p.s.field.wideTrail && env.solids?.some(s=>crossesSolid(p.x+dx*t,p.y+dy*t,e,s))) continue;
       p.touching.add(e);
       const age=startAge+t*seconds,prior=cast.get(e);
       if (prior && age<prior.next) continue;
       const boss=e.type==="boss",base=unit*(boss ? p.s.boss : 1.65);
-      const budget=Math.min(unit*320-(cast.spent || 0),base*(boss ? 3 : 6)-(prior?.spent || 0));
+      const budget=Math.min(unit*320-(cast.spent || 0),base*(boss ? 3 : 6+p.s.chainContacts)-(prior?.spent || 0));
       if (budget<=1e-7) continue;
-      const amount=hit(e,base*p.scale,{x:e.x-p.vx,y:e.y-p.vy},budget);
+      let origin={x:e.x-p.vx,y:e.y-p.vy};
+      if (p.s.field.sideKnock) {
+        const length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+        const offset=(e.x-p.x)*nx+(e.y-p.y)*ny;
+        // Coincident targets alternate sides without consuming battle RNG.
+        const side=Math.abs(offset)>1e-6 ? Math.sign(offset) : (p.centerSide=-(p.centerSide ?? -1));
+        origin={x:e.x-side*nx,y:e.y-side*ny};
+      }
+      const amount=hit(e,base*p.scale,origin,budget);
       if (!(amount>0)) continue;
       cast.set(e,{spent:(prior?.spent || 0)+amount,next:age+.16});
       cast.spent=(cast.spent || 0)+amount;
       flash(false,p.x+dx*t,p.y+dy*t);
-      env.cue?.(p.id,"impact");
+      env.cue?.(p.id,"enemy");
     }
   }
   function rollBall(p,dt,env,grid,circleTime,hit,flash,trail) {
@@ -409,58 +327,25 @@ window.DEV_COMBAT_REVIEW = (() => {
     for (let n=0;n<8 && left>1e-8 && p.remaining && env.running();n++) {
       for (const e of p.touching) if (Math.hypot(p.x-e.x,p.y-e.y)>p.s.radius+enemyRadius(e)+.01) p.touching.delete(e);
       const dx=p.vx*left,dy=p.vy*left;
-      const {t,nx,ny,enemy}=firstContact(p,dx,dy,env,grid,circleTime);
+      const {t,nx,ny}=firstContact(p,dx,dy,env,circleTime);
       const travel=Math.min(t,1);
-      if (p.s.combatReview.pierce) pierceSegment(p,dx*travel,dy*travel,grid,circleTime,env,hit,flash,trail,
-        p.s.life-p.life-left,left*travel);
+      pierceSegment(p,dx*travel,dy*travel,grid,circleTime,env,hit,flash,trail,p.s.life-p.life-left,left*travel);
       p.x+=dx*travel; p.y+=dy*travel;
       p.spin+=Math.sign(Math.abs(p.vx)>1 ? p.vx : p.vy)*left*travel*10;
       if (!Number.isFinite(t)) break;
       p.remaining--;
-      let feedback=!enemy;
-      if (enemy) {
-        p.touching.add(enemy);
-        const age=p.s.life-p.life,record=p.cast.get(enemy);
-        const boss=enemy.type==="boss";
-        const limit=boss ? 3 : 5, base=p.s.damage*p.s.impact*(boss ? p.s.boss : 1);
-        const spent=record?.spent || 0,budget=base*limit-spent;
-        if (budget>1e-7 && (!record || age>=record.next && record.count<limit)) {
-          const dealt=hit(enemy,base*p.scale,{x:enemy.x-p.vx,y:enemy.y-p.vy},budget);
-          feedback=dealt>0;
-          if (feedback) p.cast.set(enemy,{count:(record?.count || 0)+1,next:age+.16,spent:spent+dealt});
-        }
-      }
       const projection=2*(p.vx*nx+p.vy*ny)/(nx*nx+ny*ny);
       p.vx-=projection*nx; p.vy-=projection*ny;
       p.angle=Math.atan2(p.vy,p.vx);
-      if (feedback) { flash(!enemy); env.cue?.(p.id,"impact"); }
+      flash(true);
+      env.cue?.(p.id,"wall");
       left*=1-travel;
     }
     if (!p.remaining) p.life=0;
   }
 
-  function iceRebound(ball,terminal) {
-    const {s,hits}=ball;
-    if (!terminal) return reboundProgression[Math.min(hits.size-1,reboundProgression.length-1)];
-    return s.awakened ? s.combatReview.last : 1+(s.combatReview.last-1)*.56;
-  }
-
-  function iceBlast(grid,ball,hit,running) {
-    const {s,cast}=ball, radius=s.awakened ? 108 : 74;
-    const targets=[];
-    const strength=s.damage*s.combatReview.finish*ball.scale*(s.awakened ? 1 : .63);
-    grid.circle(ball,radius,(e,distance)=>{
-      if (e.type!=="boss" && !cast.finishes.has(e)) targets.push({e,distance});
-    });
-    targets.sort((a,b)=>Number(a.e.hp>strength)-Number(b.e.hp>strength)||a.distance-b.distance);
-    let attempts=0,hits=0;
-    for (const {e} of targets) {
-      if (!running() || attempts===(s.awakened?4:2)) break;
-      attempts++;
-      if (hit(e,strength)) { cast.finishes.add(e); hits++; }
-    }
-    return {radius,hits};
-  }
-
-  return {configure,smallSite,targetable,webArea,insideWeb,launchBalls,rollBall,cutWind,cutMark,orbit,windTargets,windSiteScore,windBurst,silkLinks,iceRebound,iceBlast};
+  return {configure,smallSite,targetable,webArea,insideWeb,launchBalls,rollBall,cutWind,orbit,windTargets,windSiteScore,crossesSolid};
 })();
+
+if (typeof module==="object" && module.exports) module.exports=YOKAI_SKILL_FIELDS;
+else window.GAME_SKILL_FIELDS=YOKAI_SKILL_FIELDS;

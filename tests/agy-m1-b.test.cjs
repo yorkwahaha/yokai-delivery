@@ -513,7 +513,9 @@ test('M1-B-7 Baseline skill preservation: needle Lv5 is eight-direction staggere
   assert.equal(probe.getNeedles().length, 1, 'first needle fires after 0.05 seconds');
   for (let i = 0; i < 7; i++) probe.weapons(0.05);
   const needles = probe.getNeedles();
-  assert.equal(needles.length, 8, '依序出滿八針');
+  assert.equal(needles.length, 9, '徑向八針和第一支聚針已出');
+  probe.weapons(.12);
+  assert.equal(probe.getNeedles().length,10);
   assert.equal(needles[0].tracking, false);
   assert.equal(needles[0].frost, false);
   assert.equal(needles[0].ice, false);

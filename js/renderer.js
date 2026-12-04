@@ -3115,6 +3115,12 @@ window.RENDERER = (() => {
     return true;
   }
 
+  function paintNumericDamage(ctx,message,x,y,fontSize,color) {
+    ctx.font=`900 ${fontSize}px ${damageFontFamily}`;
+    ctx.strokeStyle="#211b20";ctx.lineWidth=3.5;
+    ctx.strokeText(message,x,y);ctx.fillStyle=color;ctx.fillText(message,x,y);
+  }
+
   function drawDamageNumbers() {
     ctx.save();
     const k = tiltK();
@@ -3158,10 +3164,7 @@ window.RENDERER = (() => {
         ctx.fillStyle="#f1d5b6";ctx.fillText(message,px+5,cy+fontSize*.33,halfW*2-33);
         ctx.restore();
       } else {
-        ctx.font=`900 ${fontSize}px ${damageFontFamily}`;
-        ctx.strokeStyle="#211b20";ctx.lineWidth=3.5;
-        ctx.strokeText(message,d.x,d.y);
-        ctx.fillStyle=d.color;ctx.fillText(message,d.x,d.y);
+        paintNumericDamage(ctx,message,d.x,d.y,fontSize,d.color);
       }
       ctx.restore();
     }
@@ -6471,7 +6474,7 @@ window.RENDERER = (() => {
     triggerHitStop,
     triggerShake,
     clearShake,
-    spawnDamageNumber,
+    spawnDamageNumber,paintNumericDamage,
     triggerShieldHit,
     addSlashArc,
     updateEffects,

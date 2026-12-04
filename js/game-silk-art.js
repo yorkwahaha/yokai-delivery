@@ -1,8 +1,9 @@
 "use strict";
 
-// DEV presentation only. The caller owns the D2.2 area, exposure and lifetime.
-window.DEV_SILK_D23=(()=>{
+// The skill runtime owns the control area, exposure and lifetime.
+const YOKAI_SILK_ART=(()=>{
   const id="spider_silk";
+  const fieldRules=typeof module==="object" && module.exports ? require("./game-skill-fields.js") : window.GAME_SKILL_FIELDS;
   const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
   const distance2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
   const clamp=t=>Math.max(0,Math.min(1,t));
@@ -78,7 +79,7 @@ window.DEV_SILK_D23=(()=>{
     for (let i=0;i<nodes.length;i++) strand(3,nodes[i],nodes[(i+1)%nodes.length],awakened ? 39 : 31);
     // Separate render areas allow the native webArea painter to cache each reveal.
     // Never lend it the gameplay area's layer slot or overwrite its strands.
-    const layers=stages.map((_,i)=>({x:area.x,y:area.y,x0:area.x0,y0:area.y0,w:area.w,h:area.h,
+    const layers=stages.map((_,i)=>({x:area.x,y:area.y,x0:area.x0,y0:area.y0,x1:area.x1,y1:area.y1,w:area.w,h:area.h,
       nodes,strands:stages.slice(0,i+1).flat()}));
     const tips=anchors.length ? anchors : spokes.filter((_,i)=>awakened || i%2===0);
     const ties=anchors.map(anchor=>({anchor,node:nodes.reduce((a,b)=>distance2(a,anchor)<=distance2(b,anchor) ? a : b)}));
@@ -122,7 +123,7 @@ window.DEV_SILK_D23=(()=>{
     if (plan.variant==="E2" && age>=.29) for (const {anchor,node} of plan.ties) {
       cable(draw,anchor,node,clamp((age-.29)/.18),3,awakened ? 35 : 27,.86,tilt);
     }
-    const review=window.DEV_COMBAT_REVIEW;
+    const review=fieldRules;
     for (const e of actors) {
       if (!review.targetable(e) || !review.insideWeb(area,e)) continue;
       const boss=e.type==="boss",heavy=e.type==="tank" || e.type==="shiome" || e.elite || e.isElite;
@@ -135,3 +136,6 @@ window.DEV_SILK_D23=(()=>{
   }
   return Object.freeze({create,visuals});
 })();
+
+if (typeof module==="object" && module.exports) module.exports=YOKAI_SILK_ART;
+else window.GAME_SILK_ART=YOKAI_SILK_ART;

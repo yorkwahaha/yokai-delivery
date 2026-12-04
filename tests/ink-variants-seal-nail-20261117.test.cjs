@@ -194,7 +194,7 @@ test("封印釘兩段都對 Boss 使用 80% 傷害倍率",()=>{
 test("試玩封印釘不隨玩家離位引爆、踩踏鎖定方向後依序爆發",()=>{
   const {GAME_SEAL_NAIL}=runtime("game-seal-nail.js");
   const nail=GAME_SEAL_NAIL.create({staged:true});
-  const aroundPin=enemy(40,0),towardEast=enemy(250,0),towardWest=enemy(-100,0);
+  const aroundPin=enemy(40,0),towardEast=enemy(229,0),towardWest=enemy(-100,0);
   const hits=[];
   const tick=(dt,start,end)=>nail.tick({dt,level:5,start,end,
     enemies:[aroundPin,towardEast,towardWest],hit:(e,d)=>hits.push([e,d])});

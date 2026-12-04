@@ -31,13 +31,6 @@ function usesStandardRules(loc) {
   return !isDevMode(loc) || isDeliveryTrial(loc) || isMetaTrial(loc);
 }
 
-function isShikigamiTrial(loc) {
-  if (!isLoopback(loc)) return false;
-  const params = searchParams(loc);
-  return params.get("dev") === "1" && params.get("fusionlab") !== "1" &&
-    (params.get("shikigami") === "1" || params.get("stageLab") === "1");
-}
-
 function isStageLab(loc) {
   if (!isLoopback(loc) && !isSakuraPlaytest(loc)) return false;
   const params = searchParams(loc);
@@ -67,7 +60,7 @@ function isBambooEnabled(loc) {
 }
 
 function isShikigamiEnabled(loc) {
-  return isShikigamiTrial(loc) || (!isFusionLab(loc) &&
+  return isStageLab(loc) || (!isFusionLab(loc) &&
     globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true);
 }
 
@@ -284,7 +277,6 @@ const api = {
   isDevMode,
   isDeliveryTrial,
   usesStandardRules,
-  isShikigamiTrial,
   isStageLab,
   isMetaTrial,
   isFusionLab,

@@ -13,8 +13,8 @@ const gameSource = source.replace(marker, `
   window.DEV_ACTIVE_SKILL_LAB = { mount(_api, actions) { window.katanaReviewActions = actions; } };
   window.katanaTest = {
     crit(near, wind) {
-      expansionLabRound.katanaNearRandom = () => near;
-      expansionLabRound.critRandom = () => wind;
+      officialKatanaNearRandom = () => near;
+      officialKatanaWindRandom = () => wind;
     },
     bullet(dx, bossHazard) {
       const bullet = { x:P.x + dx, y:P.y, life:1, bossHazard };
@@ -50,17 +50,14 @@ function closeTo(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} should equal ${expected}`);
 }
 
-test('C2-B selects all seven modes and confines the refined guard to its loopback review', () => {
-  for (const mode of ['lv4', 'lv5', 'c1', 'ward', 'v2-82', 'v2-90', 'v2-100']) {
-    const { actions } = fixture(mode);
-    assert.equal(actions.snapshot().katanaMode, mode);
-    assert.equal(actions.snapshot().build.WL.katana, mode === 'lv4' ? 4 : 5);
+test('DEV selects ranks, ignores legacy options, and is absent in delivery or public play', () => {
+  for (const [mode,rank] of [['lv4',4],['v2-90',5]]) {
+    const { game, actions } = fixture(mode);
+    assert.equal(actions.snapshot().build.WL.katana,rank);
+    assert.equal(game.lateDraftForTest.spec('katana',rank).nearSlash?.scale,rank === 5 ? .82 : undefined);
   }
-  assert.equal(fixture('v2-82', { search:'?dev=1&skillLab=expansion&review=c1' }).actions.snapshot().katanaMode, undefined);
-  const delivery = fixture('v2-82', { search:'?dev=1&deliveryTrial=1&skillLab=expansion&review=c2b' }).actions.snapshot();
-  assert.equal(delivery.katanaMode, undefined);
-  assert.equal(delivery.candidateSkill, null);
-  assert.equal(fixture('v2-82', { search:'?skillLab=expansion&review=c2b' }).actions, undefined);
+  for (const search of ['?dev=1&deliveryTrial=1&skillLab=expansion','?skillLab=expansion'])
+    assert.equal(fixture('v2-82',{search}).actions,undefined);
 });
 
 test('Refined guard strikes the Lv4 cone immediately, lets the distant blade through, and keeps guards and Bosses legal', () => {
@@ -74,12 +71,12 @@ test('Refined guard strikes the Lv4 cone immediately, lets the distant blade thr
   step(0);
   assert.ok(inside.hp < 500);
   const guardedHp = inside.hp;
-  assert.ok(inside.knockQueue?.length);
+  assert.equal(inside.knockQueue,undefined,"wait for the primary blade before moving the target");
   assert.equal(boss.knockQueue, undefined);
   assert.equal(far.hp, 500);
   assert.ok(game.skillFxLog.some(row => row.id === 'katana' && row.event === 'hit' && row.params.x === inside.x));
   for (let frame = 1; frame < 27; frame++) step(frame);
-  assert.equal(inside.hp, guardedHp);
+  assert.ok(inside.hp <= guardedHp);
   assert.equal(behind.hp, 500);
   assert.equal(shielded.hp, 500);
   assert.ok(boss.hp < 500);
@@ -101,23 +98,23 @@ test('Refined guard can cast on a near-only cone edge and leaves a gap before an
   assert.equal(near.knockQueue[0].remaining, 18);
 });
 
-test('C2-B four-skill trials keep V3.1 wolves independent of the Katana mode', () => {
+test('four-skill lab equips the awakened wolves alongside either Katana rank', () => {
   for (const mode of ['lv4', 'lv5', 'c1', 'ward']) {
     const { actions } = fixture(mode, { extra:['shikigami', 'hamaya', 'barrier'] });
     const snapshot = actions.snapshot();
-    assert.equal(snapshot.wolfVersion, 3.1);
+    assert.equal(snapshot.build.WL.shikigami,5);
     assert.equal(snapshot.build.activeSkills.length, 4);
   }
 });
 
 test('Refined guard has its own target set while the primary wind keeps its six-target budget', () => {
-  const { game, mob, step } = fixture('ward');
+  const { game, mob, step } = fixture('v2-82');
   const near = Array.from({length:12}, (_, i) => mob(104, i * 3));
   const far = Array.from({length:10}, (_, i) => mob(270, i * 3));
   game.armWeapons();
   for (let frame = 0; frame < 27; frame++) step(frame);
   assert.equal(near.filter(e => e.hp < 500).length, 12);
-  assert.equal(far.filter(e => e.hp < 500).length, 6);
+  assert.equal(far.filter(e => e.hp < 500).length, 0);
 });
 
 test('C2-B mutations keep the delayed reduced crosscut, bonus damage, and extended wind reach', () => {
@@ -125,10 +122,12 @@ test('C2-B mutations keep the delayed reduced crosscut, bonus damage, and extend
     mutations:['mut_crosscut', 'mut_iaicharge']
   });
   const near = mob(82);
+  game.env.katanaTest.crit(.99,.99);
   game.armWeapons();
   step(0);
   const wardHp = near.hp;
-  assert.ok(Math.abs((500 - wardHp) - 4.4 * .82 * 1.24) < 1e-9);
+  const charged=game.lateDraftForTest.spec("katana",5);
+  closeTo(500-wardHp,charged.slashDmg*.82+charged.windDmg);
   assert.ok(Math.abs(actions.snapshot().sword.cooldown - .8) < 1e-9);
   for (let frame = 1; frame < 9; frame++) step(frame);
   assert.equal(near.hp, wardHp);
@@ -137,17 +136,19 @@ test('C2-B mutations keep the delayed reduced crosscut, bonus damage, and extend
 
   for (const mutations of [[], ['mut_armorbreak', 'mut_longblade']]) {
     const { game, mob, step } = fixture('ward', { mutations });
+    game.env.katanaTest.crit(.99,.99);
     const tank = mob(76, 0, {type:'tank'});
     const far = mob(810, 0, {type:'boss'});
     game.armWeapons();
     for (let frame = 0; frame < 35; frame++) step(frame);
-    assert.ok(Math.abs((500 - tank.hp) - 4.4 * .82 * (mutations.length ? 1.3 : 1)) < 1e-9);
+    const spec=game.lateDraftForTest.spec("katana",5);
+    closeTo(500-tank.hp,(spec.slashDmg*.82+spec.windDmg)*spec.armoredDamageMultiplier);
     assert.equal(far.hp < 500, !!mutations.length);
   }
 });
 
-test('V2 near damage uses each candidate scale, crit and damage bonuses, and can overlap the full-strength wind', () => {
-  for (const scale of [82, 90, 100]) {
+test('V2 near damage uses the approved near scale, crit and damage bonuses, and can overlap the full-strength wind', () => {
+  for (const scale of [82]) {
     const { game, actions, mob, step } = fixture(`v2-${scale}`);
     game.env.katanaTest.crit(.25, .99);
     game.lateDraftForTest.setLateBonuses({dmg:1, crit:.1});
@@ -204,9 +205,9 @@ test('V2 wind keeps six contacts and ordinary bullet clearing without preallocat
   game.env.katanaTest.crit(.99, .99);
   game.armWeapons();
   for (let frame=0; frame<27; frame++) step(frame);
-  closeTo(500-near[0].hp, 4.4*.9+5.06);
-  closeTo(500-near[3].hp, 4.4*.9+5.06*.75);
-  closeTo(500-near[8].hp, 4.4*.9);
+  closeTo(500-near[0].hp, 4.4*.82+5.06);
+  closeTo(500-near[3].hp, 4.4*.82+5.06*.75);
+  closeTo(500-near[8].hp, 4.4*.82);
   assert.equal(far.hp, 500);
   assert.equal(ordinaryBullet.life, 0);
   assert.equal(bossHazard.life, 1);

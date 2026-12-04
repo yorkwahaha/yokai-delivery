@@ -15,8 +15,8 @@ function mediaRevision(file) {
 module.exports = { mediaRevision };
 
 if (require.main !== module) return;
-const tracked = new Set(execFileSync('git',['ls-files','--cached','--','assets/img','assets/audio'],{encoding:'utf8'}).trim().split(/\r?\n/));
-// Walk the actual web assets, including new, not-yet-tracked VFX WebPs and MP3s.
+const tracked = new Set(execFileSync('git',['-c','core.quotepath=false','ls-files','--cached','--','assets/img','assets/audio'],{encoding:'utf8'}).trim().split(/\r?\n/));
+// Include new optimized art, and only tracked public audio.
 const files=[];
 function collect(dir){
   for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
@@ -24,7 +24,8 @@ function collect(dir){
     if(entry.isDirectory())collect(filename);
     else if(/\.(webp|png|jpe?g|svg|mp3)$/i.test(filename)) {
       const url=filename.replace(/\\/g,'/');
-      // Untracked source PNG drafts are not shipped. New optimized WebP/MP3s are.
+      // Untracked audio can be a local-only source. Untracked PNGs are source drafts.
+      if(!tracked.has(url) && /^assets\/audio\//.test(url))continue;
       if(tracked.has(url)||/\.(webp|mp3)$/i.test(url))files.push(url);
     }
   }

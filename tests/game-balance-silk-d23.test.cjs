@@ -22,12 +22,12 @@ function fixture(variant="E1",solids=[],level=5) {
   }),Image:class {
     complete=true;naturalWidth=512;naturalHeight=32;
   }});
-  for (const file of ["game-skill-expansion","dev-combat-review","dev-silk-d23"]) {
+  for (const file of ["game-skill-fields","game-silk-art","game-skill-expansion"]) {
     vm.runInContext(fs.readFileSync(path.join(root,"js",file+".js"),"utf8"),host,{filename:file+".js"});
   }
-  const {GAME_SKILL_EXPANSION:game,DEV_COMBAT_REVIEW:review,DEV_SILK_D23:api}=host.window;
+  const {GAME_SKILL_EXPANSION:game,GAME_SKILL_FIELDS:review,GAME_SILK_ART:api}=host.window;
   const blocked=(x,y,r)=>solids.some(b=>x+r>b.x0 && x-r<b.x1 && y+r>b.y0 && y-r<b.y1);
-  const spec=review.configure("spider_silk",game.spec("spider_silk",level,{}),"combat-d22");
+  const spec=game.spec("spider_silk",level);
   const area=review.webArea({player:castFrom,solids,blocked},spec);
   const options={variant,area,castFrom,level,solids,blocked};
   const plan=api.create(options);

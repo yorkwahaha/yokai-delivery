@@ -141,24 +141,15 @@ const server=http.createServer((req,res)=>{
     || /^\/art\/(?:stage7-spirit-ferry\/scene\/spirit-ferry|stage8-yomi\/scene\/yomi)__[a-z0-9-]+\.webp$/.test(name)
     || /^\/art\/(?:stage7-spirit-ferry\/characters\/(?:poses|vfx)\/ferry|stage8-yomi\/characters\/(?:poses|vfx)\/yomi)-[a-z0-9-]+__(?:sprite__(?:idle|windup|action)|warning|impact|projectile|arrival)\.webp$/.test(name)
   );
-  const wolfPreview=localRequest && (name==="/c2-a/" || name==="/c2-a");
-  if(wolfPreview)name="/scratch/c2-a/index.html";
-  const meteorArt=localRequest && (
-    /^\/art\/dev-runtime\/img\/characters\/shikigami\/shikigami__sprite__black-(?:(?:bite|run)__f0[1-4]|howl__f0[1-6])\.webp$/.test(name) ||
-    /^\/art\/dev-runtime\/img\/vfx\/skills\/shikigami\/shikigami__(?:white|black)-(?:aura|tail)__lv05\.webp$/.test(name) ||
-    /^\/art\/dev-runtime\/img\/vfx\/skills\/shikigami\/shikigami__(?:(?:white-lightning-aura|ink-howl-ring)__lv05__f0[1-6]|(?:white-lightning-tail|black-spirit-aura)__lv05__f0[1-5]|(?:white-lightning-impact|black-bite-impact|fear-mark)__lv05__f0[1-4]|armor-crack__lv05__f0[1-3])\.webp$/.test(name)
-  );
-  const devHowl=localRequest && name==="/art/dev-runtime/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3";
-  const needleBurst=localRequest && name==="/art/dev-runtime/audio/sfx/skills/needle/needle__burst__lv05.mp3";
-  const wardArt=localRequest && /^\/art\/dev-runtime\/img\/vfx\/skills\/katana\/katana__(?:ward-slash__lv05__f0[1-6]|ward-contact__lv05__f0[1-4])\.webp$/.test(name);
-  const wardAudio=localRequest && name==="/art/dev-runtime/audio/sfx/skills/katana/katana__ward-impact__lv05.mp3";
-  const battleTrialAudio=localRequest && (name==="/art/dev-runtime/audio/sfx/skills/wind-hole/wind-hole__slice.mp3"
-    || /^\/art\/dev-runtime\/audio\/sfx\/meta\/(?:ready|cast)\.mp3$/.test(name));
-  const sealArt=localRequest && /^\/art\/dev-runtime\/img\/vfx\/skills\/seal-nail\/seal-nail__(?:armed__lv0[35]__f0[1-3]|warning__lv05__f0[1-4]|rupture__lv05__f0[1-6])\.webp$/.test(name);
-  const devFont = /^\/art\/ui-font-trials\/YokaiTrial(?:BakudaiTC|MasaTC|WenKaiTC|Xuandong)\.woff2$/.test(name);
-  const publicPath=name==='/index.html'||name==='/service-worker.js'
+  const metaAudio=localRequest && /^\/art\/dev-runtime\/audio\/sfx\/meta\/(?:ready|cast)\.mp3$/.test(name);
+  const devFont=/^\/art\/ui-font-trials\/YokaiTrial(?:BakudaiTC|MasaTC|WenKaiTC|Xuandong)\.woff2$/.test(name);
+  const privateCue=/^\/assets\/audio\/sfx\/skills\/(shikigami\/shikigami__howl__lv05|hamaya\/hamaya__draw|ice-ball\/ice-ball__(?:enemy-hit|wall-hit)|wind-hole\/wind-hole__slice|spider-silk\/spider-silk__(?:bind|tick))\.mp3$/;
+  const cueMatch=privateCue.exec(name);
+  if(cueMatch && !localRequest)return res.writeHead(403).end('Forbidden');
+  if(cueMatch)name='/art/dev-runtime/audio/sfx/c2-local/'+cueMatch[1]+'.mp3';
+  const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch
     || /^\/(?:js|assets|art\/(?:stage2-rain-port\/scene|fusion\/candidates|delivery-icons))\//.test(name)
-    || wolfPreview || meteorArt || devHowl || needleBurst || wardArt || wardAudio || battleTrialAudio || sealArt || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || stageAudioPaths.has(name);
+    || metaAudio || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || stageAudioPaths.has(name);
   if(!publicPath||/[\\:\x00]/.test(name)||name.split('/').some(part=>part.startsWith('.'))){
     res.writeHead(403).end('Forbidden');return;
   }
@@ -166,7 +157,7 @@ const server=http.createServer((req,res)=>{
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end('Forbidden');
   fs.realpath(file,(error,real)=>{
     if(error){
-      if(wardAudio && req.method==='HEAD' && error.code==='ENOENT')return res.writeHead(204,{'cache-control':'no-store'}).end();
+      if(cueMatch && error.code==="ENOENT")return res.writeHead(204,{"cache-control":"no-store"}).end();
       return res.writeHead(404).end('Not found');
     }
     if(path.relative(file,real)!=='')return res.writeHead(403).end('Forbidden');

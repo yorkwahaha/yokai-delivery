@@ -1948,11 +1948,7 @@ window.AUDIO = (() => {
     };
   });
 
-  // B3 uses the player-supplied clip for audition in the isolated lab.
-  // Keep the earlier synthesized clip available for comparison.
-  const needleBurstPath = /(?:^|[?&])needleAudio=trial(?:&|$)/.test(window.location?.search||"")
-    ? "art/dev-runtime/audio/sfx/skills/needle/needle__burst__lv05.mp3"
-    : "assets/audio/sfx/skills/needle/needle__burst__lv05.mp3";
+  const needleBurstPath = "assets/audio/sfx/skills/needle/needle__burst__lv05.mp3";
   let lastNeedleBurst = -Infinity;
   let needleBurstUnavailable = false;
   api.needleBurst = () => {
@@ -1961,7 +1957,7 @@ window.AUDIO = (() => {
     if (now - lastNeedleBurst < 550) return;
     lastNeedleBurst = now;
     const fallback = () => api.needle(5);
-    if (needleBurstUnavailable || !playBuffer(needleBurstPath, .56, {
+    if (!needleBurstPath || needleBurstUnavailable || !playBuffer(needleBurstPath, .56, {
       isCurrent: () => lastNeedleBurst === now,
       onstart: source => replaceSfx("needleBurst", source),
       onended: source => { if (sfxVoices.get("needleBurst") === source) sfxVoices.delete("needleBurst"); },

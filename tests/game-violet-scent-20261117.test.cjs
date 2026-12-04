@@ -32,7 +32,7 @@ test("公開與本機都繪出交錯香霧、釘陣三階段與覺醒圖",()=>{
     assert.equal(fs.readFileSync(img.src).subarray(8,12).toString(),"WEBP");
   }
   const draws=[],angles=[];
-  const ctx={globalAlpha:1,save(){},restore(){},translate(){},
+  const ctx={globalAlpha:1,save(){},restore(){},translate(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},
     rotate(angle){angles.push(angle);},drawImage(img){draws.push(img.src.split("/").at(-1));}};
   const mist=local.violet.create();
   tick(mist,{dt:.31,end:loc(80)});
@@ -61,18 +61,18 @@ test("公開與本機都繪出交錯香霧、釘陣三階段與覺醒圖",()=>{
   tick(awakenedNail,{level:5,end:loc(5)});
   draws.length=0;
   awakenedNail.paint(ctx,local.nail);
-  assert.deepEqual(draws,["seal-nail__ward-ring.webp","seal-nail__ofuda.webp"]);
+  assert.deepEqual(draws,["seal-nail__ward-ring.webp","seal-nail__armed__lv05__f01.webp"]);
   tick(awakenedNail,{level:5,start:loc(5),end:loc(220),enemies:[monster(20)]});
   draws.length=0;
   awakenedNail.paint(ctx,local.nail);
-  assert.deepEqual(draws,["seal-nail__shockwave.webp","seal-nail__shards.webp","seal-nail__ward-ring.webp"]);
+  assert.deepEqual(draws,["seal-nail__shockwave.webp","seal-nail__shards.webp","seal-nail__warning__lv05__f01.webp"]);
   tick(awakenedNail,{level:5,dt:.43,start:loc(220),end:loc(220)});
   draws.length=0;
   awakenedNail.paint(ctx,local.nail);
   const pillars=[];
   awakenedNail.paintPillar(ctx,local.nail,(x,y,paint)=>{pillars.push([x,y]);paint();});
-  assert.deepEqual(pillars,[[94,0]]);
-  assert.ok(draws.includes("seal-nail__rupture.webp"));
+  assert.deepEqual(pillars,[[76,0]]);
+  assert.ok(draws.some(name=>/^seal-nail__rupture__lv05__f0[1-6]\.webp$/.test(name)));
   assert.ok(draws.includes("seal-nail__fallout.webp"));
   assert.ok(draws.includes("seal-nail__pillar.webp"));
 });
