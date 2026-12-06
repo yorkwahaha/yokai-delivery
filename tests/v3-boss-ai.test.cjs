@@ -78,6 +78,81 @@ test('V3 Boss AI: warning, impact and recovery never overlap a second main attac
   for(let i=0;i<10;i++){AI.start(e,p,'night-town');assert.equal(e.hazard,original);AI.step(e,p,.05);}
   assert.equal(e.hazard.kind,'slam');
 });
+const townOpts = {stageId:'night-town',nightTownC3a:true,playerWalkSpeed:230,escapeBlocked:()=>false};
+function townBoss(index, extra={}) {
+  return {...fresh(index,index===3),type:'boss',stageId:'night-town',officialWaveBoss:true,
+    gatekeeper:index===2,trialBoss:index===2?{attacks:['slam']}:undefined,attackCd:0,...extra};
+}
+function untilPhase(e,p,options,dt,predicate) {
+  for(let i=0;i<1500;i++) {
+    const result=AI.step(e,p,dt,options);
+    if(predicate(result)) return result;
+  }
+  assert.fail('Night Town pilot phase not reached');
+}
+for(const dt of [.008,.016,.030]) {
+  test('C3-A gate two separately locked slams and harmless recovery '+dt,()=>{
+    const e=townBoss(2),p=player();
+    AI.start(e,p,townOpts);const h=e.hazard;
+    assert.equal(h.nightTownBeat,1);assert.equal(h.duration,1.1);
+    untilPhase(e,p,townOpts,dt,()=>h.phase==='active');
+    assert.equal(AI.step(e,p,dt,townOpts).hit.damage,20);
+    untilPhase(e,p,townOpts,dt,()=>h.phase==='recovery');
+    assert.equal(h.duration,.35);p.x=220;p.y=60;
+    untilPhase(e,p,townOpts,dt,()=>h.nightTownBeat===2);
+    assert.deepEqual([h.x,h.y,h.duration,h.phase,h.hit],[220,60,1.1,'telegraph',false]);
+    p.x=400;
+    untilPhase(e,p,townOpts,dt,()=>h.phase==='active');
+    assert.equal(AI.step(e,p,dt,townOpts).hit,null);
+    p.x=220;
+    assert.equal(AI.step(e,p,dt,townOpts).hit.damage,20);
+    assert.equal(AI.step(e,p,dt,townOpts).hit,null);
+    untilPhase(e,p,townOpts,dt,()=>h.phase==='recovery');
+    assert.equal(h.duration,1.65);
+    assert.equal(run(e,p,1.5,townOpts).filter(r=>r.hit).length,0);
+  });
+}
+test('C3-A gate extends a real walking exit but skips a sealed second strike',()=>{
+  for(const [speed,blocked,expected] of [[150,()=>false,1.3],[230,(x,y,r)=>Math.abs(x-180)+r>50||Math.abs(y)+r>50,null]]) {
+    const e=townBoss(2),p=player(),opts={...townOpts,playerWalkSpeed:speed,escapeBlocked:blocked};
+    AI.start(e,p,opts);const h=e.hazard;
+    untilPhase(e,p,opts,.016,()=>h.nightTownBeat===2);
+    if(expected===null) {
+      assert.equal(h.phase,'recovery');assert.equal(h.nightTownBeatSkipped,true);
+      assert.equal(h.duration,1.3);assert.equal(run(e,p,1.2,opts).filter(r=>r.hit).length,0);
+    } else {assert.equal(h.phase,'telegraph');assert.equal(h.duration,expected);}
+  }
+});
+test('C3-A final charge stops at wall, then turns once without moving or hitting',()=>{
+  const e=townBoss(3,{_attackStep:1,hp:700}),p=player();
+  const opts={...townOpts,blocked:x=>x>=100,bossVisualFootOffsetY:0};
+  AI.start(e,p,opts);const h=e.hazard;
+  assert.equal(h.kind,'charge');assert.equal(h.length,96);
+  p.x=250;p.y=250;
+  untilPhase(e,p,opts,.016,()=>h.phase==='recovery');
+  assert.equal(h.duration,1.8);assert.ok(e.x<100);
+  const x=e.x,y=e.y; p.x=-120;p.y=0;
+  assert.equal(run(e,p,.65,opts).filter(r=>r.hit).length,0);
+  assert.equal(h.nightTownTurned,true);assert.ok(Math.cos(e.faceAng)<0);
+  const angle=e.faceAng;p.x=300;p.y=200;
+  assert.equal(run(e,p,.7,opts).filter(r=>r.hit).length,0);
+  assert.deepEqual([e.x,e.y,e.faceAng],[x,y,angle]);
+});
+test('C3-A pilot excludes regular play, other waves, clones, summons and other stages',()=>{
+  const cases=[[2,{},false],[0,{},true],[1,{},true],[2,{isClone:true},true],[2,{summon:true},true],[2,{officialWaveBoss:false},true],[2,{stageId:'rain-port'},true]];
+  for(const [index,fields,flag] of cases) {
+    const e=townBoss(index,fields);
+    AI.start(e,player(),{...townOpts,nightTownC3a:flag});
+    assert.ok(!e.hazard.nightTownC3a);
+  }
+});
+test('C3-A gate reading pause freezes the inter-beat interval',()=>{
+  const e=townBoss(2),p=player();AI.start(e,p,townOpts);
+  untilPhase(e,p,townOpts,.016,()=>e.hazard.phase==='recovery');
+  const before=JSON.stringify(e);
+  assert.equal(run(e,p,1,{...townOpts,paused:true}).filter(r=>r.hit).length,0);
+  assert.equal(JSON.stringify(e),before);
+});
 test('V3 Boss AI: a defeated boss cannot start or finish an attack',()=>{
   const e=fresh(),p=player();e.hp=0;
   AI.step(e,p,.05);assert.ok(!e.hazard);

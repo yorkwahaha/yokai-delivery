@@ -15,11 +15,14 @@ test('final Boss regenerates 0 before 2m, 0.5% 2m, 0.85% 4m and only 200% total'
  const end=game.indexOf('\n    // 百鬼夜行：',start);
  assert.ok(start>0 && end>start);
  const code=game.slice(start,end);
- const run=(bossAge,restored=0,hp=400,dt=1)=>{
-  const boss={hp,max:1000,type:'boss',final:true,appearedAt:600,
+ const run=(bossAge,restored=0,hp=400,dt=1,mode=null,pillar=null,formalOni=false)=>{
+  const boss={hp,max:1000,type:'boss',final:true,appearedAt:600,stageId:'night-town',bossIndex:3,
+    officialWaveBoss:true,trialBoss:{id:'night-town-oni'},oniPillar:pillar,
     regenRestored:restored,healPulseT:0};
   const env={STAGE:{id:'night-town'},finalBossDefeated:false,
-    enemies:[boss],elapsed:600+bossAge,dt,say:()=>{}};
+    enemies:[boss],elapsed:600+bossAge,dt,say:()=>{},oniPillarEnabled:mode==='1'||mode==='2',
+    formalOni,oniDuel:formalOni ? {boss} : null,
+    window:{NIGHT_TOWN_ONI_COMBAT:require('../js/night-town-oni-combat.js')}};
   vm.runInNewContext('(function(){'+code+'})()',env,{timeout:1500});
   return boss;
  };
@@ -31,6 +34,17 @@ test('final Boss regenerates 0 before 2m, 0.5% 2m, 0.85% 4m and only 200% total'
  assert.equal(cap.hp,402);
  assert.equal(cap.regenRestored,2000);
  assert.equal(run(400,2000,400).hp,400);
+ // The DEV pillar replaces, never stacks with, the established student rule.
+ assert.equal(run(0,0,400,1,'1',{broken:false,hits:0}).hp,403);
+ assert.equal(run(240,0,400,1,'1',{broken:false,hits:2}).hp,403);
+ assert.equal(run(240,1999,400,1,'1',{broken:false,hits:2}).hp,401);
+ assert.equal(run(240,0,400,1,'1',{broken:true,hits:3}).hp,400);
+ assert.equal(run(240,0,400,1,'1',null).hp,400);
+ assert.equal(run(240,0,400,1,'2',{broken:false,hits:2}).hp,403);
+ assert.equal(run(240,0,400,1,'2',{broken:true,hits:3}).hp,400);
+ assert.equal(run(240,0,400,1,'2',null,true).hp,403);
+ assert.equal(run(240,1999,400,1,'2',{broken:false,hits:2},true).hp,401);
+ assert.equal(run(240,0,400,1,'2',{broken:true,hits:3},true).hp,400);
 });
 
 test('multi-Boss click hitboxes receive same live bossCount as UI renderer',()=>{

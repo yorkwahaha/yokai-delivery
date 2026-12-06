@@ -10,16 +10,58 @@
     const t = clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy || 1), 0, 1);
     return Math.hypot(p.x-a.x-dx*t, p.y-a.y-dy*t);
   }
-  function start(e, p, options = {}) {
+  function candidateRoots(h, p, options, spread) {
+    const blocked = options.escapeBlocked;
+    if (!blocked || blocked(p.x,p.y,18)) return false;
+    h.r = 54;
+    h.pulseDuration = .24;
+    h.marks = [{x:p.x,y:p.y,delay:0}];
+    if (spread) {
+      for (const side of [-100,100]) {
+        const x=p.x-Math.sin(h.angle)*side, y=p.y+Math.cos(h.angle)*side;
+        if (!blocked(x,y,18,p.x,p.y)) h.marks.push({x,y,delay:h.marks.length*.18});
+      }
+    }
+    const exit = root.BOSS_AI.walkingExit(p,options,.82,1.10,
+      [q => h.marks.every(m=>distance(q,m)>h.r+18+4)]);
+    if (!exit) return false;
+    h.escapePoint=exit; h.duration=exit.warning;
+    h.activeDuration=h.marks[h.marks.length-1].delay+h.pulseDuration;
+    h.reach=Math.max(...h.marks.map(m=>distance(h,m)+h.r));
+    return true;
+  }
+
+  function candidateBlade(h,p,options) {
+    const facing=h.angle;
+    h.r=17; h.speed=495*1.75;
+    // A crosswind cuts across the new lock. At a wall, try its opposite
+    // approach, then the longitudinal lane before dropping the beat.
+    for (const turn of [Math.PI/2,-Math.PI/2,0,Math.PI]) {
+      h.angle=facing+turn;
+      h.x=p.x-112*Math.cos(h.angle); h.y=p.y-112*Math.sin(h.angle);
+      h.footOffsetY=0; h.length=224;
+      if (!root.BOSS_AI.lockCandidateLane(h,p,options,h.r,.66,.94)) continue;
+      h.reach=h.length; h.activeDuration=h.length/h.speed;
+      h.shots=[{x:h.x,y:h.y,angle:h.angle,limit:h.length,travelled:0,dead:false}];
+      return true;
+    }
+    return false;
+  }
+
+  function start(e, p, options = {}, follow = null) {
     if (!e || e.hp <= 0 || e.shield || e.hazard || !p) return false;
-    const rage = enraged(e), chain = !!e._sakuraFollowup;
+    const candidate = options.c3aCandidate === true && root.BOSS_AI?.officialCandidate(e,options,'sakura-pass');
+    const rage = enraged(e), chain = follow === 'rush' || !!e._sakuraFollowup;
     e._sakuraFollowup = false;
-    const pool = e.bossIndex === 0 ? ['sakuraRush','sakuraFan','sakuraBloom']
+    const teachRoots = candidate && (e.bossIndex===0 || e.bossIndex===2 && e.gatekeeper || rage && e.bossIndex===3);
+    const pool = teachRoots ? ['sakuraBloom','sakuraRush','sakuraFan']
+      : e.bossIndex === 0 ? ['sakuraRush','sakuraFan','sakuraBloom']
       : e.bossIndex === 1 ? ['sakuraFan','sakuraBloom','sakuraRush']
       : ['sakuraRush','sakuraBloom','sakuraFan'];
     const turn = e._sakuraAttackStep || 0;
-    const kind = chain ? 'sakuraRush' : pool[turn % pool.length];
-    if (!chain) e._sakuraAttackStep = turn + 1;
+    const kind = follow==='roots' ? 'sakuraBloom' : follow==='blade' ? 'sakuraFan'
+      : chain ? 'sakuraRush' : pool[turn % pool.length];
+    if (!chain && !follow) e._sakuraAttackStep = turn + 1;
     const footOffsetY = Math.max(0, Number(options.bossVisualFootOffsetY) || 0);
     const origin = {x:e.x,y:e.y+footOffsetY};
     const angle = Math.atan2(p.y-origin.y, p.x-origin.x);
@@ -27,7 +69,21 @@
     const h = {kind,sakura:true,phase:'telegraph',t:0,x:origin.x,y:origin.y,angle,
       footOffsetY,chain,rage,hit:false,duration:rage ? .9 : 1.02,
       recoveryDuration:rage ? .68 : .85};
-    if (kind === 'sakuraRush') {
+    if (teachRoots && kind==='sakuraBloom') {
+      h.c3aArt='c3a-sakura-roots';
+      const gate=e.bossIndex===2;
+      if (gate && !follow) {
+        h.c3aBeat='feint'; h.c3aNext='roots';
+        h.r=54; h.duration=.40; h.marks=[{x:p.x,y:p.y,delay:0}];
+      } else {
+        if (!candidateRoots(h,p,options,rage)) { e.attackCd=.95; return false; }
+        h.c3aBeat='roots'; h.c3aNext=gate ? 'blade' : rage ? 'rush' : null;
+        h.recoveryDuration=h.c3aNext ? .30 : 1.25;
+      }
+    } else if (follow==='blade') {
+      if (!candidateBlade(h,p,options)) return false;
+      h.c3aArt='c3a-sakura-roots'; h.c3aBeat='blade'; h.recoveryDuration=1.35;
+    } else if (kind === 'sakuraRush') {
       h.duration = chain ? .7 : e.bossIndex === 0 ? 1 : .88;
       h.activeDuration = .62;
       h.speed = rage ? 940 : 860;
@@ -35,7 +91,10 @@
       h.length = Math.min(h.speed*h.activeDuration, Math.max(180,distance(origin,p)+100));
       h.travelled = 0;
       h.recoveryDuration = chain ? .85 : .72;
-      for (let d=8;d<=h.length+8;d+=8) {
+      if (follow==='rush') {
+        h.c3aBeat='rush'; h.recoveryDuration=1.35;
+        if (!root.BOSS_AI.lockCandidateLane(h,p,options,32,.78,1.05)) return false;
+      } else for (let d=8;d<=h.length+8;d+=8) {
         const trial = Math.min(d,h.length);
         if (blocked(e.x+Math.cos(angle)*trial,e.y+Math.sin(angle)*trial)) {
           h.length = Math.max(0,trial-8);break;
@@ -75,6 +134,20 @@
     e.hazard = h;e.slamT = h.duration;e.slamRecoverT = 0;
     return true;
   }
+
+  function advanceBeat(e,p,options,result) {
+    const h=e.hazard, gate=options.earlyGate;
+    if (gate && !gate.ready(options,e,'telegraph')) { h.t=h.duration; return result; }
+    delete e.hazard;
+    if (start(e,p,options,h.c3aNext)) {
+      result.started=true; gate?.record(options,e,'telegraph');
+    } else {
+      // No real escape or no clear lane. Keep a harmless punish window.
+      h.c3aNext=null; h.phase='recovery'; h.t=0; h.duration=1.35;
+      h.endingFrame=false; e.hazard=h; e.slamT=0; e.slamRecoverT=h.duration;
+    }
+    return result;
+  }
   function step(e, p, dt, options = {}) {
     const result = {hit:null,started:false,finished:false};
     if (!e || e.hp <= 0) {
@@ -96,6 +169,7 @@
     if (h.phase==='telegraph') {
       e.slamT=Math.max(0,h.duration-h.t);
       if (h.t>=h.duration) {
+        if (h.c3aBeat==='feint') return advanceBeat(e,p,options,result);
         if (gate && !gate.ready(options,e,'active')) {h.t=h.duration;return result;}
         gate?.record(options,e,'active');
         h.phase='active';h.t=0;h.duration=h.activeDuration;e.slamT=0;
@@ -151,6 +225,7 @@
     }
     e.slamRecoverT=Math.max(0,h.duration-h.t);
     if (h.t>=h.duration) {
+      if (h.c3aNext) return advanceBeat(e,p,options,result);
       e._sakuraFollowup=h.kind==='sakuraRush' && h.rage && !h.chain;
       e.attackCd=e._sakuraFollowup ? .35 : e.final ? .65 : .95;
       delete e.hazard;e.slamT=0;e.slamRecoverT=0;result.finished=true;

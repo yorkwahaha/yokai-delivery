@@ -16,6 +16,8 @@ module.exports = { mediaRevision };
 
 if (require.main !== module) return;
 const tracked = new Set(execFileSync('git',['-c','core.quotepath=false','ls-files','--cached','--','assets/img','assets/audio'],{encoding:'utf8'}).trim().split(/\r?\n/));
+const nightTownFinale = require('../assets/img/stages/night-town/boss-finale-manifest.json');
+for (const {path} of nightTownFinale.assets) tracked.add(path);
 // Include new optimized art, and only tracked public audio.
 const files=[];
 function collect(dir){
@@ -33,7 +35,7 @@ function collect(dir){
 collect('assets/img');collect('assets/audio');
 for (const name of [
   'YokaiCargoTC', 'YokaiNotoSansJP', 'YokaiYujiSyukuJP',
-  'YokaiTrialMoonStarsKaiT-Regular', 'YokaiTrialMoonStarsKaiT-Bold'
+  'YokaiTrialMoonStarsKaiT-Regular', 'YokaiTrialMoonStarsKaiT-Bold', 'YokaiNightTownKai-Bold'
 ]) files.push('assets/fonts/' + name + '.woff2');
 const revisions = Object.fromEntries([...new Set(files)].filter(path => /\.(webp|png|jpe?g|svg|mp3|woff2)$/.test(path)).sort().map(path =>
   [path, mediaRevision(path)]));

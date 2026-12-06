@@ -527,9 +527,9 @@
     }
   ],
   "totals": {
-    "files": 1727,
+    "files": 1743,
     "by_status": {
-      "canonical": 406,
+      "canonical": 422,
       "trial_pending_review": 795,
       "legacy_unmigrated": 354,
       "legacy_review_required": 62,
@@ -1551,6 +1551,36 @@
       "status": "canonical",
       "bytes": 52641,
       "sha256": "012d072512129e30251ab2a74bf40cab585444ff7f700df8706d136ff9eeaeba"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-oni-rush/c3a-oni-rush__impact.mp3",
+      "status": "canonical",
+      "bytes": 9644,
+      "sha256": "42d0745c6468f70f8eb9d15b0a61e3a106d5fd434b6e04536fc1b211a7c96ca7"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-oni-spin/c3a-oni-spin__impact.mp3",
+      "status": "canonical",
+      "bytes": 5804,
+      "sha256": "b84ad22eee387ef1bd16321d20be8d4fe21e97f2ecac0cd949ec0e45b7f498aa"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__impact.mp3",
+      "status": "canonical",
+      "bytes": 6091,
+      "sha256": "ef854d6f243b678c7a1d554e583ea233f72165adbc0a1278b72d701a2b7c8137"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__phase.mp3",
+      "status": "canonical",
+      "bytes": 7838,
+      "sha256": "48baa196ce8287055dd6952263e67f20bf4d3e10285e6f5ca37efa0660cb7606"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.mp3",
+      "status": "canonical",
+      "bytes": 4997,
+      "sha256": "e8853453dab0b3155b8c9ae9374bed4706159f907e4e6526073731cebdfce964"
     },
     {
       "path": "assets/audio/sfx/enemies/ferry-bell-oni/ferry-bell-oni__arrival.mp3",
@@ -3347,6 +3377,12 @@
       "sha256": "0ec466991cdc7761e4d07a16730d79c72da7c4241e165b5bb37fa9890e9fda2c"
     },
     {
+      "path": "assets/fonts/YokaiNightTownKai-Bold.woff2",
+      "status": "canonical",
+      "bytes": 322928,
+      "sha256": "1549f21f6d845d8146963e6cb895a2e9b6dee0cf60f96c83fcd73cba758e9ed0"
+    },
+    {
       "path": "assets/fonts/YokaiNotoSansJP.woff2",
       "status": "canonical",
       "bytes": 577228,
@@ -5063,10 +5099,52 @@
       "sha256": "b92316d4056f9ed4ac2a26bca7ded0877c7f93acefbeba3d1072294b6fac8fce"
     },
     {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-cleave.webp",
+      "status": "canonical",
+      "bytes": 812078,
+      "sha256": "6882b2001e2bf4fee9afeb9283d722480fe3651ed17fbed813c47145f9dfe4b9"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-down.webp",
+      "status": "canonical",
+      "bytes": 1660508,
+      "sha256": "436459a4ac37ad66333649ecbc3cc8c62018e3d0596e5b4a62eb80081bf76b17"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-exhaust.webp",
+      "status": "canonical",
+      "bytes": 1102522,
+      "sha256": "e96f36dfbf14d692200621cadd557762fb0f43cf19c8bcb0c60b92f15164809b"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-sweep.webp",
+      "status": "canonical",
+      "bytes": 820678,
+      "sha256": "1fed0e5e15f703044ad2edecdcdc28f2c3675392f67873d0cb9b909a6696d7aa"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__gait.webp",
+      "status": "canonical",
+      "bytes": 1165216,
+      "sha256": "53172f0f826b7e87de1014f73b01d947b9fa3f1e56722286bcf5e4f0a65286b5"
+    },
+    {
       "path": "assets/img/enemies/night-town-boss/night-town-boss__motion-sheet.webp",
       "status": "canonical",
       "bytes": 85644,
       "sha256": "3c1b6df7dfa25e714e33410f98fac5b8ca5c157a6a99f050a9355d40e7a9bbef"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__motion.webp",
+      "status": "canonical",
+      "bytes": 1170184,
+      "sha256": "32d6a8500c570c73092948263133c6228bfb592a2ee9a52223222e856b649460"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__pursuit.webp",
+      "status": "canonical",
+      "bytes": 353134,
+      "sha256": "5bb6cedfd4f0ec26e3cae7b49a24b31009280ae4274a290322fc341e20947cf9"
     },
     {
       "path": "assets/img/enemies/night-town-boss/night-town-boss__sprite__idle.webp",
@@ -7125,6 +7203,12 @@
       "status": "canonical",
       "bytes": 66220,
       "sha256": "3e12eec863b60d3322dbcbd5b49a60eb85b4867a6ca7f35126a9273b4de98519"
+    },
+    {
+      "path": "assets/img/stages/night-town/props/night-town__seal-pillar.webp",
+      "status": "canonical",
+      "bytes": 31636,
+      "sha256": "a6f4cb5fb85804ce9d2ea5fb24265bd88ddb26bb4a99cdc98e3d81d4b8442cbe"
     },
     {
       "path": "assets/img/stages/night-town/props/night-town__torii.webp",
@@ -9261,6 +9345,18 @@
       "status": "trial_pending_review",
       "bytes": 56398,
       "sha256": "b8dc2eb8b7e660d1ba6171cf352ea9662138acdf68ff9b86aba92e56217536a8"
+    },
+    {
+      "path": "assets/img/vfx/enemies/c3a-v2-oni/c3a-v2-oni__impact.webp",
+      "status": "canonical",
+      "bytes": 33968,
+      "sha256": "7e6448118354866feabcff56b8899301ca11531d593ce47477bdb4072d1f2e43"
+    },
+    {
+      "path": "assets/img/vfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.webp",
+      "status": "canonical",
+      "bytes": 14450,
+      "sha256": "1343b3b3e8597d46549f62e968ffff8c1ef2453edafb3814b1955557f7f03a22"
     },
     {
       "path": "assets/img/vfx/enemies/ferry-boss/ferry-boss__arrival.webp",

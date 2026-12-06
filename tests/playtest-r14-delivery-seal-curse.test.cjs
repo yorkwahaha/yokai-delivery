@@ -73,7 +73,8 @@ test('Boss兩次錯答各 10／30 秒，完全不扣燈油，所有進行中的�
     barrierPulses:[1],sacredSanctuary:{},splitblasts:[1],duoShockwaves:[1],inkfireMarks:[1],fusionEffects:[1],
     STORE:{rec(){}},study:{mistake(){}},SKILLFX:{reset(){resets++}},
     dist:(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),
-    AUDIO:{deliverWrong(){}},HAPTICS:{deliverWrong(){}},say(){},Math
+    AUDIO:{deliverWrong(){}},HAPTICS:{deliverWrong(){}},say(){},Math,
+    sealQuiz:require('../js/boss-seal-quiz.js')
   });
   vm.runInContext(extract('answerBoss'),scope);
   scope.answerBoss(0);

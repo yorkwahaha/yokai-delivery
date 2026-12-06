@@ -231,16 +231,25 @@
   function moveKnockback(e, dt) {
     const q = e.knockQueue;
     if (!q?.length) return false;
-    const k = q[0], distance = Math.min(k.remaining, KNOCK_SPEED * dt);
+    const k = q[0];
+    let distance = Math.min(k.remaining, KNOCK_SPEED * dt);
+    if (k.duration) {
+      k.age = Math.min(k.duration, k.age + dt);
+      const remainingAfter = k.initial * (1 - k.age / k.duration)**2;
+      distance = Math.max(0, k.remaining - remainingAfter);
+    }
     const steps = Math.max(1, Math.ceil(distance / 8));
+    const player = e === P;
+    const radius = player ? 18 : 16;
+    const startX = e.x, startY = e.y;
     for (let i = 0; i < steps; i++) {
       const dx = k.dx * distance / steps, dy = k.dy * distance / steps;
       // 分軸、分段碰撞：牆壁會擋住推力，不會穿過建築。
-      if (!blocked(e.x + dx, e.y, 16)) e.x += dx;
-      if (!blocked(e.x, e.y + dy, 16)) e.y += dy;
+      if (!blocked(e.x+dx,e.y,radius,player ? e.x : e.x+dx,e.y)) e.x += dx;
+      if (!blocked(e.x,e.y+dy,radius,e.x,player ? e.y : e.y+dy)) e.y += dy;
     }
     k.remaining -= distance;
-    if (k.remaining <= 0.001) q.shift();
+    if (k.remaining <= 0.001 || player && dt > 0 && e.x===startX && e.y===startY) q.shift();
     return true;
   }
   const ansPos = h => window.WORLD.answerPositions(h);
@@ -306,7 +315,7 @@
     if (!reading.repulsion) {
       reading.repulsion = [];
       for (const enemy of enemies) {
-        if (enemy.type === "boss" || enemy.hp <= 0 || enemy.dying || enemy.vanish || enemy.done) continue;
+        if (enemy.type === "boss" || enemy.oniSpectator || enemy.hp <= 0 || enemy.dying || enemy.vanish || enemy.done) continue;
         const radius = Math.max(16, enemy.r || 0);
         const path = deliveryExitPath(enemy, reading.to, radius);
         if (!path?.length) continue;
@@ -644,6 +653,7 @@
   let bossCastStagger = { lastTelegraphAt: -99, lastActiveAt: -99 };
   let mudZones = [];
   let bossBanners = [];
+  const oniHud = window.NIGHT_TOWN_BOSS_HUD;
   function pushBossBanner(text, color = "#ffb3ba") {
     if (!text) return;
     bossBanners = bossBanners.filter(item => item.text !== text);
@@ -651,6 +661,129 @@
     if (bossBanners.length > 3) bossBanners.shift();
   }
   let bossLabRun = false, c3aBossLabRun = false;
+  const c3aFullVersion = window.DEV_MODE?.c3aFullRunVersion?.(window.location);
+  let c3aBossVersion = null;
+  let c3aHalfHealthWave = -1, c3aDiagnostics = null;
+  const c3aMedia = {
+    "night-town": "c3a-night-stone",
+    "rain-port": "c3a-port-whirlpool",
+    "sakura-pass": "c3a-sakura-roots",
+    "bamboo-maze": "c3a-bamboo-charge",
+    "hyakki-kyoto": "c3a-kyoto-crossing",
+    "snow-temple": "c3a-snow-avalanche",
+    "spirit-ferry": "c3a-ferry-soulfire",
+    "yomi": "c3a-yomi-blood-moon"
+  };
+  const c3aImages = new Map();
+  const oniTest = window.DEV_MODE?.nightTownOniTest?.(window.location);
+  const oniArmorTrial = window.DEV_MODE?.nightTownOniArmor?.(window.location);
+  const unifiedLabEnabled = window.DEV_MODE?.isUniversalBossLab?.(window.location) === true;
+  let unifiedLabRun = null, unifiedLabView = null;
+  let devBattleLedger = null, devStatusUpdate = null;
+  const draftAudit = window.DEV_MODE?.isDevMode?.(window.location) ? [] : null;
+  let currentDraftAudit = null;
+  const oniArmorReduction = oniArmorTrial ?? window.NIGHT_TOWN_ONI_COMBAT?.defaultPillarReduction;
+  const formalPillarArmor = window.NIGHT_TOWN_ONI_COMBAT?.formalPillarArmor;
+  const selectedOniReduction = () => unifiedLabRun?.config.armor ?? oniArmorTrial ??
+    (formalOni ? formalPillarArmor?.intact : oniArmorReduction);
+  const brokenOniReduction = () => formalOni ? formalPillarArmor?.broken : undefined;
+  const oniArmorMultiplier = boss => oniDuel?.boss === boss && boss
+    ? window.NIGHT_TOWN_ONI_COMBAT.pillarArmor(boss,selectedOniReduction(),brokenOniReduction()) : 1;
+  const actualOniReduction = boss => Math.round((1-oniArmorMultiplier(boss))*100);
+  const legacyOni = {
+    moves: window.DEV_MODE?.nightTownOniMoves?.(window.location) === true,
+    combat: window.DEV_MODE?.nightTownOniCombat?.(window.location),
+    r4: window.DEV_MODE?.nightTownOniR4?.(window.location),
+    r41: window.DEV_MODE?.nightTownOniR41?.(window.location),
+    animation: window.DEV_MODE?.nightTownOniB3?.(window.location),
+    duel: window.DEV_MODE?.nightTownOniDuel?.(window.location) === true
+  };
+  let {moves:nightTownOniMoves,combat:oniCombatVersion,r4:oniR4,r41:oniR41,
+    animation:oniB3,duel:oniDuelEnabled} = legacyOni;
+  const oniR2 = window.DEV_MODE?.nightTownOniR2?.(window.location);
+  const oniR3 = window.DEV_MODE?.nightTownOniR3?.(window.location);
+  const oniB4 = window.DEV_MODE?.nightTownOniB4?.(window.location);
+  const oniRoutes = new WeakMap();
+  let oniPillarRadar = oniB4 === "all" || oniB4 === "radar";
+  let oniCrowdMode = oniR4 || oniR3;
+  let oniSmashEnabled = !!oniCrowdMode || !!oniR2?.smash;
+  let oniBreach = oniCombatVersion === "2" && !oniSmashEnabled;
+  let oniPillarEnabled = oniCombatVersion === "1" || oniCombatVersion === "2";
+  let oniBreachWall = null;
+  const oniFinaleEnabled = !oniSmashEnabled && window.DEV_MODE?.nightTownOniFinale?.(window.location) === true;
+  const oniRetreatTime = 2.1, oniShotFadeTime = .32;
+  let oniDuel = null;
+  let formalOni = false, formalOniMotion;
+  const formalOniMedia = new Set(["c3a-v2-oni","c3a-oni-rush","c3a-oni-spin"]);
+  const c3aMediaRoot = id => formalOni && formalOniMedia.has(id) ? "assets" : "art/dev-runtime";
+  const c3aAudioPath = (id,role) => `${c3aMediaRoot(id)}/audio/sfx/enemies/${id}/${id}__${role}.mp3`;
+  const oniVersionFor = e => formalOni && e && window.NIGHT_TOWN_ONI_COMBAT?.supports(e) ? "v2" : c3aBossVersion;
+  function configureOni(stageId) {
+    let legacyReview = false;
+    if (window.DEV_MODE?.isDevMode(window.location)) {
+      const p = new URLSearchParams(window.location.search);
+      legacyReview = (p.get("c3aRun") === "1" || p.get("bossLab") === "1") &&
+        ["baseline","1","v2"].includes(p.get("c3a"));
+    }
+    formalOni = stageId === "night-town" && !legacyReview;
+    nightTownOniMoves = formalOni || legacyOni.moves;
+    oniCombatVersion = formalOni ? "2" : legacyOni.combat;
+    oniDuelEnabled = formalOni || legacyOni.duel;
+    oniR4 = formalOni ? (oniTest === "pillar" ? {phase:2,pillarQuick:true} : {}) : legacyOni.r4;
+    oniR41 = formalOni ? {refill:3} : legacyOni.r41;
+    oniB3 = formalOni ? "all" : legacyOni.animation;
+    oniCrowdMode = oniR4 || oniR3;
+    oniSmashEnabled = !!oniCrowdMode || !!oniR2?.smash;
+    oniBreach = oniCombatVersion === "2" && !oniSmashEnabled;
+    oniPillarEnabled = oniCombatVersion === "1" || oniCombatVersion === "2";
+    oniPillarRadar = formalOni || oniB4 === "all" || oniB4 === "radar";
+    if (formalOni) {
+      formalOniMotion ??= window.createNightTownBossMotion?.(true);
+      window.NIGHT_TOWN_BOSS_MOTION = formalOniMotion;
+      window.NIGHT_TOWN_ONI_COMBAT?.loadPillarArt(true);
+    }
+  }
+  function c3aCue(id, role) {
+    if (id && (c3aBossVersion === "1" || c3aBossVersion === "v2" || formalOni && formalOniMedia.has(id))) {
+      AUDIO.playOptionalCue?.(`c3a_${id}_${role}`, c3aAudioPath(id, role),
+        role === "warning" ? .40 : role === "phase" ? .48 : .58);
+    }
+  }
+  function c3aAttackMedia(h, owner) {
+    if (!h || h.kind === "oniBreach" || h.kind === "oniExhausted" || h.kind === "oniAdvance") return null;
+    const version = oniVersionFor(owner);
+    if (version === "v2" && h.c3aV2Art) return h.c3aV2Art;
+    if (version === "v2" && owner?.officialWaveBoss && !owner.isClone && !owner.clone &&
+        !owner.isSummon && !owner.summon) {
+      return window.C3A_V2_SIGNATURE?.mediaForStage(STAGE.id)[owner.bossIndex] || null;
+    }
+    if (c3aBossVersion !== "1" && c3aBossVersion !== "v2") return null;
+    const id = c3aMedia[STAGE.id];
+    if (!id) return null;
+    if (STAGE.id === "night-town" && h.kind === "slam" && h.nightTownBeat === 2 && !h.nightTownBeatSkipped) return id;
+    if (STAGE.id === "rain-port" && h.c3aMove === "harborLock") return id;
+    const stageArt = h.lanes?.[h.index]?.c3aArt ?? h.c3aArt;
+    if (stageArt === id && (STAGE.id !== "sakura-pass" || h.kind === "sakuraBloom")) return id;
+    return null;
+  }
+  function preloadC3aMedia(id) {
+    if (!id || c3aImages.has(`${id}:warning`) || typeof Image !== "function") return;
+    for (const role of ["warning", "impact"]) {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = `${c3aMediaRoot(id)}/img/vfx/enemies/${id}/${id}__${role}.webp`;
+      c3aImages.set(`${id}:${role}`, image);
+    }
+    for (const role of ["warning", "impact", "phase"]) AUDIO.preloadOptionalCue?.(c3aAudioPath(id, role));
+  }
+  function preloadC3aStage(stageId) {
+    if (c3aBossVersion === "1" || c3aBossVersion === "v2") preloadC3aMedia(c3aMedia[stageId]);
+    if (c3aBossVersion === "v2") window.C3A_V2_SIGNATURE?.mediaForStage(stageId).forEach(preloadC3aMedia);
+    if (!formalOni && nightTownOniMoves && stageId === "night-town") preloadOniImpactCues();
+  }
+  function preloadOniImpactCues() {
+      for (const id of ["c3a-oni-spin","c3a-oni-rush"]) AUDIO.preloadOptionalCue?.(c3aAudioPath(id,"impact"));
+  }
   // Explicit isolated DEV loadout; never grant skills or progress on public hosts.
   const skillLabRank = (() => {
     if (!window.DEV_MODE?.isDevMode?.(window.location) || window.DEV_MODE?.isFusionLab?.(window.location)) return 0;
@@ -698,7 +831,7 @@
   let victoryBossPos = null, victoryBossEnt = null, victorySeq = null;
 
   const bossEncounterComplete = () => bossSchedule.isComplete();
-  const checkVictoryCondition = () => bossEncounterComplete();
+  const checkVictoryCondition = () => bossEncounterComplete() && !(oniDuel && job);
   const BOSS_READING_RADIUS = 380;
   function isBossBarVisible(e) {
     const fixtureBoss = expansionLabRound && e.skillLabBoss;
@@ -988,6 +1121,7 @@
     }));
     // 合併到 solids（house 優先，燈籠補足），避免重複位置常數
     solids.push(...lampSolids);
+    if (oniBreachWall && oniBreachWall.collapsedAt === undefined) solids.push(oniBreachWall);
     // 不再用巨寬 solid 偽裝無限 X；blocked 直接用 runBounds 做半徑判 Y
     worldSyncSignature = signature;
   }
@@ -1450,6 +1584,7 @@
     proj = []; needles = []; needleQueued = []; winds = []; ghosts = []; dragonShots = []; dragonScorches = [];
     crosscuts = []; barrierPulses = []; splitblasts = []; duoShockwaves = []; inkfireMarks = []; sacredSanctuary = null;
     enemyBullets = []; gems = [];
+    oniDuel = null;
     FX.reset(); SKILLFX.reset();
   }
   const inkTrail = window.GAME_VIOLET_SCENT.create();
@@ -1701,6 +1836,7 @@
   }
 
   function makeOrder() {
+    if (oniDuel) return;
     const orderCap = CFG.orderSlots(elapsed, delivered);
     if (orders.length >= orderCap) return;
     const busy = new Set(orders.map(o => o.from.id));
@@ -2037,6 +2173,11 @@ if (isRainPort) {
     previousAnswerPairs.clear();
     AUDIO.unlockFromInput?.();
     AUDIO.prepareMusic?.('play', stageId);
+    if (unifiedLabRun) completeLabBattle("中止");
+    unifiedLabRun = null;
+    devBattleLedger = null;
+    if (draftAudit) draftAudit.length = 0;
+    sealQuiz.hide(bossQ);
     if (metaGauge) {
       let equipped;
       try { equipped = metaPanel?.profile.read().equipped; } catch {}
@@ -2068,10 +2209,13 @@ if (isRainPort) {
       RENDERER.releaseWorldBackings?.();
     }
     configureStage(stageId);
+    configureOni(STAGE.id);
     expansionLabRound = expansionLabRandom = null;
     officialCombatSeed = window.crypto?.getRandomValues?.(new Uint32Array(1))[0] ?? (Date.now() >>> 0);
     officialKatanaNearRandom = officialKatanaWindRandom = officialKatanaArt = undefined;
     bossLabRun = c3aBossLabRun = false;
+    c3aBossVersion = c3aFullVersion;
+    c3aHalfHealthWave = -1;
     rainCycle.reset();
     weatherClock = 0;
     if (STAGE.id === "rain-port") {
@@ -2082,6 +2226,7 @@ if (isRainPort) {
       // not the model's uncropped RGB/white-matte scene files.
     }
     AUDIO.init();
+    preloadC3aStage(STAGE.id);
     // 單字與音效於實際播放時載入，避免與進關必要圖像爭用網路。
     state = "play";
     tutorial = null;
@@ -2134,6 +2279,7 @@ if (isRainPort) {
     lastMutationOfferLevel = -100;
     listeningLabStorage = null;
     orders = []; job = null; inter = null; enemies = []; gems = []; texts = []; rings = []; misses = [];
+    oniDuel = null;
     // 重新開局／切關：上次送達點不得跨局殘留，否則新一局的第一張取貨會拿舊局的位置當基準。
     lastDeliveryX = null;
     lastSakuraDelivery = null;
@@ -2153,6 +2299,7 @@ if (isRainPort) {
     bossT = bossSchedule.nextSpawnRemaining(0);
     finalBossDefeated = false; finalBossHintT = 0; victoryBossPos = null; victoryBossEnt = null; victorySeq = null; lampSeq = null;
     ended = false; bossQ = null; bossSealBreak = null; bossCurseRemaining = 0; orderT = 5; spawnT = 8; atkT = 0.3; dashT = 0; dashCd = 0; hintT = 0; nameT = 0; endCooldown = 0; lanternHitT = 0; playerAttackPoseT = playerHurtPoseT = 0;
+    delete P.knockQueue;
     keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
     pTrail = [];
     for (let i = 0; i <= 24; i++) {
@@ -2161,6 +2308,7 @@ if (isRainPort) {
     cargo = { x: P.x - 44, y: P.y + 10 };
     if (STORE.startRun) STORE.startRun(STAGE.id);
     WORLD_STATE.reset();
+    oniBreachWall = null;
     worldSyncSignature = "";
     syncWorld(true);
     // rain-port：開局將 P.y 夾在戰鬥帶內（安全半徑 18）
@@ -2182,6 +2330,99 @@ if (isRainPort) {
       runIntroOffered = true;
       buildRevision++;
     } else checkTutorial();
+    if (oniTest && oniTest !== "run" && stageId === "night-town") prepareOniQuick();
+  }
+
+  function jumpToBossWave(wave) {
+    elapsed = BOSS_TIMES[wave]-.5;
+    bossStage = bossSchedule.jumpToWave(wave);
+    for (let bossIndex=0;bossIndex<wave;bossIndex++)
+      bossSchedule.recordDefeat({type:"boss",officialWaveBoss:true,bossIndex});
+    bossT = bossSchedule.nextSpawnRemaining(elapsed);
+    bossLabRun = true;
+    tutorial = null;
+    titleCardT = 0;
+  }
+
+  function prepareOniQuick() {
+    jumpToBossWave(BOSS_TIMES.length-1);
+    spawnT = 20;
+    WL.katana = oniArmorTrial ? 1 : 3;
+    if (!oniArmorTrial) return;
+    for (const id of ["needle","barrier","boom"]) {
+      WL[id] = 5;
+      window.useSkillArt?.(id,5);
+    }
+    Object.assign(b,{dmg:2.4,dmgUp:4,rate:3,crit:2,spd:2,dash:2});
+    const oilUpgrade = UP.find(card=>card.id === "oil_max");
+    oilUpgrade.f();
+    oilUpgrade.f();
+  }
+
+  const newBattleLedger = boss => ({boss,started:boss.shield ? null : elapsed,breakSeconds:null,
+    raw:0,damage:0,absorbed:0,vulnerabilityDamage:0,skills:{},lastHit:null,result:null});
+
+  function battleMetrics(ledger) {
+    const boss = ledger?.boss, pillar = boss?.oniPillar;
+    const hasPillarRules = boss && window.NIGHT_TOWN_ONI_COMBAT?.supports(boss);
+    const multiplier = window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(boss) ?? 1;
+    return {title:boss?.title, hp:boss && Math.max(0,boss.hp), max:boss?.max,
+      armor:actualOniReduction(boss), pillar:pillar ? pillar.broken ? "已破壞" : `${pillar.hits || 0}/3` : "—",
+      intactArmor:hasPillarRules ? selectedOniReduction() : null,
+      brokenArmor:hasPillarRules ? brokenOniReduction() ?? 0 : null,
+      downSeconds:multiplier>1 ? Math.max(0,boss.hazard.duration-boss.hazard.t) : 0,
+      healing:(window.NIGHT_TOWN_ONI_COMBAT?.regenerationRate(boss,formalOni && oniDuel?.boss===boss) || 0)>0,
+      seconds:ledger?.started != null ? elapsed-ledger.started : 0, breakSeconds:ledger?.breakSeconds,
+      raw:ledger?.raw || 0,damage:ledger?.damage || 0,absorbed:ledger?.absorbed || 0,
+      healed:boss?.regenRestored || 0,vulnerabilityDamage:ledger?.vulnerabilityDamage || 0,
+      skills:{...ledger?.skills},lastHit:ledger?.lastHit,result:ledger?.result,
+      buildMessage:unifiedLabRun?.buildMessage};
+  }
+
+  function completeLabBattle(result) {
+    if (!devBattleLedger || devBattleLedger.result) return;
+    devBattleLedger.result = result;
+    devBattleLedger.final = battleMetrics(devBattleLedger);
+    if (unifiedLabRun) unifiedLabView?.complete({...devBattleLedger.final,config:unifiedLabRun.config});
+  }
+
+  function applyLabPillar(boss) {
+    if (!unifiedLabRun || !boss.oniPillar || unifiedLabRun.pillarApplied) return;
+    unifiedLabRun.pillarApplied = true;
+    boss.oniPillar.hits = unifiedLabRun.config.pillar;
+    boss.oniPillar.broken = unifiedLabRun.config.pillar === 3;
+  }
+
+  function startUnifiedBossLab(config) {
+    start(config.stage);
+    unifiedLabRun = {config,pillarApplied:false};
+    jumpToBossWave(config.wave-1);
+    for (const order of orders) closeDeliveryDiagnostic(order,"boss-lab");
+    orders = [];
+    inter = null;
+    spawnT = surgeT = orderT = Infinity;
+    runIntroOffered = true;
+    level = config.level;
+    for (const id of Object.keys(WL)) WL[id] = config.skills[id] || 0;
+    for (const [id,rank] of Object.entries(config.skills)) {
+      window.useSkillArt?.(id,rank);
+      prepareApprovedSkillArt(id,rank);
+      wT[id] = 0;
+    }
+    for (const id of config.mutations) addMutation(id);
+    for (const card of UP) for (let i=0;i<(config.passives[card.id] || 0);i++) card.f();
+    for (const [id,count] of Object.entries(config.late)) {
+      for (let i=0;i<count;i++) {
+        const card = lateUpgradeCards(buildRevision).find(candidate=>candidate.id==="late_"+id);
+        if (!card?.f()) break;
+      }
+    }
+    const incomplete = Object.entries(config.late).filter(([id,count])=>(latePicks[id] || 0)<count);
+    if (incomplete.length) unifiedLabRun.buildMessage = "部分精進達上限或對裝備無效，實際套用 " +
+      incomplete.map(([id,n])=>`${UP.find(card=>card.id===id)?.n || "遠霞"} ${latePicks[id] || 0}/${n}`).join("、");
+    oil = Math.min(config.oil,maxOil);
+    cv.focus?.({preventScroll:true});
+    devStatusUpdate?.(true);
   }
 
   const xpNeed = () => Math.round(CFG.xpNeed(level) * XP_NEED_SCALE);
@@ -2201,8 +2442,9 @@ if (isRainPort) {
       dev && STAGE.id === "rain-port" ? ["ink_trail"] : [];
     const isUnlocked = id => (expansionLab && expansionIds.includes(id)) ||
       trialStarters.includes(id) || STORE.isActiveSkillUnlocked(id);
+    const exclusions = currentDraftAudit ? {} : null;
     const {eligibleWeaponKeys, awakenKeys} = window.GAME_BUILD_RULES.weaponOfferKeys(
-      WI, WL, MAX_ACTIVE_WEAPONS, seals, window, isUnlocked
+      WI, WL, MAX_ACTIVE_WEAPONS, seals, window, isUnlocked, exclusions
     );
 
     const weaponCard = (k, nextLvl) => {
@@ -2274,6 +2516,13 @@ if (isRainPort) {
       ? (id,levels,slots)=>draftRules.weaponOfferWeight(id,levels,slots) *
           (levels[id] === 0 && expansionIds.includes(id) ? 1.25 : levels[id] >= 2 ? .85 : 1)
       : undefined;
+    if (currentDraftAudit) {
+      const weight = trialWeight ?? draftRules.weaponOfferWeight;
+      currentDraftAudit.weapons = Object.keys(WI).filter(id=>!id.startsWith("fusion_")).map(id=>({
+        id, current:WL[id], weight:weaponKeys.includes(id) ? weight(id,WL,MAX_ACTIVE_WEAPONS) : 0,
+        reason:exclusions[id] ?? (weaponKeys.includes(id) ? null : "recent-pick")
+      }));
+    }
     const wc = draftRules.orderWeapons(
       weaponKeys, WL, MAX_ACTIVE_WEAPONS, random, trialWeight
     ).map(k => weaponCard(k, WL[k] + 1));
@@ -2320,6 +2569,13 @@ if (isRainPort) {
     // 變異每技能最多兩格；同一 family 只給靈針或陰陽符其中一招。
     const eligibleMutationKeys = isFreeCompensationChoice ? [] :
       Object.keys(MUTATION_CONFIG).filter(mutId => canAddMutation(mutId));
+    if (currentDraftAudit) {
+      currentDraftAudit.passives = UP.map(up=>{
+        const eligible = canOfferPassive(up);
+        return {id:up.id,weight:eligible ? 1 : 0,
+          reason:eligible ? null : passiveStackCount(up.id)>=PASSIVE_MAX_STACKS[up.id] ? "max-rank" : "no-effect"};
+      });
+    }
 
     const mutationCard = (mutId) => {
       let consumed = false;
@@ -2359,6 +2615,14 @@ if (isRainPort) {
     // If mutations are the sole remaining upgrades, do not apply the usual rarity gate.
     const mutationOfferReady = eligibleMutationKeys.length > 0
       && (!otherUpgradeAvailable || (level - lastMutationOfferLevel >= 3 && random() < 0.25));
+    if (currentDraftAudit) currentDraftAudit.mutations = Object.entries(MUTATION_CONFIG).filter(([,meta])=>meta.inPool)
+      .map(([id,meta])=>{
+        const eligible = eligibleMutationKeys.includes(id);
+        return {id,weight:eligible && mutationOfferReady ? 1 : 0,
+          reason:eligible ? mutationOfferReady ? null : "mutation-rarity"
+            : isFreeCompensationChoice ? "compensation" : !WL[meta.skillId] ? "no-skill"
+            : buildMutations.includes(id) ? "owned" : isMutationFamilyTaken(id) ? "family-taken" : "mutation-slots-full"};
+      });
     let mc = [];
     if (mutationOfferReady) {
       const chosen = eligibleMutationKeys[Math.floor(random() * eligibleMutationKeys.length)];
@@ -2485,7 +2749,7 @@ if (isRainPort) {
       return result;
     };
     // Official mode uses only the shared rank-weighted random draft.
-    if (!dev || window.DEV_MODE?.isDeliveryTrial?.(window.location)) return completeOffer(offered);
+    if (!dev || window.DEV_MODE.usesStandardSkillPool(window.location)) return completeOffer(offered);
     if (dev) {
       // Retain legacy introduction/reserve behavior only for isolated DEV tests.
       // Show stage introductions on the first eligible normal upgrade of this run.
@@ -2588,7 +2852,16 @@ if (isRainPort) {
     if (state !== "play" && state !== "levelup") return;
     const normalOffer = state === "play" && !isFreeCompensationChoice;
     buildRevision++;
+    if (draftAudit) currentDraftAudit = {stage:STAGE.id, level:level+1, normalOffer,
+      rerolls, standardPool:window.DEV_MODE.usesStandardSkillPool(location),
+      slots:Object.keys(WI).filter(id=>WL[id]>0).length};
     choices = getEligibleChoices(normalOffer);
+    if (currentDraftAudit) {
+      currentDraftAudit.cards = choices.map(c=>c.choiceId || c.id);
+      draftAudit.push(currentDraftAudit);
+      if (draftAudit.length>240) draftAudit.shift();
+      currentDraftAudit = null;
+    }
     if (autoPlay) autoPlay.offers.push({
       time: elapsed, level, cards: choices.map(card => card.choiceId || card.id)
     });
@@ -2734,7 +3007,8 @@ if (isRainPort) {
   const listeningUI = window.UI_DELIVERY_LISTENING?.mount(document);
 
   function interact() {
-    if (state !== "play" || !inter || job) return;
+    if (state !== "play" || !inter || job || oniDuel ||
+        bossQ?.mode === "listening" && (bossQ.reading || inter.word?.jp === bossQ.word.jp)) return;
     pendingPathAssist = null;
     const o = inter;
     if (autoPlay) { autoPlay.distance = 0; autoPlay.pickupAt = elapsed; }
@@ -2790,6 +3064,7 @@ if (isRainPort) {
 
   const nearestPickup = () => orders.reduce((n,o) => !n || dist(P,o.from)<dist(P,n) ? o.from : n,null);
   function openDeliveryPath(assisted) {
+    if (oniDuel) return;
     const target=nearestPickup();
     if (!target) {
       // Wait for the ordinary order scheduler so this reward never advances the word draw.
@@ -2909,10 +3184,14 @@ if (isRainPort) {
       }
       STORE.rec(j.word.jp, false);
       study?.mistake?.(j.word, elapsed);
-      // Three nearby normal enemies form an ambush. Boss seal quiz is separate.
-      const angle = Math.random() * Math.PI * 2;
-      for (let n = 0; n < 3; n++) spawnEnemy(1, 185 + n * 24, angle + n * Math.PI * 2 / 3, false, true);
-      say("委託失敗・妖怪來襲！", pos.x, pos.y - 36, "#fff1d5");
+      if (oniDuel) {
+        say("委託失敗", pos.x, pos.y - 36, "#fff1d5");
+      } else {
+        // Three nearby normal enemies form an ambush. Boss seal quiz is separate.
+        const angle = Math.random() * Math.PI * 2;
+        for (let n = 0; n < 3; n++) spawnEnemy(1, 185 + n * 24, angle + n * Math.PI * 2 / 3, false, true);
+        say("委託失敗・妖怪來襲！", pos.x, pos.y - 36, "#fff1d5");
+      }
       AUDIO.deliverWrong();
       if (j.parcel) showListeningFeedback(j, pos, "正確貨物");
       HAPTICS.deliverWrong();
@@ -2920,7 +3199,7 @@ if (isRainPort) {
     if (heard) cv.focus?.({preventScroll:true});
   }
 
-  function hurtPlayer(amount, label, autoPlaySource, ralliedContact) {
+  function hurtPlayer(amount, label, autoPlaySource, ralliedContact, impactShake = 10, knock = null) {
     if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) return false;
     if (state !== "play" || P.inv > 0) return false;
     if (b.shield > 0) {
@@ -2946,7 +3225,12 @@ if (isRainPort) {
     lanternHitT = 0.42;
     P.inv = 1;
     playerHurtPoseT = 0.44; // +0.2 秒視覺時間，無敵與碰撞不變
-    RENDERER.triggerShake(10);
+    if (knock && oil > 0) {
+      P.knockQueue = [{...knock,initial:knock.remaining,age:0}];
+      dashT = 0;
+      RENDERER.triggerHitStop(.04);
+    }
+    RENDERER.triggerShake(knock ? Math.max(impactShake,12) : impactShake);
     burst(P.x, P.y, "#ff6b81", 18);
     let hurtText = label;
     if (!hurtText) {
@@ -3007,7 +3291,28 @@ if (isRainPort) {
       if(armor>1 && (e.invulnerable || e.untargetable || e.done || e.vanish || e.revealT>0))return;
       dmg*=armor;
     }
+    const oniBreakMultiplier = oniPillarEnabled ? (window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(e) ?? 1) : 1;
+    dmg *= oniBreakMultiplier;
+    const beforeArmor = dmg;
+    dmg *= oniArmorMultiplier(e);
     e.hp -= dmg;
+    if (devBattleLedger?.boss === e) {
+      const dealt = hpBeforeHit-Math.max(0,e.hp);
+      const source = skillId || ({blade:"katana",ink_poison:"ink_trail",ink_confusion:"ink_trail",
+        seal_nail:"seal_nail",shikigami:"shikigami"})[impactType] || "other";
+      devBattleLedger.raw += beforeArmor/oniBreakMultiplier;
+      devBattleLedger.damage += dealt;
+      devBattleLedger.absorbed += beforeArmor-dmg;
+      devBattleLedger.skills[source] = (devBattleLedger.skills[source] || 0)+dealt;
+      if (oniBreakMultiplier>1) devBattleLedger.vulnerabilityDamage += dealt;
+      devBattleLedger.lastHit = {source, before:hpBeforeHit, after:Math.max(0,e.hp), raw:beforeArmor/oniBreakMultiplier,
+        beforeArmor, multiplier:oniBreakMultiplier, dealt,
+        armor:actualOniReduction(e),healed:e.regenRestored || 0};
+      if (e.hp<=0) completeLabBattle("擊破");
+    }
+    if (oniBreach && e.type === "boss") window.NIGHT_TOWN_ONI_COMBAT?.queueBreach(e);
+    if (oniFinaleEnabled && oniDuel?.boss === e) window.NIGHT_TOWN_ONI_COMBAT.queueFinale(e);
+    if (oniSmashEnabled && oniDuel?.boss === e) window.NIGHT_TOWN_ONI_COMBAT.queueSmash(e);
     if (expansionLabRound?.balanceStats) {
       const stats = expansionLabRound.balanceStats;
       stats.damage += Math.min(hpBeforeHit, dmg);
@@ -3081,7 +3386,7 @@ if (isRainPort) {
     // particles and hundreds of floating damage labels on an iPad.
     if (batched ? showHit : impactType!=="ink_poison" || !(e.poisonTextT>elapsed)) {
       RENDERER.spawnDamageNumber(dmg, e.x, e.y - 25, isCrit,
-        impactType==="ink_poison"?"#c99eea":isCrit?"#ffcc00":"#ffffff", e.type==="boss");
+        oniBreakMultiplier > 1 ? "#ff9f43" : impactType==="ink_poison"?"#c99eea":isCrit?"#ffcc00":"#ffffff", e.type==="boss");
       if(impactType==="ink_poison")e.poisonTextT=elapsed+1.0;
     }
 
@@ -3116,7 +3421,17 @@ if (isRainPort) {
       }
       HAPTICS.bossDefeat();
       if (isOfficialBoss) {
-        if (e.final) finalBossDefeated = true;
+        if (e.final) {
+          finalBossDefeated = true;
+          if (oniDuel?.boss === e) {
+            clearOniBattle(e);
+            if (job) pushBossBanner("大妖鬼已倒下・送達最後一單","#ffe2ac");
+          }
+          if (oniBreachWall && oniBreachWall.collapsedAt === undefined) {
+            oniBreachWall = null;
+            syncWorld(true);
+          }
+        }
         victoryBossPos = { x: e.x, y: e.y };
         victoryBossEnt = e;
       }
@@ -3139,14 +3454,7 @@ if (isRainPort) {
       }
     }
 
-    const gemCount = 1;
-    // 第二關 Normal 只有普通小怪改為 3 XP；Boss 與誤配妖仍為原數值。
-    const normalXp = isRainPortNormalMode() || (STAGE.id === "sakura-pass" && MOB_DIFFICULTY === CFG.MOB_DIFFICULTY_PROFILES.sakuraNormal);
-    const gemValue = normalXp && e.type !== "boss" && !isMis ? 3 : 2;
-    if (state === "play") for (let i = 0; i < gemCount; i++) {
-      dropGem(e.x + (Math.random() - 0.5) * 28, e.y + (Math.random() - 0.5) * 28, gemValue);
-    }
-    FX.death(e.x, e.y, isMis ? "#c98cff" : "#bce9ff", e.type === "boss");
+    defeatedEnemyDrop(e);
 
     // 冰晶碎裂：同一 volley 只爆一次，最多再命中 3 隻，不凍結、不遞迴。
     const volley = frozenAtDeath ? deathShatter : null;
@@ -3174,8 +3482,33 @@ if (isRainPort) {
     return contactCue;
   }
 
+  function defeatedEnemyDrop(e) {
+    // 第二關 Normal 只有普通小怪改為 3 XP；Boss 與誤配妖仍為原數值。
+    const normalXp = isRainPortNormalMode() || (STAGE.id === "sakura-pass" && MOB_DIFFICULTY === CFG.MOB_DIFFICULTY_PROFILES.sakuraNormal);
+    const gemValue = normalXp && e.type !== "boss" && e.type !== "mis" ? 3 : 2;
+    if (state === "play") dropGem(e.x+(Math.random()-.5)*28,e.y+(Math.random()-.5)*28,gemValue);
+    FX.death(e.x,e.y,e.type === "mis" ? "#c98cff" : "#bce9ff",e.type === "boss");
+  }
+
+  function strikeOniSpectators(cast,damage,contact,knock,heavy) {
+    window.NIGHT_TOWN_ONI_COMBAT.hitSpectators(enemies,cast,damage,contact,knock,heavy,(e,dmg,origin,push) => {
+      if (e.x===origin.x && e.y===origin.y) {
+        const angle = cast.dash?.angle ?? cast.angle ?? 0;
+        origin = {x:e.x-Math.cos(angle),y:e.y-Math.sin(angle)};
+      }
+      knockback(e,push,origin);
+      e.hp -= dmg;
+      e.flash = .12;
+      e.hitReactT = .14;
+      e.hitReactDir = Math.sign(e.x-origin.x) || 1;
+      RENDERER.spawnDamageNumber(dmg,e.x,e.y-25,false,"#ffffff");
+      if (e.hp<=0) defeatedEnemyDrop(e);
+      else burst(e.x,e.y,"#ffe6aa",4);
+    });
+  }
+
   function dash() {
-    if (state !== "play" || dashCd > 0) return;
+    if (state !== "play" || dashCd > 0 || P.knockQueue?.length) return;
     const m = move();
     if (Math.hypot(m.x, m.y) < 0.1) {
       m.x = Math.cos(P.faceAng);
@@ -3226,12 +3559,19 @@ if (isRainPort) {
   }
 
   function loseRun(reason = "oil-depleted") {
+    if (unifiedLabRun) completeLabBattle("燈油耗盡");
     if (state === "lampout" || state === "lost") return;
     if (checkVictoryCondition()) {
       startVictorySequence();
       return;
     }
     closeDeliveryDiagnostics("run-lost");
+    if (oniDuel) {
+      clearOniBattle(oniDuel.boss);
+      oniBreachWall = null;
+      syncWorld(true);
+    }
+    oniDuel = null;
     if (autoPlay) {
       autoPlay.death = { reason, lastHit: autoPlay.lastHit };
       autoPlay.terminalLate = { ...lateStats };
@@ -3293,6 +3633,11 @@ if (isRainPort) {
     if (victorySeq || state !== "play") return;
     if (autoPlay) autoPlay.terminalLate = { ...lateStats };
     closeDeliveryDiagnostics("run-won");
+    if (oniDuel) {
+      oniBreachWall = null;
+      syncWorld(true);
+    }
+    oniDuel = null;
     recordRunResult(true);
     stopStageLabHazards();
     const p = victoryBossPos || { x: P.x, y: P.y - 120 };
@@ -3705,19 +4050,141 @@ if (isRainPort) {
     return n ? { x: x / n, y: y / n } : { x: 0, y: 0 };
   }
 
-  const mkQ = bs => {
-    return {
-      word: bs.word,
-      wrong: [],
-      lock: 0.4,
-      wasAssisted: !!bs.wasAssisted,
-      ans: answerChoices(bs.word)
-    };
-  };
+  const sealQuiz = window.BOSS_SEAL_QUIZ;
+  function mkQ(bs) {
+    const needsIntro = bs.introduced === false;
+    const level = STORE.data.m[bs.word.jp]?.box || 0;
+    const path = window.DELIVERY_MEDIA?.pathForWord("audio",bs.word.jp);
+    const quiz = sealQuiz.create(bs.word,answerChoices(bs.word),level,path,needsIntro);
+    quiz.wasAssisted = !!bs.wasAssisted;
+    quiz.stageId = bs.stageId;
+    return quiz;
+  }
+
+  function clearOniBattle(boss) {
+    if (oniR4) window.VIEWPORT?.setNightRecoveryZoom?.(1);
+    delete boss.hazard;
+    delete boss.oniBasic;
+    delete boss.oniBreachPending;
+    delete boss.oniBreachDone;
+    delete boss.oniWallRetryAt;
+    delete boss.oniFinalePending;
+    delete boss.oniFinale;
+    delete boss.oniSmash;
+    delete boss.oniDuelFocus;
+    delete boss.oniPillar;
+    boss.slamT = boss.slamRecoverT = 0;
+  }
+
+  function oniRecoveryBoss() {
+    const boss = oniR4 && oniDuel?.boss;
+    return boss && boss.hp>0 && !boss.dying && ["oniExhausted","oniDown"].includes(boss.hazard?.kind) ? boss : null;
+  }
+
+  function placeOniChaseReview(boss,offset) {
+    const rows = solids.filter(s => s.houseId &&
+      Math.hypot((s.x0+s.x1)/2-P.x,(s.y0+s.y1)/2-P.y) < 540);
+    rows.sort((a,b) => Math.hypot(a.x0-P.x,a.y0-P.y)-Math.hypot(b.x0-P.x,b.y0-P.y));
+    for (const wall of rows) {
+      const y = (wall.y0+wall.y1+offset)/2, left = wall.x0-70, right = wall.x1+70;
+      if (blocked(left,y-offset,16) || blocked(right,y,18) ||
+          !blocked(right,y-offset,16,left,y-offset)) continue;
+      Object.assign(P,{x:right,y});
+      Object.assign(boss,{x:left,y:y-offset,attackCd:Math.max(boss.attackCd,8)});
+      syncWorld();
+      RENDERER.setCam(P.x-W/2,P.y-H/(2*tiltK()));
+      return;
+    }
+  }
+
+  function beginOniDuel(boss) {
+    const combat = window.NIGHT_TOWN_ONI_COMBAT;
+    if (!oniDuelEnabled || oniDuel || !combat?.supports(boss) || boss.shield || !boss.quizzed ||
+        boss.hp <= 0 || boss.dying) return;
+    const offset = 44/tiltK();
+    if (oniB4 === "chase" || oniTest === "chase") placeOniChaseReview(boss,offset);
+    if (bossLabRun && !oniCrowdMode && oniR2?.ring) {
+      const existing = enemies.filter(e=>e.type!=="boss" && e.hp>0).length;
+      for (let i=existing;i<oniR2.ring;i++)
+        spawnEnemy(1+Number(i%3===0),380+i%3*30,i*Math.PI*2/oniR2.ring,false,true);
+    }
+    const distanceScale = oniR41 ? 1.5 : 1;
+    const ringConfig = unifiedLabRun && !unifiedLabRun.config.crowd ? null
+      : oniCrowdMode ? {boss,crowd:true,twoWay:!!oniR4,distanceScale} : oniR2?.ring ? {boss,count:oniR2.ring,offset} : null;
+    const field = combat.prepareDuel(P,enemies,enemyBullets,blocked,ringConfig);
+    const refill = (oniR41 || oniR4)?.refill;
+    // R4.1 has a larger, bounded population budget for this duel only.
+    const cap = oniR41 ? Math.min(160,MOB_DIFFICULTY.cap*2) : MOB_DIFFICULTY.cap;
+    const crowd = !field.crowd ? null : refill ? {next:combat.crowdRefillInterval(refill),refill,cap,distanceScale} :
+      {next:combat.crowdInterval(),followUp:false,cap,distanceScale};
+    oniDuel = {boss,audience:field.audience,ring:field.ring,fadingShots:field.fadingShots,age:0,ringPlanAt:0,
+      crowd};
+    enemies = [...field.bosses,...(field.crowd || field.ring || [])];
+    enemyBullets = field.bossShots;
+    surgeWarningT = 0;
+    surgePendingCount = 0;
+    for (const order of orders) closeDeliveryDiagnostic(order,"duel-entered");
+    orders = [];
+    inter = null;
+    pendingPathAssist = null;
+
+    combat.ensurePillar(boss,P,{now:elapsed,bossVisualFootOffsetY:offset,escapeBlocked:blocked});
+    if (oniR4?.pillarQuick && boss.oniPillar) boss.oniPillar.hits=2;
+    applyLabPillar(boss);
+    if (oniB3 === "sweep" || oniB3 === "cleave") {
+      // Hold the first special briefly so this DEV shortcut opens with the selected normal attack.
+      boss.oniBasic = {holding:false,next:oniB3 === "cleave" ? 1 : 0,cooldown:0};
+      boss.attackCd = Math.max(8,boss.attackCd);
+    }
+    const quickPhase = unifiedLabRun?.config.phase || (oniCrowdMode || oniR2)?.phase;
+    if (quickPhase) {
+      boss.hp = boss.max*(quickPhase===2 ? .5 : .25);
+      combat.queueSmash(boss);
+      if (quickPhase===3 && boss.oniSmash) boss.oniSmash.phase=2;
+    }
+    const earlier = enemies.some(e => e !== boss && e.hp > 0 && bossSchedule.isOfficialBoss(e));
+    const phase = field.crowd ? "百鬼圍觀" : field.ring ? "百鬼圍陣" : oniFinaleEnabled || oniSmashEnabled ? "大妖鬼降臨" : "尾王決戰";
+    pushBossBanner(earlier ? phase+"・前波首領仍在場" : phase+"・引大妖鬼重擊石柱","#ffe2ac");
+  }
+
+  function stepOniDuel(dt, reading) {
+    const boss = oniDuel.boss;
+    const crowd = oniDuel.crowd;
+    if (crowd && !reading && boss.hp>0 && !boss.dying) {
+      const combat = window.NIGHT_TOWN_ONI_COMBAT;
+      const spawn = previous => {
+        const {x,y} = RENDERER.getCam(), view = worldViewBounds();
+        const position = combat.crowdSpawnPosition(boss,44/tiltK(),P,
+          {left:x+view.left,right:x+view.right,top:y+view.top,bottom:y+view.bottom},blocked,enemies,Math.random,previous);
+        if (position) combat.joinCrowd(addSpawnEnemy(mobPacing(elapsed,0).tier,position,false),Math.random,!!oniR4,crowd.distanceScale);
+        return position;
+      };
+      if (oniR4) combat.stepCrowdRefills(crowd,dt,enemies.length,crowd.cap,rainLoad>=1.7,spawn);
+      else combat.stepCrowdSpawns(crowd,dt,()=>enemies.length>=crowd.cap || rainLoad>=1.7,spawn);
+    }
+    if (oniDuel.ring && (elapsed >= oniDuel.ringPlanAt || oniDuel.ringDash !== boss.hazard?.dash)) {
+      oniDuel.ringDash = boss.hazard?.dash;
+      oniDuel.ringPlanAt = elapsed+.20;
+      window.NIGHT_TOWN_ONI_COMBAT.planRing(oniDuel.ring,boss,44/tiltK(),blocked);
+    }
+    if (oniDuel.age >= oniRetreatTime) return;
+    oniDuel.age = Math.min(oniRetreatTime,oniDuel.age+dt);
+    if (oniDuel.age >= oniShotFadeTime) oniDuel.fadingShots.length = 0;
+    const t = oniDuel.age/oniRetreatTime;
+    const distance = 1-(1-t)**2;
+    for (const e of oniDuel.audience) {
+      e.x = e.startX+(e.endX-e.startX)*distance;
+      e.y = e.startY+(e.endY-e.startY)*distance;
+      if (t >= 1) {
+        e.walking = false;
+        e.faceAng = e.watchAngle;
+      }
+    }
+  }
 
   function answerBoss(i) {
     if (state !== "play" || job?.reading) return;
-    if (!bossQ || bossQ.lock > 0 || bossCurseRemaining > 0) return;
+    if (!sealQuiz.canAnswer(bossQ) || bossQ.lock > 0 || bossCurseRemaining > 0) return;
     // Match the submitted quiz to its owning Boss. The word/proximity fallback
     // preserves support for the older isolated quiz fixtures without a .quiz link.
     const bs = enemies.find(e => e.type === "boss" && e.shield && e.hp > 0 && e.quiz === bossQ)
@@ -3729,15 +4196,19 @@ if (isRainPort) {
     if (autoPlay) autoPlay.answers.boss[ok ? "correct" : "wrong"]++;
 
     if (ok) {
+      const answeredQuiz = bossQ;
       const assisted = bs.wasAssisted || bossQ.wasAssisted || (job?.assisted && job.word.jp === bs.word.jp);
       rememberWord(bs.word.jp, assisted);
       noteSuccess("boss", assisted);
       bs.shield = false;
       bs.quizzed = true;
+      if (devBattleLedger?.boss === bs) devBattleLedger.started = elapsed;
       bossSealBreak = { boss: bs, at: performance.now() };
       bossQ = null;
       bs.quiz = null;
       revealFromBoss(bs.word);
+      sealQuiz.feedback(answeredQuiz,true,AUDIO);
+      beginOniDuel(bs);
       say(`${bs.word.jp}＝${bs.word.zh}・結界破除！`, bs.x, bs.y - 75, "#9be7ff");
       burst(bs.x, bs.y, "#9be7ff", 35);
       FX.flash("#9be7ff", 0.18, 0.22);
@@ -5904,6 +6375,7 @@ if (isRainPort) {
   }
 
 function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
+    if (oniDuel) return;
     if (STAGE.id === "sakura-pass" && enemies.filter(e => e.hp > 0 && e.type !== "boss").length >= MOB_DIFFICULTY.cap) return;
     const position = spawnPosition(closeAmbush ? rad : spawnRadius(rad), ang ?? Math.random() * 6.283, 26);
     if (autoPlay && STAGE.id === "hyakki-kyoto" && elapsed >= 180 && elapsed <= 360) {
@@ -5911,6 +6383,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         offset: position && { x: position.x - P.x, y: position.y - P.y } });
     }
     if (!position) return;
+    addSpawnEnemy(tier,position,ring);
+    if (hasStage58Audio() && Math.hypot(position.x - P.x, position.y - P.y) < 520) AUDIO.stageEncounterCue?.(STAGE.id, "spawn");
+  }
+
+  function addSpawnEnemy(tier,position,ring) {
     const r = Math.random();
 
     // All RNG draws and world spawning stay here, in their original order.
@@ -5928,7 +6405,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         ? { processionLeader: true, stageId: STAGE.id } : {}),
       ...(STAGE.id === "sakura-pass" ? { artStatus: "TEMP_FALLBACK", stageId: STAGE.id } : {}),
       hp: Math.ceil(t.hp * MOB_DIFFICULTY.hpScale), max: Math.ceil(t.hp * MOB_DIFFICULTY.hpScale) });
-    if (hasStage58Audio() && Math.hypot(position.x - P.x, position.y - P.y) < 520) AUDIO.stageEncounterCue?.(STAGE.id, "spawn");
+    return enemies.at(-1);
   }
 
   function update(dt, hitStopped = false) {
@@ -6021,7 +6498,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (!safeRead) {
       elapsed += dt;
       bossT = bossSchedule.nextSpawnRemaining(elapsed);
-      oil = Math.min(maxOil, oil - dt * 0.43 + (b.oilRegen || 0) * dt);
+      if (!(oniDuel && job && bossEncounterComplete()))
+        oil = Math.min(maxOil, oil - dt * 0.43 + (b.oilRegen || 0) * dt);
       if (oil <= 0) {
         oil = 0;
         if (checkVictoryCondition()) { startVictorySequence(); return; }
@@ -6075,7 +6553,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       mudZones = mudZones.filter(mz => mz.life > 0);
     }
 
-    if (!safeRead && !expansionLabRound && !listeningLabStorage) {
+    if (!safeRead && !oniDuel && !expansionLabRound && !listeningLabStorage && !unifiedLabRun) {
       for (const o of orders) o.life -= dt;
       const oldLength = orders.length;
       orders = orders.filter(o => {
@@ -6098,22 +6576,26 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
 
     // 玩家位移（基礎速度微調較慢，可藉由卡片提升）
+    const oniCombat = oniCombatVersion && window.NIGHT_TOWN_ONI_COMBAT;
+    const closeOni = oniCombat && !safeRead ? enemies.find(oniCombat.eligible) : null;
+    const oniFootOffset = closeOni ? 44 / tiltK() : 0;
     const inkMoveStart = { x:P.x, y:P.y };
     const inkWasDashing = dashActiveAtFrameStart;
-    const m = dashT > 0 ? dashDir : move();
+    const forcedMove = !safeRead && P.knockQueue?.length && moveKnockback(P,dt);
+    const m = forcedMove ? {x:0,y:0} : dashT > 0 ? dashDir : move();
     if (Math.hypot(m.x, m.y) > 0.05) {
       P.faceAng = Math.atan2(m.y, m.x);
     }
     const walkSpeed = getEffectiveMoveSpeed();
     const inMud = mudZones.some(z => z.life > 0 && dist(P, z) <= z.r);
     const sp = dashT > 0 ? 780 : walkSpeed * (inMud ? 0.78 : 1);
-    const steps = Math.max(1, Math.ceil(sp * dt / 9));
+    const steps = forcedMove ? 0 : Math.max(1, Math.ceil(sp * dt / 9));
     for (let i = 0; i < steps; i++) {
       const nx = P.x + m.x * sp * dt / steps;
       const ny = P.y + m.y * sp * dt / steps;
-      if (!blocked(nx, P.y)) P.x = nx;
+      if (!blocked(nx, P.y) && !oniCombat?.blocksPlayer(closeOni,P,nx,P.y,oniFootOffset)) P.x = nx;
       else if (autoPlay) autoPlay.movement.blockedX += Math.abs(nx - P.x);
-      if (!blocked(P.x, ny)) P.y = ny;
+      if (!blocked(P.x, ny) && !oniCombat?.blocksPlayer(closeOni,P,P.x,ny,oniFootOffset)) P.y = ny;
       else if (autoPlay) autoPlay.movement.blockedY += Math.abs(ny - P.y);
     }
     syncWorld();
@@ -6179,16 +6661,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     // 敵人生成強度計算：整段 10 分鐘平滑拉升，破曉後加班不再增加難度。
     const cappedElapsed = Math.min(elapsed, DAWN);
-    const pw = Object.values(WL).reduce((x, y) => x + y, 0) + b.dmg + b.rate;
-    const pressure = mobPacing(elapsed, pw);
-    const tier = pressure.tier;
+    if (oniDuel) stepOniDuel(dt,deliveryOwnsReadingFrame);
+    const pressure = oniDuel ? null : mobPacing(elapsed, Object.values(WL).reduce((x,y)=>x+y,0)+b.dmg+b.rate);
 
-    spawnT -= dt;
-    if (spawnT <= 0) {
+    if (pressure && (spawnT -= dt) <= 0) {
       spawnT = pressure.interval;
       const count = pressure.count;
       for (let k = 0; k < count && enemies.length < MOB_DIFFICULTY.cap; k++) {
-        spawnEnemy(tier, 560);
+        spawnEnemy(pressure.tier, 560);
       }
     }
 
@@ -6200,7 +6680,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         !e.isClone && !e.clone && !e.isSummon && !e.summon && e.officialWaveBoss !== false);
       if (liveBoss) {
         const bossAge = elapsed - (liveBoss.appearedAt ?? DAWN);
-        const regenRate = bossAge >= 240 ? 0.0085 : bossAge >= 120 ? 0.005 : 0;
+        const oni = window.NIGHT_TOWN_ONI_COMBAT;
+        const regenRate = oniPillarEnabled && oni?.supports(liveBoss)
+          ? oni.regenerationRate(liveBoss,formalOni && oniDuel?.boss===liveBoss) :
+          bossAge >= 240 ? 0.0085 : bossAge >= 120 ? 0.005 : 0;
         const cap = liveBoss.max * 2;
         const already = liveBoss.regenRestored || 0;
         if (regenRate > 0 && already < cap && liveBoss.hp < liveBoss.max) {
@@ -6218,7 +6701,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
 
     // 百鬼夜行：一次音效，保留 2.4 秒準備時間。
-    if (surgeWarningT > 0) {
+    if (pressure && surgeWarningT > 0) {
       surgeWarningT -= dt;
       if (surgeWarningT <= 0) {
         // 預警結束後生成包圍波，不再追加第二段音效或文字。
@@ -6229,7 +6712,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           spawnEnemy(surgePendingTier, 450, (k / surgePendingCount) * 6.283, true);
         }
       }
-    } else {
+    } else if (pressure) {
       surgeT -= dt;
       if (surgeT <= 0) {
         // 啟動 2.4 秒預警（閃爍 3 次，每 0.8 秒一次）
@@ -6237,18 +6720,23 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         AUDIO.warningPulse();
         HAPTICS.warning();
         RENDERER.triggerShake(5);
-        surgePendingTier = tier;
+        surgePendingTier = pressure.tier;
         surgePendingCount = Math.max(1, Math.floor((10 + Math.floor(cappedElapsed / 60)) * MOB_DIFFICULTY.surgeCountScale));
       }
     }
     }
 
+    const oniMotion = nightTownOniMoves ? window.NIGHT_TOWN_BOSS_MOTION : null;
+    if (safeRead && oniMotion) {
+      for (const e of enemies) if (e.final) oniMotion.advanceGait(e,0,0,dt,true);
+    }
     if (!safeRead) {
     // 敵人邏輯與傷害碰撞（衝撞扣燈油；若有護盾則扣護盾）
     const isRainPortNormal = isRainPortNormalMode();
     const routeLayout = window.STAGE_ROUTE_LAYOUTS?.[STAGE.id];
     const inRouteLab = !!routeLayout;
-    const separate = !expansionLabRound?.stationary ? window.GAME_ENEMY_SPACING?.frame(enemies) : null;
+    const separate = !expansionLabRound?.stationary ?
+      window.GAME_ENEMY_SPACING?.frame((oniDuel?.ring || oniDuel?.crowd) ? enemies.filter(e=>!e.oniSpectator) : enemies) : null;
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       e.flash = Math.max(0, e.flash - dt);
@@ -6265,12 +6753,24 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           delete e.shatterVolley;
         } else {
           e.walking = false;
+          if (e.final) oniMotion?.advanceGait(e,0,0,dt,true);
           continue;
         }
       }
       if (e.slowT > 0) e.slowT -= dt;
+      if (e.oniSpectator && oniDuel?.crowd) {
+        if (knocked || deliveryOwnsReadingFrame || oniDuel.boss.hp<=0) e.walking = false;
+        else oniCombat.walkCrowd(e,oniDuel.boss,44/tiltK(),dt,blocked,enemies,oniR4 ? P : null);
+        continue;
+      }
+      if (e.oniSpectator && oniDuel?.ring) {
+        if (knocked) e.walking = false;
+        else oniCombat.walkRing(e,oniDuel.boss,44/tiltK(),dt,blocked);
+        continue;
+      }
       if(wolfMeteorVersion()>=3 && shikigami.isFeared(e)){
         e.walking=false;
+        if (e.final) oniMotion?.advanceGait(e,0,0,dt,true);
         e.attackT=0;
         e.kyotoShotWindup=e.snowShotWindup=e.lateShotWindup=false;
         continue;
@@ -6281,17 +6781,31 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const revealing = e.revealT && e.revealT > 0;
       if (revealing) e.revealT = Math.max(0, e.revealT - dt);
       const baseSpd = Number.isFinite(e.speed) ? e.speed : 0;
+      const oniChase = nightTownOniMoves && baseSpd > 0 && !e.shield && e.final && e.bossIndex === 3 &&
+        e.stageId === "night-town" && e.trialBoss?.id === "night-town-oni" &&
+        window.GAME_COMBAT_MATH.isOfficialWaveBoss(e);
       let curSpd = revealing ? 0 : ((e.slowT && e.slowT > 0) ? Math.min(baseSpd, 25) : baseSpd);
       if (confusedWander) curSpd *= window.GAME_CONFUSION.wanderSpeedMultiplier;
       if (sacredSanctuary && sacredSanctuary.life > 0 && e.type !== "boss" && dist(e, sacredSanctuary) <= sacredSanctuary.r) curSpd *= 0.6;
-      if (e.frostsealSlowEnds && elapsed < e.frostsealSlowEnds && (!e.freezeEnds || elapsed >= e.freezeEnds)) {
+      const frostSlowed = e.frostsealSlowEnds && elapsed < e.frostsealSlowEnds && (!e.freezeEnds || elapsed >= e.freezeEnds);
+      if (frostSlowed) {
         curSpd *= (e.frostsealSlowMult || 1.0);
       }
       const silkSpeed = expansionSkills?.slow(e) ?? 1;
       if (silkSpeed < 1) curSpd = Math.min(curSpd, baseSpd * silkSpeed);
       let hazardHit = null;
       let harborSidestep = false;
+      let oniFinishingCast = false;
       if (e.type === "boss" && window.BOSS_AI?.step) {
+        const bossVersion = oniVersionFor(e);
+        if ((c3aBossVersion === "1" || c3aBossVersion === "v2" && STAGE.id !== "bamboo-maze") &&
+            e.officialWaveBoss && e.final && !e.shield &&
+            e.hp > 0 && e.hp <= e.max * .5 && !e.c3aPhaseEntered && !((oniBreach || oniSmashEnabled) && oniCombat?.supports(e))) {
+          e.c3aPhaseEntered = true;
+          pushBossBanner(`${e.title}・第二階段`, "#ffe2ac");
+          c3aCue((c3aBossVersion === "v2" && window.C3A_V2_SIGNATURE?.mediaForStage(STAGE.id)[e.bossIndex]) ||
+            c3aMedia[STAGE.id], "phase");
+        }
         let ringActiveR = null;
         const h = e.hazard;
         if (h && h.kind === "ring" && h.phase === "active" && dt > 0 && !(surgeWarningT > 0) && !e.shield) {
@@ -6299,11 +6813,33 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           h.prevR = ringActiveR;
         }
         const slamWasWarning = h?.kind === "slam" && h.phase === "telegraph";
-        const oldPhase=h?.phase,oldFanPass=h?.sweepPass;
-        const stepped = window.BOSS_AI.step(e, P, dt, {
+        const oldPhase=h?.phase,oldFanPass=h?.sweepPass,oldLane=h?.index,oldHazardTime=h?.t;
+        const oldPillar = e.oniPillar;
+        if (oniBreach && e === closeOni && !h && !oniBreachWall && !e.oniBreachDone &&
+            !knocked && !revealing && !deliveryOwnsReadingFrame && surgeWarningT <= 0 &&
+            (oldPillar || e.oniBreachPending || e.hp <= e.max*.5) && elapsed >= (e.oniWallRetryAt ?? 0)) {
+          e.oniWallRetryAt = elapsed+.8;
+          oniBreachWall = oniCombat.placeBreachWall(e,P,blocked,(x,y) =>
+            houses.some(h => Math.hypot(x-h.dx,y-h.dy) < 150 ||
+              ansPos(h).some(pad => Math.hypot(x-pad.x,y-pad.y) < 150)) ||
+            enemies.some(mob => mob.hp > 0 && Math.abs(mob.x-x) < 104 && Math.abs(mob.y-y) < 36));
+          if (oniBreachWall) solids.push(oniBreachWall);
+        }
+        const bossOptions = {
           blocked: (x, y, r = 32) => blocked(x, y, r),
           // Approved Bamboo encounter behavior is the default; the old baseline is local-only.
           bambooC3a: STAGE.id === "bamboo-maze" && c3aBossLabRun !== "baseline",
+          nightTownC3a: STAGE.id === "night-town" && c3aBossVersion === "1",
+          c3aCandidate: bossVersion === "1" || bossVersion === "v2",
+          c3aBossVersion: bossVersion,
+          nightTownOniMoves,
+          oniPillar: oniPillarEnabled,
+          oniBreach,
+          oniFinale: oniFinaleEnabled && oniDuel?.boss === e,
+          oniSmash: oniSmashEnabled && oniDuel?.boss === e,
+          playerForcedMove: !!forcedMove,
+          breachWall: oniBreachWall,
+          oniLeapRange: nightTownOniMoves ? Math.max(450, Math.min(600, VIEWPORT.bounds().width / 2)) : undefined,
           escapeBlocked: blocked,
           playerWalkSpeed: walkSpeed * (inMud ? .78 : 1),
           stageId: STAGE.id,
@@ -6316,19 +6852,90 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           earlyStagger: earlyBossStagger,
           paused: surgeWarningT > 0 ||
             ((STAGE.id === 'sakura-pass' || inRouteLab) && (knocked || revealing))
-        });
+        };
+        if (e === closeOni && (knocked || revealing || ((oniBreach || oniSmashEnabled) && deliveryOwnsReadingFrame))) bossOptions.paused = true;
+        if (e === closeOni && oniDuel?.boss === e && oniDuel.crowd) bossOptions.hitSpectators = strikeOniSpectators;
+        const stepped = e === closeOni ? oniCombat.step(e,P,dt,bossOptions,window.BOSS_AI.step)
+          : window.BOSS_AI.step(e, P, dt, bossOptions);
+        window.NIGHT_TOWN_BOSS_MOTION?.sync(e,elapsed,bossVersion);
+        oniFinishingCast = oniChase && !!h && stepped?.finished === true;
         if (stepped?.hit) hazardHit = stepped.hit;
+        if (stepped?.breachStarted) {
+          const title = oniFinaleEnabled ? "鬼神破城" : "半血破城";
+          const warning = e.hazard.dangerous ? title+"・離開紅圈" :
+            oniFinaleEnabled ? title+"・大妖鬼怒吼" : "大妖鬼怒吼・第二階段";
+          pushBossBanner(warning,"#ffe2ac");
+          c3aCue("c3a-v2-oni","phase");
+        }
+        if (stepped?.finaleStarted) pushBossBanner("鬼神狂宴・第三階段","#ffe2ac");
+        if (stepped?.smashPhase) pushBossBanner(stepped.smashPhase===2 ? oniHud.messages.second : oniHud.messages.third,"#ffe2ac");
+        if ((stepped?.started && (e.hazard?.finaleBeat || e.hazard?.smashBeat)) || stepped?.exhausted ||
+            (stepped?.pillarBroken && (h?.finaleBeat || h?.smashBeat)))
+          bossBanners = bossBanners.filter(banner => !/^[1-5]\/[35]　/.test(banner.text));
+        if (stepped?.wallCollapsed) {
+          const wall = stepped.wallCollapsed;
+          syncWorld(true);
+          pushBossBanner("街牆崩落・新路已開！","#ffe2ac");
+          AUDIO.bossSlamImpact?.();
+          RENDERER.triggerShake(7);
+          burst(wall.x,wall.y,"#b09371",16);
+        }
+        if (stepped?.pillarBroken) {
+          const pillar = stepped.pillarBroken;
+          if (devBattleLedger?.boss === e && devBattleLedger.started != null)
+            devBattleLedger.breakSeconds = elapsed-devBattleLedger.started;
+          pushBossBanner(oniHud.messages.pillarBroken, "#ffdf9b");
+          AUDIO.bossSlamImpact?.();
+          RENDERER.triggerShake(8);
+          RENDERER.triggerHitStop(.05);
+          burst(pillar.x,pillar.y,"#b09371",20);
+        } else if (stepped?.pillarDamaged) {
+          const pillar = stepped.pillarDamaged;
+          pushBossBanner(`${oniHud.hits(pillar.hits)}・${oniHud.messages.lureAgain}`, "#ffdf9b");
+          RENDERER.triggerShake(5);
+          AUDIO.bossSlamImpact?.();
+          burst(pillar.x,pillar.y,"#b09371",12);
+        } else if (!oldPillar && e.oniPillar) {
+          if ((oniB4 === "radar" || oniTest === "pillar") && oniR4?.pillarQuick) e.oniPillar.hits = 2;
+          applyLabPillar(e);
+          pushBossBanner(oniHud.messages.pillarReady, "#ffdf9b");
+        }
+        const oniMove = nightTownOniMoves && e.hazard?.kind === "c3aSignature" && e.hazard.moves[e.hazard.index]?.type;
+        if (stepped?.landed && oniMove === "oni-leap") {
+          const mark = e.hazard.marks[0];
+          const chainEnd = e.hazard.smashBeat === e.hazard.smashCount && !!e.hazard.smashBeat;
+          AUDIO.bossSlamImpact?.();
+          RENDERER.triggerShake(chainEnd ? 8 : 5);
+          burst(mark.x, mark.y, "#503130", chainEnd ? 18 : 10);
+        }
+        if (oniMove === "oni-spin" && e.hazard.phase === "active" &&
+            (oldPhase !== "active" || Math.floor(oldHazardTime*3) !== Math.floor(e.hazard.t*3)))
+          c3aCue("c3a-oni-spin", "impact");
+        if (stepped?.started && e.hazard?.kind === "c3aSignature") {
+          const cast = e.hazard;
+          const beat=cast.finaleBeat || cast.smashBeat;
+          pushBossBanner(beat ? `${beat}/${cast.smashCount || 3}　${cast.title}` : cast.title,"#ffe2ac");
+        }
+        if (stepped?.started && e === closeOni && e.hazard?.kind === "oniBasic")
+          pushBossBanner(e.hazard.title,"#ffe2ac");
+        const c3aAttack = c3aAttackMedia(e.hazard, e);
+        const dedicatedV2Cue = bossVersion === "v2" && !!c3aAttack;
+        if (c3aAttack && (e.hazard !== h || e.hazard.phase !== oldPhase || e.hazard.index !== oldLane)) {
+          if (e.hazard.phase === "telegraph") c3aCue(c3aAttack, "warning");
+          if (e.hazard.phase === "active" && oniMove !== "oni-leap" && oniMove !== "oni-spin")
+            c3aCue(oniMove === "body-rush" ? "c3a-oni-rush" : c3aAttack, "impact");
+        }
         if (stepped?.mudZone) {
           mudZones.push(stepped.mudZone);
           if (mudZones.length > 3) mudZones.shift();
           AUDIO.stageLabCue?.('mud-pool',true);
         }
-        if (stepped?.cue === "crossingWarning" || stepped?.cue === "crossingImpact")
+        if (!c3aAttack && (stepped?.cue === "crossingWarning" || stepped?.cue === "crossingImpact"))
           AUDIO.stageLabCue?.("kyoto-crossing", stepped.cue === "crossingImpact", e.trialBoss?.audioId ?? e.trialBoss?.id);
-        if (e.hazard?.kind === "snowTemple" && (stepped?.started || oldPhase !== e.hazard.phase) &&
+        if (!c3aAttack && e.hazard?.kind === "snowTemple" && (stepped?.started || oldPhase !== e.hazard.phase) &&
             (e.hazard.phase === "telegraph" || e.hazard.phase === "active"))
           AUDIO.stageLabCue?.(e.hazard.attack, e.hazard.phase === "active");
-        if (e.hazard?.kind === "lateStage" && oldPhase !== e.hazard.phase && e.hazard.phase !== "recovery") {
+        if (!c3aAttack && e.hazard?.kind === "lateStage" && oldPhase !== e.hazard.phase && e.hazard.phase !== "recovery") {
           const lane=e.hazard.lanes?.[e.hazard.index];
           const heavySlash=e.trialBoss?.id==="yomi-grave-samurai" && e.hazard.art==="cinder-burst" &&
             lane?.round===false && lane.rx!==lane.ry;
@@ -6341,7 +6948,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           if (suffix) {
             const cue = e.hazard.kind + suffix;
             if (cue === "bambooShootsImpact") window.BAMBOO_ART?.addShootBurst(e.hazard.zones[0], elapsed);
-            AUDIO.playOptionalCue?.(cue, bambooCombat.cueFiles[cue], suffix === "Warn" ? .40 : .65);
+            if (!c3aAttack) AUDIO.playOptionalCue?.(cue, bambooCombat.cueFiles[cue], suffix === "Warn" ? .40 : .65);
           }
         }
         if(STAGE.id==='sakura-pass'){
@@ -6349,7 +6956,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           if(stepped?.started && soundHazard){
             if(soundHazard.kind==='sakuraRush')AUDIO.sakuraRushWarn?.();
             if(soundHazard.kind==='sakuraFan')AUDIO.sakuraFanWarn?.();
-            if(soundHazard.kind==='sakuraBloom')AUDIO.sakuraBloomWarn?.();
+            if(soundHazard.kind==='sakuraBloom' && !c3aAttack)AUDIO.sakuraBloomWarn?.();
           }
           if(soundHazard && ((soundHazard===h && oldPhase==='telegraph') || stepped?.started) && soundHazard.phase==='active'){
             if(soundHazard.kind==='sakuraRush')AUDIO.sakuraRushCast?.();
@@ -6357,7 +6964,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           }
           if(soundHazard?.kind==='sakuraBloom' && (soundHazard.phase==='active' || soundHazard.endingFrame)){
             for(const mark of soundHazard.marks || [])if(mark.visibleActive && !mark.soundTriggered){
-              mark.soundTriggered=true;AUDIO.sakuraBloomImpact?.();
+              mark.soundTriggered=true;if(!c3aAttack)AUDIO.sakuraBloomImpact?.();
             }
           }
         }
@@ -6367,10 +6974,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           say("潮界封鎖・逆浪返潮", e.x, e.y - 125, "#b9ebff");
         }
         // One impact cue exactly at the telegraph -> active boundary, not every frame.
-        if (STAGE.id === "night-town" && slamWasWarning && e.hazard === h && h.phase === "active") {
+        if (STAGE.id === "night-town" && slamWasWarning && !c3aAttack && e.hazard === h && h.phase === "active") {
           AUDIO.bossSlamImpact?.();
         }
-        if (STAGE.id === "rain-port") {
+        if (STAGE.id === "rain-port" && !dedicatedV2Cue) {
           // Boss AI owns the telegraph/active phases. Only sound on the
           // hazard object being created or changing phase, never per frame.
           // A large frame can start a slam and advance it straight to active
@@ -6386,7 +6993,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           if(stepped?.started && soundHazard){
             if(soundHazard.kind==="tide")AUDIO.rainPortTideWarn?.();
             if(soundHazard.kind==="tidalFan")AUDIO.rainPortFanWarn?.();
-            if(soundHazard.kind==="rainVortex")AUDIO.rainPortVortexWarn?.();
+            if(soundHazard.kind==="rainVortex" && !c3aAttack)AUDIO.rainPortVortexWarn?.();
           }
           if(soundHazard && soundHazard===h){
             if(oldPhase==="telegraph" && h.phase==="active"){
@@ -6399,7 +7006,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
               for(const vortex of h.vortexes||[]){
                 if(vortex.fallProgress>0 && vortex.fallProgress<1 && !vortex.soundTriggered){
                   vortex.soundTriggered=true;
-                  AUDIO.rainPortVortexPillar?.();
+                  if (!c3aAttack) AUDIO.rainPortVortexPillar?.();
                 }
               }
             }
@@ -6462,19 +7069,43 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const moveRadius = routeBoss ? 52 : 16;
       const streetAim = routeLayout?.chasePoint?.(e, aim, WORLD_STATE.chunkWidth, WORLD_STATE.chunkHeight, moveRadius);
       const turning = !!streetAim && streetAim !== aim;
-      const chaseAim = bambooMotion?.aim ?? streetAim ?? aim;
-      const dx = chaseAim.x - e.x, dy = chaseAim.y - e.y;
-      const d = Math.hypot(dx, dy) || 1;
-      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep);
+      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast);
       const shiomeHold = e.type === "shiome" && e.hazard && e.hazard.phase !== "recover";
 
       // 所有怪物逼近玩家（加入建築物碰撞障礙滑移）
       const drawnByWind = !knocked && !revealing && !bambooMotion?.rush &&
         expansionSkills?.pull(e,dt,P,blocked);
       if (drawnByWind && runHighlights) e.lastWindPull=elapsed;
+      let pursuitSpeed = curSpd;
+      if (oniChase) {
+        // Normal pursuit only. Casts and their recoveries own position in BOSS_AI.step.
+        const topSpeed = 210;
+        pursuitSpeed = revealing ? 0 : e.slowT > 0 ? 25 : topSpeed;
+        if (confusedWander) pursuitSpeed *= window.GAME_CONFUSION.wanderSpeedMultiplier;
+        if (frostSlowed) pursuitSpeed *= e.frostsealSlowMult || 1;
+        pursuitSpeed = Math.min(pursuitSpeed,topSpeed*silkSpeed);
+      }
+      let smartChase;
+      const pursuit = (formalOni || oniB4 === "all" || oniB4 === "chase") && window.BOSS_PURSUIT;
+      if (pursuit && oniChase && bossBusy) oniRoutes.delete(e);
+      if (pursuit && e === closeOni && e === oniDuel?.boss && oniChase && aim === P &&
+          !bossBusy && !knocked && !drawnByWind && !surgeWarningT && pursuitSpeed > 0) {
+        let route = oniRoutes.get(e);
+        if (!route) { route = pursuit.create(); oniRoutes.set(e,route); }
+        smartChase = route.next(e,P,elapsed,{radius:moveRadius,footOffset:oniFootOffset,
+          engage:oniCombat.engage,holdRange:oniCombat.resumeChase,solids,bounds:runBounds,strikeBlocked:blocked});
+      }
+      const waypoint = smartChase?.point;
+      const chaseAim = waypoint ?? bambooMotion?.aim ?? streetAim ?? aim;
+      const dx = chaseAim.x - e.x, dy = chaseAim.y - e.y - (e === closeOni && !turning && !waypoint ? oniFootOffset : 0);
+      const d = Math.hypot(dx,dy) || 1;
       const chaseStep = (bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
-        CFG.chaseStep(d, bambooMotion?.speed ?? curSpd, bambooMotion?.rush ? Math.min(dt, .15) : dt, e.type, !turning && STAGE_ENEMY.shots !== false);
-      const step = turning ? Math.min(chaseStep, Math.hypot(dx, dy)) : chaseStep;
+        CFG.chaseStep(d, bambooMotion?.speed ?? pursuitSpeed, bambooMotion?.rush ? Math.min(dt, .15) : dt, e.type, !turning && STAGE_ENEMY.shots !== false);
+      let step = waypoint === null ? 0 : turning || waypoint ? Math.min(chaseStep,Math.hypot(dx,dy)) : chaseStep;
+      if (waypoint === undefined && e === closeOni && !bossBusy && !knocked && !drawnByWind && !surgeWarningT) {
+        const gap = oniCombat.pursuit(e,P,oniFootOffset);
+        step = gap < 0 && !turning ? Math.max(gap,-Math.min(110,pursuitSpeed)*dt) : Math.min(step,Math.max(0,gap));
+      }
       const stepX = ((dx || (d === 1 && !dy ? 1 : 0)) / d) * step;
       const stepY = (dy / d) * step;
       const oldX = e.x, oldY = e.y;
@@ -6484,7 +7115,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const opened = domY ? !blocked(e.x, e.y + stepY, moveRadius) : !blocked(e.x + stepX, e.y, moveRadius);
         if (opened) e.detourT = 0;
       }
-      if (bambooMotion?.rush) {
+      if (smartChase) {
+        const next = {x:oldX+stepX,y:oldY+stepY};
+        if (step && pursuit.clear(e,next,moveRadius,solids,runBounds)) {
+          e.x = next.x;
+          e.y = next.y;
+        }
+      } else if (bambooMotion?.rush) {
         const steps = Math.max(1, Math.ceil(step / 8));
         for (let i = 0; i < steps; i++) {
           const x = e.x + stepX / steps, y = e.y + stepY / steps;
@@ -6499,8 +7136,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         if (e.x !== oldX || e.y !== oldY) e.detourMoved = true;
         else e.detourT = 0;
       } else {
-        if (stepX && !blocked(e.x + stepX, e.y, moveRadius)) e.x += stepX;
-        if (stepY && !blocked(e.x, e.y + stepY, moveRadius)) e.y += stepY;
+        if (stepX && !blocked(e.x + stepX, e.y, moveRadius, oniChase ? oldX : undefined)) e.x += stepX;
+        if (stepY && !blocked(e.x, e.y + stepY, moveRadius, e.x, oniChase ? oldY : undefined)) e.y += stepY;
       }
       if (canDetour && e.x === oldX && e.y === oldY) {
         e.stuckT = (e.stuckT || 0) + dt;
@@ -6518,6 +7155,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       } else if (e.type !== "mis") {
         e.stuckT = 0;
       }
+      if (e.final) oniMotion?.advanceGait(e,e.x-oldX,e.y-oldY,dt,
+        knocked || revealing || drawnByWind || surgeWarningT > 0);
       if (separate && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold)
         separate(e,P,blocked,dt,(drawnByWind ? .50 : 1)*silkSpeed);
       e.walking = !knocked && !revealing && (e.x !== oldX || e.y !== oldY || harborSidestep);
@@ -6561,6 +7200,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             vx: (shotX / shotDistance) * bulletSpeed,
             vy: (shotY / shotDistance) * bulletSpeed,
             life: 2.6,
+            ...(oniDuelEnabled && e.type === "boss" ? {bossHazard:true} : null),
             ...(companionAim ? { target: aim, shooter: e, shikigami: true } :
               confuseAim !== P ? { target: confuseAim } : null)
           });
@@ -6584,14 +7224,21 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         hurt(confuseAim,e.type==="tank"?10:5,false,false,"ink_confusion");
       }
       e.confuseStrikeCd=Math.max(0,(e.confuseStrikeCd||0)-dt);
-      if (!revealing && (hazardHit || (aim === P && !bossBusy && Math.hypot(P.x - e.x, P.y - e.y) < hitRadius))) {
+      if (!revealing && (hazardHit || (aim === P && !bossBusy && Math.hypot(P.x - e.x, P.y - e.y) < hitRadius &&
+          !oniCombat?.supports(e)))) {
         e.attackT = 0.24;
         // Capped +10% applies only to signposted Boss water spells in rain-port.
         const heavyWater=STAGE.id==="rain-port" && e.type==="boss"
           && hazardHit && rainCycle.snapshot().heavy;
         const dmg=hazardHit ? hazardHit.damage*(heavyWater?1.10:1)
           : (e.type==="tank"?18:10);
-        if (hurtPlayer(dmg, undefined, autoPlay && (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type), rallyBoosted && !hazardHit)) return;
+        const leapImpact = hazardHit?.kind === "oni-leap";
+        if (leapImpact && P.inv <= 0)
+          RENDERER.triggerHitStop(.042);
+        if (hazardHit?.kind === "body-rush" && hazardHit.knock && P.inv <= 0 && b.shield === 0)
+          c3aCue("c3a-v2-oni","impact");
+        if (hurtPlayer(dmg, undefined, autoPlay && (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type),
+          rallyBoosted && !hazardHit, leapImpact ? 5 : undefined, hazardHit?.knock)) return;
       }
     }
 
@@ -6625,7 +7272,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     enemyBullets = enemyBullets.filter(eb => eb.life > 0);
     const despawnRadius = Math.max(1150, spawnRadius(0) + 300);
-    enemies = enemies.filter(e => e.hp > 0 && (e.type === "boss" || (e.type === "mis" && dist(e, P) < 3000) || dist(e, P) < despawnRadius));
+    enemies = enemies.filter(e => e.hp > 0 && (e.oniSpectator || e.type === "boss" || (e.type === "mis" && dist(e, P) < 3000) || dist(e, P) < despawnRadius));
 
     if (checkVictoryCondition() && state === "play") {
       startVictorySequence();
@@ -6636,7 +7283,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // Waves 1-3 spawn at their scheduled times (up to 3 live official bosses);
     // the final wave waits until its time AND at least one earlier wave boss is defeated.
     // No timeout skipping; unavailable spawn positions retry the same wave.
-    while (!expansionLabRound) {
+    while (!expansionLabRound && (!unifiedLabRun || !devBattleLedger)) {
       const candidate = bossSchedule.nextSpawnCandidate(elapsed, enemies);
       if (!candidate) break;
       if (!candidate.eligible) {
@@ -6652,14 +7299,15 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const waveIndex = candidate.index;
       const plan = bossBlueprint(waveIndex);
       const alive = bossSchedule.liveOfficialBosses(enemies);
-      const position = plan.hp == null ? null : spawnPosition(spawnRadius(520), Math.random() * 6.283, 52);
+      const position = plan.hp == null ? null : spawnPosition(unifiedLabRun ? 270 : spawnRadius(520), Math.random() * 6.283, 52);
       if (!position) break;
       const livingMisWords = new Set(enemies.filter(e => e.hp > 0 && e.type === "mis" && e.w).map(e => e.w.jp));
       let bossPool = ALL.filter(w => !livingMisWords.has(w.jp));
       if (bossPool.length === 0) bossPool = ALL;
       let word = null;
       let introduced = true;
-      if (plan.quiz) {
+      const bossHasQuiz = unifiedLabRun?.config.quiz ?? plan.quiz;
+      if (bossHasQuiz) {
         const studied = study?.seenWords?.() || [];
         const occupied = new Set(alive.filter(e => e.shield && e.word).map(e => e.word.jp));
         if (studied.length) {
@@ -6693,7 +7341,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         type: "boss",
         officialWaveBoss: true,
         word,
-        shield: !!plan.quiz,
+        shield: !!bossHasQuiz,
+        ...(unifiedLabRun && !bossHasQuiz ? {quizzed:true} : {}),
         role: plan.role,
         gatekeeper: plan.role === "gate",
         final: plan.role === "final",
@@ -6709,7 +7358,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         ...(STAGE.id === "sakura-pass" ? { artStatus: "TEMP_FALLBACK" } : {}),
         bossTheme: STAGE_ENEMY.bossTheme,
         oilReward: isRainPortNormal && waveIndex < 2 ? plan.oil + 10 : plan.oil,
-        hp: c3aBossLabRun && plan.role === "final" ? Math.floor(bossHp * .5) : bossHp,
+        hp: unifiedLabRun ? Math.max(1,bossHp*unifiedLabRun.config.hp/100)
+          : waveIndex === c3aHalfHealthWave ? Math.max(1, Math.floor(bossHp * .5)) : bossHp,
         max: bossHp,
         speed: STAGE.id === "rain-port"
           ? (plan.role === "final" ? 112 : plan.role === "gate" ? 105 : 98)
@@ -6720,7 +7370,18 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         attackCd: 1.2,
         introduced
       });
+      if (unifiedLabRun || oniArmorTrial && plan.role === "final") {
+        const boss = enemies.at(-1);
+        devBattleLedger = newBattleLedger(boss);
+        if (!boss.shield && unifiedLabRun) beginOniDuel(boss);
+      }
       if (plan.role === "final") {
+        const spawned = enemies[enemies.length-1];
+        if (formalOni && oniVersionFor(spawned) === "v2") {
+          preloadC3aMedia("c3a-v2-oni");
+          preloadOniImpactCues();
+        }
+        window.NIGHT_TOWN_BOSS_MOTION?.sync(spawned,elapsed,oniVersionFor(spawned));
         finalBossHintT = 0;
         AUDIO.prepareBossMusic?.();
         AUDIO.startBossMusic?.();
@@ -6751,24 +7412,24 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         if (d < closest) { bs = e; closest = d; }
       }
     }
+    if (bossQ && (bs?.quiz !== bossQ || job?.reading)) sealQuiz.hide(bossQ);
     if (bs) {
-      if (!bs.quiz) {
-        // 兩關都不能突然要求完全沒接觸過的詞：空已學詞庫時先唸音與顯示翻譯。
-        const needsIntro = bs.introduced === false && !!bs.word;
-        if (needsIntro) {
+      bs.quiz ??= mkQ(bs);
+      bossQ = bs.quiz;
+      bossQ.reading = quizNear === bs;
+      if (bs.quizClosed && !bossQ.reading) sealQuiz.hide(bossQ,true);
+      if (!job?.reading && bossCurseRemaining <= 0) {
+        sealQuiz.present(bossQ,bossQ.reading,AUDIO,()=>{
           revealFromBoss(bs.word);
           say(`${bs.word.jp}＝${bs.word.zh}`, bs.x, bs.y - 78, "#9be7ff");
           AUDIO.speak(bs.word.jp);
           study?.seen?.(bs.word);
           bs.wasAssisted = true;
           bs.introduced = true;
-        }
-        bs.quiz = mkQ(bs);
-        if (needsIntro) bs.quiz.introduced = true;
+          bossQ.introduced = bossQ.wasAssisted = true;
+        });
+        if (bossQ.mode === "text") revealFromBoss(bs.word);
       }
-      bossQ = bs.quiz;
-      if (!job?.reading) revealFromBoss(bs.word);
-      bossQ.reading = quizNear === bs;
       bossQ.barrierTimer = bs.barrierTimer;
       bossQ.lock = Math.max(0, bossQ.lock - dt);
     } else {
@@ -6894,10 +7555,26 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const maxCamY = runBounds.maxY - halfViewH;
       clampedCamY = Math.max(minCamY, Math.min(maxCamY, targetCamY));
     }
-    RENDERER.setCam(
-      curCam.x + (targetCamX - curCam.x) * Math.min(1, dt * 9),
-      curCam.y + (clampedCamY - curCam.y) * Math.min(1, dt * 9)
-    );
+    const cameraGain = Math.min(1,dt*9);
+    let camX = curCam.x+(targetCamX-curCam.x)*cameraGain;
+    let camY = curCam.y+(clampedCamY-curCam.y)*cameraGain;
+    if (oniR4 && STAGE.id==="night-town") {
+      const viewport = window.VIEWPORT;
+      const recovery = oniRecoveryBoss();
+      const oldZoom = viewport.worldZoom();
+      if (recovery) {
+        const fit = oniCombat.recoveryFraming(recovery,P,tiltK(),viewport.worldBoundsAtZoom(1));
+        viewport.setNightRecoveryZoom(Math.min(fit.zoom,oldZoom+(fit.zoom-oldZoom)*cameraGain));
+        const view = worldViewBounds();
+        const minX=fit.right-view.right, maxX=fit.left-view.left;
+        const minY=fit.bottom-view.bottom, maxY=fit.top-view.top;
+        camX=minX<=maxX ? clamp(camX,minX,maxX) : (minX+maxX)/2;
+        camY=minY<=maxY ? clamp(camY,minY,maxY) : (minY+maxY)/2;
+      } else if (oldZoom<1) {
+        viewport.setNightRecoveryZoom(oldZoom>.997 ? 1 : oldZoom+(1-oldZoom)*cameraGain);
+      }
+    }
+    RENDERER.setCam(camX,camY);
 
     // 融合特效時序推進、命中判定與地面短灼燒傷害
     // 題板／讀題 safeRead 期間與武器、敵人同步凍結，避免合技在答題時繼續扣血。
@@ -7349,15 +8026,250 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   const isStageLabRasterHazard = h => h.kind === "kyotoCrossing" || h.kind === "snowTemple" || h.kind === "lateStage";
   const isBambooGroundHazard = h => h.kind === "bambooCut" ||
     (h.kind === "bambooShoots" && h.phase === "telegraph");
+  function paintC3aStamp(image, x, y, radius, opacity, inner = 0) {
+    if (!image?.naturalWidth || !(radius > 0) || !(opacity > 0)) return;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    if (inner > 0) {
+      ctx.moveTo(x + inner, y);
+      ctx.arc(x, y, inner, 0, Math.PI * 2, true);
+    }
+    ctx.clip();
+    ctx.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
+    ctx.restore();
+  }
   function drawBossHazard(h, owner, pass) {
     if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return;
+    const c3aId = c3aAttackMedia(h, owner);
+    const warning = h.phase === "telegraph" || h.phase === "air";
+    const c3aImage = c3aId && c3aImages.get(`${c3aId}:${warning ? "warning" : "impact"}`);
+    if (h.kind === "oniDown" || h.kind === "oniExhausted" || h.kind === "oniAdvance") return;
+    if (h.kind === "oniBreach") {
+      if (!h.wall) return;
+      const role = warning ? "warning" : "impact";
+      const stamp = c3aImages.get(`c3a-v2-oni:${role}`);
+      if (warning && h.dangerous) {
+        paintC3aStamp(stamp,h.x,h.y,h.r,.72);
+        ctx.save();
+        ctx.fillStyle = "rgba(147,36,26,.26)";
+        ctx.strokeStyle = "#ffd58c";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(h.x,h.y,h.r,0,Math.PI*2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (!warning && h.t < .48) {
+        paintC3aStamp(stamp,h.x,h.y,h.r,1-h.t/.48);
+      }
+      return;
+    }
+    if (h.kind === "oniBasic") {
+      if (h.phase === "recovery" || !c3aImage?.naturalWidth) return;
+      const {reach,halfAngle} = h.move;
+      const arcWidth = 2*reach*Math.sin(halfAngle);
+      ctx.save();
+      ctx.translate(h.x,h.y);
+      ctx.rotate(h.angle);
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.arc(0,0,reach,-halfAngle,halfAngle);
+      ctx.closePath();
+      ctx.clip();
+      ctx.globalAlpha *= warning ? .58+.32*h.t/h.duration : .85;
+      ctx.drawImage(c3aImage,0,-arcWidth/2,reach,arcWidth);
+      ctx.restore();
+      return;
+    }
+    if (h.kind === "c3aSignature") {
+      const move = h.moves[h.index].type;
+      if (h.oni && move === "body-rush") {
+        if (warning && h.dash) RENDERER.drawNightTownRushWarning(ctx,h.dash,h.t/h.duration);
+        return;
+      }
+      const leap = move === "oni-leap";
+      const spin = move === "oni-spin";
+      if (leap || spin) {
+        const spot = leap ? h.marks[0] : h.shapes[0];
+        if (leap && h.phase === "recovery") return;
+        if (h.phase !== "recovery" || h.t < .32) {
+          ctx.save();
+          ctx.globalAlpha *= h.phase === "recovery" ? 1 - h.t/.32 : 1;
+          ctx.fillStyle = warning ? "rgba(149,33,32,.23)" : "rgba(122,37,35,.07)";
+          ctx.strokeStyle = warning ? "#ffe1a3" : "rgba(233,141,100,.64)";
+          ctx.lineWidth = warning ? 4 : 1.5;
+          ctx.beginPath();
+          ctx.arc(spot.x,spot.y,spot.r,0,2*Math.PI);
+          ctx.fill();
+          ctx.stroke();
+          if (leap && warning) {
+            paintC3aStamp(c3aImage,spot.x,spot.y,spot.r,.81);
+            ctx.setLineDash([9,10]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(h.source.x,h.source.y);
+            ctx.lineTo(spot.x,spot.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        return;
+      }
+      if (move === "pound" && h.phase !== "telegraph" && window.NIGHT_TOWN_BOSS_MOTION?.pose(owner,elapsed)) {
+        const lock = h.marks[0];
+        RENDERER.drawBossHazard(ctx,{kind:"slam",x:lock.x,y:lock.y,r:lock.r,phase:h.phase,t:h.t,duration:h.duration},elapsed,owner);
+      }
+      const feint = move === "feint";
+      const floating = move === "ghost-lantern";
+      const roots = move === "roots";
+      const fissure = move === "cracks";
+      const progress = h.t / h.duration;
+      const fade = h.phase === "recovery" ? Math.max(0, .55 - progress) : 1;
+      ctx.save();
+      ctx.globalAlpha *= fade;
+      if (fissure && h.phase === "active") {
+        for (const lane of h.lanes) {
+          ctx.lineCap = "round";
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = "rgba(29,15,14,.74)";
+          ctx.beginPath();
+          ctx.moveTo(lane.x, lane.y);
+          ctx.lineTo(lane.endX, lane.endY);
+          ctx.stroke();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = "rgba(252,177,93,.54)";
+          ctx.stroke();
+        }
+      }
+      if (warning || (move === "oni-final-slash" && h.phase === "active")) {
+        for (const lane of [...h.lanes, ...h.trails]) {
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(lane.x, lane.y);
+          ctx.lineTo(lane.endX, lane.endY);
+          ctx.strokeStyle = roots ? "rgba(41,15,49,.79)" : "rgba(40,19,21,.72)";
+          ctx.lineWidth = lane.r * 2 + 4;
+          ctx.stroke();
+          ctx.strokeStyle = roots ? "rgba(187,59,129,.46)" : "rgba(184,69,35,.50)";
+          ctx.lineWidth = lane.r * 2;
+          ctx.stroke();
+          ctx.strokeStyle = roots ? "#ffbce8" : "#ffdf9d";
+          ctx.lineWidth = 3.5;
+          ctx.setLineDash([11, 9]);
+          ctx.stroke();
+          if (roots && c3aImage?.naturalWidth) {
+            ctx.translate(lane.x, lane.y);
+            ctx.rotate(lane.angle);
+            const length = Math.hypot(lane.endX - lane.x, lane.endY - lane.y);
+            ctx.drawImage(c3aImage, 0, -lane.r * 2, length, lane.r * 4);
+          }
+          ctx.restore();
+          const x = (lane.x + lane.endX) / 2, y = (lane.y + lane.endY) / 2;
+          if (!roots) paintC3aStamp(c3aImage, x, y, lane.r * 1.25, .92);
+        }
+      }
+      for (const spot of [...h.shapes, ...h.marks]) {
+        const pending = warning || spot.active === false;
+        if (h.phase === "recovery" && spot.active === false) continue;
+        const art = pending ? c3aImages.get(`${c3aId}:warning`) : c3aImage;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(spot.x, spot.y, spot.r, 0, 2 * Math.PI);
+        if (fissure && !pending) {
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = "#341b1d";
+          ctx.stroke();
+        }
+        ctx.lineWidth = pending || fissure ? 3 : 2;
+        ctx.strokeStyle = pending ? feint ? "#ffe7ad" : "#ffd384" : "#fff1c2";
+        ctx.fillStyle = pending ? "rgba(185,63,64,.32)" : "rgba(239,100,50,.35)";
+        if (feint) ctx.setLineDash([8, 10]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        if (floating && art?.naturalWidth) {
+          upright(spot.x, spot.y, () => {
+            const lift = Math.sin(h.t * 6 + spot.angle) * 4;
+            ctx.drawImage(art, spot.x - 35, spot.y - 83 + lift, 70, 70);
+          });
+        } else {
+          paintC3aStamp(art, spot.x, spot.y, spot.r * (fissure && !pending ? 1.46 : 1.12), pending ? .83 : 1);
+        }
+      }
+      if (roots && warning) {
+        // Roots can overlap. The labels identify their actual eruption order.
+        h.marks.forEach((mark, index) => upright(mark.x, mark.y, () => {
+          ctx.save();
+          ctx.font = UI.readableFont(18, "900");
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#32152d";
+          ctx.fillStyle = "#fff0dc";
+          ctx.strokeText(String(index + 1), mark.x, mark.y + 5);
+          ctx.fillText(String(index + 1), mark.x, mark.y + 5);
+          ctx.restore();
+        }));
+      }
+      ctx.restore();
+      return;
+    }
+    if (h.kind === "bambooCharge" && c3aId) {
+      const radius = h.r + 18;
+      if (warning) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.rotate(h.angle);
+        ctx.lineCap = "round";
+        ctx.lineWidth = radius * 2;
+        ctx.strokeStyle = "rgba(225,173,88,.25)";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(h.length, 0);
+        ctx.stroke();
+        if (c3aImage?.naturalWidth) ctx.drawImage(c3aImage, 0, -radius, h.length, radius * 2);
+        ctx.restore();
+      } else if (h.phase === "active") {
+        paintC3aStamp(c3aImage, owner.x, owner.y, radius, .87);
+      }
+      return;
+    }
     if (isRouteLabHazard(h)) {
       if (isStageLabRasterHazard(h)) {
-        const image = stageLabArtFor(STAGE.id)?.hazardImage(owner, h.phase, h);
+        const candidateImage = (warning || h.phase === "active" || h.phase === "recovery") && c3aImage?.naturalWidth ? c3aImage : null;
+        const lane = h.lanes[h.index];
+        if (candidateImage && lane?.round && !lane.zones?.length) {
+          const opacity = h.phase === "recovery" ? Math.min(.96, h.remaining * .52) : .96;
+          if (pass === "ground") paintC3aStamp(candidateImage, lane.x, lane.y, lane.rx, opacity, lane.inner);
+          return;
+        }
+        const image = candidateImage || stageLabArtFor(STAGE.id)?.hazardImage(owner, h.phase, h);
         if (image) {
           if (pass === "ground") RENDERER.drawStageLabHazard?.(h, image);
           return;
         }
+      }
+      if (c3aBossVersion === "v2" && c3aImage?.naturalWidth && (h.kind === "bambooCut" || h.kind === "bambooShoots")) {
+        if (h.kind === "bambooCut" && pass !== "ground") return;
+        for (const zone of h.zones || []) {
+          ctx.save();
+          if (h.phase === "recovery") ctx.globalAlpha *= Math.min(.55, h.remaining * .55);
+          ctx.drawImage(c3aImage, zone.x - zone.rx, zone.y - zone.ry, zone.rx * 2, zone.ry * 2);
+          if (warning) {
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#ffde95";
+            if (h.kind === "bambooCut") ctx.strokeRect(zone.x - zone.rx, zone.y - zone.ry, zone.rx * 2, zone.ry * 2);
+            else {
+              ctx.beginPath();
+              ctx.arc(zone.x, zone.y, zone.rx, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+        return;
       }
       if (h.phase === "recovery" && !(h.kind === "bambooCut" && pass === "ground")) return;
       if (STAGE.id === "bamboo-maze" && window.BAMBOO_ART?.paintHazard(ctx, h, pass)) return;
@@ -7387,7 +8299,37 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       return;
     }
     const portDraw = RENDERER && RENDERER.drawBossHazard;
-    if (typeof portDraw === "function" && portDraw(ctx, h, elapsed, owner, pass) === true) return;
+    if (typeof portDraw === "function" && portDraw(ctx, h, elapsed, owner, pass) === true) {
+      if (c3aId && h.kind === "sakuraBloom") {
+        for (const mark of h.marks || []) {
+          if (warning && pass !== "impact" || !warning && pass === "impact" && mark.visibleActive)
+            paintC3aStamp(c3aImage, mark.x, mark.y, h.r + 18, warning ? .68 : .84);
+        }
+        return;
+      }
+      const fade = h.phase === "recovery" ? Math.max(0, 1 - h.t / .22) : 1;
+      if (c3aImage && STAGE.id === "rain-port" && c3aBossVersion === "v2") {
+        if (h.kind === "rainVortex") {
+          for (const spot of h.vortexes || []) {
+            if (warning || spot.fallProgress > 0 && spot.fallProgress < 1)
+              paintC3aStamp(c3aImage, spot.x, spot.y, spot.hitRadius ?? spot.r + 16, .90 * fade);
+          }
+        } else if (h.kind === "tide") {
+          const distance = warning ? 0 : h.progress;
+          const angle = h.angle;
+          if (Number.isFinite(distance))
+            for (const side of [-1, 1]) {
+              const lateral = h.safeOffset + side * (h.safeWidth * .5 + 60);
+              paintC3aStamp(c3aImage, h.x + Math.cos(angle) * distance - Math.sin(angle) * lateral,
+                h.y + Math.sin(angle) * distance + Math.cos(angle) * lateral, 64, .9 * fade);
+            }
+        } else paintC3aStamp(c3aImage, h.x, h.y, (h.r || 68) * .62, .85 * fade);
+      } else if (c3aImage) {
+        const zone = h.kind === "rainVortex" ? h.vortexes?.[0] : h;
+        if (zone) paintC3aStamp(c3aImage, zone.x, zone.y, zone.hitRadius ?? zone.r, (warning ? .88 : .9) * fade);
+      }
+      return;
+    }
 
     // 專屬水系圖片尚在下載／暫時失敗時也只用潮流色備援，不可再冒出玩家狐火。
     const harborWaterBoss = typeof STAGE !== "undefined" && STAGE?.id === "rain-port";
@@ -8087,6 +9029,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (sakuraStage) for (const actor of RENDERER.sakuraForestActors?.(view,cam) || []) actors.push(actor);
     for (const h of houses) if (houseSeen(h)) actors.push({house:h,y:h.y+48});
     const routeBosses = stageLabArt ? [] : null;
+    if (oniBreachWall && nearView(oniBreachWall.x,oniBreachWall.y,160) &&
+        (oniBreachWall.collapsedAt === undefined || elapsed-oniBreachWall.collapsedAt < .48))
+      actors.push({oniBreachWall,y:oniBreachWall.y});
+    if (oniPillarEnabled) {
+      const pillar = enemies.find(e => e.hp > 0 && e.oniPillar)?.oniPillar;
+      if (pillar && nearView(pillar.x,pillar.y,160)) actors.push({oniPillar:pillar,y:pillar.y});
+    }
+    if (oniDuel) for (const e of oniDuel.audience) {
+      if (nearView(e.x,e.y)) actors.push({spectator:e,y:e.y+19});
+    }
     for (const e of enemies) if (nearView(e.x,e.y)) {
       actors.push({enemy:e,y:e.y+(e.type==="boss" ? 44 : e.type==="mis" ? 27 : 19)});
       if (routeBosses && e.type === "boss" && e.hp > 0) routeBosses.push(e);
@@ -8136,11 +9088,22 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
     actors.sort((a, b) => a.y - b.y);
+    const reviewBoss = oniB3 && oniDuel?.boss;
+    const basicClip = reviewBoss?.hazard?.kind === "oniBasic" && (reviewBoss.hazard.move.halfAngle>.5 ? "sweep" : "cleave");
+    const recoveryFocus = oniRecoveryBoss() || (basicClip && (oniB3 === "all" || oniB3 === basicClip) ? reviewBoss : null);
     for (const actor of actors) {
       portPerf?.pass(actor.enemy ? "enemies" : "sceneryActors");
       if (actor.torii || actor.tree || actor.ancient || actor.forest) RENDERER.drawDecorActor?.(actor,P.y);
       else if (actor.port) RENDERER.drawPortProp?.(actor.port, P.y);
       else if (actor.sakuraProp) RENDERER.drawSakuraProp?.(actor.sakuraProp, P.y);
+      else if (actor.oniBreachWall) {
+        const wall = actor.oniBreachWall;
+        upright(wall.x,wall.y,()=>window.NIGHT_TOWN_ONI_COMBAT.drawBreachWall(ctx,wall,elapsed));
+      }
+      else if (actor.oniPillar) {
+        const pillar = actor.oniPillar;
+        upright(pillar.x,pillar.y,()=>window.NIGHT_TOWN_ONI_COMBAT.drawPillar(ctx,pillar,elapsed));
+      }
       else if (actor.routeProp) RENDERER.drawRouteProp?.(actor.routeProp, P, routeBosses);
       else if (actor.bambooShoot) bambooArt.paintShootBurst(ctx, actor.bambooShoot, elapsed);
       else if (actor.expansionEffect) expansionApi.paint(ctx,actor.expansionEffect,expansionLabRound?.diagnostics,expansionView,tiltK());
@@ -8153,7 +9116,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       else if (actor.house) {
         RENDERER.drawHouseShadow?.(actor.house);
-        upright(actor.house.x,actor.house.y+46,()=>RENDERER.drawHouse(actor.house,P.y,P.x));
+        upright(actor.house.x,actor.house.y+46,()=>RENDERER.drawHouse(actor.house,P.y,P.x,recoveryFocus));
+      } else if (actor.spectator) {
+        const e = actor.spectator;
+        ctx.save();
+        ctx.globalAlpha *= .62;
+        RENDERER.drawMonsterShadow?.(e);
+        upright(e.x,e.y,()=>RENDERER.drawMonster(e,P,elapsed));
+        ctx.restore();
       } else if (actor.enemy) {
         const e = actor.enemy;
         ctx.save();
@@ -8420,6 +9390,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     RENDERER.drawSlashArcs();
     officialKatanaArt?.paint(ctx, elapsed, bossWarningVisible);
     if (portPerf) { endFx(); beginFx("hazardOverlays"); }
+    if (nightTownOniMoves) {
+      for (const e of enemies) {
+        const h = e.hazard;
+        if (e.hp <= 0 || h?.kind !== "c3aSignature" || h.moves[h.index]?.type !== "oni-leap" ||
+            (h.phase !== "active" && h.phase !== "recovery")) continue;
+        const spot = h.marks[0];
+        const age = h.t + (h.phase === "recovery" ? h.moves[h.index].active : 0);
+        if (age < .50 && nearView(spot.x, spot.y, 240)) RENDERER.drawNightTownLeapImpact(ctx, spot, age);
+      }
+    }
     // Rain-port warning edges are deliberately re-composited above the
     // sanctuary canopy, but below delivery captions and fixed HUD.
     if (STAGE.id === "rain-port") {
@@ -8488,7 +9468,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     ctx.save();
     tiltWorld(cam,shakeOffset);
     const stageProjectile = stageLabArt?.image("projectile");
-    for (const eb of enemyBullets) upright(eb.x,eb.y,()=>{
+    const paintEnemyShot = eb => upright(eb.x,eb.y,()=>{
       if (stageProjectile) {
         ctx.save();
         ctx.translate(eb.x, eb.y);
@@ -8502,6 +9482,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();ctx.arc(eb.x, eb.y, 3.5, 0, 6.28);ctx.fill();
     });
+    for (const eb of enemyBullets) paintEnemyShot(eb);
+    if (oniDuel?.fadingShots.length) {
+      ctx.save();
+      ctx.globalAlpha *= 1-oniDuel.age/oniShotFadeTime;
+      for (const eb of oniDuel.fadingShots) paintEnemyShot(eb);
+      ctx.restore();
+    }
     ctx.restore();
     if (portPerf) endFx();
 
@@ -9295,6 +10282,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     quitConfirm = false;
     keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
     tutorial = null; bossQ = null; job = null; inter = null;
+    oniDuel = null;
     orders = []; enemies = []; gems = []; texts = []; rings = [];
     proj = []; needles = []; needleQueued = []; winds = []; ghosts = []; dragonShots = []; dragonScorches = []; crosscuts = []; barrierPulses = []; sacredSanctuary = null; splitblasts = []; duoShockwaves = []; inkfireMarks = []; enemyBullets = [];
     fusionEffects = []; fusionEffects._idCounter = 0;
@@ -9351,6 +10339,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const huntTarget = bossHunting ? bossHuntTarget() : null;
     const story = window.STORY && typeof window.STORY.get === "function" && window.STORY.get(STAGE.id);
     const bossTitle = huntTarget?.title || story?.bossTitle || "大妖";
+    const pillarBoss = oniPillarRadar && oniDuel?.boss;
+    const pillar = pillarBoss && pillarBoss.hp > 0 && !pillarBoss.dying ? pillarBoss.oniPillar : null;
     return {
       time, cd, inputMode, houses, cam: RENDERER.getCam(),
       skillCounts: {seal_nail:sealNail.activeCount(), shikigami:shikigami?.activeCount()},
@@ -9362,6 +10352,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       guideAngle: guideTarget ? Math.atan2(guideTarget.y - P.y, guideTarget.x - P.x) : null,
       bossAngle: huntTarget ? Math.atan2(huntTarget.y - P.y, huntTarget.x - P.x) : null,
       boss: bossHuntTarget() || enemies.find(e => e.type === "boss" && e.hp > 0 && !e.dying && !e.isClone && !e.clone && !e.isSummon && !e.summon) || null,
+      oniPillar: pillar && !pillar.broken ? pillar : null,
       awakening: null, // hide retired seal HUD
       reading: {
         active: !!(job?.reading || bossQ?.reading),
@@ -9594,9 +10585,42 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           ctx.restore();
           topBannerY = 116;
         }
+        const brokenOni = oniPillarEnabled && state === "play" &&
+          enemies.find(e => (window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(e) ?? 1) > 1);
+        const pillarOni = oniPillarEnabled && state === "play" &&
+          enemies.find(e => e.hp > 0 && !e.dying &&
+            (e.oniPillar && !e.oniPillar.broken || formalOni && oniDuel?.boss===e));
+        if (pillarOni) {
+          ctx.save();
+          const reduction = actualOniReduction(pillarOni);
+          const label = oniHud.armor(pillarOni.oniPillar?.hits,reduction>0,reduction,pillarOni.oniPillar?.broken);
+          ctx.font = UI.nightBossFont(17);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.strokeStyle = "#392015"; ctx.lineWidth = 4;
+          ctx.fillStyle = "#ffdf9b";
+          ctx.strokeText(label,W/2,topBannerY+15,W-24);
+          ctx.fillText(label,W/2,topBannerY+15,W-24);
+          ctx.restore();
+          topBannerY += 35;
+        }
+        const exhausted = (oniFinaleEnabled || oniSmashEnabled) && state === "play" && oniDuel?.boss.hazard?.kind === "oniExhausted";
+        if (brokenOni || exhausted) {
+          ctx.save();
+          const h = brokenOni?.hazard ?? oniDuel.boss.hazard;
+          const time = Math.max(0,h.duration-h.t).toFixed(1);
+          const label = oniHud.recovery(brokenOni && h.damageMultiplier,time);
+          ctx.font = UI.nightBossFont(19);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.strokeStyle = "#392015"; ctx.lineWidth = 5; ctx.lineJoin = "round";
+          ctx.fillStyle = brokenOni ? "#ffdf9b" : "#b7e5d7";
+          ctx.strokeText(label,W/2,topBannerY+15,W-24);
+          ctx.fillText(label,W/2,topBannerY+15,W-24);
+          ctx.restore();
+          topBannerY += 35;
+        }
         if (bossBanners.length && state === "play") {
           ctx.save();
-          ctx.font = UI.readableFont(15, "800");
+          ctx.font = STAGE.id === "night-town" ? UI.nightBossFont(15) : UI.readableFont(15,"800");
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           for (const bn of bossBanners) {
@@ -9733,6 +10757,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         perfX + perfWidth / 2, perfY + 27, perfWidth - 12);
       ctx.restore();
     }
+    c3aDiagnostics?.();
+    devStatusUpdate?.();
     if (portPerf) portPerf.time("ui",Math.max(0,perfApi.clock()-perfBeforeDraw-worldMs));
 
   }
@@ -9852,7 +10878,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           pickup: box ? { x: (box.x0 + box.x1) / 2, y: box.y1 + 24 } : { x: from.x, y: from.y + 69 } };
       };
       const live = enemies.filter(e => e.hp > 0 && !e.dying && !e.done);
-      const quizReady = bossQ && !job?.reading && bossQ.lock <= 0 && bossCurseRemaining <= 0;
+      const quizReady = sealQuiz.canAnswer(bossQ) && !job?.reading && bossQ.lock <= 0 && bossCurseRemaining <= 0;
       const padsReady = job && deliveryPadsReady();
       const answerOptions = padsReady ? (hiddenParcel() ? job.parcel.options.map(o => o.word) : job.ans) : [];
       const sword = WL.katana && resolveAttackSpec("katana", WL.katana, getBuildState());
@@ -9916,7 +10942,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     window.DEV_TOOLS = window.DEV_MODE;
     const nodes = window.OVERWORLD && window.OVERWORLD.STAGE_NODES;
     const params = new URLSearchParams(location.search);
-    const asked = params.get("stage");
+    const asked = oniTest ? "night-town" : params.get("stage");
     if (params.get("listenLab") === "1" && window.DEV_MODE.isDeliveryTrial(location) && window.UI_DELIVERY_LISTENING) {
       listeningLab = window.UI_DELIVERY_LISTENING.labSettings(document, params, window.CONTENT.getStageWords, {
         start(id, jp, marks, fault) {
@@ -9954,44 +10980,219 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       });
     }
-    window.DEV_MODE.mountDevPanel(document, {
+    const bossLab = params.get("bossLab") === "1";
+    const c3a = params.get("c3a");
+    const b4Lan = window.DEV_MODE.isNightTownOniB4Lan?.(location);
+    const reviewStage = bossLab && (window.DEV_MODE.isLoopback(location) || b4Lan) &&
+      (c3a === "1" || c3a === "baseline" || c3a === "v2") &&
+      (window.DEV_MODE.isStageLab(location) || c3a === "1" && asked === "hyakki-kyoto")
+      ? window.DEV_MODE.acceptStage(asked, nodes, id => window.CONTENT.getStage(id)) : null;
+    const waveParam = params.get("bossWave");
+    function enterDevStage(id) {
+      start(id);
+      cv.focus?.({preventScroll:true});
+      if (id === reviewStage && STAGE.id === id) {
+        c3aBossLabRun = c3aBossVersion = c3a;
+        preloadC3aStage(id);
+      }
+      const legacyBossLab = !c3a && (bossLab || (STAGE.id === "bamboo-maze" && params.get("bambooBossLab") === "1"));
+      if (c3aBossLabRun || legacyBossLab) {
+        bossLabRun = true;
+        tutorial = null;
+        const reviewWave = c3aBossLabRun && /^[1-4]$/.test(waveParam)
+          ? Number(waveParam) - 1 : BOSS_TIMES.length - 1;
+        elapsed = BOSS_TIMES[reviewWave] - .5;
+        if (c3aBossLabRun) {
+          const hp = params.get("bossHp");
+          if (hp === "half" || hp !== "full" && reviewWave === BOSS_TIMES.length - 1) c3aHalfHealthWave = reviewWave;
+          jumpToBossWave(reviewWave);
+        }
+        bossT = bossSchedule.nextSpawnRemaining(elapsed);
+        titleCardT = 0;
+        spawnT = 20;
+        WL.katana = 3;
+      }
+      if (document.documentElement?.dataset) document.documentElement.dataset.devStage = STAGE.id;
+    }
+    if (!unifiedLabEnabled) window.DEV_MODE.mountDevPanel(document, {
       dev: true,
       nodes,
       preselect: asked || (listeningLab ? "night-town" : ""),
       listeningLab: listeningLab?.mount,
       deliveryDiagnostics,
       getStage: id => window.CONTENT.getStage(id),
-      onEnter(id) {
-        start(id);
-        cv.focus?.({preventScroll:true});
-        const bossLab = params.get("bossLab") === "1";
-        const c3a = params.get("c3a");
-        if (bossLab && window.DEV_MODE.isLoopback(window.location) && params.get("stage") === STAGE.id) {
-          if (STAGE.id === "hyakki-kyoto" && c3a === "1" ||
-              STAGE.id === "bamboo-maze" && window.DEV_MODE.isStageLab(window.location) && (c3a === "1" || c3a === "baseline")) {
-            c3aBossLabRun = c3a;
+      onEnter: enterDevStage
+    });
+    const fullReviewStage = c3aFullVersion && window.DEV_MODE.acceptStage(asked, nodes, id => window.CONTENT.getStage(id));
+    if ((reviewStage || fullReviewStage || oniTest) && typeof document.createElement === "function") {
+      const review = document.createElement("details");
+      review.id = "c3a-boss-review";
+      review.open = oniTest || (reviewStage ? params.get("diagnostics") !== "0" : params.get("diagnostics") === "1");
+      review.style.cssText = "position:fixed;bottom:8px;left:8px;z-index:21;max-width:calc(100vw - 16px);padding:8px;background:#f9f4e9;color:#24180f;font:14px/1.4 sans-serif";
+      const summary = document.createElement("summary");
+      const reviewLabel = oniTest ? "C3-B5" : oniB4 ? "C3-B4" : oniB3 ? "C3-B3" : oniR41 ? "C3-B2-R4.1" : oniR4 ? "C3-B2-R4" : oniR3 ? "C3-B2-R3" : oniR2 ? "C3-B2-R2" : oniFinaleEnabled ? "C3-B2-B" : oniDuelEnabled ? "C3-B2-A.1" : oniBreach ? "C3-B2-A" : oniCombatVersion ? `C3-B${oniCombatVersion}` : "C3-A";
+      const fullRun = fullReviewStage || oniTest === "run";
+      summary.textContent = fullRun ? `${reviewLabel} 完整跑關` : `${reviewLabel} Boss 診斷`;
+      const status = document.createElement("p");
+      status.id = "c3a-boss-status";
+      const startButton = document.createElement("button");
+      startButton.type = "button";
+      startButton.textContent = fullRun ? "從 0:00 開始／重置" : "開始／重置 Boss";
+      startButton.addEventListener("click", () => {
+        enterDevStage(oniTest ? "night-town" : fullReviewStage || reviewStage);
+        if (oniTest) review.open = false;
+      });
+      const cast = document.createElement("button");
+      cast.type = "button";
+      cast.textContent = "準備下一招";
+      const currentBoss = () => enemies.find(e => e.type === "boss" && e.officialWaveBoss && e.hp > 0);
+      const directReview = reviewStage || oniTest && oniTest !== "run";
+      const readyForCast = boss => (c3aBossLabRun || oniTest && bossLabRun) && state === "play" && boss && !boss.shield &&
+        !boss.hazard && !boss.revealT && !job?.reading && !(bossCurseRemaining > 0);
+      cast.addEventListener("click", () => {
+        const boss = currentBoss();
+        if (readyForCast(boss)) boss.attackCd = 0;
+        cv.focus?.({ preventScroll: true });
+      });
+      review.append(summary, status, startButton);
+      if (directReview) review.appendChild(cast);
+      if (oniDuelEnabled || oniTest) {
+        const compare = document.createElement("details");
+        const caption = document.createElement("summary");
+        caption.textContent = "夜行町試玩入口";
+        compare.appendChild(caption);
+        const comparisons = window.DEV_MODE.isLoopback(window.location) ? [50,80,90].map(reduction =>
+          [`尾王減傷 ${reduction}%`,`?dev=1&oniTest=boss&oniArmor=${reduction}`]) : [];
+        for (const [label,href] of [["完整自然跑關","?dev=1&oniTest=run"],["尾王直達","?dev=1&oniTest=boss"], ...comparisons,
+          ...(window.DEV_MODE.isLoopback(location) ? [["通用 Boss Lab","?dev=1&bossLab=configure"]] : []),
+          ["繞屋快測","?dev=1&oniTest=chase"],["雷達破柱快測","?dev=1&oniTest=pillar"],["字型與 HUD","/c3b5-hud"]]) {
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = label;
+          compare.append(link,document.createTextNode("　"));
+        }
+        review.appendChild(compare);
+      }
+      document.body.appendChild(review);
+      c3aDiagnostics = () => {
+        if (!review.open) return;
+        const boss = c3aBossVersion || oniTest ? currentBoss() : null;
+        const phase = boss?.hazard?.phase;
+        const hazard = boss?.hazard;
+        const attack = hazard?.title || hazard?.c3aMove || hazard?.attack || c3aAttackMedia(hazard, boss) || hazard?.kind;
+        const label = boss ? `第 ${boss.bossIndex + 1} 波 ${boss.title} · ${boss.hp}/${boss.max} · ${boss.shield ? "封印" : [attack, phase].filter(Boolean).join(" ") || "待出招"}`
+          : c3aBossVersion || oniTest && state === "play" ? "等待 Boss 出場" : "選擇開始進關";
+        const art = oniR41?.recoveryArt && window.NIGHT_TOWN_BOSS_MOTION?.recoveryPreviewStatus();
+        const artLabel = value => ({loading:"等待載入",ready:"圖集已載入",missing:"待提供圖集",invalid:"圖集未通過檢查"})[value];
+        const recovery = art ? ` · 疲憊 ${artLabel(art.exhausted)} · 倒地 ${artLabel(art.down)}` : "";
+        const b3Art = oniB3 && window.NIGHT_TOWN_BOSS_MOTION?.b3PreviewStatus();
+        const b3ArtLabel = b3Art ? Object.entries(b3Art).map(([key,value])=>
+          ` · ${{exhaust:"疲憊",down:"倒地",sweep:"橫掃",cleave:"直劈"}[key]} ${artLabel(value)}`).join("") : "";
+        const rulesLabel = oniArmorTrial ? `減傷 ${oniArmorTrial}% · 靈針／靈陣／符咒 Lv5` :
+          oniTest ? "正式規則" : c3a === "v2" ? "V2" : c3a === "1" ? "V1" : "原版";
+        const description = `${rulesLabel} · ${label}${recovery}${b3ArtLabel}`;
+        if (status.textContent !== description) {
+          status.textContent = description;
+          if (boss) {
+            status.dataset.wave = boss.bossIndex + 1;
+            status.dataset.sealed = String(boss.shield);
+            status.dataset.hp = boss.hp;
+            status.dataset.max = boss.max;
+          } else {
+            for (const name of ["wave", "sealed", "hp", "max"]) delete status.dataset[name];
           }
         }
-        const legacyBossLab = !c3a && (bossLab || (STAGE.id === "bamboo-maze" && params.get("bambooBossLab") === "1"));
-        if (c3aBossLabRun || legacyBossLab) {
-          bossLabRun = true;
-          tutorial = null;
-          elapsed = BOSS_TIMES[BOSS_TIMES.length - 1] - .5;
-          if (c3aBossLabRun) {
-            const finalWave = BOSS_TIMES.length - 1;
-            bossStage = bossSchedule.jumpToWave(finalWave);
-            for (let bossIndex=0; bossIndex<finalWave; bossIndex++) {
-              bossSchedule.recordDefeat({type:"boss",officialWaveBoss:true,bossIndex});
-            }
-          }
-          bossT = bossSchedule.nextSpawnRemaining(elapsed);
-          titleCardT = 0;
-          spawnT = 20;
-          WL.katana = 3;
-        }
-        if (document.documentElement && document.documentElement.dataset) {
-          document.documentElement.dataset.devStage = STAGE.id;
-        }
+        cast.disabled = !readyForCast(boss);
+      };
+      c3aDiagnostics();
+    }
+  }
+
+  if (draftAudit && typeof document.createElement === "function") {
+    const devInfo = document.createElement("details");
+    devInfo.id = "dev-build-info";
+    devInfo.style.cssText = "position:fixed;top:8px;right:8px;z-index:21;max-width:min(420px,calc(100% - 16px));background:#fff5dd;color:#25150f;padding:5px 8px;border-radius:6px;font:13px/1.4 system-ui";
+    const badge = document.createElement("summary");
+    const download = document.createElement("button");
+    const details = document.createElement("p");
+    const labLink = document.createElement("a");
+    download.type = "button";
+    download.textContent = "下載抽卡診斷 JSON";
+    download.addEventListener("click",()=>{
+      const url = URL.createObjectURL(new Blob([JSON.stringify(draftAudit,null,2)],{type:"application/json"}));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yokai-draft-audit.json";
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    labLink.href = "?dev=1&bossLab=configure";
+    labLink.textContent = "通用 Boss Lab";
+    for (const item of [badge,details,download]) devInfo.appendChild(item);
+    if (window.DEV_MODE.isLoopback(location)) devInfo.appendChild(labLink);
+    document.body.appendChild(devInfo);
+    const params = new URLSearchParams(location.search);
+    const invalidComparison = params.has("oniArmor") && !oniArmorTrial;
+    if (invalidComparison) devInfo.open = true;
+    const gatedSkills = [...BAMBOO_STARTER_CHOICES,...expansionIds];
+    const pool = () => Object.keys(WI).filter(id=>!id.startsWith("fusion_") &&
+      (!gatedSkills.includes(id) || STORE.isActiveSkillUnlocked(id)));
+    const status = () => {
+      const boss = devBattleLedger?.boss ?? oniDuel?.boss ?? enemies.find(e=>e.type==="boss" && e.hp>0 && e.final);
+      const info = devBattleLedger?.final || battleMetrics(devBattleLedger);
+      return {...info,build:window.DEV_MODE.BUILD_ID,pool:pool(),
+        mode:invalidComparison ? "護甲比較參數無效" : unifiedLabEnabled ? "Boss Lab" :
+          oniArmorTrial ? `護甲比較 ${oniArmorTrial}%` : oniTest==="run" ? "自然跑關" : oniTest || "DEV",
+        stage:STAGE.id,state,armor:actualOniReduction(boss),selectedArmor:selectedOniReduction(),
+        wave:boss && boss.bossIndex+1, hp:boss && Math.max(0,boss.hp), max:boss?.max,
+        position:boss && {x:boss.x,y:boss.y}, player:{x:P.x,y:P.y},
+        shield:boss?.shield, hazard:boss?.hazard && {kind:boss.hazard.kind,phase:boss.hazard.phase,t:boss.hazard.t},
+        crowd:!!oniDuel?.crowd,weaponLevels:Object.fromEntries(Object.keys(WI).filter(id=>WL[id]>0).map(id=>[id,WL[id]])),
+        level,oil,maxOil,mutations:[...buildMutations],latePicks:{...latePicks},
+        passives:Object.fromEntries(UP.map(up=>[up.id,passiveStackCount(up.id)]))};
+    };
+    let statusAt = -Infinity;
+    window.YOKAI_DEV_BUILD = {read:status,drafts:()=>structuredClone(draftAudit)};
+    devStatusUpdate = (force = false) => {
+      const now = performance.now();
+      if (!force && now-statusAt<200) return;
+      statusAt = now;
+      const snapshot = status();
+      badge.textContent = `${snapshot.build} · 技能池 ${snapshot.pool.length} · ${snapshot.mode}` +
+        (snapshot.wave === 4 && snapshot.stage === "night-town" ? ` · 實際減傷 ${snapshot.armor}%` : "");
+      details.textContent = invalidComparison ? "此網址未啟用護甲候選，請從夜行町比較入口重開。" :
+        `實際減傷 ${snapshot.armor}% · 完整／破柱 ${snapshot.selectedArmor}%／${brokenOniReduction() ?? 0}% · 已記錄 ${draftAudit.length} 次抽卡`;
+      if (unifiedLabRun) unifiedLabView?.refresh(devBattleLedger?.final || battleMetrics(devBattleLedger));
+    };
+    devStatusUpdate(true);
+  }
+
+  if (unifiedLabEnabled && window.DEV_BOSS_LAB) {
+    const stages = Object.fromEntries((window.OVERWORLD?.STAGE_NODES || []).map(node=>{
+      const id = node.stageId || node.id;
+      const data = window.CONTENT.getStage(id);
+      return [id,{name:node.label || id,waves:(data.pacing?.bossTimes || CFG.BOSS_TIMES).length}];
+    }));
+    const oilCapacity = config => {
+      let lateOil = 0;
+      for (let i=0;i<(config.late.oil_max || 0);i++)
+        lateOil += window.GAME_UPGRADE_CHOICES.lateGain("oil_max",i,lateOil);
+      return 100+30*(config.passives.oil_max || 0)+lateOil;
+    };
+    unifiedLabView = window.DEV_BOSS_LAB.mount(document,{
+      stages,slots:MAX_ACTIVE_WEAPONS,oilCapacity,armor:formalPillarArmor,
+      skills:Object.fromEntries(Object.entries(WI).filter(([id])=>!id.startsWith("fusion_")).map(([id,card])=>[id,card.zh])),
+      passives:Object.fromEntries(UP.map(card=>[card.id,{name:card.n,max:PASSIVE_MAX_STACKS[card.id]}])),
+      late:Object.fromEntries(Object.keys(lateStats).map(id=>[id,`${UP.find(card=>card.id===id)?.n || "遠霞"}精進`])),
+      mutations:Object.fromEntries(Object.entries(MUTATION_CONFIG).filter(([,m])=>m.inPool).map(([id,m])=>[id,{name:m.n,skill:m.skillId}])),
+      canMutate:(id,list,levels)=>window.GAME_BUILD_RULES.canAddMutation(id,list,MUTATION_CONFIG,levels,MUTATION_SLOTS_PER_SKILL)
+    },{
+      start:startUnifiedBossLab,
+      leave(){
+        completeLabBattle("中止");
+        unifiedLabRun = null;
+        devBattleLedger = null;
+        returnHome();
       }
     });
   }

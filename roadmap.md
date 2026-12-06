@@ -1,5 +1,359 @@
 # Yokai Delivery｜現行進度與最近收據
 
+## 2026-12-06｜C3-B6 第一關大妖鬼核心戰鬥結案
+
+**玩家核准，工程結案。** C3-B5.2 實機 5/5 通過，核准十三招正式技能池、Boss Lab 自由配置、技能／變異／被動、直達／重開及石柱完整時 80% 減傷。C3-B6 已完成玩家指定的破柱後 50% 減傷調整。2026-12-06 玩家已授權本輪正式發布。實體 iPad、手把及完整自然跑關仍待玩家驗收；發布不代表以上實測已完成。
+
+| 本機入口 | 用途 |
+| --- | --- |
+| [最終 Boss Lab](http://127.0.0.1:8849/?dev=1&bossLab=configure) | Build `20261206-c3b6-1`。第一關第四波預設完整 80%／破柱 50%，可自訂完整時 50%／80%／90%。 |
+| [正式自然跑關](http://127.0.0.1:8849/) · [隔離存檔自然跑關](http://127.0.0.1:8849/?dev=1&oniTest=run) | 從 0:00 開始，正式入口沿用學生存檔。 |
+
+| 石柱／尾王狀態 | 總減傷 | 傷害倍率 | 原傷 100 實扣 HP |
+| --- | ---: | ---: | ---: |
+| 完整，0.3%／秒回血 | 80% | ×1 | 20 |
+| 第三次有效重擊後七秒，停止回血 | 50% | ×2 | 100 |
+| 復起後直至擊殺，持續停止回血 | 50% | ×1 | 50 |
+
+- **Chrome 已測。** 無參數正式入口從首頁進夜行町，再由測試將時鐘推至第四波。Boss Lab 從配置頁開戰。兩次都實際答封印題、由 Boss 第三擊破柱、等完整破防自然結束。兩路的 HUD、字型、HP 差值一致。Boss Lab 仍與學生存檔隔離。十三招在三狀態共 901 筆命中，另驗固定傷害與添油被動。 [正式入口](scratch/balance-round2/c3b6-chrome-official.json) · [Boss Lab](scratch/balance-round2/c3b6-chrome-lab.json) · [十三招傷害](scratch/balance-round2/c3b6-armor-sources.json) · [月星楷字形](scratch/balance-round2/c3b6-font-coverage.json)
+- **已跑回歸。** 聚焦 292/292，完整現行 1,741 PASS／0 FAIL／1 既有 TODO。正式暈眩、倒地與復起、其他招式及技能的數值沿用原驗收。 [聚焦](scratch/balance-round2/c3b6-focused.log) · [完整現行](scratch/balance-round2/c3b6-current.log) · [設計總綱](docs/GAME_DESIGN_MASTER.md#c3-b6-第一關大妖鬼最終規格與結案)
+- **發布交接。** 基準 `97c6483`，工作樹 40 個已追蹤檔修改、42 個未追蹤檔、0 暫存。待發布清單列出六個 B6 runtime 檔、前輪共用相依及正式資產，附現有工作樹檔案和資產雜湊。原工作樹包含前輪未提交更動；發布審查逐檔核對 82 筆，核准資產雜湊一致，正式 runtime 相依完整。發布前修正正式網域大妖鬼專屬音效門禁，現行回歸 1,741 PASS／0 FAIL／1 既有 TODO；新增音效及公開版聚焦 41/41 通過。DEV 預覽與本機產物不納入正式發布。 [工作樹與待部署檔案清單](scratch/balance-round2/c3b6-release-inventory.json)
+- **下一階段（玩家改訂）：** C4 雨夜港町 Boss 改造暫停。正式發布 C3-B6 後，以已發布版本為基準，另立本機水墨 HD-2D Three.js 原型。保持正式 Canvas 2D、玩法和學生存檔不變；原型未驗收不得發布。
+
+## 2026-12-06｜C3-B5.2 正式入口排查與通用 Boss Lab，DEV 8849
+
+| 入口 | 用途 |
+| --- | --- |
+| [Boss Lab](http://127.0.0.1:8849/?dev=1&bossLab=configure) | 從配置直接進八關任一 Boss 波次，支援重開、改護甲、三連／五連／破柱快測。 |
+| [正式自然跑關](http://127.0.0.1:8849/) · [隔離存檔自然跑關](http://127.0.0.1:8849/?dev=1&oniTest=run) | 正式規則，從 0:00 開始。隔離入口右上可看 Build、技能池、模式及實際減傷，並下載抽卡紀錄。 |
+| [減傷 50%](http://127.0.0.1:8849/?dev=1&oniTest=boss&oniArmor=50) · [減傷 80%](http://127.0.0.1:8849/?dev=1&oniTest=boss&oniArmor=80) · [減傷 90%](http://127.0.0.1:8849/?dev=1&oniTest=boss&oniArmor=90) | 同一尾王與靈針／靈陣／符咒構築。進旅路再進夜行町也套用同一比較模式。 |
+
+- **執行版本。** 8849 為 Node PID 72064，程序工作目錄為 `I:\Projects\yokai-delivery`。8844–8850 的七份 `game.js` 皆與同一工作樹一致，回應 `no-store`。Chrome 冷、熱載入時 HTML、腳本及字型皆與磁碟相符，Service Worker 處理字型媒體。現行 8849 未重現舊「−50%」字串。已重現兩個入口缺口。附加參數會讓比較被整段拒絕並回到預設護甲；從主選單經旅路啟動也曾繞過直達配置。現行保留已知展示與追蹤參數，讓比較模式從共用開始流程套用，無效組合有明示。玩家當時頁面載入的版本未取得。 [程序與工作目錄](scratch/balance-round2/c3b52-server-roots.json) · [修正前](scratch/balance-round2/c3b52-p0-before.json) · [快取和版本](scratch/balance-round2/c3b52-cache-ui.json)
+- **抽卡根因與頻率。** 舊 DEV 解鎖分支在僅完成夜行町時可精確重現「新七招只出紫藤毒香」的候選組合。一般本機 DEV 即使帶展示或追蹤參數也用正式池，明示的歷史玩法實驗仍保留舊規則。無參數正式入口及隔離自然跑關都抽到全十三招。走原 XP 升級、選卡與重抽流程，共 41,472 組正常發卡及 2,304 次重抽。每條路徑 384 種子，同一種子保留一空槽和一般選卡各走到 Lv19。各招首抽及保留一槽頻率見總綱，技能權重沿用原值。 [頻率與逐級統計](scratch/balance-round2/c3b52-draft-frequency.json) · [規格與頻率表](docs/GAME_DESIGN_MASTER.md#c3-b52-通用-boss-lab-與實際版本)
+- **實際扣血。** Chrome 原入口用鍵盤進關、走近並答封印題。三候選的實際畫布提示與 HP 命中相符。50% 原傷 8.2944 → 扣 4.1472，80% 原傷 9.0000 → 扣 1.8000，90% 原傷 2.4000 → 扣 0.2400。減傷後仍有傷害，從 2% 初始血量的 Lab 配置確認 80% 保柱可擊殺，並核對完整傷害摘要。三種比例保留為候選，正式預設 50%。 [原入口 Canvas／HP](scratch/balance-round2/c3b52-p0-live.json) · [保柱擊殺摘要](scratch/balance-round2/c3b52-lab-finished.json)
+- **Boss Lab。** 配置讀取現行技能、被動、變異和精進規則。戰鬥共用原 Boss 生成、AI、碰撞、傷害及繪製。已驗八關 32 波次、JSON 匯入／匯出、四槽限制、配置重開和保存、護甲與階段快測、戰鬥摘要及學生存檔隔離。聚焦 291/291，完整現行 1,740 PASS／0 FAIL／1 既有 TODO。自然手感待玩家驗收。未提交、推送或部署。 [32 波入口](scratch/balance-round2/c3b52-stage-smoke.json) · [配置及重開](scratch/balance-round2/c3b52-lab.json) · [抽卡診斷下載收據](scratch/balance-round2/c3b52-draft-ui.json) · [聚焦](scratch/balance-round2/c3b52-focused.log) · [完整現行](scratch/balance-round2/c3b52-current.log)
+
+## 2026-12-06｜C3-B5.1 正式抽卡與尾王石柱平衡
+
+**玩家自然跑關 85 分。** 回報新七招未出卡，以及靈針＋靈陣＋符咒可保柱輕鬆擊殺尾王。其餘七項發布前驗收均為未測試。第二關改造、部署暫停。
+
+| 本機試玩 | 內容 |
+| --- | --- |
+| [正式自然跑關](http://127.0.0.1:8849/) · [隔離存檔完整跑關](http://127.0.0.1:8849/?dev=1&oniTest=run) | 從 0:00 開始，十三招依權重隨機發卡。 |
+| [A 減傷 50%](http://127.0.0.1:8849/?dev=1&oniTest=boss&oniArmor=50) · [B 減傷 80%](http://127.0.0.1:8849/?dev=1&oniTest=boss&oniArmor=80) · [C 減傷 90%](http://127.0.0.1:8849/?dev=1&oniTest=boss&oniArmor=90) | 同一全血尾王、原封印題、靈針／靈陣／符咒 Lv5，隔離 DEV 存檔。 |
+| [護甲 HUD 樣張](http://127.0.0.1:8849/c3b5-hud) | 比較三個即時減傷提示和原月星楷字型。 |
+
+- **已修改。** 裸 `?dev=1` 的清空存檔曾走舊技能解鎖，只剩六招。正式無參數入口原有十三招，隔離尾王跑關原有十三招資格但仍走舊發卡保底。現共用標準技能池及加權發卡，式神載入依標準技能池開放。搭配原有四槽、變異、重抽和精進規則。
+- **已測試。** Chrome 正式入口的新舊存檔皆自然抽齊十三招、各升到 Lv5、實際命中與成交每招兩張變異。八關皆抽齊首輪樣本，新舊存檔均驗至 Lv1000，逐級三張不同有效卡。聚焦 290 PASS／0 FAIL，完整現行 1,739 PASS／0 FAIL／1 既有 TODO。 [工程報告](scratch/balance-round2/c3b51-report.md) · [聚焦](scratch/balance-round2/c3b51-focused.log) · [完整現行](scratch/balance-round2/c3b51-current.log)
+- **建議 B（80%），正式入口暫用 50%。** 七套構築共 168 場。回報構築 Lv5 保柱在 B 為 70.4–71.5 秒，誘導第三擊 17.3 秒，總擊殺 22.8 秒。C 在同一比較中沒有 Lv5 保柱擊殺。石柱回血、三擊、七秒 ×2 和尾王招式沿用，本輪候選待玩家驗收。未提交、推送或部署。 [逐場戰鬥](scratch/balance-round2/c3b51-balance.json)
+
+## 2026-12-06｜C3-B5 夜行町尾王本機正式整併
+
+**本機預設已整併。** C3-B3 的 12/12 核准動畫與 D3 圍觀、C3-B4 智慧追擊與雷達已進入夜行町第四波預設。解封後獨立決戰並停止派新單，保留 210 追擊、兩招狼牙普攻、三招特殊攻擊、三連／五連重砸、柱破防、雙角色鏡頭及小怪波及掉落。第二關 Boss 改造留待第一關最終驗收。
+
+| 本機試玩 | 內容 |
+| --- | --- |
+| [完整自然跑關](http://127.0.0.1:8849/?dev=1&oniTest=run) | 正式規則，從 0:00 開始，隔離 DEV 存檔。 |
+| [尾王直達](http://127.0.0.1:8849/?dev=1&oniTest=boss) | 全血第四波，照常解封，左下可重置或切換快測。 |
+| [繞屋快測](http://127.0.0.1:8849/?dev=1&oniTest=chase) · [雷達破柱快測](http://127.0.0.1:8849/?dev=1&oniTest=pillar) | 分別從房屋兩側及石柱受擊 2/3 開始。 |
+| [字型與 HUD](http://127.0.0.1:8849/c3b5-hud) | 必殺、普攻、階段、石柱、反擊、雷達與封印文案。 |
+| [iPad／手把區網尾王](http://192.168.50.107:8850/?dev=1&oniTest=boss) · [區網完整跑關](http://192.168.50.107:8850/?dev=1&oniTest=run) | 同一區網使用。左下可切換完整跑關、尾王與兩項快測。 |
+
+- **字型與石柱。** 本機顏楷子集的缺字包括「墜」「劈」。夜行町 Boss HUD 改用單一月星楷字型，44 筆固定樣張與題庫選詞均通過 cmap 覆蓋檢查。護甲顯示「妖力護甲・減傷 50%・回血中」，「石柱受擊 1/3」表示三擊中已受一擊。50% 減傷、每秒 0.3% 回血、三擊破柱與七秒 ×2 沿用。 [字型覆蓋](scratch/balance-round2/c3b5-font-coverage.json)
+- **封印音訊。** 共用建題原先會在近身時執行生詞教讀。現以既有熟練盒第 3 格判定聽辨題資格，播放一筆錄音並在播畢開放選詞義。錯答仍走原反噬，答對後才朗讀與顯示翻譯。缺音、播放失敗或中途離開時回到讀圖。Chrome 逐一驗證八關 32 波推送順序，另讓第一關四波與雨港一波實播 MP3。 [音訊驗證收據](scratch/balance-round2/c3b5-quiz-audio.json)
+- **舊版清理。** 現役選單已移除 A/B/C、R1～R4.1 與 D1/D2 舊入口。破城、街牆與舊三拍只由隔離的歷史測試使用。已封存 15 份由正式資產取代的 DEV 副本及 2 份來源 WAV，保留 SHA256、核准母帶及歷史瀏覽器工具。京都共用牆、通用備援圖及其他關卡素材仍供原有呼叫端使用。 [清理清冊](scratch/balance-round2/c3b5-cleanup.json) · [正式素材清冊](assets/img/stages/night-town/boss-finale-manifest.json)
+- **已測試。** 聚焦 175/175，完整現行 1,737 PASS／0 FAIL／1 既有 TODO。Chrome 實跑三連、五連、破柱、橫掃及直劈，另驗證窄通道繞行、雷達破壞與重開，以及區網畫面與模擬手把。自然全關操作、實體 iPad／手把由玩家驗收。未提交、推送或部署。 [聚焦](scratch/balance-round2/c3b5-focused.log) · [完整現行](scratch/balance-round2/c3b5-current.log) · [尾王 Chrome 收據](scratch/balance-round2/c3b5-chrome.json)
+
+## 2026-12-06｜C3-B4 夜行町尾王繞屋與石柱雷達
+
+**已鎖定 C3-B3 玩家驗收 12/12。** 正式核准疲憊收勢與喘氣、破防倒地與復起、狼牙橫掃及狼牙直劈，以及新舊動作造型一致性、流暢度和 D3 百鬼圍觀距離、數量、補充速度。以 `oniB3=all&oniRefill=3` 保留核准版供比較。 [遊戲設計主規格](docs/GAME_DESIGN_MASTER.md#c3-b3-大妖鬼四組動作與-d3-已核准)
+
+| DEV 入口 | 操作 |
+| --- | --- |
+| [B4 集中試玩](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=all&oniB4=all) | 按「開始／重置 Boss」，答題解封。全血開戰，兩項改動一起開啟。 |
+| [繞屋快測](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=all&oniB4=chase) | 解封後從現役房屋兩側開始，可站定觀察或沿屋移動。 |
+| [雷達破柱快測](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=all&oniB4=radar&oniPhase=2&oniPillarQuick=1) | 解封後從第二階段與石柱 2/3 開始。拉開觀察邊緣指向，再誘導一次重擊。 |
+| [區網 iPad／手把試玩](http://192.168.50.107:8848/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=all&oniB4=all) | 同一區網使用。左下「尾王候選與階段入口」可切換兩項快測。 |
+
+**已修改。** 尋路只接到夜行町尾王普通追擊。採既有地形資料、移動碰撞半徑 16 與逐段掃掠，直路沿用速度 210 及普攻停止距離 78。遇阻搜尋附近障礙角點，保留有效的下一個角點，重算最短間隔 0.42 秒。金色雷達石柱沿用現役石柱點陣、原雷達投影及破壞狀態，超距附方向箭頭。玩家後續確認兩項整體行為正常，納入 C3-B5。
+
+**已測試。** 聚焦 146/146，完整現行 1,728 PASS／0 FAIL／1 既有 TODO。Chrome 158 固定種子 1206，現役房屋兩側的 B4 與 B3 起始距離皆為 236，結束為 78 與 183.5。另以牆角、多棟建築、窄通道與持續移動的受控地形驗證，逐幀碰撞皆通過，位移最多每 1/60 秒 3.5 單位。雷達已測近、中、四向超距、破壞當幀、重開、標記共存、三種雷達樣式、四種遊戲畫面尺寸及模擬手把。區網素材門禁已驗證。B4 自然手感、實體 iPad 與實體手把待玩家驗收。未提交、推送或部署。 [Chrome 數據](scratch/balance-round2/c3b4-chrome.json) · [平板畫面](scratch/balance-round2/c3b4-radar-1180.png) · [聚焦](scratch/balance-round2/c3b4-focused.log) · [完整現行](scratch/balance-round2/c3b4-current.log)
+
+**Chrome 戰鬥複驗。** B4 集中入口的三連與五連每擊均實際落地，疲憊 67／67 幀。誘導第三擊破柱後，倒地與復起 124 幀維持 ×2，橫掃與直劈各 51 幀覆蓋預警、有效與收招。 [三連](scratch/balance-round2/c3b4-b4-exhaust-three-1170-1206.json) · [五連](scratch/balance-round2/c3b4-b4-exhaust-1170-1206.json) · [破柱](scratch/balance-round2/c3b4-b4-down-1170-1206.json) · [橫掃](scratch/balance-round2/c3b4-b4-sweep-1170-1206.json) · [直劈](scratch/balance-round2/c3b4-b4-cleave-1170-1206.json)
+
+**結案後整併盤點。** 可先固定 B3／D3 加上驗收後的 B4 設定，明確遷移核准圖集與索引。再逐一核對 R2、R3、R4、R4.1、D1／D2 與舊動畫開關的呼叫端及測試用途。舊候選圖按清冊與 SHA256 封存，待正式回歸通過後收斂 DEV 入口。本輪只有盤點。
+
+## 2026-12-06｜C3-B3 大妖鬼玩家驗收 12/12，DEV 8847
+
+已整合疲憊、破防倒地、橫掃及直劈。角色參考直接取自現役站姿、跑步、跳砸、旋轉及衝刺圖集的實際畫格。沿用既有跳砸的 ImageGen、去背、局部變形補間、腳點校準及 WebP 圖集流程。R4.1 留下的 `oni-idle.png` 和 `slam-03.png` 經核對為舊版素材。 [新舊動作造型並排](art/stage1-night-town/boss-motion/c3b3/live-and-c3b3-comparison.png) · [生成紀錄、現役取樣和獨立動畫](docs/GAME_DESIGN_MASTER.md#c3-b3-大妖鬼四組動作與-d3-已核准)
+
+| 本機入口 | 試玩內容 |
+| --- | --- |
+| [B3 全動作](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=all) | 全血起戰，四組新動作一起啟用，使用 R4.1 D3。 |
+| [A 疲憊收勢](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=exhaust&oniPhase=3) | 完成五連後，觀察 2.5 秒內跪下、喘息及復起。 |
+| [B 破柱倒地](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=down&oniPhase=2&oniPillarQuick=1) | 石柱已有兩擊，誘導重擊破柱，觀察七秒側倒、喘息及復起。 |
+| [C 狼牙橫掃](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=sweep) | 近身引出第一招橫掃。 |
+| [D 狼牙直劈](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3&oniB3=cleave) | 近身引出第一招直劈。 |
+| [R4.1 D3 原版](http://127.0.0.1:8847/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3) | 原戰鬥、原動作及相同圍觀密度。 |
+
+**已在 Chrome 測試。** 使用真實出招與畫布 RGB 像素讀取。三連後疲憊 65/65 幀，五連後 66/66 幀，第三擊破柱後 120/120 幀且全段 ×2，橫掃 47/47 幀，直劈 51/51 幀。普攻快測停用玩家武器以隔離畫布像素；重疊屋面沿用虛弱時的淡出方式。集中入口的四份圖集皆載入成功，R4.1 原版維持原圖集。 [三連](scratch/balance-round2/c3b3-b3-exhaust-three-1170-1206.json) · [五連](scratch/balance-round2/c3b3-b3-exhaust-1170-1206.json) · [破柱](scratch/balance-round2/c3b3-b3-down-1170-1206.json) · [橫掃](scratch/balance-round2/c3b3-b3-sweep-1170-1206.json) · [直劈](scratch/balance-round2/c3b3-b3-cleave-1170-1206.json) · [入口隔離](scratch/balance-round2/c3b3-entry-check.json)
+
+**B3 工程基準。** 聚焦 137/137（包括尾王、C3-A 相鄰簽名、隔離和索敵），完整現行 1,719 PASS／0 FAIL／1 既有 TODO。 [聚焦](scratch/balance-round2/c3b3-focused.log) · [完整現行](scratch/balance-round2/c3b3-current.log)
+
+## 2026-12-06｜C3-B2-R4.1 百鬼圍觀收尾與正式動作母帶，DEV 8846
+
+**R4 人驗 5/6 通過。** 五連後 Boss 可見、鏡頭自然、小妖避開玩家、補怪與圍觀氛圍的方向已核准。R4.1 把 Boss 理想距離擴為 480–780、玩家避讓距離擴為 270–420。個別延遲、原速、地形避讓及尾王戰鬥參數沿用。補充安全上限由原普通難度的 80 調為此決戰限定 160 個總實體，保留慢幀延後。常規出怪與其他關卡仍用原難度設定。 [R4.1 規格](docs/GAME_DESIGN_MASTER.md#c3-b2-r41-百鬼圍觀收尾與大妖鬼正式動畫)
+
+| 入口 | 用途 |
+| --- | --- |
+| [R4 原版／D1](http://127.0.0.1:8846/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniRefill=1) | 原距離及補怪速度。 |
+| [R4.1 基準／D2](http://127.0.0.1:8846/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=2) | 2–4 秒間隔，每批 1–3 隻。 |
+| [R4.1 快補／D3](http://127.0.0.1:8846/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniRefill=3) | 增加一批補兩至三隻的機率，2.2–3 秒間隔。 |
+| [疲憊動畫整合入口](http://127.0.0.1:8846/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniPhase=3&oniRecoveryArt=1) · [倒地動畫整合入口](http://127.0.0.1:8846/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniR41=1&oniPhase=2&oniPillarQuick=1&oniRecoveryArt=1) | 五連後疲憊或第三次柱擊倒地。暫用現有畫面，待指定 WebP 圖集。 |
+
+**定點六分鐘及十分鐘壓測。** 同一種子 1206、32 隻起始小妖、1170×720 Chrome。下列定點數量與距離中位數在兩時點一致。距離從 Boss 腳點或玩家座標計算，畫面數量以視野內的怪物座標計。
+
+| 模式 | 首分鐘補入／達上限 | Boss 900 內／畫面內 | 實際距 Boss／距玩家中位數 | 峰值／FPS／p95 |
+| --- | ---: | ---: | ---: | ---: |
+| R4 D1 | 20／183.4 秒 | 79／67 | 430.8／409.1 | 80／60.0／16.7–16.8 ms |
+| R4.1 D2 | 30／342.6 秒 | 159／79 | 636.1／587.0 | 160／60.0／16.7–16.8 ms |
+| R4.1 D3 | 47／291.8 秒 | 159／85 | 637.1／594.8 | 160／60.0／16.7–16.8 ms |
+
+**移動誘敵測試。** 保持相同基本移速與固定走位，讓尾王實際出招，關閉玩家武器以辨識波及來源。D2、D3 六分鐘均由尾王擊殺 13 隻；十分鐘分別擊殺 15、17 隻，掉落 30、34 XP，實拾 24、22 XP。D3 六分鐘已有 159 隻在 Boss 900 單位內，D2 為 153 隻。定點有效圍觀數約兩倍，鏡頭同時可見量約 1.18–1.27 倍。受控規格下推薦優先試 D3，保留 D2 作為基準。 [壓測數據](scratch/balance-round2/c3b2r41-stress.json) · [R4.1 D3 定點畫面](scratch/balance-round2/c3b2r41-d3-360s.png)
+
+**素材準備。** 已定位現役角色參考和跳砸最後一格，交付兩個完整 Gemini 提示詞、原始 MP4 存放路徑、抽幀去背及腳點合約。兩支正式母帶尚未取得。整合入口只在明確選擇時請求兩份 DEV 圖集，逐格查 alpha；缺圖或有透明空格便使用現有暫代姿勢。 [參考、提示詞與檔名](docs/GAME_DESIGN_MASTER.md#gemini-上傳參考圖片)
+
+**已測試。** 聚焦 119/119，完整回歸 1,718 PASS／0 FAIL／1 既有 TODO。Chrome 原頁完整五連後 64/64 幀有 Boss 像素，第三次柱擊後七秒 ×2 期間 120/120 幀有 Boss 像素。兩份圖集尚缺，整合入口收到 204 並正確回落，另以測試圖集驗證最後一格透明會拒絕載入。第一輪擴距測試在原誘敵路線未命中；R4.1 改用接地位置反應並在兩版都用相同的較廣誘敵路線重跑，實際波及和靈玉拾取通過。正式動畫、實機效能與自然圍觀密度尚待玩家驗收。本輪未提交、推送或部署。 [五連原頁](scratch/balance-round2/c3b2r41-r41-phase3-retreat-1170-1206.json) · [破柱原頁](scratch/balance-round2/c3b2r41-r41-phase2-pillar-1170-1206.json) · [聚焦](scratch/balance-round2/c3b2r41-focused.log) · [完整回歸](scratch/balance-round2/c3b2r41-current.log)
+
+## 2026-12-06｜C3-B2-R4 動作修復與百鬼雙向避讓，DEV 8845
+
+**R3 人驗回報為 8 項通過、3 項需修改。** 已具名核准三連重砸及波及傷害、擊退、擊殺掉落、拾取經驗。其餘三項通過的名稱未隨回饋提供。五連反擊消失、破柱倒地演出與圍觀行為仍待 R4 玩家複驗。波及機制已鎖定。 [R4 設計與動畫製作規格](docs/GAME_DESIGN_MASTER.md#c3-b2-r4-動作修復與百鬼雙向避讓隔離-dev)
+
+| 尾王入口 | 操作 |
+| --- | --- |
+| [R3 原版](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR3=1) | 答對封印，由全血開始。 |
+| [R4 尾王直達／D1](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniRefill=1) | 預設候選。每 3–5 秒補 1–2 隻。 |
+| [R4 尾王直達／D2](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniRefill=2) | 比較每 2–4 秒補 1–3 隻。 |
+| [R4 五連快測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniPhase=3) | 答對後開五連，最後一拍閃開後可持續撤退或貼近反擊。 |
+| [R4 破柱快測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR4=1&oniPhase=2&oniPillarQuick=1) | 答對後石柱已有兩擊，誘下一次實際落地擊破。正式倒地動畫待母帶。 |
+
+**五連消失根因。** R3 原頁實際五拍落地後，撤離令鏡頭把 Boss 帶出畫布。可見問題出在取景，即使該幀的收招圖格有效。R4 用原 Boss 實體與畫格同時取景兩個角色，保留 2.5 秒與七秒 ×2，重疊屋面只在虛弱期間降低遮擋。 [R3 實際畫布重現](scratch/balance-round2/c3b2r4-r3-phase3-retreat-1170-1206.json) · [R4 畫面](scratch/balance-round2/c3b2r4-r4-phase3-retreat-1170-1206.png)
+
+**動畫交付。** 兩組獨立的 Gemini 提示詞、連續抽幀規格、圖集與按戰鬥狀態計時的接線已備妥。正式疲憊與倒地母帶尚缺，等待玩家選片後再加工；本機目前顯示既有收招姿勢及破防暫代姿勢。
+
+**已測試。** 聚焦 116/116。完整現行回歸 1,715 PASS／0 FAIL／1 既有 TODO。Chrome 原頁使用遊戲鍵盤事件與原幀迴圈走完整連砸，從最終畫布驗證 Boss 圖像像素。1170×720 三連 64 幀、五連撤離 63 幀、五連貼近反擊 64 幀均有可見像素；反擊時實際妖刀命中也保留畫面。破柱逐幀 123 幀，完整走完七秒 ×2。 [R4 三連](scratch/balance-round2/c3b2r4-r4-phase2-retreat-1170-1206.json) · [R4 五連撤離](scratch/balance-round2/c3b2r4-r4-phase3-retreat-1170-1206.json) · [R4 反擊受傷](scratch/balance-round2/c3b2r4-r4-phase3-approach-1170-1206.json) · [R4 破柱](scratch/balance-round2/c3b2r4-r4-phase2-pillar-1170-1206.json) · [聚焦](scratch/balance-round2/c3b2r4-focused.log) · [完整回歸](scratch/balance-round2/c3b2r4-current.log)
+
+**壓測。** 使用相同種子 1206、32 隻起始小妖及 1170×720 Chrome。定點不殺的累積測試兩版都限在 80 個實體，D1 首分鐘補 20 隻、183.4 秒達上限，D2 補 27 隻、134.1 秒達上限。達上限後，六與十分鐘都保留 79 隻小怪及尾王；畫面實際範圍內分別約 67／64 隻。定點兩版均 60 FPS、p95 16.7–16.8 ms。下表另用等速固定路徑誘敵，保留實際尾王攻擊、靈玉及拾取。每次效能取樣 120 個 Chrome rAF 間隔。 [壓測原始數據](scratch/balance-round2/c3b2r4-stress.json) · [D1 畫面](scratch/balance-round2/c3b2r4-d1-360s.png) · [D2 畫面](scratch/balance-round2/c3b2r4-d2-360s.png)
+
+| 補怪／誘敵時間 | 峰值實體／當下可見小妖 | 累計靈玉／地面剩餘 | 掉落 XP／實拾 XP | 平均 FPS／p95 |
+| --- | ---: | ---: | ---: | ---: |
+| D1／6 分鐘 | 79／66 | 38／31 | 76／14 | 59.5／16.8 ms |
+| D2／6 分鐘 | 80／67 | 42／31 | 84／22 | 59.5／16.8 ms |
+| D1／10 分鐘 | 80／68 | 41／34 | 82／14 | 60.0／16.8 ms |
+| D2／10 分鐘 | 80／71 | 43／32 | 86／22 | 60.0／16.8 ms |
+
+D1 先作預設，保留 D2 切換。D1 補怪爬升較慢；在這組控制下，兩版滿載表現接近，D2 較早達安全上限且產出較多經驗。980×720 原生 2D 追加核對的兩局分別在兩拍、三拍後提前收招，反擊畫布 92/92、91/91 都有 Boss 像素，2D 完整五連未驗證。自然密度、手感、長局經驗及實機效能仍待玩家複驗。此輪本機 DEV，未提交、推送或部署。 [原生 2D 兩局](scratch/balance-round2/c3b2r4-r4-phase3-retreat-980-1206-flat.json) · [第二局](scratch/balance-round2/c3b2r4-r4-phase3-retreat-980-1207-flat.json)
+
+## 2026-12-06｜C3-B2-R3 百鬼自然圍觀與波及傷害，DEV 8845
+
+**R3 試作紀錄。** R2 C 的三連與五連節奏已獲玩家實機確認。R3 修正 2.5 秒反擊期間讀到全透明圖格的問題，暫借原圖集的有效收招姿勢；玩家後續仍發現五連撤離時有取景問題。百鬼依個別距離、反應時間與原速度圍觀，視野外低頻補充。尾王的兩種普攻、跳砸、每拍連砸、旋轉和衝刺可沿實際傷害判定波及小妖，靈玉可正常拾取。 [R3 設計](docs/GAME_DESIGN_MASTER.md#c3-b2-r3-百鬼自然圍觀與波及傷害隔離-dev)
+
+| 入口 | 操作 |
+| --- | --- |
+| [R3 尾王直達](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR3=1) | 按「開始／重置 Boss」，答對封印。從全血開始，可誘尾王打小妖。 |
+| [R3 三連快測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR3=1&oniPhase=2) | 答對後立刻試 50% 三連與 2.5 秒反擊。 |
+| [R3 五連快測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniR3=1&oniPhase=3) | 答對後立刻試 25% 五連與 2.5 秒反擊。 |
+| [R3 第一關完整跑關](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&c3aRun=1&oniR3=1) | 按「開發選關 → 直接進關」，從 0:00 開始。 |
+| [R2 C 原版比較](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniRing=24&oniSmash=1) | 保留原版的 24 隻圍陣及收招畫格。 |
+
+**已測試。** 聚焦 111/111。現行回歸 1,710 PASS／0 FAIL／1 既有 TODO。Chrome 原頁五個入口皆可啟動，學生頁分流通過。受控 Chrome 三連與五連各取樣 151 個反擊更新幀，每幀畫出有效圖格，反擊結束恢復追擊。五連的第三次柱擊切入完整七秒 ×2。已測全部傷害型招式、一次命中與一次掉落、落點與衝刺截斷、重甲存活、其他首領排除、技能統計不受波及、拾取靈玉升級、讀題暫停、保留最後一單、尾王死亡停止補充、結算及重開。 [聚焦](scratch/balance-round2/c3b2r3-focused.log) · [完整回歸](scratch/balance-round2/c3b2r3-current.log) · [Chrome 收據](scratch/balance-round2/c3b2r3-chrome.json) · [五連收勢](scratch/balance-round2/c3b2r3-five-fatigue.png)
+
+**受控壓測。** Chrome 1170×720、種子 1206，完整入口以排程夾具前進到尾王。固定王位及油量做 360 秒人口壓測。解封保留 37 隻圍觀怪，補入 41 隻，最高 80 個敵人實體（含兩位首領）。主要補充間隔約 4–8 秒，額外散入約 1 秒；量到 19 個不同的首次移動幀。達上限時的 120 個 rAF 間隔為平均 49.3 FPS、p95 16.8 ms。這是桌面受控條件。自然跑關、實際刷經驗效率、手感及實體 iPad／手把未驗證。此輪本機 DEV，未提交、推送或部署。 [滿載場景](scratch/balance-round2/c3b2r3-full-crowd.png)
+
+## 2026-12-06｜C3-B2-R2 百鬼圍陣與連續重砸，DEV 8845
+
+玩家 PC 試玩肯定獨立決戰，可專心對付尾王。街牆變化感受不明顯，半透明旁觀怪像異常，跳砸則得到正面回饋。C 候選以全不透明、可擊敗的外圈小怪，以及三連和五連重砸回應。正式版與早期 A.1、B 對照依各自入口保留。 [玩法設計](docs/GAME_DESIGN_MASTER.md#c3-b2-r2-百鬼圍陣與連續重砸隔離-dev)
+
+| 候選 | 尾王直達 | 第一關完整 |
+| --- | --- | --- |
+| A.1 原獨立決戰 | [尾王](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full) | [完整](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&c3aRun=1) |
+| B 破城＋鬼神狂宴 | [尾王](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniFinale=1) | [完整](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&c3aRun=1&oniFinale=1) |
+| C 圍陣＋連砸 | [尾王與集中對照](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniRing=24&oniSmash=1) | [完整](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&c3aRun=1&oniRing=24&oniSmash=1) |
+
+尾王直達按「開始／重置 Boss」並答對封印。完整入口按「開發選關 → 直接進關」。左下「A/B/C 對照與階段入口」可切換。 [三連快測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniRing=24&oniSmash=1&oniPhase=2) · [五連快測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniRing=24&oniSmash=1&oniPhase=3) · [圍陣單測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniRing=24) · [連砸單測](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b=2&oniDuel=1&bossLab=1&bossWave=4&bossHp=full&oniSmash=1)
+
+| 同場圈量比較（1170×720 Chrome） | 16 隻 | 24 隻 | 32 隻 |
+| --- | ---: | ---: | ---: |
+| 全不透明實際畫出 | 16 | 24 | 32 |
+| 覆蓋八個 45° 方位 | 8 | 8 | 8 |
+| 平均 FPS／p95 幀間隔 | 54.8／17.1 ms | 57.6／16.8 ms | 58.2／16.8 ms |
+
+**24 隻是視認候選。** 16 隻較疏，32 隻在街角及 HUD 周邊較擠。同一種子每組量 95 個無頭 Chrome 幀間隔，樣本供桌面受控參考。尾王移動後，實測 22 隻存活怪的目標跟著移動。圍陣最大移動速率與原速度相同，無普通敵彈、接觸扣油或增援。擊殺實際掉一顆原有寶石，拾取 2 XP。技能實測十三招可打合法尾王，其中風穴已修正外圈聚團搶走合法尾王爆點的情況。 [三種密度與連砸畫面](scratch/balance-round2/night-town-oni-c3b2-r2/contact-sheet.webp) · [C Chrome 收據](scratch/balance-round2/night-town-oni-c3b2-r2/probe.json)
+
+**重砸驗證。** C 直達與完整入口在基礎步速 230、無衝刺下各走過三加五拍、零扣油。快測亦各自完成三拍與五拍，實測每次在固定點落地。額外用真落地打出第三擊破柱，立即中斷餘拍並進 7 秒 ×2。最後一單與讀題停戰實測通過。完整入口的尾王片段使用排程夾具前進。
+
+**固定策略 A/B/C。** 種子 1206–1208，各 3 場尾王直達，沿用固定構築和誘柱走位。三組均 3/3 擊倒、3/3 破柱，受傷與死亡皆 0。尾王平均耗時 A 98.58 秒、B 96.23 秒、C 94.78 秒。C 三局均進入 50%／25% 技能階段。此組結果供候選比較。 [逐場紀錄](scratch/balance-round2/night-town-oni-c3b2-r2-abc/abc.json)
+
+**測試。** 聚焦 88/88，完整現行回歸 1,703 PASS／0 FAIL／1 既有 TODO。舊 A.1、B 兩入口、C 六個原頁入口及學生分流皆以 Chrome 檢查。本輪限本機，維持既有 Git HEAD。 [聚焦](scratch/balance-round2/c3b2r2-focused.log) · [完整回歸](scratch/balance-round2/c3b2r2-current.log) · [A](scratch/balance-round2/night-town-oni-c3b2-r2-a-recheck/probe.json) · [B](scratch/balance-round2/night-town-oni-c3b2-r2-b-recheck/probe.json) · [C 原頁](scratch/balance-round2/c3b2r2-native.log)
+
+**玩家待驗。** 建議先用五連快測感受落地及反擊節奏，再完整跑關試帶貨解封、誘柱，以及穿越百鬼圍陣時的視認。完整自然跑關和真機效能仍待確認，正式普攻／倒地連續動畫沿用母帶選片與抽幀流程。
+
+## 2026-12-06｜C3-B2-B 鬼神狂宴，DEV 8845 待玩家驗收
+
+**已實作、已測試。** 尾王 25% 觸發「鬼神踏進 → 飛鬼墜地 → 狼牙終斬」。三拍各自鎖定，若原處無合法出招路徑，衝刺及終斬會嘗試沿地形短步調位一次；仍無命中路徑或無鞋退路才略拍。收勢 2.5 秒維持當時倍率，第三次柱擊立即切為完整七秒 ×2。保留不鎖血、破城撞牆判定、原石柱、原 BGM 切換。此版使用既有 raster 及暫代動作。
+
+| A/B 切換 | 尾王直達，按「開始／重置 Boss」 | 第一關完整，按「開發選關 → 直接進關」 |
+| --- | --- | --- |
+| A：C3-B2-A.1 | [原版尾王決戰](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&bossLab=1&bossWave=4&bossHp=full&c3b=2&oniDuel=1) | [原版第一關](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3aRun=1&c3b=2&oniDuel=1) |
+| B：C3-B2-B | [三階段尾王直達](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&bossLab=1&bossWave=4&bossHp=full&c3b=2&oniDuel=1&oniFinale=1) | [完整第一關與三階段尾王](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3aRun=1&c3b=2&oniDuel=1&oniFinale=1) |
+
+| 驗收階段 | 玩家確認事項 |
+| --- | --- |
+| 完整跑關 | 前三波試配送、升級、生存。帶最後一件貨答對尾王封印，確認圍觀、敵彈淡出、前波首領及安全配送。可留貨到四王全倒，試交貨後結算。 |
+| 100%–50% 大妖鬼降臨 | 護甲及回血可讀。誘三次重擊破柱，確認七秒 ×2、收招後可近身。 |
+| 50%–25% 鬼神破城 | 讀題或破防跨門檻，確認轉階排在收招後；用原牆位置繞行反打，確認實體捷徑。 |
+| 25%–0% 鬼神狂宴 | 無鞋逐拍側走、離開重鎖落點、再走出窄斬帶。屋角確認先調位或合理略拍。確認青色收勢提示與金色破防提示可區分，直打高輸出可提前擊殺。 |
+| 特殊路徑 | 保留兩次柱傷進第三階段，讓任一拍命中石柱。中斷後保留七秒破防，連段不重開。分別試暫停、讀題、死亡、重開及結算。手感及 iPad／手把由玩家驗收。 |
+
+**A.1 修復。** 四王擊倒時保留已取貨物，等答題結束再結算。解封後維持停止派單，最後一單等候期在四王皆倒時停止被動耗油。結算、失敗及尾王擊殺清理相應戰鬥狀態。Chrome 驗證 16 隻圍觀、敵彈淡出零傷、前波 Boss 保留、最後一單入帳、破城開路、石柱與真實 13 招傷害入口，學生頁零候選素材請求。A、B 四入口使用原頁開局與 Canvas 繪製另驗；全流程的尾王短測以排程夾具前進至第四波。 [A.1 Chrome 收據](scratch/balance-round2/c3b2b-a1-recheck/probe.json) · [B Chrome 收據](scratch/balance-round2/night-town-oni-c3b2-b/probe.json) · [原頁四入口](scratch/balance-round2/c3b2b-native-chrome.log) · [三拍及疲憊畫面](scratch/balance-round2/night-town-oni-c3b2-b/contact-sheet.webp)
+
+**固定種子 A/B。** 1206–1215、每版 10 場尾王直達，使用同一套誘柱／走位策略與無鞋、無衝刺的固定構築（妖刀 4、落雷 3、靈針 3、結界 3，攻擊被動 1）。沿用 Chrome 探針、遊戲實際戰鬥更新與武器傷害，每步 1/60 秒。粒子是 `FX.stats()` 的共享池峰值。FPS 是每版 seed 1206、25% 以下的 149 個 Chrome 桌面無頭 rAF 間隔。 [逐場 JSON](scratch/balance-round2/night-town-oni-c3b2-ab/ab.json)
+
+| 指標 | A.1 | B |
+| --- | ---: | ---: |
+| 擊倒尾王／死亡 | 10/10／0 | 10/10／0 |
+| 平均戰鬥秒數（範圍） | 98.04（93.70–101.50） | 96.24（91.22–100.48） |
+| 三擊破柱率 | 10/10 | 10/10 |
+| 解封至第一／二／三次柱擊，平均秒數 | 2.20／6.08／17.62 | 2.20／6.08／17.62 |
+| 半血／高潮開始／收勢 | 10／未啟用／未啟用 | 10／10／10 |
+| 破防內平均實收傷害 | 204.16 HP | 204.16 HP |
+| 平均 FPS／p50、p95 幀間隔 | 49.1／16.7、33.3 ms | 49.1／16.7、33.4 ms |
+| 共享池粒子峰值 | 236 | 236 |
+
+| 招式實際扣油／出招次數 | A.1 | B |
+| --- | ---: | ---: |
+| 橫掃／直劈 | 0/40、0/40 | 0/51、0/41 |
+| 平時跳砸／旋狩／衝刺 | 0/80、0/71、0/20 | 0/69、0/62、0/21 |
+| 半血坍落 | 0/10 | 0/10 |
+| 高潮衝刺／跳砸／終斬 | 未啟用 | 0/10、0/10、0/10 |
+
+固定策略會誘柱，全部取到七秒窗；出招扣油率受預警幾何、構築及策略影響。受控靜止命中測試另驗三拍 20／20／18。開地 Chrome 過三拍實際退路約 208／168／48 世界單位，基本步速 230，零扣油。調位前短測常因屋角略掉衝刺與終斬，調位後這批十局各拍皆成立。長局自然路線、廣泛構築、真人死亡分布與實體裝置效能待驗。
+
+**素材與後續。** 已整理 Gemini 提示詞、合法來源錨點、按自然時間連續抽幀、檔名、去背／圖集與畫面驗證，以及其他七關的各自攻略、停追、三波教學與地形方案。正式動畫缺新母帶與玩家選片，其餘七關僅設計。 [動畫製作與時序](docs/GAME_DESIGN_MASTER.md#正式動畫母帶與接線準備) · [其他七關](docs/GAME_DESIGN_MASTER.md#其他七關決戰規劃唯讀待逐關立項)
+
+**回歸。** 聚焦 49/49，完整現行回歸 1,697 PASS／0 FAIL／1 既有 TODO。DEV 8845 維持運作，本輪範圍為本機 DEV。 [聚焦收據](scratch/balance-round2/c3b2b-focused.log) · [現行回歸收據](scratch/balance-round2/c3b2b-current.log)
+
+## 2026-12-06｜C3-B2-A.1 尾王獨立決戰 DEV
+
+- 第一關尾王答對解封即停止小怪生成、百鬼夜行、伏擊與派單。最多 16 隻小怪退到外圍圍觀，退出索敵、碰撞和掉落。普通敵彈無傷淡出。前波首領仍在戰鬥與通關名單內。已取委託可照常送達、讀題與領獎，未取委託收起。只在 loopback `c3b=2&oniDuel=1` 啟用。[獨立決戰設計](docs/GAME_DESIGN_MASTER.md#b2-a1-尾王獨立決戰隔離-dev待玩家驗收)
+- 完整石柱試行 50% 減傷及原每秒 0.3% 回血，三次重擊破柱後永久解除兩項效果。七秒 ×2 保留，半血破城會等完整破防結束。原普攻、三招特殊攻擊、追擊和半血破城均沿用。B2-B 高潮連段暫停。
+- 聚焦 43/43，完整現行回歸 1,691 PASS／0 FAIL／1 既有 TODO。Chrome 兩入口用種子 1206 驗小怪抽離、普通敵彈零傷、天狐落雷索敵、護甲 20→10、三擊破柱、七秒 ×2 及破城開路。直達測無貨、死亡及重開。完整入口驗解封前補單、生成、百鬼夜行、耗油與升級，並以快轉前三波的夾具驗最後一單、讀題、前波首領及通關後重開。兩入口均驗暫停。原 B2-A 兩入口及學生入口隔離也驗證通過。未提交、推送、部署。[聚焦測試](scratch/balance-round2/c3b2-a1-focused.log) · [現行回歸](scratch/balance-round2/c3b2-a1-current-test.log) · [Chrome 收據](scratch/balance-round2/night-town-oni-c3b2-a1/probe.json) · [圍觀畫面](scratch/balance-round2/night-town-oni-c3b2-a1/contact-sheet.webp) · [B2-A 對照](scratch/balance-round2/night-town-oni-c3b2-a-after-a1/probe.json)
+
+| 尾王直達 DEV | 第一關完整跑關 DEV |
+| --- | --- |
+| [開始／重置 Boss](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&bossLab=1&bossWave=4&bossHp=full&c3b=2&oniDuel=1) | [開發選關 → 直接進關](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3aRun=1&c3b=2&oniDuel=1) |
+
+| 玩家驗收 | 觀察重點 |
+| --- | --- |
+| 解封前後 | 前段照常配送、升級及生存。解封後小怪與敵彈退出戰鬥，圍觀清楚，走位與索敵不受干擾。 |
+| 最後一單 | 帶貨解封後可走到目的地安全讀題。送達或答錯後能回到決戰，沒有新委託。無貨時可直接打王。 |
+| 石柱與破城 | 護甲與回血提示清楚，三擊破柱後輸出回報明顯。破防中壓過半血時，先用完七秒，再躲破城。 |
+| 前波首領、結算與裝置 | 若還有前波首領，確認仍可攻略。檢查暫停、重試、結算，以及自然跑關與實體 iPad 效能。 |
+
+## 2026-12-06｜C3-B2-A 半血破城 DEV 試作
+
+- 夜行町的配送屋腳印與取貨共用 `houseId`，現有鳥居沒有碰撞。試作採獨立街牆，新增可繞行的障礙，倒塌時移除該牆實體碰撞並開通捷徑。既有牆圖與動作圖集暫代，正式怒吼、破城及倒地連續影片待製作。僅在 loopback `c3b=2` 第四波啟用。[候選比較與設計](docs/GAME_DESIGN_MASTER.md#b2-a-半血破城本機待玩家驗收)
+- 50% 初次扣血觸發鎖存。保留當前收招、破柱七秒 ×2 和讀題停戰。1.45 秒固定預警後倒塌，沿用三招獨立特殊攻擊。無鞋退路檢查無解時仍開路，當次坍落零傷害。無合格牆址時只播放怒吼。
+- 聚焦 40/40。完整回歸 1,688 PASS／0 FAIL／1 既有 TODO。Chrome 兩入口量到無鞋 230 世界單位／秒、閃避零傷，牆前停在相對座標 −35.5、破城後走到 +91。保留石柱回血與完整破防，讀題凍結待發及進行中的轉階，學生入口零試點請求。另複驗舊版 R4.1 兩入口。完整跑關入口短測以排程夾具快轉前面三波。未提交、推送、部署。[聚焦測試](scratch/balance-round2/c3b2-a-focused.log) · [完整回歸](scratch/balance-round2/c3b2-a-current-test.log) · [Chrome 收據](scratch/balance-round2/night-town-oni-c3b2-a/probe.json) · [破城四態](scratch/balance-round2/night-town-oni-c3b2-a/contact-sheet.webp) · [R4.1 對照](scratch/balance-round2/night-town-oni-c3b1-after-b2a/probe.json)
+
+| 尾王直達 DEV | 第一關完整跑關 DEV |
+| --- | --- |
+| [開始／重置 Boss](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&bossLab=1&bossWave=4&bossHp=full&c3b=2) | [開發選關 → 直接進關](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3aRun=1&c3b=2) |
+
+| 玩家驗收 | 觀察重點 |
+| --- | --- |
+| 怒吼與撤離 | 無鞋在紅圈內看到固定預警後走出，確認危險邊界和 1.45 秒節奏。 |
+| 地形與反打 | 牆前可繞路。倒下後從原牆位穿過，確認捷徑能用來回身貼近 Boss。 |
+| 半血與石柱 | 帶柱打過半血並觀察回血。另在七秒破防內打過半血，確認倍率、完整窗口及破柱狀態。 |
+| 讀題與自然跑關 | 讀題能完整停戰，配送屋仍可達。確認自然跑關、實體 iPad 畫面與效能，以及手把操作。 |
+
+B2-A 待玩家驗收，B2-B 高潮連段仍是設計候選。
+
+## 2026-12-05｜C3-B1 R4.1 石柱玩家驗收結案
+
+- **玩家六項全部通過，機制及現有視覺定案。** 跳砸、旋轉、衝刺皆可傷單柱，三次獨立有效重擊破壞，各段只記一次。完整柱每秒回最大 HP 0.3%，累計上限 200%，取代原時間回血；破柱永久停止回血，破防 7 秒且玩家傷害 ×2。核准雙層金色光暈、幅度 8／0.40 秒受擊震動、前兩擊各 14 顆及最後 22 顆碎石與既有塵屑。正式倒地影片及實體 iPad 效能仍待驗。
+- DEV 8845 聚焦 26/26，Chrome 尾王直達及完整跑關入口均通過受控短測，學生入口零試點載入。完整現行回歸 1,685 PASS／0 FAIL／1 既有 TODO。未提交、推送、部署。[Chrome 收據](scratch/balance-round2/night-town-oni-c3b1-r41/probe.json) · [完整回歸](scratch/balance-round2/c3b-b1-r41-current-test.log)
+
+## 2026-12-05｜C3-B1 R4 妖力石柱候選
+
+- 玩家提出發光、逐擊受損、完整柱供應回血及破柱後停止回血。R4 單柱三次獨立特殊攻擊破壞，每擊震動落石並顯示進度；每招每段最多一次，前兩擊保持原攻擊流程。完整柱每秒恢復最大 HP 0.3%，沿用既有累計上限 200%，取代而非疊加原時間回血；無柱或破柱後為零。破防 7 秒、玩家傷害 ×2；正式倒地動畫仍待製作。多柱／護甲機制先保留為進階候選。
+- R4 聚焦 26 PASS；Chrome 兩入口以受控跳砸→旋轉→衝刺實際完成三擊、回血約 14.742 HP、破柱後全程停止回血、無鞋側閃衝刺零傷、原 5 點傷害變 10 點；學生入口無試點請求。完整回歸初次舊測試缺少 DEV mode fixture，補齊並保留既有斷言，重跑 1,685 PASS／0 FAIL／1 既有 TODO。自然誘導、美術發光與落石手感、正式倒地動畫、真機效能待驗，無提交推送部署。[R4 Chrome 收據](scratch/balance-round2/night-town-oni-c3b1-r4/probe.json) · [R4 回歸](scratch/balance-round2/c3b-b1-r4-current-test.log)
+
+## 2026-12-05｜C3-B1 R3 破防回報候選
+
+- 玩家回饋倒地旋轉站姿不自然，破柱回報不明顯。R3 移除旋轉站姿，暫以原收招姿態表示失衡；真正倒地影片尚待選片。破防候選 3.2→5 秒，玩家傷害 ×2，HUD 常駐倒數，傷害數字橙金色。未變更 C3-A/B0 數值，待玩家驗收。
+
+## 2026-12-05｜C3-B1 R2 石柱引導與三招破柱
+
+- B0 玩家實機七項全部通過，行為定案。B1 玩家尚未核准；依回饋加入常駐提示、跳砸落點與旋轉有效掃掠破柱、衝刺破柱距離 52→90。普通攻擊、玩家傷害範圍、追擊、特殊招式原時序及倒地 3.2 秒不改。
+- R2 沿用 8845 B1 入口，重新整理即可。聚焦 26 PASS；Chrome 兩條入口受控短測三招均破柱、錯位衝刺不破柱、無鞋側閃衝刺零傷害、倒地 3.2 秒且可受傷；學生入口零試點請求。完整現行回歸 1,685 PASS／0 FAIL／1 既有 TODO。旋轉及跳砸自然走位手感、石柱提示閱讀性、完整自然跑關、正式美術與真機待玩家驗收。未提交、推送、部署。[R2 Chrome 收據](scratch/balance-round2/night-town-oni-c3b1-r2/probe.json) · [R2 回歸](scratch/balance-round2/c3b-b1-r2-current-test.log)
+
+## 2026-12-05｜C3-B 夜行町近身普攻與封印石柱
+
+| 本機 DEV | 尾王直達 | 第一關完整跑關 |
+| --- | --- | --- |
+| C3-B0 普攻 | [開始／重置 Boss](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&bossLab=1&bossWave=4&bossHp=full&c3b=0) | [開發選關 → 直接進關](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3aRun=1&c3b=0) |
+| C3-B1 普攻＋單柱 | [開始／重置 Boss](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&bossLab=1&bossWave=4&bossHp=full&c3b=1) | [開發選關 → 直接進關](http://127.0.0.1:8845/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3aRun=1&c3b=1) |
+
+- **B0 行為玩家驗收七項全通過、定案。** 正式普攻連續影片仍待製作；不得重調已核准近身距離與普攻數值。 尾王解封後按腳點控制距離，78 停步、102 內可出招、120 重新追擊，58 身體間距。狼牙橫掃與直劈各有鎖向、前搖、命中窗口、收招及冷卻。兩條 Chrome 入口均量到 78 單位停步、橫掃命中扣油 7／擊退 38、無鞋走出直劈零傷害。其他七關 28 波的固定近身短測，都重現零距離抖動和無普攻預警的接觸傷害；何時修復留各關方案驗收。[B0 Chrome 收據](scratch/balance-round2/night-town-oni-c3b0/probe.json) · [逐波盤點](scratch/balance-round2/c3b-near-range-audit.json)
+- **B1 首版技術收據（歷史）。** 玩家回饋石柱外觀醒目但用途不明、跳砸與旋轉不能破柱、衝刺難誘導；修訂候選改為三招特殊攻擊皆可破柱、衝刺碰柱容許距離 52→90，柱上常駐短提示。倒地 3.2 秒不變，待新一輪玩家驗收。 無鞋側走可引鬼神踏進撞碎單柱，兩條 Chrome 入口均驗到錯位衝刺未破柱、正確誘導零傷害、倒地 3.2 秒、倒地期間可扣 Boss 血。石柱為待人審候選 raster，倒地暫用既有圖集演出。[B1 Chrome 收據](scratch/balance-round2/night-town-oni-c3b1/probe.json) · [實際畫面](scratch/balance-round2/night-town-oni-c3b1/contact-sheet.webp)
+- **B2 原始設計。** 前三王各教一個走位習慣，尾王組合普攻、誘導、地形變化與收尾節奏。B2-A 以卷首半血破城收據為準。B2-B 與其他關卡仍待後續設計。[設計與分階段實作計畫](docs/GAME_DESIGN_MASTER.md#phase-c3-b-夜行町魔王攻略)
+- **技術驗證。** 聚焦 25 通過。B0 里程碑現行回歸 1,680 通過，B1 最終 1,684 通過，兩次均為 0 失敗、1 既有 TODO。完整入口從正式 0:00 起始狀態進場，Chrome 以受控排程抵達第四波，正式入口零試點請求，正式存檔標記相同。另用 C3-A 原入口複驗三招、擊退與 Gemini 步態，核對已核准程式、圖音及原片雜湊。無提交、推送或部署。[B0 回歸](scratch/balance-round2/c3b-b0-current-test.log) · [B1 回歸](scratch/balance-round2/c3b-b1-current-test.log) · [C3-A 對照短測](scratch/balance-round2/night-town-c3a-control-after-c3b/probe.json)
+
+## 2026-12-05｜C3-A 夜行町大妖鬼玩家驗收結案
+
+- 玩家確認 R3 七項實機驗收全部通過。鎖定跳砸半徑 148、旋轉半徑 132／最高追擊 254／擊飛 220、衝刺寬 384／路徑長 320–424／越過鎖點 80／擊飛 280，以及現有攻擊圖音、時序與反擊窗口。
+- Gemini 影片版六項實機驗收全部通過，玩家核准起跑 8 格、奔跑 24 格、煞停 8 格。後續 Boss 動畫標準流程為影片生成 → 玩家選片 → 從同一連續影片正向抽幀 → 統一去背與錨點 → 圖集整合。已淘汰的繪稿圖集、原稿、清單與產圖腳本封存。[原片](art/stage1-night-town/boss-motion/run-gemini-master.mp4) · [核准圖集](assets/img/enemies/night-town-boss/night-town-boss__gait.webp) · [封存清冊](.cleanup-archive/history/20261205-night-town-gait/SHA256.json)
+- 玩家確認普通追擊 210 的四項實機驗收全部通過，夜行町尾王 C3-A 本機規格結案。步態依碰撞後位移推進，210 時一圈 0.70 秒。Chrome 開路直線退跑一秒，無鞋速度 230、拉開 20；一層神足草履速度 265、拉開 55。聚焦 16/16、完整回歸 1,675 通過、0 失敗、1 既有 TODO。兩入口完成 Chrome 受控短測，完整入口採跳波，學生入口零試點請求。[C3-A 收據](scratch/balance-round2/night-town-boss-pursuit-210/probe.json)
+- C3-A 核准對照入口。[尾王直達](http://127.0.0.1:8844/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&bossLab=1&bossWave=4&bossHp=full&oniMoves=1) · [第一關完整跑關](http://127.0.0.1:8844/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&c3aRun=1&oniMoves=1)
+
+## 2026-12-05｜夜行町尾王跳砸與旋轉追擊
+
+- R3 複驗版將跳砸半徑 114→148、衝刺寬度 128→384、旋轉擊飛 88→220、衝刺擊飛 116→280。沿用旋轉半徑 132，衝刺保留越位與地形截停，無步行出口會略過。B13 手繪箭頭帶重新接入地板預警，起步補鬼氣、風線及獨立破風音。玩家實機驗收見本頁首節。[實際畫面](scratch/balance-round2/night-town-boss-pursuit-r3/contact-sheet.webp) · [Chrome 收據](scratch/balance-round2/night-town-boss-pursuit-r3/probe.json)
+
+- 判定修訂已接入同一組 DEV 入口。跳砸半徑 76→114，旋轉 86→132 並沿身體移動路徑掃掠。衝刺寬 90→128，長 288→320–424，按鎖點加 80 後受上下限與實牆限制。實際受傷時旋轉向外推 88、衝刺向前推 116，保留護盾與無敵。聚焦 50 通過，Chrome 兩個入口實測位移與薄牆截停，學生入口無試點請求。完整入口採受控跳波，真人跑關、手感與真機待驗。[Chrome 收據](scratch/balance-round2/night-town-boss-pursuit-impact/probe.json) · [衝刺命中畫面](scratch/balance-round2/night-town-boss-pursuit-impact/rush-hit.png)
+
+- 演出修訂已接入同一組 DEV 入口。跳砸落地用原手繪裂岩 WebP 在落點直立合成，往前景移到角色與屋頂上方。旋轉主弧光由腳底移到胸口及武器高度，手繪弧光跨過身前與身後。腳邊細圈保留實際接觸範圍。Chrome 兩入口驗到立起的裂岩、加寬的旋轉弧光與原命中同步，學生入口無試點請求。[修正前後](scratch/balance-round2/night-town-boss-pursuit-visual/before-after.png) · [複驗收據](scratch/balance-round2/night-town-boss-pursuit-visual/after/probe.json)
+
+- 飛鬼墜地改為固定落點、實體跳躍與落地重砸。狼牙旋狩新增八向旋轉、限速轉向、接觸間隔與煞停窗口。聚焦 41 通過，現行回歸 1,668 通過、0 失敗、1 既有 TODO。Chrome 兩入口各驗新技、4 格空中、8 格旋轉、重擊、畫面與音效觸發，學生入口無候選請求。完整入口使用受控排程抵達第四波，真人跑關、難度、圖音與真機待驗。[試玩收據](scratch/balance-round2/night-town-boss-pursuit/probe.json) · [畫面對照](scratch/balance-round2/night-town-boss-pursuit/contact-sheet.webp)
+
+## 2026-12-05｜夜行町尾王多幀動畫 DEV 試點
+
+- [尾王直達](http://127.0.0.1:8842/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&bossLab=1&bossWave=4&bossHp=full)按「開始／重置 Boss」，[第一關完整跑關](http://127.0.0.1:8842/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1&c3aRun=1)按「開發選關」→「直接進關」。兩個入口保留讀題封印與隔離存檔，33 幀候選僅用於第四波大妖鬼。
+- 三段 512×512、24 fps 白底母帶及抽幀清單位於 [本機原稿](art/stage1-night-town/boss-motion/)。Colab L4 分配回覆 503，改用 ImageGen 姿勢稿作逐格 raster 動畫。素材已驗透明、逐格與腳底錨，待玩家美術驗收。[序列對照](scratch/night-town-boss-motion/motion-comparison.png) · [遊戲畫面](scratch/night-town-boss-motion/in-game-comparison.png)
+- 最終整合複驗聚焦 37 通過。現行回歸 1,664 通過、0 失敗、1 既有 TODO。Chrome 從兩個入口各驗八列全 33 格、打擊首格、突進與煞停、半血轉階段、左右朝向及爪裂回用原角色。學生入口無試點素材請求。完整入口以受控探針推進到第四波。待驗項目為自然跑關、難度手感、長局效能、實體 iPad／手把。未提交、推送或部署。[Chrome 收據](scratch/balance-round2/night-town-boss-motion/probe.json) · [十張實圖對照](scratch/balance-round2/night-town-boss-motion/contact-sheet.webp)
+
+## 2026-12-05｜C3-A V2 八關本機候選
+
+- [集中 DEV](http://127.0.0.1:8841/c3a-review/)可在三版本選完整跑關或 Boss 直達。八關 V2 從 0:00、妖刀 Lv1、空白波次排程進入，使用正式配送、讀題、十三招隨機抽卡及隔離存檔。另以第一關受控探針走過取貨、答題、選牌、正常排程出王及解封出招。[八關機制對照](docs/GAME_DESIGN_MASTER.md#v2-本機試玩)
+- 32 波逐一複查，31 波有新空間或移動機制，竹影第四波沿用已核准雙斬、五筍、殘留與 B 音。29 組待人審候選圖音接入遊戲。全 32 波各留原版/V2 並排與 V2 時序，第一、三關加錄相同位置的原版/V1/V2 短片。[集中影像](http://127.0.0.1:8841/c3a-review/#v2-evidence) · [第二席覆核](scratch/balance-round2/c3a-v2-seat2.md)
+- 獨立視讀已確認優先八波的主要機制可從受控演出辨識。鬼燈貼圖與碰撞圈、裂地的移動傷害前緣、蔓根 1／2／3 爆發順序均經覆核。現行回歸 1,659 通過、0 失敗、1 既有 TODO。自然跑關、難度、美術與音色，及實體 iPad／手把待玩家驗收。無提交、推送或部署，`HEAD`、遠端 master 和 Pages 建置均核實為 `97c6483`。[技術收據](scratch/balance-round2/c2-c3a-receipt.md#c3-a-v2-完整跑關逐王圖音與獨立視讀)
+
+## 2026-12-05｜C3-A 八關集中 DEV 候選
+
+- [集中 DEV](http://127.0.0.1:8839/c3a-review/) 已開放本機八關四波，支援原版／候選、正常／半血、診斷及開始／重置。保留答題封印，候選尾王解封後於半血顯示第二階段。Chrome 完成 128 組直達的出場、重置及正式存檔隔離檢查。
+- A 批候選沿用夜行町雙拍與大妖鬼衝撞回身，調整石將收招與燈籠法師的直衝停點。雨港守門新增回掃換線，半血港霧大妖返掃後重新鎖定腳點起單柱漩渦。Grok 工程 PASS，16 組 Chrome 受控短測通過。守門重擊與鎖點漩渦共 4 張透明 WebP、6 支 MP3，已驗 Canvas 繪製、遊戲實際起播與集中頁逐支試聽。返潮沿用潮道圖音。自然走位、音色、圖像及真機待玩家驗收。[工程與圖音收據](scratch/balance-round2/c2-c3a-receipt.md#c3-a-a-批與八關直達)
+- B 批候選上線本機。妖櫻首王根系鎖點、守門假鎖→真根→側向花刃、半血尾王錯峰根系→受地形限制的衝刺；竹甲山豬首波直衝，守門波切後接突進，第四波的半血雙斬、五筍、四秒殘留及 B 音維持既有候選與核准設定。44 聚焦、16 Chrome 短測，新增 4 張透明 WebP、6 支 MP3 已驗 Canvas 與遊戲起播。[B 批收據](scratch/balance-round2/c2-c3a-receipt.md#c3-a-b-批)
+- C 批候選上線本機。京都守門十字拆兩次獨立預警，中間重新鎖腳；雪寺獅王半血追爪後追加雪崩，保留步行退路與 1.35 秒收勢。30 聚焦、16 Chrome 短測，4 張透明 WebP、6 支 MP3 已驗繪製與起播，Grok 獨立 PASS。另以 Chrome 實際扣血驗過前六關第二階段。[C 批收據](scratch/balance-round2/c2-c3a-receipt.md#c3-a-c-批)
+- D 批候選上線本機。渡口巫女新增魂火浮標，半血渡船使雙浪後再鎖魂火。黃泉灰火雙裂線分拍，半血尾王新增偏心赤月收束。32 聚焦、16 Chrome 短測，Grok 獨立 PASS。AGI 交付 4 張透明 WebP、6 支 MP3，Qwen 影像保留於本機研究／評估用途。[D 批收據](scratch/balance-round2/c2-c3a-receipt.md#c3-a-d-批)
+- 四批共 64 組受控短戰、8 個實際扣血過半探針、16 張透明 WebP、24 支 MP3。現行回歸 1,637 通過、0 失敗、1 既有 TODO。正式 HEAD 與遠端 master 俱為 `97c6483`。自然走位、難度、圖音、真 iPad／手把待玩家驗收。[逐波對照與評分](docs/GAME_DESIGN_MASTER.md#集中-dev-候選逐波對照) · [彙總收據](scratch/balance-round2/c2-c3a-receipt.md#c3-a-八關彙總)
+
+## 2026-12-05｜C3-A 夜行町守門王與尾王本機候選
+
+- 本機隔離第三王雙拍砸地：首拍維持 1.10 秒預警、150 半徑及 20 傷害；間隔 .35 秒後重新鎖腳，第二拍預警 1.10 秒，必要時延至 1.30 秒，無連通退路則略過；收招 1.65 秒。尾王衝撞維持原速度、距離、傷害和地形截斷，收招 1.35→1.80 秒，.55 秒後原地轉身一次，不追加傷害。第一、二王與圓環不變。
+- [守門王](http://127.0.0.1:8838/?dev=1&stageLab=1&stage=night-town&bossLab=1&c3a=1&bossWave=3) · [半血尾王](http://127.0.0.1:8838/?dev=1&stageLab=1&stage=night-town&bossLab=1&c3a=1&bossWave=4)。開發選關→直接進關；c3a=baseline 可對照原版。兩入口均保留讀題封印。第三王正常血量，尾王半血。
+- 聚焦 52 PASS，完整回歸 1,598 PASS／0 FAIL／1 既有 TODO。Chrome 兩個真實選關入口各只生成指定波次，封印與先前波次紀錄正確、無瀏覽器例外。詳細戰鬥以受控 AI 測試驗證；自然走位、第二拍壓力與收招手感待玩家驗收。未提交、推送、部署，學生試玩版維持 97c6483。
+
 ## 2026-12-05｜學生試玩版：素材整理及發布
 
 - 八關正式場景、配樂與配送圖音使用統一目錄；夜行町原路徑保留相容 alias，刪除 8 張重複圖、25 支重複舊 SFX、5 張不再引用的妖櫻舊圖，共 38 檔／2,264,291 bytes。清冊留存原路徑與 SHA256；雨港仍有實際 fallback 的素材保留。

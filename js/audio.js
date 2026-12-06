@@ -1198,8 +1198,11 @@ window.AUDIO = (() => {
     playOptionalCue(name, path, volume) {
       // Public Kyoto cues use the stage audio catalog. Keep the legacy
       // optional cue hook available for loopback review only.
-      if (!path || unprovidedSfx.has(name) || !/^(shikigami|bamboo|kyoto)[A-Z_]/.test(name)) return;
-      if (name.startsWith('kyoto') && !window.DEV_MODE?.isLoopback?.(window.location)) return;
+      if (!path || unprovidedSfx.has(name) || !/^(shikigami|bamboo|kyoto|c3a)[A-Z_]/.test(name)) return;
+      // Only approved canonical Night Town cues may play outside loopback.
+      const formalOniCue = /^c3a_(c3a-v2-oni|c3a-oni-rush|c3a-oni-spin)_(warning|phase|impact)$/.exec(name);
+      const formalOniPath = formalOniCue && path === `assets/audio/sfx/enemies/${formalOniCue[1]}/${formalOniCue[1]}__${formalOniCue[2]}.mp3`;
+      if (/^(kyoto|c3a)/.test(name) && !formalOniPath && !window.DEV_MODE?.isLoopback?.(window.location)) return;
       SFX_FILES[name] ??= path;
       SFX_VOLUME[name] = volume;
       SILENT_OPTIONAL_SFX.add(name);
@@ -1659,6 +1662,7 @@ window.AUDIO = (() => {
         },
         onerror: playMedia
       })) playMedia();
+      return () => { if (current()) stopWord(); };
     },
     speak(text, { duck = true } = {}) {
       if (muted || suspended) return;

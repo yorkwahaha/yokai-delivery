@@ -221,7 +221,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
       let winner, best = Infinity, bestRank = Infinity;
       circle(point,r,(e,distance)=>{
         if (!accept(e)) return;
-        const rank = priority(e,distance);
+        const rank = priority(e,distance) + (e.oniSpectator ? 8 : 0);
         if (rank < bestRank || (rank === bestRank && distance < best)) {
           winner=e; best=distance; bestRank=rank;
         }
@@ -489,7 +489,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
         if (e.type==="boss" && cast.bossShatter.has(e)) return;
         targets.push({e,d});
       });
-      targets.sort((a,b)=>a.d-b.d);
+      targets.sort((a,b)=>Number(!!a.e.oniSpectator)-Number(!!b.e.oniSpectator) || a.d-b.d);
       for (const {e:target} of targets.slice(0,cap)) {
         if (target.type==="boss") cast.bossShatter.add(target);
         shards.push({x,y,id,event:"shard",target,life:.38,awakened:s.awakened,
@@ -626,7 +626,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
         candidates.push({enemy,distance});
       },Infinity);
       if (!candidates.length) return false;
-      candidates.sort((a,b)=>a.distance-b.distance);
+      candidates.sort((a,b)=>Number(!!a.enemy.oniSpectator)-Number(!!b.enemy.oniSpectator) || a.distance-b.distance);
       const nodes=[], edges=[];
       const minGap=s.minLength**2, maxGap=s.length**2;
       const connects=(a,b)=>{
@@ -833,9 +833,10 @@ const YOKAI_SKILL_EXPANSION = (() => {
         const point=position(e);
         if (safeCenter(point,env)) centers.push(point);
       },48);
-      if (!centers.length) {
+      const focus=env.enemies[0]?.oniDuelFocus ? grid.nearest(env.player,s.range,e=>e.oniDuelFocus) : null;
+      if (focus || !centers.length) {
         // A close target can still anchor a blast just beyond the courier's safe radius.
-        const target=grid.nearest(env.player,s.range);
+        const target=focus || grid.nearest(env.player,s.range);
         if (!target) return false;
         const direction=Math.atan2(target.y-env.player.y,target.x-env.player.x);
         for (const offset of [0,-.55,.55]) {
@@ -844,11 +845,14 @@ const YOKAI_SKILL_EXPANSION = (() => {
           if (gap(point,target)<=s.radius**2 && safeCenter(point,env)) centers.push(point);
         }
       }
-      let chosen, best=-1;
+      let chosen, best=-1, coversBoss=false;
       for (const center of centers) {
         let score=0;
         grid.circle(center,s.radius,e=>{ score+=eligibleForPull(e) ? 2 : 1; },24);
-        if (score>best) { best=score; chosen=center; }
+        const covers=!!focus && gap(center,focus)<=s.radius**2;
+        if ((covers && !coversBoss) || (covers===coversBoss && score>best)) {
+          best=score; chosen=center; coversBoss=covers;
+        }
       }
       if (!chosen) return false;
       const random=env.random || Math.random;
@@ -863,7 +867,8 @@ const YOKAI_SKILL_EXPANSION = (() => {
         // center on every cast, within the original targeting range.
         const angle=random()*Math.PI*2, offset=24+random()*36;
         const point={x:chosen.x+Math.cos(angle)*offset,y:chosen.y+Math.sin(angle)*offset};
-        if (gap(point,env.player)<=s.range**2 && safeCenter(point,env)) chosen=point;
+        if (gap(point,env.player)<=s.range**2 && safeCenter(point,env) &&
+            (!coversBoss || gap(point,focus)<=s.radius**2)) chosen=point;
       }
       winds=[makeField(chosen,s,"main")];
       if (s.awakened) {

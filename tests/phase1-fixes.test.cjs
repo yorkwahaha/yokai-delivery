@@ -22,7 +22,7 @@ function loadGameEnv() {
   // Keep the isolated VM fixture aligned with the production dependency
   // order. The 2023-era loader stopped before today's game modules existed.
   for (const name of [
-    'delivery-lexicon','delivery-media','words','world','store','config',
+    'delivery-lexicon','delivery-media','boss-seal-quiz','words','world','store','config',
     'viewport','controls','overworld','fx','skillfx','evolutions',
     'combat-targeting','game-quiz-logic','game-geometry','game-charm-math',
     'game-spawn-math','game-build-rules','game-delivery-rules','game-ink-trail','game-violet-scent','game-confusion','game-seal-nail',

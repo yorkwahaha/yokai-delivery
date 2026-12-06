@@ -38,6 +38,7 @@ window.KYOTO_PROCESSION = (() => {
   }
 
   function zoneHit(z, player) {
+    if (z.playerRadius) return window.BOSS_AI.rectTouchesDisk(z, player, z.playerRadius);
     return z.round
       ? Math.hypot(z.x - player.x, z.y - player.y) <= z.rx && Math.hypot(z.x - player.x, z.y - player.y) >= (z.inner || 0)
       : Math.abs(z.x - player.x) <= z.rx && Math.abs(z.y - player.y) <= z.ry;
@@ -75,7 +76,11 @@ window.KYOTO_PROCESSION = (() => {
     if (e.officialWaveBoss !== true || e.bossIndex !== 3 || !window.GAME_COMBAT_MATH?.isOfficialWaveBoss?.(e) ||
         e.stageId !== "hyakki-kyoto" || (options.stageId && options.stageId !== e.stageId)) return false;
     const params = new URLSearchParams(loc.search);
-    return params.get("stage") === e.stageId && params.get("bossLab") === "1" && params.get("c3a") === "1";
+    const version = params.get("c3a");
+    if (params.get("stage") !== e.stageId) return false;
+    if (version === "1") return params.get("bossLab") === "1";
+    return version === "v2" && options.c3aBossVersion === "v2" && options.c3aCandidate === true &&
+      (params.get("bossLab") === "1" || window.DEV_MODE.c3aFullRunVersion?.(loc) === "v2");
   }
 
   // 0.85 秒前搖內，步行最多 128px（基礎步速 230px/s）。每 8px 用玩家的 18px 碰撞半徑檢查。
@@ -135,8 +140,19 @@ window.KYOTO_PROCESSION = (() => {
         if (bossId === "kyoto-procession-marshal") chainPointShock = true;
       }
     } else if (e.gatekeeper) {
-      // W3 守門門將（同步多區攻擊）：十字街口同時封鎖，四角為安全逃生區
-      lanes = [{
+      const split = options.c3aCandidate === true && e.bossIndex === 2 &&
+        window.BOSS_AI?.officialCandidate(e, options, "hyakki-kyoto");
+      if (split) {
+        const first = window.BOSS_AI.lockWalkingRect({ x, y, rx: vertical ? 34 : 150,
+          ry: vertical ? 150 : 34, warning: 1.12, damage: 16 }, player, options, 1.30);
+        if (!first) {
+          e.kyotoCrossings = index + 1;
+          e.attackCd = 1.45;
+          return null;
+        }
+        first.relockCrossing = true;
+        lanes = [first];
+      } else lanes = [{
         x, y, rx: 150, ry: 150, sync: true, warning: 1.12, damage: 16,
         zones: [
           { x, y, rx: 150, ry: 34 },
@@ -154,15 +170,27 @@ window.KYOTO_PROCESSION = (() => {
           : [{ x, y, rx: span, ry: thick }, { x, y: y + shift, rx: span, ry: thick }]
       }];
     } else if (bossId === "kyoto-taiko-warden") {
-      // W1 太鼓門將（序列攻擊）：雙拍連震（第二拍沿玩家方向前移 72px）
-      const dx = x - (e.x || 0), dy = y - (e.y || 0);
-      const len = Math.hypot(dx, dy) || 1;
-      const shiftX = vertical ? Math.sign(dx || 1) * 72 : (dx / len) * 72;
-      const shiftY = vertical ? (dy / len) * 72 : Math.sign(dy || 1) * 72;
-      lanes = [
-        { x, y, rx: vertical ? 34 : 150, ry: vertical ? 150 : 34, warning: 1.08, damage: 15 },
-        { x: x + shiftX, y: y + shiftY, rx: vertical ? 34 : 150, ry: vertical ? 150 : 34, warning: 0.80, damage: 15 }
-      ];
+      const drum = options.c3aBossVersion === "v2" && options.c3aCandidate === true &&
+        e.bossIndex === 0 && window.BOSS_AI?.officialCandidate(e, options, "hyakki-kyoto");
+      if (drum) {
+        const first = window.BOSS_AI.lockWalkingRect({ x, y, rx: 56, ry: 56,
+          warning: 1.08, damage: 15 }, player, options, 1.28);
+        if (!first) { e.attackCd = 1.45; return null; }
+        // The echo travels away from the drum in all four streets. Returning
+        // to the first impact point is safe while the four strokes land.
+        first.drumEcho = true;
+        lanes = [first];
+      } else {
+        // W1 太鼓門將（序列攻擊）：雙拍連震（第二拍沿玩家方向前移 72px）
+        const dx = x - (e.x || 0), dy = y - (e.y || 0);
+        const len = Math.hypot(dx, dy) || 1;
+        const shiftX = vertical ? Math.sign(dx || 1) * 72 : (dx / len) * 72;
+        const shiftY = vertical ? (dy / len) * 72 : Math.sign(dy || 1) * 72;
+        lanes = [
+          { x, y, rx: vertical ? 34 : 150, ry: vertical ? 150 : 34, warning: 1.08, damage: 15 },
+          { x: x + shiftX, y: y + shiftY, rx: vertical ? 34 : 150, ry: vertical ? 150 : 34, warning: 0.80, damage: 15 }
+        ];
+      }
     } else {
       lanes = [{ x, y, rx: vertical ? 34 : 150, ry: vertical ? 150 : 34, warning: 1.10, damage: 15 }];
     }
@@ -174,6 +202,7 @@ window.KYOTO_PROCESSION = (() => {
       phase: "telegraph", remaining: lanes[0].warning || 1.10, hit: false,
       chainPointShock
     };
+    if (lanes[0].drumEcho) e.hazard.c3aV2Art = "c3a-v2-drum-warden";
     return e.hazard;
   }
 
@@ -197,9 +226,10 @@ window.KYOTO_PROCESSION = (() => {
             return result;
           }
         }
-        startBoss(e, player, options);
-        result.started = true;
-        result.cue = "crossingWarning";
+        if (startBoss(e, player, options)) {
+          result.started = true;
+          result.cue = "crossingWarning";
+        }
       }
       return result;
     }
@@ -230,6 +260,21 @@ window.KYOTO_PROCESSION = (() => {
       }
     } else if (crossing.remaining <= 0) {
       let nextAttackCd = 1.45;
+      if (lane.drumEcho) {
+        const zones = [[134,0],[-134,0],[0,134],[0,-134]].map(([dx,dy]) => ({
+          x: lane.x + dx, y: lane.y + dy, rx: dx ? 78 : 26, ry: dy ? 78 : 26, playerRadius: 18
+        }));
+        const exit = window.BOSS_AI.walkingExit(player, options, .94, 1.18,
+          [p => zones.every(z => !window.BOSS_AI.rectTouchesDisk(z, p, 22))]);
+        if (exit) crossing.lanes.push({ x: lane.x, y: lane.y, zones, sync: true,
+          warning: exit.warning, damage: 15, extraRecovery: .75 });
+      }
+      if (lane.relockCrossing) {
+        const second = window.BOSS_AI.lockWalkingRect({ x: player.x, y: player.y,
+          rx: lane.ry, ry: lane.rx, warning: .86, damage: 16,
+          c3aArt: "c3a-kyoto-crossing" }, player, options, 1.12);
+        if (second) crossing.lanes.push(second);
+      }
       if (crossing.index + 1 >= crossing.lanes.length && crossing.chainPointShock) {
         crossing.chainPointShock = false;
         const shock = { x: player.x, y: player.y, rx: 86, ry: 86, round: true, warning: 0.85, damage: 17 };

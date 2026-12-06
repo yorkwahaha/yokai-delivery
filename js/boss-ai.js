@@ -144,6 +144,109 @@
     return true;
   }
 
+  // C3-A isolated Night Town encounter: use the existing painted attacks.
+  const officialCandidate = (e, options, stage) => options.stageId === stage && e.stageId === stage &&
+    e.type === 'boss' && e.officialWaveBoss === true && !e.dying &&
+    !e.isClone && !e.clone && !e.isSummon && !e.summon;
+
+  const playerRadius = 18, escapeMargin = 4;
+  const walkDirections = [[1,0],[-1,0],[0,1],[0,-1]];
+  // Prefer the designed exit. If terrain closes it, use the first reachable
+  // alternative. Every edge sweeps the player's disk, including map bounds.
+  function walkingExit(p, options, warning, extended, exits) {
+    const blocked = options.escapeBlocked;
+    const speed = Math.min(230, Math.max(0, options.playerWalkSpeed ?? 230));
+    if (typeof blocked !== 'function' || !Number.isFinite(speed) || blocked(p.x,p.y,playerRadius)) return null;
+    const step = 8, reaction = .14;
+    const normal = Math.floor((warning-reaction)*speed/step);
+    const max = Math.floor((extended-reaction)*speed/step);
+    const points = [{col:0,row:0,x:p.x,y:p.y,steps:0}], seen = new Set(['0,0']);
+    let alternate = null;
+    for (let i=0;i<points.length;i++) {
+      const from=points[i];
+      const index = exits.findIndex(exit => exit(from));
+      if (index === 0 || (index > 0 && !alternate)) {
+        const result = {index, x:from.x, y:from.y, distance:from.steps*step,
+          warning:from.steps <= normal ? warning : extended};
+        if (index === 0) return result;
+        alternate = result;
+      }
+      if (from.steps>=max) continue;
+      for (const [dx,dy] of walkDirections) {
+        const col=from.col+dx,row=from.row+dy,key=col+','+row;
+        if (seen.has(key)) continue;
+        const x=p.x+col*step,y=p.y+row*step;
+        if (blocked(x,y,playerRadius,from.x,from.y)) continue;
+        seen.add(key); points.push({col,row,x,y,steps:from.steps+1});
+      }
+    }
+    return alternate;
+  }
+
+  function rectTouchesDisk(rect, point, radius) {
+    const dx = Math.max(0, Math.abs(point.x - rect.x) - rect.rx);
+    const dy = Math.max(0, Math.abs(point.y - rect.y) - rect.ry);
+    return Math.hypot(dx, dy) <= radius;
+  }
+
+  function lockWalkingRect(rect, player, options, extended) {
+    const exit = walkingExit(player, options, rect.warning, extended,
+      [point => !rectTouchesDisk(rect, point, playerRadius + escapeMargin)]);
+    return exit && { ...rect, warning: exit.warning, playerRadius, escapePoint: exit };
+  }
+
+  // Clip the moving body before painting a lane. A legal exit must clear the
+  // whole swept capsule on foot, even if the boss or blade stops early.
+  function lockCandidateLane(h, p, options, bodyRadius, warning, extended) {
+    const blocked = options.escapeBlocked;
+    const bodyY = h.y - (h.footOffsetY || 0);
+    if (!blocked || blocked(h.x,bodyY,bodyRadius)) return false;
+    const dx = Math.cos(h.angle), dy = Math.sin(h.angle);
+    let length = 0;
+    while (length < h.length) {
+      const next = Math.min(length + 8,h.length);
+      if (blocked(h.x+next*dx,bodyY+next*dy,bodyRadius,h.x+length*dx,bodyY+length*dy)) break;
+      length = next;
+    }
+    const distance = point => {
+      const x = point.x-h.x, y = point.y-h.y;
+      const along = Math.max(0,Math.min(length,x*dx+y*dy));
+      return Math.hypot(x-along*dx,y-along*dy);
+    };
+    if (length < 32 || distance(p) > h.r+playerRadius) return false;
+    const exit = walkingExit(p,options,warning,extended,[q=>distance(q)>h.r+playerRadius+escapeMargin]);
+    if (!exit) return false;
+    Object.assign(h,{length,endX:h.x+length*dx,endY:h.y+length*dy,duration:exit.warning,escapePoint:exit});
+    return true;
+  }
+
+  function harborTide(p, angle, offset, returning, options) {
+    const safeWidth = 130;
+    // A quay edge can close the preferred side. The other bank or a
+    // crosswise wave still requires the stationary player to change lanes.
+    const layouts = [[angle,offset], [angle,-offset], [angle+Math.PI/2,offset], [angle+Math.PI/2,-offset]];
+    const exits = layouts.map(([a, side]) => {
+      const nx = -Math.sin(a), ny = Math.cos(a);
+      return q => Math.abs((q.x-p.x)*nx + (q.y-p.y)*ny - side) <= safeWidth/2-playerRadius-escapeMargin;
+    });
+    const exit = walkingExit(p, options, returning ? .85 : 1.10, 1.30, exits);
+    if (!exit) return null;
+    const [lockedAngle, safeOffset] = layouts[exit.index];
+    return {kind:'tide', c3aMove:returning ? 'harborReturn' : 'harborRise',
+      phase:'telegraph', t:0, duration:exit.warning, x:p.x, y:p.y, angle:lockedAngle,
+      safeOffset, safeWidth, progress:-280, hit:false, escapePoint:exit};
+  }
+
+  function harborLockedVortex(p, options) {
+    const r = 35;
+    // Existing water-column raster uses v.r + 20 for its contact outline.
+    const hitRadius = r + 2 + playerRadius;
+    const exit = walkingExit(p, options, .84, 1.10, [q => dist(q,p) > hitRadius + escapeMargin]);
+    if (!exit) return null;
+    return {kind:'rainVortex', c3aMove:'harborLock', phase:'telegraph', t:0, duration:exit.warning,
+      x:p.x, y:p.y, vortexes:[{x:p.x,y:p.y,r,hitRadius,hit:false}], hit:false, escapePoint:exit};
+  }
+
   function start(e, player, options = {}) {
     if (!e || (e.hp || 0) <= 0 || e.hazard || e.shield) return false;
     if ((e.stageId === 'sakura-pass' || options.stageId === 'sakura-pass') && sakuraAI) return sakuraAI.start(e,player,options);
@@ -155,6 +258,10 @@
     const kind = nextAttackKind(e);
     const p = player || { x: 0, y: 0 };
     const rainPort = options.stageId === 'rain-port' || e.stageId === 'rain-port';
+    const town = (options.c3aCandidate === true || options.nightTownC3a === true) &&
+      officialCandidate(e,options,'night-town');
+    const townLesson = town && options.c3aCandidate === true && !e.final && !e.gatekeeper;
+    const port = options.c3aCandidate === true && officialCandidate(e,options,'rain-port');
     // Night-town Boss is drawn with its contact feet 44 upright pixels below
     // e.y. Its charge hazard and hit sweep must share the projected foot point.
     // Other stages and isolated AI tests keep their existing zero offset.
@@ -166,7 +273,9 @@
       // Compute one physical path shared by the preview endpoint and the dash.
       // Clip to buildings up-front so a blocked dash never previews past a wall.
       const chargeSpeed = options.stageId === 'night-town' ? 1240 : 620;
-      const maxTravel = chargeSpeed * (options.stageId === 'night-town' ? 0.70 : 0.65);
+      let maxTravel = chargeSpeed * (options.stageId === 'night-town' ? 0.70 : 0.65);
+      const monk = townLesson && e.bossIndex === 1;
+      if (monk) maxTravel = Math.min(maxTravel, Math.hypot(p.x-e.x,p.y-e.y-footOffsetY) + 72);
       let reachable = maxTravel;
       if ((options.stageId === 'night-town' || options.stageId === 'sakura-pass') && typeof options.blocked === 'function') {
         const cos = Math.cos(angle), sin = Math.sin(angle);
@@ -194,6 +303,7 @@
         r: options.stageId === 'night-town' ? 76 : 52,
         hit: false
       };
+      if (monk) e.hazard.c3aMove = 'lanternCharge';
     } else if (kind === 'ring') {
       e.hazard = {
         kind: 'ring',
@@ -213,7 +323,14 @@
     } else if (kind === 'tide') {
       e._tideFlip = !e._tideFlip;
       const safeOffset = e._tideFlip ? 100 : -100;
-      e.hazard = {
+      if (port && e.bossIndex === 2 && e.gatekeeper) {
+        const rise = harborTide(p,angle,safeOffset,false,options);
+        if (!rise) {
+          e.attackCd = 1.85;
+          return false;
+        }
+        e.hazard = rise;
+      } else e.hazard = {
         kind: 'tide',
         phase: 'telegraph',
         t: 0,
@@ -248,36 +365,46 @@
         ultimate: rainPort && e.final && e.hp <= e.max * .50,
         hit: false
       };
+      if (port && e.bossIndex === 3 && e.hazard.ultimate) e.hazard.c3aMove = 'harborFinalFan';
     } else if (kind === 'rainVortex') {
-      // 渦流會鎖定施法當刻的玩家與側邊退路，而非隨機落在王身邊。
-      const vortexCount = e.final ? 5 : 3;
-      const vortexes = [];
-      const forwardX = Math.cos(angle), forwardY = Math.sin(angle);
-      const sideX = -forwardY, sideY = forwardX;
-      const footprint = [[0,0],[115,105],[115,-105],[-105,95],[-105,-95]];
-      for (let i = 0; i < vortexCount; i++) {
-        const [front, side] = footprint[i];
-        vortexes.push({
-          x: p.x + forwardX * front + sideX * side,
-          y: p.y + forwardY * front + sideY * side,
-          anchorX: p.x + forwardX * front + sideX * side,
-          anchorY: p.y + forwardY * front + sideY * side,
-          angle: 0,
-          r: e.final ? 35 : 32,
-          hit: false
-        });
+      const portV2 = root.C3A_V2_RAIN_PORT?.lock(e, p, options);
+      if (portV2 === null) {
+        e.attackCd = 1.25;
+        return false;
       }
-      e.hazard = {
-        kind: 'rainVortex',
-        phase: 'telegraph',
-        t: 0,
-        duration: e.final ? .78 : .88,
-        x: e.x,
-        y: e.y,
-        angle,
-        vortexes,
-        hit: false
-      };
+      if (portV2) {
+        e.hazard = portV2;
+      } else {
+        // 渦流會鎖定施法當刻的玩家與側邊退路，而非隨機落在王身邊。
+        const vortexCount = e.final ? 5 : 3;
+        const vortexes = [];
+        const forwardX = Math.cos(angle), forwardY = Math.sin(angle);
+        const sideX = -forwardY, sideY = forwardX;
+        const footprint = [[0,0],[115,105],[115,-105],[-105,95],[-105,-95]];
+        for (let i = 0; i < vortexCount; i++) {
+          const [front, side] = footprint[i];
+          vortexes.push({
+            x: p.x + forwardX * front + sideX * side,
+            y: p.y + forwardY * front + sideY * side,
+            anchorX: p.x + forwardX * front + sideX * side,
+            anchorY: p.y + forwardY * front + sideY * side,
+            angle: 0,
+            r: e.final ? 35 : 32,
+            hit: false
+          });
+        }
+        e.hazard = {
+          kind: 'rainVortex',
+          phase: 'telegraph',
+          t: 0,
+          duration: e.final ? .78 : .88,
+          x: e.x,
+          y: e.y,
+          angle,
+          vortexes,
+          hit: false
+        };
+      }
     } else {
       // 預設 slam: 鎖定玩家發動當下之位置
       e.hazard = {
@@ -293,12 +420,22 @@
       };
     }
 
+    if (townLesson && e.bossIndex === 0 && kind === 'slam') {
+      e.hazard.c3aMove = 'stoneSlam';
+      e.hazard.duration = 1.25;
+    }
+    if (town && ((e.bossIndex === 2 && e.gatekeeper) || (e.bossIndex === 3 && e.final))) {
+      e.hazard.nightTownC3a = true;
+      if (e.gatekeeper && kind === 'slam') e.hazard.nightTownBeat = 1;
+    }
     e.slamT = e.hazard.duration;
     e.slamRecoverT = 0;
     return true;
   }
 
   function step(e, player, dt, options = {}) {
+    const signature = root.C3A_V2_SIGNATURE?.step(e, player, dt, options);
+    if (signature) return signature;
     if (options.earlyStagger) options = {...options, earlyGate};
     if ((e?.stageId === 'sakura-pass' || options.stageId === 'sakura-pass') && sakuraAI) return sakuraAI.step(e,player,dt,options);
     if (root.BAMBOO_COMBAT?.isBamboo(e, options)) return root.BAMBOO_COMBAT.step(e, player, dt, options);
@@ -358,7 +495,7 @@
         else if (h.kind === 'ring') { h.duration = 0.7; h.r = 80; h.prevR = 80; }
         else if (h.kind === 'tide') { h.duration = 1.0; h.progress = -280; }
         else if (h.kind === 'tidalFan') { h.duration = h.sweepPass === 2 ? .48 : .55; }
-        else if (h.kind === 'rainVortex') { h.duration = 1.02; }
+        else if (h.kind === 'rainVortex') { h.duration = h.c3aMove === 'harborLock' ? .42 : 1.02; }
         else { h.duration = 0.15; }
       }
       return { hit: null, started, finished: false };
@@ -383,7 +520,8 @@
         if (h.t >= h.duration) {
           h.phase = 'recovery';
           h.t = 0;
-          h.duration = 1.35;
+          h.duration = h.nightTownBeat === 1 ? .35 : h.nightTownBeat === 2 ? 1.65 :
+            h.c3aMove === 'stoneSlam' ? 1.50 : 1.35;
         }
       } else if (h.kind === 'charge') {
         const speed = Number.isFinite(h.speed) ? h.speed : 620;
@@ -415,7 +553,7 @@
         if (wallHit || (h.travelled || 0) >= limit - 0.01 || h.t >= h.duration) {
           h.phase = 'recovery';
           h.t = 0;
-          h.duration = 1.35;
+          h.duration = h.nightTownC3a && e.final ? 1.80 : h.c3aMove === 'lanternCharge' ? 1.65 : 1.35;
         }
       } else if (h.kind === 'ring') {
         const u = Math.min(1, h.t / h.duration);
@@ -443,6 +581,7 @@
         }
       } else if (h.kind === 'tide') {
         const u = Math.min(1, h.t / h.duration);
+        const previousProgress = h.progress;
         const curProgress = -280 + 560 * u;
         h.progress = curProgress;
 
@@ -453,7 +592,14 @@
         const inSafeLane = Math.abs(lateral - h.safeOffset) <= (h.safeWidth / 2);
         const inWave = Math.abs(forward - curProgress) <= 60;
 
-        if (inWave && !inSafeLane && !h.hit) {
+        let touches = inWave && !inSafeLane;
+        if (h.c3aMove) {
+          // Disk against both banks of the swept front; rounded bank corners.
+          const along = Math.max(previousProgress-60-forward, forward-curProgress-60, 0);
+          const across = Math.max(0, h.safeWidth/2-Math.abs(lateral-h.safeOffset));
+          touches = Math.hypot(along,across) < playerRadius;
+        }
+        if (touches && !h.hit) {
           h.hit = true;
           hit = { damage: 18, kind: 'tide', x: p.x, y: p.y };
         }
@@ -461,7 +607,8 @@
         if (h.t >= h.duration) {
           h.phase = 'recovery';
           h.t = 0;
-          h.duration = isRainPort ? .82 : 1.35;
+          h.duration = h.c3aMove === 'harborRise' ? .32 : h.c3aMove === 'harborReturn' ? 1.65 :
+            isRainPort ? .82 : 1.35;
         }
       } else if (h.kind === 'tidalFan') {
         // 第二段從原路反向折返；角度使用相對鎖定方向以免跨 PI 出錯。
@@ -507,7 +654,7 @@
             h.sweepReverse = true;
             h.hit = false;
           } else {
-            if (h.ultimate) e._harborFollowup = true;
+            if (h.ultimate && h.c3aMove !== 'harborFinalFan') e._harborFollowup = true;
             h.phase = 'recovery';
             h.t = 0;
             h.duration = isRainPort ? .82 : 1.35;
@@ -528,10 +675,10 @@
         for (let i = 0; i < vortices.length; i++) {
           const v = vortices[i];
           const activation = 0.18 + i * launchSpacing;
-          v.fallProgress = Math.max(0, Math.min(1, (u - activation) / windowSize));
+          v.fallProgress = h.c3aMove === 'harborLock' ? u : Math.max(0, Math.min(1, (u - activation) / windowSize));
           // 與水柱 renderer 的可見期間一致；落下前及消退後都不能傷人。
           if (!(v.fallProgress > 0 && v.fallProgress < 1) || v.hit || hit) continue;
-          if (dist(p, v) <= v.r + 20) {
+          if (dist(p, v) <= (v.hitRadius ?? v.r + 20)) {
             v.hit = true;
             hit = { damage: 16, kind: 'rainVortex', x: v.x, y: v.y };
           }
@@ -540,7 +687,7 @@
         if (h.t >= h.duration) {
           h.phase = 'recovery';
           h.t = 0;
-          h.duration = isRainPort ? .82 : 1.35;
+          h.duration = h.c3aMove === 'harborLock' ? 1.65 : isRainPort ? .82 : 1.35;
         }
       }
 
@@ -550,7 +697,45 @@
     if (h.phase === 'recovery') {
       e.slamT = 0;
       e.slamRecoverT = Math.max(0, h.duration - h.t);
+      if (h.nightTownC3a && h.kind === 'charge' && e.final && !h.nightTownTurned && h.t >= .55) {
+        // Turn in place, still in the harmless recovery phase, never track during the dash.
+        const dx=p.x-e.x,dy=p.y-e.y-(h.footOffsetY||0);
+        if (Math.hypot(dx,dy)>1) e.faceAng=Math.atan2(dy,dx);
+        h.nightTownTurned=true;
+      }
       if (h.t >= h.duration) {
+        if (h.c3aMove === 'harborRise' || h.c3aMove === 'harborFinalFan') {
+          if (!earlyGate.ready(options,e,'telegraph')) { h.t=h.duration; return {hit:null,started:false,finished:false}; }
+          const next = h.c3aMove === 'harborRise'
+            ? harborTide(p,h.angle+Math.PI,h.safeOffset,true,options)
+            : harborLockedVortex(p,options);
+          if (next) {
+            e.hazard = next;
+            e.slamT = next.duration;
+            e.slamRecoverT = 0;
+            earlyGate.record(options,e,'telegraph');
+          } else {
+            h.c3aMove = 'harborSkipped';
+            h.t = 0;
+            h.duration = e.slamRecoverT = 1.65;
+          }
+          return {hit:null,started:!!next,finished:false};
+        }
+        if (h.nightTownBeat === 1) {
+          if (!earlyGate.ready(options,e,'telegraph')) { h.t=h.duration; return {hit:null,started,finished:false}; }
+          const warning=walkingExit(p,options,1.10,1.30,[q => dist(q,p)>h.r+escapeMargin])?.warning ?? null;
+          h.nightTownBeat=2;
+          h.t=0;
+          if (warning !== null) {
+            Object.assign(h,{phase:'telegraph',duration:warning,x:p.x,y:p.y,angle:Math.atan2(p.y-e.y,p.x-e.x),hit:false});
+            e.slamT=warning; e.slamRecoverT=0;
+            earlyGate.record(options,e,'telegraph');
+          } else {
+            // No reachable exit: omit only the added strike, preserve the recovery budget.
+            h.nightTownBeatSkipped=true; h.duration=1.30; e.slamRecoverT=h.duration;
+          }
+          return {hit:null,started:false,finished:false};
+        }
         delete e.hazard;
         e.attackCd = isRainPort
           ? (e._harborFollowup ? .35 : e.final ? 1.25 : 1.85) : 3.5;
@@ -567,7 +752,8 @@
   const api = {
     start,
     step,
-    footwork
+    footwork,
+    officialCandidate, walkingExit, lockCandidateLane, rectTouchesDisk, lockWalkingRect
   };
 
   root.BOSS_AI = api;

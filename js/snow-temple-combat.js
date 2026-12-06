@@ -18,10 +18,12 @@ window.SNOW_TEMPLE_COMBAT = (() => {
   }
 
   function zoneHit(z, player) {
+    if (z.playerRadius && !z.round) return window.BOSS_AI.rectTouchesDisk(z, player, z.playerRadius);
     const dx = Math.abs(z.x - player.x), dy = Math.abs(z.y - player.y);
     if (z.round) {
       const dist = Math.hypot(dx, dy);
-      return dist <= z.rx && dist >= (z.inner || 0);
+      const radius = z.playerRadius || 0;
+      return dist <= z.rx + radius && dist + radius >= (z.inner || 0);
     }
     return dx <= z.rx && dy <= z.ry;
   }
@@ -60,6 +62,7 @@ window.SNOW_TEMPLE_COMBAT = (() => {
     const halfHp = enemy.hp <= (enemy.max || 1) * .5;
     let lanes;
     let chainThirdClaw = false;
+    let windEye = false;
 
     if (attack === "frost-bell" && enemy.gatekeeper) {
       // W3 守門霜鐘（序列攻擊）：連續三道冰柱破土
@@ -86,6 +89,24 @@ window.SNOW_TEMPLE_COMBAT = (() => {
         ry: vertical ? spec.reach : spec.halfWidth,
         warning: spec.warning, damage: spec.damage
       }];
+      if (options.c3aBossVersion === "v2" && options.c3aCandidate === true &&
+          enemy.bossIndex === 1 && !enemy.gatekeeper && !enemy.final &&
+          window.BOSS_AI?.officialCandidate(enemy, options, "snow-temple")) {
+        windEye = true;
+        // Stillness leaves a calm eye. A moving courier instead draws a gale
+        // across their projected path; turning back after the warning is safe.
+        if (Math.hypot(lead.x, lead.y) < 24) {
+          lanes = [{ x, y, rx: 148, ry: 148, inner: 64, round: true, playerRadius: 18,
+            warning: 1.14, damage: 16, recovery: 1.24 }];
+        } else {
+          const acrossX = Math.abs(lead.y) > Math.abs(lead.x);
+          const gale = window.BOSS_AI.lockWalkingRect({ x: x + lead.x, y: y + lead.y,
+            rx: acrossX ? 174 : 38, ry: acrossX ? 38 : 174, warning: 1.08,
+            damage: 16, recovery: 1.24 }, player, options, 1.30);
+          if (!gale) { enemy.attackCd = 1.42; return null; }
+          lanes = [gale];
+        }
+      }
     } else {
       // W4 雪嶺獅王（序列攻擊）：半血起手雙圈後動態追加第 3 步追擊爪印
       lanes = [{ x, y, rx: spec.radius, ry: spec.radius, round: true, warning: spec.warning, damage: spec.damage }];
@@ -105,6 +126,11 @@ window.SNOW_TEMPLE_COMBAT = (() => {
       phase: "telegraph", remaining: lanes[0].warning || spec.warning, hit: false,
       chainThirdClaw
     };
+    if (chainThirdClaw && attack === "blizzard-claws" && enemy.final && enemy.bossIndex === 3 &&
+        options.c3aCandidate === true && window.BOSS_AI?.officialCandidate(enemy, options, "snow-temple")) {
+      hazard.pendingAvalanche = true;
+    }
+    if (windEye) hazard.c3aV2Art = "c3a-v2-snow-maiden";
     enemy.hazard = hazard;
     return hazard;
   }
@@ -136,8 +162,7 @@ window.SNOW_TEMPLE_COMBAT = (() => {
             return result;
           }
         }
-        start(enemy, player, options);
-        result.started = true;
+        result.started = !!start(enemy, player, options);
       }
       return result;
     }
@@ -160,11 +185,21 @@ window.SNOW_TEMPLE_COMBAT = (() => {
         h.hit = true;
         result.hit = { kind: h.kind, damage: zone.damage ?? attacks[h.attack].damage, x: zone.x, y: zone.y };
       }
-      if (h.remaining <= 0) Object.assign(h, { phase: "recovery", remaining: .50 });
+      if (h.remaining <= 0) Object.assign(h, { phase: "recovery", remaining: zone.recovery ?? .50 });
     } else if (h.remaining <= 0) {
       if (h.index + 1 >= h.lanes.length && h.chainThirdClaw) {
         h.chainThirdClaw = false;
         h.lanes.push({ x: player.x, y: player.y, rx: 84, ry: 84, round: true, warning: 0.84, damage: 18 });
+      } else if (h.pendingAvalanche && h.index === 2) {
+        h.pendingAvalanche = false;
+        const avalanche = window.BOSS_AI.lockWalkingRect({ x: player.x, y: player.y, rx: 180, ry: 42,
+          warning: .96, damage: 18, recovery: 1.35, c3aArt: "c3a-snow-avalanche" }, player, options, 1.20);
+        if (avalanche) h.lanes.push(avalanche);
+        else {
+          // The claw already spent .50s recovering. Finish the same 1.35s counter window in place.
+          h.remaining = .85;
+          return result;
+        }
       }
       const next = h.lanes[h.index + 1];
       if (next) {

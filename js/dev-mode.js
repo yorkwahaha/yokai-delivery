@@ -4,6 +4,7 @@
 const OFFICIAL_KEY = "yokai-delivery-v1";
 const DEV_KEY = "yokai-delivery-dev-v1";
 const NOTE = "開發測試，不寫入正式進度";
+const BUILD_ID = "20261206-c3b6-1";
 
 function hostnameOf(loc) {
   return String(loc && loc.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -20,7 +21,8 @@ function searchParams(loc) {
 }
 
 function isDevMode(loc) {
-  return (isLoopback(loc) || isSakuraPlaytest(loc)) && searchParams(loc).get("dev") === "1";
+  return (isLoopback(loc) || isSakuraPlaytest(loc) || isNightTownOniB4Lan(loc) || !!nightTownOniTest(loc)) &&
+    searchParams(loc).get("dev") === "1";
 }
 
 function isDeliveryTrial(loc) {
@@ -28,11 +30,131 @@ function isDeliveryTrial(loc) {
 }
 
 function usesStandardRules(loc) {
-  return !isDevMode(loc) || isDeliveryTrial(loc) || isMetaTrial(loc);
+  return !isDevMode(loc) || isDeliveryTrial(loc) || isMetaTrial(loc) || !!c3aFullRunVersion(loc) ||
+    !!nightTownOniTest(loc) || isUniversalBossLab(loc);
+}
+
+function usesStandardSkillPool(loc) {
+  if (usesStandardRules(loc)) return true;
+  const p = searchParams(loc);
+  return isLoopback(loc) && !["stageLab","bossLab","bambooBossLab","skillLab","fusionlab","s3play","shikigami"]
+    .some(key => p.has(key));
+}
+
+function presentationParam(key) {
+  return ["tilt","spacing","perf","diagnostics","draftAudit"].includes(key) || /^utm_[a-z_]+$/i.test(key);
+}
+
+function isUniversalBossLab(loc) {
+  const p = searchParams(loc);
+  return isLoopback(loc) && p.get("dev") === "1" && p.get("bossLab") === "configure" &&
+    [...p.keys()].every(key => key === "dev" || key === "bossLab" || presentationParam(key));
+}
+
+function nightTownOniTest(loc) {
+  if (!isLoopback(loc) && !isPrivateIPv4(loc)) return null;
+  const p = searchParams(loc);
+  if (p.get("dev") !== "1" || p.getAll("dev").length !== 1 || p.getAll("oniTest").length !== 1 ||
+      [...p.keys()].some(key => !["dev","oniTest","oniArmor"].includes(key) && !(isLoopback(loc) && presentationParam(key)))) return null;
+  const test = p.get("oniTest");
+  if (p.has("oniArmor") && (!isLoopback(loc) || test !== "boss" ||
+      p.getAll("oniArmor").length !== 1 || !["50","80","90"].includes(p.get("oniArmor")))) return null;
+  return ["run","boss","chase","pillar"].includes(test) ? test : null;
+}
+
+function nightTownOniArmor(loc) {
+  return nightTownOniTest(loc) === "boss" ? Number(searchParams(loc).get("oniArmor")) || null : null;
+}
+
+function c3aFullRunVersion(loc) {
+  if (!isLoopback(loc) || !isStageLab(loc)) return null;
+  const params = searchParams(loc);
+  if (params.get("c3aRun") !== "1" ||
+      ["bossLab", "bambooBossLab", "skillLab", "meta", "deliveryTrial", "bossStagger"].some(key => params.has(key))) return null;
+  const version = params.get("c3a");
+  return ["baseline", "1", "v2"].includes(version) ? version : null;
+}
+
+function nightTownBossMotion(loc) {
+  if ((!isLoopback(loc) && !isNightTownOniB4Lan(loc)) || !isStageLab(loc)) return false;
+  const p = searchParams(loc);
+  if (p.get("bossMotion") !== "1" || p.get("c3a") !== "v2" || p.get("stage") !== "night-town") return false;
+  return c3aFullRunVersion(loc) === "v2" || (p.get("bossLab") === "1" && p.get("bossWave") === "4" &&
+    !["c3aRun","bambooBossLab","skillLab","meta","deliveryTrial","bossStagger"].some(key => p.has(key)));
+}
+
+function nightTownOniMoves(loc) {
+  return nightTownBossMotion(loc) && searchParams(loc).get("oniMoves") === "1";
+}
+
+function nightTownOniCombat(loc) {
+  if (!nightTownOniMoves(loc)) return null;
+  const mode = searchParams(loc).get("c3b");
+  return ["0", "1", "2"].includes(mode) ? mode : null;
+}
+
+function nightTownOniDuel(loc) {
+  return nightTownOniCombat(loc) === "2" && searchParams(loc).get("oniDuel") === "1";
+}
+
+function nightTownOniFinale(loc) {
+  return nightTownOniDuel(loc) && searchParams(loc).get("oniFinale") === "1";
+}
+
+function nightTownOniR2(loc) {
+  if (!nightTownOniDuel(loc)) return null;
+  const params = searchParams(loc);
+  const density = params.get("oniRing");
+  const ring = ["16","24","32"].includes(density) ? Number(density) : 0;
+  const smash = params.get("oniSmash") === "1";
+  const pick = params.get("oniPhase");
+  const phase = smash && params.get("bossLab") === "1" && ["2","3"].includes(pick) ? Number(pick) : 0;
+  return ring || smash ? {ring,smash,phase} : null;
+}
+
+function nightTownOniR3(loc) {
+  if (!nightTownOniDuel(loc)) return null;
+  const params = searchParams(loc);
+  if (params.get("oniR3") !== "1") return null;
+  const pick = params.get("oniPhase");
+  return {phase:params.get("bossLab") === "1" && ["2","3"].includes(pick) ? Number(pick) : 0};
+}
+
+function nightTownOniR4(loc) {
+  if (!nightTownOniDuel(loc)) return null;
+  const params = searchParams(loc);
+  if (params.get("oniR4") !== "1") return null;
+  const direct = params.get("bossLab") === "1";
+  const pick = params.get("oniPhase");
+  return {phase:direct && ["2","3"].includes(pick) ? Number(pick) : 0,
+    refill:params.get("oniRefill") === "2" ? 2 : 1,
+    pillarQuick:direct && params.get("oniPillarQuick") === "1"};
+}
+
+function nightTownOniR41(loc) {
+  if (!nightTownOniR4(loc)) return null;
+  const params = searchParams(loc);
+  if (params.get("oniR41") !== "1") return null;
+  return {refill:params.get("oniRefill") === "3" ? 3 : 2,
+    recoveryArt:params.get("oniRecoveryArt") === "1"};
+}
+
+function nightTownOniB3(loc) {
+  if (!nightTownOniR41(loc)) return null;
+  const params = searchParams(loc);
+  const clip = params.get("oniB3");
+  if (clip === "all") return clip;
+  return params.get("bossLab") === "1" && ["exhaust","down","sweep","cleave"].includes(clip) ? clip : null;
+}
+
+function nightTownOniB4(loc) {
+  if (nightTownOniB3(loc) !== "all" || nightTownOniR41(loc)?.refill !== 3) return null;
+  const mode = searchParams(loc).get("oniB4");
+  return ["all","chase","radar"].includes(mode) ? mode : null;
 }
 
 function isStageLab(loc) {
-  if (!isLoopback(loc) && !isSakuraPlaytest(loc)) return false;
+  if (!isLoopback(loc) && !isSakuraPlaytest(loc) && !isNightTownOniB4Lan(loc)) return false;
   const params = searchParams(loc);
   return params.get("dev") === "1" && params.get("stageLab") === "1" && params.get("fusionlab") !== "1";
 }
@@ -43,16 +165,29 @@ function isFusionLab(loc) {
   return params.get("dev") === "1" && params.get("fusionlab") === "1" && params.get("nofusion") !== "1";
 }
 
-// Explicit Stage3 review on a home LAN also uses the isolated DEV save.
-// Public hosts cannot enable the unfinished stage or its candidate media.
-function isSakuraPlaytest(loc) {
+function isPrivateIPv4(loc) {
   const host = hostnameOf(loc);
   const parts = host.split(".").map(Number);
   const ipv4 = /^\d+\.\d+\.\d+\.\d+$/.test(host) && parts.every(n => n >= 0 && n <= 255);
-  const privateHost = ipv4 && (parts[0] === 10 ||
+  return ipv4 && (parts[0] === 10 ||
     (parts[0] === 192 && parts[1] === 168) ||
     (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31));
-  return (isLoopback(loc) || privateHost) && searchParams(loc).get("s3play") === "1";
+}
+
+// The preview server separately gates the assets used by this exact LAN review.
+function isNightTownOniB4Lan(loc) {
+  if (!isPrivateIPv4(loc)) return false;
+  const params = searchParams(loc);
+  const keys = ["dev","stageLab","stage","c3a","bossMotion","oniMoves","c3b","oniDuel","bossLab",
+    "bossWave","bossHp","oniR4","oniR41","oniRefill","oniB3","oniB4","oniPhase","oniPillarQuick","diagnostics"];
+  if (!params.has("oniB4") || [...params.keys()].some(key => !keys.includes(key))) return false;
+  // Apply the same B4 rules as loopback, including the stage, wave and B3/D3 baseline.
+  return nightTownOniB4({hostname:"127.0.0.1",search:loc.search}) !== null;
+}
+
+// Explicit Stage3 review on a home LAN also uses the isolated DEV save.
+function isSakuraPlaytest(loc) {
+  return (isLoopback(loc) || isPrivateIPv4(loc)) && searchParams(loc).get("s3play") === "1";
 }
 
 function isBambooEnabled(loc) {
@@ -61,10 +196,11 @@ function isBambooEnabled(loc) {
 
 function isShikigamiEnabled(loc) {
   return isStageLab(loc) || (!isFusionLab(loc) &&
-    globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true);
+    (usesStandardSkillPool(loc) || globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true));
 }
 
 function sessionKey(loc) {
+  if (c3aFullRunVersion(loc)) return "yokai-delivery-dev-c3a-full-v1";
   if (isMetaTrial(loc)) return "yokai-delivery-dev-meta-v1";
   return isDevMode(loc) ? DEV_KEY : OFFICIAL_KEY;
 }
@@ -92,7 +228,7 @@ function acceptStage(id, nodes, getStage) {
 
 function requestedStage(loc, nodes, getStage) {
   if (!isDevMode(loc)) return null;
-  const id = searchParams(loc).get("stage");
+  const id = nightTownOniTest(loc) ? "night-town" : searchParams(loc).get("stage");
   if (!id) return null;
   return acceptStage(id, nodes, getStage);
 }
@@ -273,10 +409,28 @@ const api = {
   OFFICIAL_KEY,
   DEV_KEY,
   NOTE,
+  BUILD_ID,
   isLoopback,
   isDevMode,
   isDeliveryTrial,
   usesStandardRules,
+  usesStandardSkillPool,
+  isUniversalBossLab,
+  c3aFullRunVersion,
+  nightTownBossMotion,
+  nightTownOniMoves,
+  nightTownOniCombat,
+  nightTownOniDuel,
+  nightTownOniFinale,
+  nightTownOniR2,
+  nightTownOniR3,
+  nightTownOniR4,
+  nightTownOniR41,
+  nightTownOniB3,
+  nightTownOniB4,
+  nightTownOniTest,
+  nightTownOniArmor,
+  isNightTownOniB4Lan,
   isStageLab,
   isMetaTrial,
   isFusionLab,

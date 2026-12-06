@@ -1775,7 +1775,17 @@ window.UI = (() => {
     ctx.restore();
   }
 
-  function drawDiegeticMinimapFallback(ctx, x, y, size, P, orders, job, boss) {
+  function drawRadarPillar(ctx,place,cx,cy,pillar,time) {
+    if (!pillar || pillar.broken) return;
+    const marker = place(pillar.x,pillar.y);
+    const angle = Math.atan2(marker.y-cy,marker.x-cx);
+    const inset = marker.edge ? 11 : 0;
+    window.NIGHT_TOWN_ONI_COMBAT?.drawPillarMarker(ctx,
+      marker.x-Math.cos(angle)*inset,marker.y-Math.sin(angle)*inset,time,marker.edge);
+    if (marker.edge) drawCompass(ctx,marker.x,marker.y,angle,{color:"#ffd478",size:.4});
+  }
+
+  function drawDiegeticMinimapFallback(ctx, x, y, size, P, orders, job, boss, pillar, time) {
     const cx = x + size / 2, cy = y + size / 2, outerR = size / 2, mapR = outerR - 17, k = (mapR - 7) / 1300;
     ctx.save();
     ctx.fillStyle = 'rgba(7,9,18,.92)'; ctx.beginPath(); ctx.arc(cx + 2, cy + 4, outerR + 3, 0, 6.283); ctx.fill();
@@ -1790,6 +1800,7 @@ window.UI = (() => {
     ctx.strokeStyle = 'rgba(127,227,240,.13)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx-mapR,cy); ctx.lineTo(cx+mapR,cy); ctx.moveTo(cx,cy-mapR); ctx.lineTo(cx,cy+mapR); ctx.stroke();
     for (const rr of [mapR*.38,mapR*.72]) { ctx.beginPath(); ctx.arc(cx,cy,rr,0,6.283); ctx.stroke(); }
     const place = (wx, wy) => { let dx = (wx - P.x) * k, dy = (wy - P.y) * k; const len = Math.hypot(dx,dy), max = mapR - 8, edge = len > max; if (edge && len > 0) { dx *= max / len; dy *= max / len; } return {x:cx+dx,y:cy+dy,edge}; };
+    drawRadarPillar(ctx,place,cx,cy,pillar,time);
     for (const o of orders) { const m = place(o.from.x,o.from.y), urgent = o.life < 25; drawRadarPickupIcon(ctx,m.x,m.y,m.edge?.72:1,urgent); }
     if (job) { const m=place(job.to.x,job.to.y); drawRadarDeliverySeal(ctx,m.x,m.y,m.edge?.76:1); }
     if (boss) { const m=place(boss.x,boss.y); glow(ctx,m.x,m.y,28,'#ff3b4f',.6); ctx.fillStyle='#ff3b4f';ctx.beginPath();ctx.arc(m.x,m.y,5,0,6.283);ctx.fill(); }
@@ -2109,10 +2120,10 @@ window.UI = (() => {
     return h;
   }
 
-  function drawDiegeticMinimap(ctx, x, y, size, P, orders, job, boss, dawnProgress = 0, dawnSecLeft = 0, time = 0) {
+  function drawDiegeticMinimap(ctx, x, y, size, P, orders, job, boss, dawnProgress = 0, dawnSecLeft = 0, time = 0, pillar) {
     const art = window.ART?.hud_radar_frame;
     if (!art?.complete || !art.naturalWidth || !art.naturalHeight) {
-      drawDiegeticMinimapFallback(ctx, x, y, size, P, orders, job, boss);
+      drawDiegeticMinimapFallback(ctx, x, y, size, P, orders, job, boss, pillar, time);
       drawDiegeticRadarClock(ctx, x + size / 2, y + size / 2, size, dawnProgress, dawnSecLeft, time);
       return;
     }
@@ -2187,6 +2198,7 @@ window.UI = (() => {
       return { x: cx + dx, y: cy + dy, edge };
     };
 
+    drawRadarPillar(ctx,place,cx,cy,pillar,time);
     for (const o of orders) {
       const m = place(o.from.x, o.from.y), urgent = o.life < 25;
       drawRadarPickupIcon(ctx, m.x, m.y, m.edge ? 0.72 : 1, urgent);
@@ -2543,7 +2555,7 @@ window.UI = (() => {
     ctx.restore();
   }
 
-  function drawMinimap(ctx, x, y, w, h, P, orders, job, boss, time) {
+  function drawMinimap(ctx, x, y, w, h, P, orders, job, boss, time, pillar) {
     glassBox(ctx, x, y, w, h, 12, "rgba(8, 12, 24, 0.8)", "rgba(232, 195, 106, 0.75)", 1.6);
     const cx = x + w / 2, cy = y + h / 2, hx = w / 2 - 9, hy = h / 2 - 9, R = 1300, k = hx / R;
     ctx.save();
@@ -2560,6 +2572,7 @@ window.UI = (() => {
       if (edge) { dx /= f; dy /= f; }
       return { x: cx + dx, y: cy + dy, edge };
     };
+    drawRadarPillar(ctx,place,cx,cy,pillar,time);
     for (const o of orders) {
       const m = place(o.from.x, o.from.y), urgent = o.life < 25;
       const color = urgent ? "#ff6b5b" : o.life < 55 ? "#ffb347" : C.gold;
@@ -2717,7 +2730,7 @@ window.UI = (() => {
     ctx.beginPath();ctx.roundRect(x,y,w,rowH-2,5);ctx.fill();ctx.stroke();
     ctx.shadowBlur=0;
     const tag=final?"終王":("第"+(Number.isInteger(boss.bossIndex)?boss.bossIndex+1:index+1)+"王");
-    ctx.font=readableFont(11,"900");ctx.textAlign="left";
+    ctx.font=boss.stageId === "night-town" ? nightBossFont(11) : readableFont(11,"900");ctx.textAlign="left";
     ctx.fillStyle="#f4dfb6";ctx.shadowColor="#000";ctx.shadowBlur=hudShadow(3);
     ctx.fillText(tag+"  "+(boss.title||"大妖"),x+inset,y+12,w*.70);
     ctx.textAlign="right";ctx.fillStyle="#fff2d4";
@@ -2815,7 +2828,7 @@ window.UI = (() => {
 
     if (diegetic) {
       mapY = sBoxY;
-      drawDiegeticMinimap(ctx, mapX, mapY, mapW, P, orders || [], job, extra.boss, dawnProgress, dawnSecLeft, time);
+      drawDiegeticMinimap(ctx, mapX, mapY, mapW, P, orders || [], job, extra.boss, dawnProgress, dawnSecLeft, time, extra.oniPillar);
       const statY = mapY + mapH - 8;
       const statH = drawDiegeticRadarStatus(ctx, mapX, statY, mapW, delivered, goalDeliveries, score);
       orderY = statY + statH + 4;
@@ -2849,7 +2862,7 @@ window.UI = (() => {
       ctx.font = readableFont(14, "900");
       inkText(ctx, `${delivered}件`, sBoxX + 32, sBoxY + 47);
       mapY = sBoxY + sBoxH + 8;
-      drawMinimap(ctx, mapX, mapY, mapW, mapH, P, orders || [], job, extra.boss, time);
+      drawMinimap(ctx, mapX, mapY, mapW, mapH, P, orders || [], job, extra.boss, time, extra.oniPillar);
       orderY = mapY + mapH + 6;
     }
     if (!compact && orders?.length) drawOrderList(ctx, mapX, orderY, mapW, fontPx(readableFont(12)) + 14, orders, P, inter);
@@ -4429,9 +4442,13 @@ window.UI = (() => {
     ctx.restore();
 
     ctx.textAlign = "center";
-    ctx.font = readableFont(11, '800'); ctx.fillStyle = '#f1d9aa';
+    const townQuiz = bossQ.stageId === "night-town";
+    const listening = bossQ.mode === "listening";
+    const hud = window.NIGHT_TOWN_BOSS_HUD;
+    const sealFont = size => townQuiz ? nightBossFont(size) : readableFont(size,"800");
+    ctx.font = sealFont(11); ctx.fillStyle = '#f1d9aa';
     const curseHint = bossQ.wrong?.length ? '已受反噬｜再錯禁攻 30 秒' : '首次答錯禁攻 10 秒｜再錯 30 秒';
-    const quizLocked = bossQ.lock > 0 || curseRemaining > 0;
+    const quizLocked = bossQ.lock > 0 || curseRemaining > 0 || listening && bossQ.audioState !== "heard";
     const quizNotice = curseRemaining > 0
       ? "反噬禁攻 " + Math.ceil(curseRemaining) + "s・暫停作答"
       : Number.isFinite(bossQ.barrierTimer)
@@ -4439,10 +4456,13 @@ window.UI = (() => {
     ctx.fillText(quizNotice, mid, by - 12, boxW - 12);
     // Testing memory of the actual picked-up object: the Boss no longer
     // repeats its Chinese name. Use exactly the stage word-image art.
-    const cueImg=window.DELIVERY_ICON_ART?.imageFor?.(bossQ.word);
+    const cueImg=!listening && window.DELIVERY_ICON_ART?.imageFor?.(bossQ.word);
     const picSize=42;
     const picX=mid-28, picY=by+30;
-    if(cueImg?.naturalWidth){
+    if (listening) {
+      ctx.font=sealFont(17);
+      ctx.fillText(bossQ.audioState === "heard" ? hud.messages.listen : hud.messages.playing,mid,by+36,boxW-32);
+    } else if(cueImg?.naturalWidth){
       const iw=cueImg.naturalWidth,ih=cueImg.naturalHeight;
       const sc=picSize/Math.max(iw,ih);
       ctx.drawImage(cueImg,picX-iw*sc/2,picY-ih*sc/2,iw*sc,ih*sc);
@@ -4451,9 +4471,11 @@ window.UI = (() => {
       ctx.textAlign="center";ctx.fillStyle="#ead8b3";
       ctx.fillText(bossQ.word.icon || "□",picX,picY+7,36);
     }
-    ctx.textAlign="center";ctx.fillStyle="#f9e4b7";
-    ctx.font=readableFont(24,"900");
-    ctx.fillText("？",mid+29,by+39);
+    if (!listening) {
+      ctx.textAlign="center";ctx.fillStyle="#f9e4b7";
+      ctx.font=sealFont(24);
+      ctx.fillText("？",mid+29,by+39);
+    }
 
     bossQ.ans.forEach((w, i) => {
       const {x:ox,y:oy,w:optW,h:optH} = layout.options[i];
@@ -4469,9 +4491,9 @@ window.UI = (() => {
       ctx.beginPath();ctx.roundRect(ox+.75,oy+.75,optW-1.5,optH-1.5,5);ctx.stroke();
       ctx.fillStyle = wrong ? "#edb3a5" : quizLocked ? "#a99c8e" : "#f5e7c6";
       const badge = mode === 'gamepad' ? ["LB", "RB", "Y"][i] : mode === 'touch' ? '' : i + 1;
-      const answerText = `${wrong ? '× ' : badge ? badge + ' ' : ''}${w.jp}`;
-      ctx.font = answerFont(18, "900");
-      if (answerFontReady(answerText, 18, "900")) {
+      const answerText = `${wrong ? '× ' : badge ? badge + ' ' : ''}${listening ? w.zh : w.jp}`;
+      ctx.font = listening ? nightBossFont(18) : answerFont(18,"900");
+      if (listening || answerFontReady(answerText,18,"900")) {
         fitText(ctx, answerText, ox + optW / 2, oy + optH / 2 + 7, optW - 12, { minSize: 13, wrap: true });
       }
     });
@@ -6264,6 +6286,11 @@ function fusionLayout(customViewport, model) {
     return readableFont(size, weight, "'Yokai Cargo TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif");
   }
 
+  function nightBossFont(size) {
+    const logicalSize = parseFloat(readableFont(size,"700").split(" ")[1]);
+    return window.NIGHT_TOWN_BOSS_HUD?.font(logicalSize) || `700 ${logicalSize}px system-ui`;
+  }
+
   function answerFont(size, weight = "700") {
     const scale = window.VIEWPORT?.get().scale || (document.getElementById("game")?.getBoundingClientRect().width || 900) / 900;
     const readable = scale < 1 ? Math.max(size, Math.min(31, Math.ceil(15 / scale))) : size;
@@ -6298,7 +6325,7 @@ function fusionLayout(customViewport, model) {
   }
 
   return {
-    readableFont,
+    readableFont, nightBossFont,
     cargoFont,
     answerFont,
     floorAnswerFont,

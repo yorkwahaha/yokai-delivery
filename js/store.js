@@ -400,8 +400,7 @@
   const isStageCompleted = stageId => { syncJournal(); return d.progress.completed[stageId] === true; };
   const skillClearStage = Object.freeze({ ink_trail: "night-town", seal_nail: "rain-port", shikigami: "sakura-pass" });
   const expansionRelease = id => root.GAME_SKILL_EXPANSION?.releases[id];
-  const publicSkillPool = K === OFFICIAL_KEY || root.DEV_MODE?.isDeliveryTrial?.(root.location) === true
-    || root.DEV_MODE?.isMetaTrial?.(root.location) === true;
+  const publicSkillPool = K === OFFICIAL_KEY || root.DEV_MODE?.usesStandardSkillPool?.(root.location) === true;
   function isExpansionSkillQualified(id) {
     return expansionRelease(id)?.published === true && publicSkillPool;
   }
@@ -421,9 +420,7 @@
     // The entire STORE is isolated to its official/DEV key at initialization.
     return isStageCompleted(stageId) || getStageStats(stageId).clears > 0;
   }
-  // This is presentation history, NOT a duplicate unlock flag. Entitlement is
-  // derived only from the official stage-completion record above. The key uses
-  // K, so DEV / Fusion Lab test storage cannot modify the official history.
+  // Legacy DEV introduction history stays in the isolated save namespace.
   const INTRO_KEY = K + ":skill-introductions-v1";
   const experiencedInMemory = Object.create(null);
   let nextIntroductionInMemory = null;
@@ -441,7 +438,7 @@
     try { storage?.setItem(INTRO_KEY, JSON.stringify({...experiencedSkills(), [id]:true})); } catch {}
     return true;
   }
-  const pendingIntroductions = () => K === OFFICIAL_KEY ? [] : [...Object.keys(skillClearStage),
+  const pendingIntroductions = () => publicSkillPool ? [] : [...Object.keys(skillClearStage),
     ...Object.keys(root.GAME_SKILL_EXPANSION?.releases || {})]
     .filter(id => isActiveSkillUnlocked(id) && !hasExperiencedSkill(id));
   function pendingSkillIntroduction(eligible = () => true) {

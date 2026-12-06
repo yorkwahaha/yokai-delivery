@@ -112,7 +112,52 @@ window.LATE_STAGE_COMBAT = (() => {
     return null;
   }
 
+  const candidateRadius = 18, exitMargin = 4, finalRecovery = 1.35;
+
+  function roundTouchesDisk(z, point, radius) {
+    const d = Math.hypot(point.x-z.x, point.y-z.y);
+    return d <= z.rx+radius && d+radius >= (z.inner || 0);
+  }
+
+  function lockRoundBeat(lanes, player, options, extended, inExit = () => true) {
+    if (!lanes.length) return null;
+    const exits = lanes.map(lane => point => inExit(point) &&
+      !roundTouchesDisk(lane, point, candidateRadius+exitMargin));
+    const exit = window.BOSS_AI.walkingExit(player, options, lanes[0].warning, extended, exits);
+    return exit && { ...lanes[exit.index], warning:exit.warning, escapePoint:exit, playerRadius:candidateRadius };
+  }
+
+  function lockSoulfire(player, options, banks) {
+    const r = banks ? 34 : 62;
+    const lane = { art:"soul-splash", c3aArt:"c3a-ferry-soulfire", x:player.x, y:player.y,
+      rx:r, ry:r, round:true, warning:banks ? .78 : .90, damage:banks ? 15 : 17 };
+    // The buoy teaches the actual gap of this cast's two banks.
+    if (banks) {
+      const [a,b] = banks, inset = candidateRadius+exitMargin;
+      return lockRoundBeat([lane], player, options, 1.12, q => Math.abs(q.x-a.x)<=a.rx-inset &&
+        q.y>=a.y+a.ry+inset && q.y<=b.y-b.ry-inset);
+    }
+    lane.recovery=finalRecovery;
+    return lockRoundBeat([lane], player, options, 1.18);
+  }
+
+  function lockClosingMoon(enemy, player, options) {
+    if (typeof options.escapeBlocked !== "function") return null;
+    const angle = Math.atan2(enemy.y-player.y,enemy.x-player.x);
+    const lanes = [];
+    // Prefer the boss-facing core so an inward dodge can lead into melee.
+    for (const turn of [0,Math.PI/2,-Math.PI/2,Math.PI]) {
+      const x=player.x+72*Math.cos(angle+turn), y=player.y+72*Math.sin(angle+turn);
+      if (pathClear(player.x,player.y,x,y,options.escapeBlocked,candidateRadius))
+        lanes.push({ art:"eclipse", c3aArt:"c3a-yomi-blood-moon", x,y, rx:108,ry:108,inner:48,
+          round:true, warning:.96, damage:18, recovery:finalRecovery });
+    }
+    return lockRoundBeat(lanes, player, options, 1.20);
+  }
+
   function zoneHit(z, player) {
+    if (z.playerRadius) return z.round ? roundTouchesDisk(z,player,z.playerRadius)
+      : window.BOSS_AI.rectTouchesDisk(z,player,z.playerRadius);
     const dx = Math.abs(z.x - player.x), dy = Math.abs(z.y - player.y);
     if (z.round) {
       const d = Math.hypot(dx, dy);
@@ -153,6 +198,11 @@ window.LATE_STAGE_COMBAT = (() => {
     const { x, y } = player;
     const vertical = beat % 2 === 1 && attack !== "spirit-tide";
     const halfHp = enemy.hp <= (enemy.max || 1) * .5;
+    const candidate = options.c3aCandidate === true &&
+      window.BOSS_AI?.officialCandidate(enemy, options, stage);
+    const secondWave = candidate && enemy.bossIndex===1 && !enemy.gatekeeper && !enemy.final;
+    const halfFinal = candidate && enemy.final && enemy.bossIndex===3 && halfHp;
+    const v2 = candidate && options.c3aBossVersion === "v2";
     const zone = (art, sx, sy, overrides = {}) => {
       const shape = attacks[art], w = overrides.rx ?? shape.rx, h = overrides.ry ?? shape.ry ?? w;
       const swap = !!overrides.swap;
@@ -175,6 +225,7 @@ window.LATE_STAGE_COMBAT = (() => {
     const distToP = Math.hypot(dx, dy) || 1;
     const ux = dx / distToP, uy = dy / distToP;
     let lanes;
+    let c3aV2Art;
 
     if (attack === "eclipse") {
       // P1-1 + Phase B.1 地形公平性：優先合法偏心赤月；失敗時只接受通過逃生驗證的替代招，完全無逃生路則取消本次施法
@@ -201,6 +252,7 @@ window.LATE_STAGE_COMBAT = (() => {
           lanes.push(zone("fault-line", x, y, {
             rx: followFault.rx, ry: followFault.ry, warning: 1.06, checkTerrain: "fault", preferVertical: beat % 2 === 0
           }));
+          if (halfFinal && stage==="yomi" && !pick.fallback) lanes[lanes.length-1].followup="closingMoon";
         }
       }
     } else if (attack === "soul-splash" && enemy.gatekeeper) {
@@ -226,14 +278,51 @@ window.LATE_STAGE_COMBAT = (() => {
           { x, y: y + shift, rx: 218, ry }
         ]
       })];
+      if (secondWave && stage==="spirit-ferry") {
+        const buoy=lockSoulfire(player,options,lanes[0].zones);
+        if (buoy) lanes.unshift(buoy);
+      }
     } else if (attack === "oar-sweep") {
       // S7 W4 幽冥渡船使（序列）：長篙橫掃，半血接雙向浪潮
       lanes = [zone("oar-sweep", x, y, { swap: vertical })];
-      if (halfHp) {
+      if (v2 && stage === "spirit-ferry" && enemy.final && enemy.bossIndex === 3) {
+        c3aV2Art = "c3a-v2-ghost-ferryman";
+        // Two banks leave a ford. At half health the ford moves to the
+        // opposite bank; each crossing is warned from the fixed oar point.
+        const side = beat % 2 ? -1 : 1;
+        for (const bank of halfHp ? [side, -side] : [side]) {
+          const gapY = y + bank * 64;
+          const water = zone("spirit-tide", x, gapY, { sync: true, warning: 1.16, zones:
+            [-1, 1].map(sign => ({ x, y: gapY + sign * 100, rx: 202, ry: 52, playerRadius: 18 })) });
+          water.fordY = gapY;
+          water.recovery = bank === side && halfHp ? .38 : 1.40;
+          lanes.push(water);
+        }
+      } else if (halfHp) {
         const s = beat % 4 < 2 ? 1 : -1;
         lanes.push(zone("spirit-tide", x, y + s * 106, { warning: 1.02 }));
         lanes.push(zone("spirit-tide", x, y - s * 106, { warning: 0.92 }));
+        if (halfFinal && stage==="spirit-ferry") lanes[lanes.length-1].followup="soulfire";
       }
+    } else if (attack === "cinder-burst" && enemy.gatekeeper && v2 &&
+        stage === "yomi" && enemy.bossIndex === 2 && !enemy.final) {
+      c3aV2Art = "c3a-v2-tomb-serpent";
+      // The two halves of the coil rise in sequence. Both leave the
+      // original center clear until the head bites that fixed point.
+      const facing = Math.atan2(dy, dx);
+      const coil = sign => {
+        const scales = [-1,0,1].map(i => {
+          const angle = facing + (sign < 0 ? Math.PI : 0) + i * Math.PI / 3;
+          return { x: x + 95 * Math.cos(angle), y: y + 95 * Math.sin(angle),
+            rx: 42, ry: 42, round: true, playerRadius: 18 };
+        });
+        return zone("cinder-burst", x, y, { zones: scales, sync: true, warning: .88, damage: 15 });
+      };
+      lanes = [coil(1), coil(-1), zone("cinder-burst", x, y,
+        { rx: 72, ry: 72, warning: .92, damage: 16 })];
+      lanes[1].checkTerrain = "coil";
+      lanes[2].checkTerrain = "bite";
+      lanes[2].recovery = 1.40;
     } else if (attack === "cinder-burst" && enemy.gatekeeper) {
       // S8 W3 玄巖墓蛇（序列）：四點依序破土追擊
       const stepDist = 86;
@@ -252,14 +341,20 @@ window.LATE_STAGE_COMBAT = (() => {
       slash.angle = slashVert ? (dy < 0 ? -Math.PI / 2 : Math.PI / 2) : (dx < 0 ? Math.PI : 0);
       lanes = [slash];
     } else if (attack === "fault-line") {
-      // S8 W2 灰火祭姬（同步多區）：交叉雙裂線同時預警與爆發，四角為安全區
-      lanes = [zone("fault-line", x, y, {
-        rx: 215, ry: 215, sync: true, warning: 1.14, damage: 17,
-        zones: [
-          { x, y, rx: 215, ry: 36 },
-          { x, y, rx: 36, ry: 215 }
-        ]
-      })];
+      if (secondWave && stage==="yomi") {
+        const first=window.BOSS_AI.lockWalkingRect(zone(attack,x,y,{rx:215,ry:36,warning:1.14}),player,options,1.28);
+        if (!first) return null;
+        lanes=[first,zone(attack,x,y,{rx:36,ry:215,warning:.84,checkTerrain:"ash"})];
+      } else {
+        // S8 W2 灰火祭姬：原版雙裂線同步，四角可逃。
+        lanes = [zone("fault-line", x, y, {
+          rx: 215, ry: 215, sync: true, warning: 1.14, damage: 17,
+          zones: [
+            { x, y, rx: 215, ry: 36 },
+            { x, y, rx: 36, ry: 215 }
+          ]
+        })];
+      }
     } else {
       lanes = [zone(attack, x, y, { swap: vertical })];
     }
@@ -267,6 +362,7 @@ window.LATE_STAGE_COMBAT = (() => {
     recordTelegraph(options);
     return enemy.hazard = {
       kind: "lateStage", attack, art: lanes[0].art, lanes, index: 0,
+      ...(c3aV2Art && { c3aV2Art }),
       x: lanes[0].x, y: lanes[0].y, phase: "telegraph", remaining: lanes[0].warning, hit: false
     };
   }
@@ -325,12 +421,46 @@ window.LATE_STAGE_COMBAT = (() => {
         hazard.hit = true;
         result.hit = { kind: hazard.kind, damage: zone.damage, x: zone.x, y: zone.y };
       }
-      if (hazard.remaining <= 0) Object.assign(hazard, { phase: "recovery", remaining: .54 });
+      if (hazard.remaining <= 0) Object.assign(hazard, { phase: "recovery", remaining: zone.recovery ?? .54 });
     } else if (hazard.remaining <= 0) {
+      if (zone.followup) {
+        const finisher = zone.followup==="soulfire" ? lockSoulfire(player,options) : lockClosingMoon(enemy,player,options);
+        delete zone.followup;
+        if (finisher) hazard.lanes.push(finisher);
+        else {
+          // The prior lane already spent .54s recovering. No extra warning or impact.
+          hazard.remaining=finalRecovery-.54;
+          return result;
+        }
+      }
       let nextIdx = hazard.index + 1;
       let next = null;
       while (nextIdx < hazard.lanes.length) {
         const cand = hazard.lanes[nextIdx];
+        if (cand.fordY !== undefined) {
+          const exit = window.BOSS_AI.walkingExit(player, options, cand.warning, 1.42,
+            [p => Math.abs(p.x - cand.x) <= 200 && Math.abs(p.y - cand.fordY) <= 26]);
+          if (!exit) { nextIdx++; continue; }
+          cand.warning = exit.warning;
+        }
+        if (cand.checkTerrain === "bite") {
+          const bite = lockRoundBeat([cand], player, options, 1.16);
+          if (!bite) { nextIdx++; continue; }
+          Object.assign(cand, bite);
+        }
+        if (cand.checkTerrain === "coil") {
+          const exit = window.BOSS_AI.walkingExit(player, options, cand.warning, 1.12,
+            [p => cand.zones.every(z => !roundTouchesDisk(z, p, 22))]);
+          if (!exit) { nextIdx++; continue; }
+          cand.warning = exit.warning;
+        }
+        if (cand.checkTerrain === "ash") {
+          // Both ashes keep their original cross center. Check the second exit
+          // from the player's current position when its own warning begins.
+          const ash=window.BOSS_AI.lockWalkingRect(cand,player,options,1.12);
+          if (!ash) { nextIdx++; continue; }
+          Object.assign(cand,ash);
+        }
         if (cand.checkTerrain === "ring" && !ringHasWalkableEscape(cand.x, cand.y, cand.rx, cand.inner || 0, player, options.blocked, PLAYER_RADIUS)) {
           nextIdx++;
           continue;

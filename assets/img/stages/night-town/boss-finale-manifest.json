@@ -1,0 +1,90 @@
+{
+  "stageId": "night-town",
+  "wave": 4,
+  "version": "C3-B5",
+  "approved": "C3-B3 12/12 and C3-B4 player confirmation",
+  "assets": [
+    {
+      "path": "assets/audio/sfx/enemies/c3a-oni-rush/c3a-oni-rush__impact.mp3",
+      "source": "art/dev-runtime/audio/sfx/enemies/c3a-oni-rush/c3a-oni-rush__impact.mp3",
+      "sha256": "42d0745c6468f70f8eb9d15b0a61e3a106d5fd434b6e04536fc1b211a7c96ca7"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-oni-spin/c3a-oni-spin__impact.mp3",
+      "source": "art/dev-runtime/audio/sfx/enemies/c3a-oni-spin/c3a-oni-spin__impact.mp3",
+      "sha256": "b84ad22eee387ef1bd16321d20be8d4fe21e97f2ecac0cd949ec0e45b7f498aa"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__impact.mp3",
+      "source": "art/dev-runtime/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__impact.mp3",
+      "sha256": "ef854d6f243b678c7a1d554e583ea233f72165adbc0a1278b72d701a2b7c8137"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__phase.mp3",
+      "source": "art/dev-runtime/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__phase.mp3",
+      "sha256": "48baa196ce8287055dd6952263e67f20bf4d3e10285e6f5ca37efa0660cb7606"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.mp3",
+      "source": "art/dev-runtime/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.mp3",
+      "sha256": "e8853453dab0b3155b8c9ae9374bed4706159f907e4e6526073731cebdfce964"
+    },
+    {
+      "path": "assets/fonts/YokaiNightTownKai-Bold.woff2",
+      "source": "MoonStarsKaiT-Bold.ttf",
+      "sourceSHA256": "ca1a0d27c8bfdda069e103c3d4d1fd034c2eb6ba63d12523f5969eba0bf0c113",
+      "sha256": "1549f21f6d845d8146963e6cb895a2e9b6dee0cf60f96c83fcd73cba758e9ed0",
+      "license": "assets/fonts/OFL-MoonStarsKai.txt"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-cleave.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__c3b3-cleave.webp",
+      "sha256": "6882b2001e2bf4fee9afeb9283d722480fe3651ed17fbed813c47145f9dfe4b9"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-down.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__c3b3-down.webp",
+      "sha256": "436459a4ac37ad66333649ecbc3cc8c62018e3d0596e5b4a62eb80081bf76b17"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-exhaust.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__c3b3-exhaust.webp",
+      "sha256": "e96f36dfbf14d692200621cadd557762fb0f43cf19c8bcb0c60b92f15164809b"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__c3b3-sweep.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__c3b3-sweep.webp",
+      "sha256": "1fed0e5e15f703044ad2edecdcdc28f2c3675392f67873d0cb9b909a6696d7aa"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__gait.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__gait.webp",
+      "sha256": "53172f0f826b7e87de1014f73b01d947b9fa3f1e56722286bcf5e4f0a65286b5"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__motion.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__motion.webp",
+      "sha256": "32d6a8500c570c73092948263133c6228bfb592a2ee9a52223222e856b649460"
+    },
+    {
+      "path": "assets/img/enemies/night-town-boss/night-town-boss__pursuit.webp",
+      "source": "art/dev-runtime/img/enemies/night-town-boss/night-town-boss__pursuit.webp",
+      "sha256": "5bb6cedfd4f0ec26e3cae7b49a24b31009280ae4274a290322fc341e20947cf9"
+    },
+    {
+      "path": "assets/img/stages/night-town/props/night-town__seal-pillar.webp",
+      "source": "art/dev-runtime/img/stages/night-town/props/night-town__seal-pillar.webp",
+      "sha256": "a6f4cb5fb85804ce9d2ea5fb24265bd88ddb26bb4a99cdc98e3d81d4b8442cbe"
+    },
+    {
+      "path": "assets/img/vfx/enemies/c3a-v2-oni/c3a-v2-oni__impact.webp",
+      "source": "art/dev-runtime/img/vfx/enemies/c3a-v2-oni/c3a-v2-oni__impact.webp",
+      "sha256": "7e6448118354866feabcff56b8899301ca11531d593ce47477bdb4072d1f2e43"
+    },
+    {
+      "path": "assets/img/vfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.webp",
+      "source": "art/dev-runtime/img/vfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.webp",
+      "sha256": "1343b3b3e8597d46549f62e968ffff8c1ef2453edafb3814b1955557f7f03a22"
+    }
+  ]
+}

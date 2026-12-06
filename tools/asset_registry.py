@@ -10,7 +10,7 @@ JS=ROOT/'js/asset-paths.js'
 MEDIA={'.webp','.png','.jpg','.jpeg','.svg','.mp3','.ogg','.wav','.woff2'}
 PUBLIC_FONTS={name+'.woff2' for name in (
  'YokaiCargoTC','YokaiNotoSansJP','YokaiYujiSyukuJP',
- 'YokaiTrialMoonStarsKaiT-Regular','YokaiTrialMoonStarsKaiT-Bold',
+ 'YokaiTrialMoonStarsKaiT-Regular','YokaiTrialMoonStarsKaiT-Bold','YokaiNightTownKai-Bold',
 )}
 RETIRED_BARRIER='assets/img/vfx/raster/barrier_ground_45.webp'
 RETIRED_ALIAS_SOURCES={
@@ -291,6 +291,12 @@ def inventory(entries):
   if source and source.is_file():
    assert digest(source)==asset['sha256'],('C2 approval source hash mismatch',source)
  selected.update(asset['path'] for asset in refinements['assets'])
+ finale=json.loads((ROOT/'assets/img/stages/night-town/boss-finale-manifest.json').read_text(encoding='utf-8'))
+ for asset in finale['assets']:
+  path=asset['path']
+  assert path.startswith(('assets/img/','assets/audio/','assets/fonts/')),path
+  assert digest(ROOT/path)==asset['sha256'],('Night Town finale hash mismatch',path)
+  selected.add(path)
  selected.update(x['path'] for x in sakura['assets'] if x['status']=='USER_SELECTED_RUNTIME')
  selected.update(f'assets/img/delivery/{stage}/{index:02d}.webp'
                  for stage in ('rain-port','sakura-pass','bamboo-maze') for index in range(1,21))

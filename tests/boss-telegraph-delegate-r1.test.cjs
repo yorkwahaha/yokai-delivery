@@ -7,12 +7,21 @@ const fs = require("node:fs");
 
 function loadDraw() {
   const src = fs.readFileSync("js/game.js", "utf8");
+  const mediaStart = src.indexOf("  let bossLabRun =");
+  const mediaEnd = src.indexOf("  // Explicit isolated DEV loadout", mediaStart);
   const start = src.indexOf("  const isRouteLabHazard =");
   const end = src.indexOf("  let frameShakeOffset", start);
   assert.ok(start > 0 && end > start, "drawBossHazard 必須留在 drawWorld 之前");
   const body = src.slice(start, end);
   assert.equal(body.includes("try {"), false, "委派失敗不得被吞掉");
-  return new Function("RENDERER", "ctx", "elapsed", "STAGE", "W", "H", `${body}\nreturn drawBossHazard;`);
+  assert.ok(mediaStart > 0 && mediaEnd > mediaStart, "保留驗收素材的實際隔離條件");
+  return new Function("RENDERER", "ctx", "elapsed", "STAGE", "W", "H", "window", "upright", "candidate",
+    `${src.slice(mediaStart, mediaEnd)}\n${body}
+      if (candidate) {
+        c3aBossVersion = "v2";
+        c3aImages.set(candidate + ":warning", { naturalWidth: 70 });
+      }
+      return drawBossHazard;`);
 }
 
 function mockCtx() {
@@ -31,6 +40,7 @@ function mockCtx() {
     arc(x, y, r) { ops.push(["arc", x, y, r, ctx.strokeStyle, ctx.fillStyle, ctx.lineWidth, ctx.globalAlpha]); },
     stroke() { ops.push(["stroke", ctx.strokeStyle, ctx.lineWidth, ctx.globalAlpha]); },
     fill() { ops.push(["fill", ctx.fillStyle, ctx.globalAlpha]); },
+    drawImage(_image, ...args) { ops.push(["image", ...args]); },
     moveTo(x, y) { ops.push(["move", x, y]); },
     lineTo(x, y) { ops.push(["line", x, y]); }
   };
@@ -49,13 +59,24 @@ function run(handler, hazard, elapsed = 4.5, stageId = "night-town", owner = { t
           return handler;
         }
       };
-  const draw = loadDraw()(RENDERER, ctx, elapsed, {id:stageId}, 1280, 720);
+  const draw = loadDraw()(RENDERER, ctx, elapsed, {id:stageId}, 1280, 720, {},
+    (x, y, draw) => { ctx.ops.push(["upright", x, y]); draw(); }, hazard?.c3aV2Art);
   let error = null;
   try { draw(hazard, owner, pass); } catch (err) { error = err; }
   return { ctx, calls, error };
 }
 
 const slam = { kind: "slam", x: 30, y: 40, r: 150, phase: "telegraph" };
+
+test("浮空鬼燈的 raster 以每個命中圈的世界座標繪製", () => {
+  const h = { kind: "c3aSignature", phase: "telegraph", x: 800, y: 480,
+    c3aV2Art: "c3a-v2-lantern-monk", t: 0, duration: 1, index: 0, lanes: [], trails: [], marks: [],
+    shapes: [{ x: 755, y: 425, r: 28, angle: 0 }], moves: [{ type: "ghost-lantern" }] };
+  const { ctx, error } = run(true, h);
+  assert.equal(error, null);
+  assert.deepEqual(ctx.ops.filter(op => Array.isArray(op) && ["upright", "image"].includes(op[0])),
+    [["upright", 755, 425], ["image", 720, 342, 70, 70]]);
+});
 
 test("第四參數保留實際 Boss 身份，雨港 fallback 保留水系顏色", () => {
   const owner = { type:"boss", id:"umibozu" };

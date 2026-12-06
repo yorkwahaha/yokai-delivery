@@ -93,6 +93,25 @@ test('actual first-stage draft can offer and acquire every unowned active skill 
   assert.deepEqual([...acquired].sort(), expected);
 });
 
+test('plain local DEV uses the same thirteen-skill random draft as the official entry', () => {
+  for (const search of ['', '?dev=1']) {
+    const game = loadGame({ location: { hostname:'127.0.0.1', search }, seed:1521 });
+    game.startRun('night-town');
+    const store = game.store();
+    for (const id of ['ink_trail','seal_nail','shikigami',...expansion.ids])
+      assert.equal(store.isActiveSkillUnlocked(id), true, `${search} ${id}`);
+    assert.equal(store.pendingSkillIntroduction(), null, search);
+    const rules = game.env.GAME_UPGRADE_CHOICES;
+    game.env.GAME_UPGRADE_CHOICES = {...rules, withGuarantees() { assert.fail(search); },
+      withNewSkillVisibility() { assert.fail(search); }};
+    game.offerUp();
+    const cards = game.currentChoices();
+    assert.equal(cards.length, 3, search);
+    assert.equal(new Set(cards.map(card => card.choiceId)).size, 3, search);
+    assert.ok(cards.every(card => card.ok()), search);
+  }
+});
+
 test('a public skill is never forced into the offer after five or more misses', () => {
   const game = loadGame({ location: publicLocation, seed: 5299 });
   game.startRun('night-town');
@@ -180,8 +199,9 @@ test('eight stages have public canonical scene and vocabulary media and only pub
       assert.ok(revisions[file], file);
     }
   }
-  assert.equal(Object.keys(revisions).filter(path => path.endsWith('.woff2')).length, 5);
+  assert.equal(Object.keys(revisions).filter(path => path.endsWith('.woff2')).length, 6);
   assert.ok(revisions['assets/fonts/YokaiTrialMoonStarsKaiT-Regular.woff2']);
+  assert.ok(revisions['assets/fonts/YokaiNightTownKai-Bold.woff2']);
   assert.ok(!Object.keys(revisions).some(path => /HanWang|Bakudai|^art\//.test(path)));
 });
 

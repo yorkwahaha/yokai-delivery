@@ -2075,7 +2075,7 @@ window.RENDERER = (() => {
 
   // 繪製配送屋，依腳底對齊真圖與門口。
   const sampledPortHouses = new Set();
-  function drawHouse(h, viewerY = null, viewerX = null) {
+  function drawHouse(h, viewerY = null, viewerX = null, recoveryBoss = null) {
     const lateArt = window.LATE_STAGE_ART?.forStage(currentStageId());
     const lateStyle = lateArt?.house(h.bType);
     const lateHouse = lateStyle && lateArt.image(lateStyle[0]);
@@ -2219,7 +2219,12 @@ window.RENDERER = (() => {
       const behind = (h.y + 48 - viewerY) * tilt;
       const overlap = viewerX === null ? 0 :
         Math.min((bw * .50 - Math.abs(h.x - viewerX)) / 22, (bh + 18 - behind) / 24, behind / 12);
-      const roofAlpha = 1 - .58 * clamp(overlap, 0, 1);
+      let roofAlpha = 1 - .58 * clamp(overlap, 0, 1);
+      if (recoveryBoss && h.y+48>recoveryBoss.y+44) {
+        const bossBehind=(h.y+48-recoveryBoss.y)*tilt;
+        const bossOverlap=Math.min((bw/2+72-Math.abs(h.x-recoveryBoss.x))/22,(bh+48-bossBehind)/24);
+        roofAlpha=Math.min(roofAlpha,1-.77*clamp(bossOverlap,0,1));
+      }
       if (s2Building && houseSprite?.naturalWidth) {
         // 透明 RGBA 建築原圖直貼：不走遠景模糊／風格暗化，避免整棟發暗。
         const alpha = ctx.globalAlpha;
@@ -2627,13 +2632,16 @@ window.RENDERER = (() => {
     ctx.save();
     const isBoss = e.type === "boss";
     const isMis = e.type === "mis";
+    const pilot = isBoss && window.NIGHT_TOWN_BOSS_MOTION;
+    const motionFrame = pilot && pilot.frame(e,elapsed);
     const motion = allowsMotion();
     const bob = motion ? Math.sin(elapsed * 5 + (e.wob || 0)) * 2 : 0;
 
     // Phase2：真移動方向 faceAng（game.js 移動時寫入 atan2(dy,dx)，停/凍結/擊退/揭露保持末值）
     // 初始無 faceAng 時，安全回落玩家相對方向
     const hasFaceAng = typeof e.faceAng === "number" && isFinite(e.faceAng);
-    const dir = hasFaceAng ? (Math.cos(e.faceAng) < 0 ? -1 : 1) : (P.x < e.x ? -1 : 1);
+    const dir = Number.isFinite(motionFrame?.angle) ? (Math.cos(motionFrame.angle) < 0 ? -1 : 1) :
+      hasFaceAng ? (Math.cos(e.faceAng) < 0 ? -1 : 1) : (P.x < e.x ? -1 : 1);
     const scaleX = dir === 1 ? 1 : -1;
 
     // 程序化次級彈性骨骼與果凍軟體物理 —— 依實際 e.walking 與 faceAng 做 bounded 軟骨
@@ -2685,9 +2693,20 @@ window.RENDERER = (() => {
     // Visual-only recoil without moving collisions or world-space sort points.
     const recoilPhase = motion ? Math.max(0, Math.min(1, (e.hitReactT || 0) / 0.14)) : 0;
     const recoilX = isBoss ? 0 : (e.hitReactDir || 1) * 9 * Math.sin(Math.PI * recoilPhase);
-    ctx.translate(e.x + recoilX, e.y + bob);
-    ctx.scale(scaleX * sX, sY);
+    ctx.translate(e.x + recoilX, e.y + (motionFrame ? 0 : bob));
+    ctx.scale(scaleX * (motionFrame ? 1 : sX), motionFrame ? 1 : sY);
     if (tilt !== 0) ctx.rotate(tilt);
+
+    const phaseInk = pilot && pilot.phaseAura(e,elapsed);
+    if (phaseInk > 0) {
+      const aura = nightBossSpellImage("charge_aura");
+      if (aura) {
+        ctx.save();
+        ctx.globalAlpha *= .64*phaseInk;
+        ctx.drawImage(aura,-125,monsterFootOffset(e)-238-(motion ? 16*phaseInk : 0),250,252);
+        ctx.restore();
+      }
+    }
 
     // 取得當前關卡對應的 sprite（優先 STAGE_ASSET_SLOTS，缺圖回落通用）
     const idleKey = getStageSpriteKey(e, "idle");
@@ -2709,7 +2728,7 @@ window.RENDERER = (() => {
     const kyotoSprite = currentStageId() === "hyakki-kyoto" && window.KYOTO_SCENE_ART?.monster(e, P, elapsed, motion);
     const snowSprite = currentStageId() === "snow-temple" && window.SNOW_TEMPLE_ART?.monster(e, elapsed, motion);
     const lateSprite = window.LATE_STAGE_ART?.forStage(currentStageId())?.monster(e, elapsed, motion);
-    let sprite = rosterSprite || bambooSprite || kyotoSprite || snowSprite || lateSprite || (spriteKey ? window.ART[spriteKey] : null);
+    let sprite = motionFrame?.img || rosterSprite || bambooSprite || kyotoSprite || snowSprite || lateSprite || (spriteKey ? window.ART[spriteKey] : null);
     let sw = 50;
 
     // 依類型決定基礎寬度
@@ -2777,7 +2796,9 @@ window.RENDERER = (() => {
       }
       // 腳底對齊深度排序與接地陰影基準點 (Boss 44, Mis 27, 一般怪 19)，消除素材懸空與遮擋穿透
       const footY = monsterFootOffset(e);
-      const box = drawFrame(ctx,sprite,artKey,artIndex,0,footY,actualH);
+      if (motionFrame) artIndex = motionFrame.row*8+motionFrame.col;
+      const box = motionFrame ? pilot.draw(ctx,e,motionFrame,footY,scaleX,tiltK(),elapsed,motion) :
+        drawFrame(ctx,sprite,artKey,artIndex,0,footY,actualH);
       spriteTop = box.dy;
       if (e.flash > 0) {
         let masks = hitSilhouettes.get(sprite);
@@ -4215,6 +4236,40 @@ window.RENDERER = (() => {
   // Preload the exact production hazard frames to avoid a one-frame old art flash.
   if (typeof Image === "function") {
     for (const kind of ["slam_earth_warning", "slam_earth_impact", "charge", "ring"]) nightBossSpellImage(kind);
+  }
+  function drawNightTownRushWarning(c, lane, progress) {
+    const art = nightBossSpellImage("charge");
+    if (!art) return;
+    const r=lane.r, length=Math.hypot(lane.endX-lane.x,lane.endY-lane.y);
+    c.save();
+    c.translate(lane.x,lane.y);
+    c.rotate(lane.angle);
+    // Mask the painting to the same swept capsule used by combat. No vector
+    // outline or duplicate centerline competes with the painted arrows.
+    c.beginPath();
+    c.moveTo(0,-r);
+    c.arc(length,0,r,-Math.PI/2,Math.PI/2);
+    c.arc(0,0,r,Math.PI/2,3*Math.PI/2);
+    c.closePath();
+    c.clip();
+    c.globalAlpha *= .65+.30*progress;
+    c.drawImage(art,0,6,art.naturalWidth,art.naturalHeight-12,-r,-r,length+2*r,2*r);
+    c.restore();
+  }
+  function drawNightTownLeapImpact(c, mark, age) {
+    const art = nightBossSpellImage("slam_earth_impact");
+    if (!art) return;
+    const scale = allowsMotion() ? 1 + .10 * smooth01(age / .14) : 1;
+    // Warning and damage use the enlarged radius; the upright painting retains its scale.
+    const width = 274 * scale;
+    const height = 178 * scale;
+    // Preserve the painted rock's upright silhouette and pin its base to the strike.
+    window.VIEWPORT.upright(c,mark.x,mark.y,() => {
+      c.save();
+      c.globalAlpha *= .94 * (1 - smooth01((age - .13) / .37));
+      c.drawImage(art,mark.x-width/2,mark.y+12-height*.90,width,height);
+      c.restore();
+    });
   }
   function drawNightBossImage(c,h,elapsed) {
     const kind = h.kind || "";
@@ -6515,6 +6570,8 @@ window.RENDERER = (() => {
     drawStage2Actor,
     drawUmibozuWaterBase,
     drawBossHazard: drawPortBossHazard,
+    drawNightTownRushWarning,
+    drawNightTownLeapImpact,
     drawPortBossTelegraphOverlay,
     drawPortTsunamiCrest,
     bossHazardPass: () => bossHazardPass,

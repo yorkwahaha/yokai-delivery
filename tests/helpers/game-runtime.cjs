@@ -37,7 +37,8 @@ const MODULE_ORDER = [
 // Current game scripts must mirror the public index dependency order.
 // Keep the historic MODULE_ORDER unchanged for revision-pinned baseline tests.
 const CURRENT_MODULE_ORDER = [
-  'delivery-lexicon', 'delivery-media', 'game-skill-fields', 'game-silk-art', 'game-enemy-spacing', 'game-skill-expansion', ...MODULE_ORDER, 'combat-targeting', 'game-quiz-logic', 'game-geometry', 'game-charm-math', 'game-spawn-math', 'game-build-rules', 'game-delivery-rules', 'game-ink-trail', 'game-violet-scent', 'game-confusion', 'game-attack-specs', 'game-catalog', 'game-combat-math', 'game-weather', 'game-upgrade-choices', 'game-run-summary', 'game-tutorial-rules'
+  'delivery-lexicon', 'delivery-media', 'boss-seal-quiz', 'night-town-boss-hud',
+  'game-skill-fields', 'game-silk-art', 'game-enemy-spacing', 'game-skill-expansion', ...MODULE_ORDER, 'combat-targeting', 'game-quiz-logic', 'game-geometry', 'game-charm-math', 'game-spawn-math', 'game-build-rules', 'game-delivery-rules', 'game-ink-trail', 'game-violet-scent', 'game-confusion', 'game-attack-specs', 'game-catalog', 'game-combat-math', 'game-weather', 'game-upgrade-choices', 'game-run-summary', 'game-tutorial-rules'
 ];
 
 // V3 新增模組：只在 working tree 載入。baseline revision 不讀它，
@@ -662,6 +663,7 @@ function loadGame(options = {}) {
   const env = {
     console, Set, Map, Math: seededMath, Date, URLSearchParams, performance: { now: () => 0 },
     navigator: {}, requestAnimationFrame() {},
+    Image: class Image { constructor() { this.naturalWidth = 0; } },
     location: options.location,
     localStorage: { getItem: k => storage.get(k) || null, setItem: (k, v) => storage.set(k, v) },
     document: {
@@ -701,7 +703,7 @@ const c = vm.createContext(env);
       const file = path.join(srcRoot, `${name}.js`);
       if (fs.existsSync(file)) runSource(c, fs.readFileSync(file, "utf8"), name, null, srcRoot);
     }
-    const modules = [...V3_ONLY_MODULES];
+    const modules = [...V3_ONLY_MODULES,'c3a-v2-signature','boss-pursuit','night-town-boss-motion','night-town-oni-combat'];
     if (options.fusionLab) modules.push('fusion');
     if (c.DEV_MODE?.isShikigamiEnabled?.(c.location)) modules.push('game-shikigami');
     if (c.DEV_MODE?.isBambooEnabled?.(c.location)) modules.push('stage-route-layouts', 'bamboo-combat');

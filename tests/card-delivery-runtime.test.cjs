@@ -110,6 +110,7 @@ function loadGame(options = {}) {
   };
   for (const file of [
     ...(options.classroom ? ["js/delivery-lexicon.js", "js/delivery-media.js"] : []),
+    "js/boss-seal-quiz.js",
     "js/words.js",
     "js/world.js",
     "js/dev-mode.js",

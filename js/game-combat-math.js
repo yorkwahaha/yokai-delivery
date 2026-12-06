@@ -216,6 +216,7 @@ window.GAME_COMBAT_MATH = (() => {
   }
   // Phase25: preserve thunder's exact filter, native stable-sort comparator
   // and slice semantics. Damage, crit rolls and effect order remain in game.js.
+  const ringRank = (a,b) => Number(!!a.oniSpectator)-Number(!!b?.oniSpectator);
   function thunderTargetSelection(enemies, player, spec) {
     const radius = spec.radius;
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -224,7 +225,8 @@ window.GAME_COMBAT_MATH = (() => {
       const threat = e => spec.hasFocus
         ? (e.type === "boss" ? 0 : e.type === "tank" ? 1 : 2)
         : (e.type === "boss" ? 0 : (e.type === "shooter" || e.type === "shiome") ? 1 : e.type === "tank" ? 2 : 3);
-      candidates.sort((a, b) => (spec.level >= 4 || spec.hasFocus) ? (threat(a) - threat(b) || dist(player, a) - dist(player, b)) : dist(player, a) - dist(player, b));
+      candidates.sort((a, b) => ringRank(a,b) || ((spec.level >= 4 || spec.hasFocus) ?
+        threat(a) - threat(b) || dist(player, a) - dist(player, b) : dist(player, a) - dist(player, b)));
     }
     return { candidates, primaryTargets: candidates.slice(0, spec.targetCount) };
   }
@@ -283,7 +285,7 @@ window.GAME_COMBAT_MATH = (() => {
     for (const e of pool) {
       let n = 0;
       for (const o of pool) if (dist(o, e) < 140) n++;
-      if (n > bestN) { target = e; bestN = n; }
+      if (!target || ringRank(e,target)<0 || (ringRank(e,target)===0 && n>bestN)) { target = e; bestN = n; }
     }
     return target;
   }
@@ -292,12 +294,13 @@ window.GAME_COMBAT_MATH = (() => {
   // Do not waste tracking time on shielded or departing enemies.
   // Retarget cooldown, homing turn, projectile state and damage stay in game.
   function needleSeekTarget(enemies, needle) {
-    let nearest = needle.seekRange || 480;
+    const range = needle.seekRange || 480;
+    let nearest = range;
     let chosen = null;
     for (const e of enemies) {
       if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !needle.hits?.has(e)) {
         const d = Math.hypot(needle.x - e.x, needle.y - e.y);
-        if (d < nearest) {
+        if (d < range && (!chosen || ringRank(e,chosen)<0 || (ringRank(e,chosen)===0 && d<nearest))) {
           nearest = d;
           chosen = e;
         }
@@ -360,7 +363,8 @@ window.GAME_COMBAT_MATH = (() => {
     let nearest = maxRange, chosen = null;
     for (const e of enemies) {
       const d = Math.hypot(player.x - e.x, player.y - e.y);
-      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && d < nearest) {
+      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && d < maxRange &&
+          (!chosen || ringRank(e,chosen)<0 || (ringRank(e,chosen)===0 && d<nearest))) {
         chosen = e;
         nearest = d;
       }
@@ -374,7 +378,7 @@ window.GAME_COMBAT_MATH = (() => {
     for (const e of enemies) {
       if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
         const d = Math.hypot(projectile.x - e.x, projectile.y - e.y);
-        if (d <= nearest) {
+        if (d <= projectile.seekRange && (!chosen || ringRank(e,chosen)<0 || (ringRank(e,chosen)===0 && d<=nearest))) {
           nearest = d;
           chosen = e;
         }

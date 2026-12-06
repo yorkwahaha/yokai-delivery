@@ -61,7 +61,9 @@
     return selectedTilt;
   };
   let zoomStageId = "";
-  const setZoomStage = id => { zoomStageId = id || ""; };
+  let nightRecoveryZoom = 1;
+  const setZoomStage = id => { zoomStageId = id || ""; nightRecoveryZoom = 1; };
+  const setNightRecoveryZoom = zoom => { nightRecoveryZoom = zoom; };
   let zoomCacheKey = null, zoomCacheVal = 1;
   function zoomChoice(loc) {
     const place = loc || root.location;
@@ -86,6 +88,7 @@
   const S2_DEV_ZOOM = 0.78;
   const s2DevZoomActive = () => zoomStageId === "rain-port" && typeof root.isS2ArtProdEnabled === "function" && root.isS2ArtProdEnabled();
   const worldZoom = () => {
+    if (zoomStageId === "night-town") return nightRecoveryZoom;
     const k = tiltScale();
     if (s2DevZoomActive()) {
       const gainS2 = Math.max(0, Math.min(1, (k - 0.6) / 0.4));
@@ -166,6 +169,6 @@
   };
   const is2D = () => tiltScale() >= 0.999;
   root.VIEWPORT = {calculate,get,bounds,hudBounds,tiltScale,tiltTargetScale,setTiltScale,animateTiltScale,advanceTilt,spacingScaleY,depthMode,
-    setZoomStage,selectedWorldZoom,worldZoom,worldBounds,worldBoundsAtZoom,drawBounds,reanchor,worldToScreen,screenToWorld,upright,is2D};
+    setZoomStage,setNightRecoveryZoom,selectedWorldZoom,worldZoom,worldBounds,worldBoundsAtZoom,drawBounds,reanchor,worldToScreen,screenToWorld,upright,is2D};
   if (typeof module !== 'undefined') module.exports = root.VIEWPORT;
 })();

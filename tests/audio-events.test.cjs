@@ -73,6 +73,19 @@ test('provided cues request their authored MP3s while unreleased/silent cues ski
   }
 });
 
+test('public Night Town finale plays only canonical approved C3 recordings', () => {
+  const requested = [];
+  class Audio { constructor(src) { requested.push(src); } addEventListener() {} pause() {} play() { return Promise.resolve(); } }
+  const env = {window:{location:{hostname:'yorkwahaha.github.io'},DEV_MODE:require('../js/dev-mode.js')},Audio,console,setTimeout,clearTimeout};
+  vm.runInNewContext(fs.readFileSync('js/audio.js','utf8'),env);
+  const approved = [['c3a-v2-oni','warning'],['c3a-v2-oni','phase'],['c3a-v2-oni','impact'],['c3a-oni-rush','impact'],['c3a-oni-spin','impact']];
+  const paths = approved.map(([id,role])=>`assets/audio/sfx/enemies/${id}/${id}__${role}.mp3`);
+  approved.forEach(([id,role],i)=>{assert.ok(fs.existsSync(paths[i]));env.window.AUDIO.playOptionalCue(`c3a_${id}_${role}`,paths[i],.3);});
+  env.window.AUDIO.playOptionalCue('c3a_candidate_impact','assets/audio/sfx/enemies/candidate.mp3',.3);
+  env.window.AUDIO.playOptionalCue('c3a_c3a-v2-oni_warning','art/dev-runtime/audio/sfx/enemies/c3a-v2-oni/c3a-v2-oni__warning.mp3',.3);
+  assert.deepEqual(requested,paths);
+});
+
 test('original katana and needle MP3s remain active while barrier-lv1-4 routes to its authored MP3', async () => {
   const requested = [];
   class Audio {

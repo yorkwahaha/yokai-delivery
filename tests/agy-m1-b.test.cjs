@@ -118,6 +118,7 @@ function loadGameSandbox(options = {}) {
     'skillfx.js',
     'evolutions.js',
     'boss-ai.js',
+    'boss-seal-quiz.js',
     'ui.js',
     // Keep this historical mutation sandbox aligned with live game.js imports;
     // otherwise every test fails in the initializer, not its needle contract.

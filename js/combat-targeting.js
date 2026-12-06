@@ -11,7 +11,8 @@
     for (const candidate of list) {
       if (!eligible(candidate)) continue;
       const distance = squaredDistance(origin, candidate);
-      if (distance < best) { winner = candidate; best = distance; }
+      const rank = winner ? Number(!!candidate.oniSpectator) - Number(!!winner.oniSpectator) : 0;
+      if (rank < 0 || (rank === 0 && distance < best)) { winner = candidate; best = distance; }
     }
     return winner;
   }

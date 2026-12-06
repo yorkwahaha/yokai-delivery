@@ -182,3 +182,33 @@ test("the panel preselects a stage and enters only after a click", () => {
   assert.deepEqual(entered, ["yomi"]);
   assert.equal(dev.mountDevPanel(doc, { dev: false, nodes }), null);
 });
+
+test("C3-A full run is isolated and uses the classroom rules without the Boss Lab", () => {
+  for (const version of ["baseline", "1", "v2"]) {
+    const search = `?dev=1&stageLab=1&c3aRun=1&c3a=${version}`;
+    const loc = { hostname: "127.0.0.1", search };
+    assert.equal(dev.c3aFullRunVersion(loc), version);
+    assert.equal(dev.usesStandardRules(loc), true);
+    assert.notEqual(dev.sessionKey(loc), dev.OFFICIAL_KEY);
+    assert.notEqual(dev.sessionKey(loc), dev.DEV_KEY);
+    for (const conflicting of ["&bossLab=1", "&fusionlab=1", "&skillLab=5", "&meta=1", "&deliveryTrial=1"]) {
+      assert.equal(dev.c3aFullRunVersion({ ...loc, search: search + conflicting }), null);
+    }
+    assert.equal(dev.c3aFullRunVersion({ ...loc, hostname: "example.com" }), null);
+    assert.equal(dev.c3aFullRunVersion({ ...loc, hostname: "192.168.1.2" }), null);
+  }
+});
+test("Boss Lab and decorated comparison routes keep the isolated standard draft", () => {
+  const gate = require("../js/dev-mode.js");
+  const local = search => ({ hostname:"127.0.0.1",search });
+  const lab = local("?dev=1&bossLab=configure");
+  assert.equal(gate.isUniversalBossLab(lab),true);
+  assert.equal(gate.usesStandardSkillPool(lab),true);
+  assert.equal(gate.sessionKey(lab),gate.DEV_KEY);
+  assert.equal(gate.isUniversalBossLab({...lab,hostname:"example.com"}),false);
+  assert.equal(gate.isUniversalBossLab(local(lab.search+"&oniTest=run")),false);
+  assert.equal(gate.nightTownOniArmor(local("?dev=1&oniTest=boss&oniArmor=80&utm_source=qa&perf=1")),80);
+  assert.equal(gate.nightTownOniArmor(local("?dev=1&oniTest=boss&oniArmor=80&stageLab=1")),null);
+  assert.equal(gate.usesStandardSkillPool(local("?dev=1&perf=1&utm_source=qa")),true);
+  assert.equal(gate.usesStandardSkillPool(local("?dev=1&stageLab=1&skillLab=5")),false);
+});

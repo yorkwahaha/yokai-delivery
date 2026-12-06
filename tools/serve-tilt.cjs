@@ -5,6 +5,10 @@ const root=fs.realpathSync(path.resolve(__dirname,'..'));
 const port=Number(process.env.YOKAI_PREVIEW_PORT||8788);
 const host=process.env.YOKAI_PREVIEW_HOST||'127.0.0.1';
 const devGate=require('../js/dev-mode.js');
+const oniB4LanEnabled=process.env.YOKAI_PREVIEW_ONI_B4_LAN==='1';
+const oniMediaAliases=new Map(require('../assets/img/stages/night-town/boss-finale-manifest.json').assets
+  .filter(({source})=>source.startsWith('art/dev-runtime/'))
+  .map(({source,path:target})=>['/'+source,'/'+target]));
 const stageAudio=require('../js/stage58-audio.js');
 const skillExpansion=require('../js/game-skill-expansion.js');
 const stageAudioPaths=new Set(stageAudio.entries.map(row=>'/'+row.path));
@@ -28,6 +32,12 @@ const privateHost=hostname=>devGate.isSakuraPlaytest({hostname,search:'?s3play=1
 if(host!=='0.0.0.0'&&!privateHost(host))throw new Error('Preview host must be loopback or private IPv4');
 const localHosts=['127.0.0.1','localhost'].map(name=>port===80?name:name+':'+port);
 const boundHost=port===80?host:host+':'+port;
+const isOniB4LanReferrer=(referer,requestHost)=>{
+  if(!oniB4LanEnabled || !referer || !URL.canParse(referer))return false;
+  const ref=new URL(referer);
+  return ref.origin==='http://'+requestHost && (ref.pathname==='/' || ref.pathname==='/index.html') &&
+    devGate.isNightTownOniB4Lan(ref);
+};
 const reviewPath='/docs/first-four-stages-phase-e-20261125/';
 const audioReview='/stage-audio-review/';
 const repairReview='/a6-b3/';
@@ -96,11 +106,13 @@ const server=http.createServer((req,res)=>{
   try { name=decodeURIComponent(url.pathname); }
   catch { res.writeHead(400).end('Bad path');return; }
   if(name==='/')name='/index.html';
-  const combatReview=/^\/c3a-review\/(?:index\.html)?$/.test(name);
+  const combatReview=/^\/c3a-review\/(?:index\.html|v2-review\.js|v2-evidence\/(?:night-town|rain-port|sakura-pass|bamboo-maze|hyakki-kyoto|snow-temple|spirit-ferry|yomi)-w[1-4](?:-(?:comparison|sequence)\.webp|\.json)|v2-replay\/(?:night-town|sakura-pass)-w[1-4]\.(?:mp4|webp))?$/.test(name);
   if(combatReview) {
     if(!localRequest)return res.writeHead(403).end('Forbidden');
     const asset=name.slice('/c3a-review/'.length)||'index.html';
-    name='/scratch/balance-round2/c3a-playtest/'+asset;
+    name=asset.startsWith('v2-replay/')
+      ? '/scratch/balance-round2/c3a-v2-seat2-shots/'+asset.slice('v2-replay/'.length)
+      : '/scratch/balance-round2/c3a-playtest/'+asset;
   }
   if(name===repairReview.slice(0,-1))
     return res.writeHead(307,{location:repairReview,'cache-control':'no-store'}).end();
@@ -123,6 +135,8 @@ const server=http.createServer((req,res)=>{
   }
   if(name==='/phase-f'||name==='/phase-f/')name='/docs/phase-f-playtest-20261127.html';
   const phaseFReview=name==='/docs/phase-f-playtest-20261127.html';
+  if(name==='/c3b5-hud'||name==='/c3b5-hud/')name='/docs/c3b5-hud.html';
+  const oniHudReview=name==='/docs/c3b5-hud.html';
   if(name==='/phase-e'||name==='/phase-e/')
     return res.writeHead(307,{location:reviewPath+'index.html','cache-control':'no-store'}).end();
   if(name==='/font-v2'||name==='/font-v2/')
@@ -148,6 +162,19 @@ const server=http.createServer((req,res)=>{
     || /^\/art\/(?:stage7-spirit-ferry\/characters\/(?:poses|vfx)\/ferry|stage8-yomi\/characters\/(?:poses|vfx)\/yomi)-[a-z0-9-]+__(?:sprite__(?:idle|windup|action)|warning|impact|projectile|arrival)\.webp$/.test(name)
   );
   const metaAudio=localRequest && /^\/art\/dev-runtime\/audio\/sfx\/meta\/(?:ready|cast)\.mp3$/.test(name);
+  const oniB4Lan=isOniB4LanReferrer(req.headers.referer,requestHost);
+  const oniRecoveryArt=(localRequest || oniB4Lan) && /^\/art\/dev-runtime\/img\/enemies\/night-town-boss\/night-town-boss__(?:c3b3-(?:exhaust|down|sweep|cleave))\.webp$/.test(name) ||
+    localRequest && /^\/art\/dev-runtime\/img\/enemies\/night-town-boss\/night-town-boss__c3b-(?:smash-exhausted|pillar-break)\.webp$/.test(name);
+  const oniPillarAndMotion=(localRequest || oniB4Lan) && (
+    /^\/art\/dev-runtime\/img\/enemies\/night-town-boss\/night-town-boss__(?:motion|pursuit|gait)\.webp$/.test(name) ||
+    name === '/art/dev-runtime/img/stages/night-town/props/night-town__seal-pillar.webp'
+  );
+  const oniB4LanMedia=oniB4Lan &&
+    /^\/art\/dev-runtime\/(?:img\/vfx|audio\/sfx)\/enemies\/(c3a-(?:night-stone|oni-(?:spin|rush)|v2-(?:oni|stone-lion|lantern-monk|gate-statue)))\/\1__(?:warning|impact|phase)(?:__f\d\d)?\.(?:webp|mp3)$/.test(name);
+  const c3aMedia=oniPillarAndMotion || oniB4LanMedia || localRequest && (
+    /^\/art\/dev-runtime\/img\/vfx\/enemies\/(c3a-[a-z0-9-]+)\/\1__(?:warning|impact)(?:__f\d\d)?\.webp$/.test(name) ||
+    /^\/art\/dev-runtime\/audio\/sfx\/enemies\/(c3a-[a-z0-9-]+)\/\1__(?:warning|impact|phase)\.mp3$/.test(name)
+  );
   const devFont=/^\/art\/ui-font-trials\/YokaiTrial(?:BakudaiTC|MasaTC|WenKaiTC|Xuandong)\.woff2$/.test(name);
   const privateCue=/^\/assets\/audio\/sfx\/skills\/(shikigami\/shikigami__howl__lv05|hamaya\/hamaya__draw|ice-ball\/ice-ball__(?:enemy-hit|wall-hit)|wind-hole\/wind-hole__slice|spider-silk\/spider-silk__(?:bind|tick))\.mp3$/;
   const cueMatch=privateCue.exec(name);
@@ -155,15 +182,19 @@ const server=http.createServer((req,res)=>{
   if(cueMatch)name='/art/dev-runtime/audio/sfx/c2-local/'+cueMatch[1]+'.mp3';
   const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch
     || /^\/(?:js|assets|art\/(?:stage2-rain-port\/scene|fusion\/candidates|delivery-icons))\//.test(name)
-    || metaAudio || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || combatReview || stageAudioPaths.has(name);
+    || metaAudio || c3aMedia || oniRecoveryArt || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || oniHudReview
+    || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || combatReview || stageAudioPaths.has(name);
   if(!publicPath||/[\\:\x00]/.test(name)||name.split('/').some(part=>part.startsWith('.'))){
     res.writeHead(403).end('Forbidden');return;
+  }
+  if ((localRequest || oniB4Lan) && oniMediaAliases.has(name) && !fs.existsSync(path.resolve(root,'.'+name))) {
+    name=oniMediaAliases.get(name);
   }
   const file=path.resolve(root,'.'+name);
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end('Forbidden');
   fs.realpath(file,(error,real)=>{
     if(error){
-      if(cueMatch && error.code==="ENOENT")return res.writeHead(204,{"cache-control":"no-store"}).end();
+      if((cueMatch || oniRecoveryArt) && error.code==="ENOENT")return res.writeHead(204,{"cache-control":"no-store"}).end();
       return res.writeHead(404).end('Not found');
     }
     if(path.relative(file,real)!=='')return res.writeHead(403).end('Forbidden');

@@ -5,6 +5,8 @@ window.BAMBOO_COMBAT = (() => {
   const cueFiles = Object.freeze({
     bambooCutWarn: "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__cut-warning.mp3",
     bambooCutImpact: "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__cut-impact.mp3",
+    bambooChargeWarn: "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__cut-warning.mp3",
+    bambooChargeImpact: "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__cut-impact.mp3",
     bambooShootsWarn: "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__shoots-warning.mp3",
     bambooShootsImpact: "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__shoots-impact.mp3"
   });
@@ -50,6 +52,9 @@ window.BAMBOO_COMBAT = (() => {
 
   function contains(hazard, zone, point, margin = 0) {
     const x = Math.abs(point.x - zone.x), y = Math.abs(point.y - zone.y);
+    if (hazard.boarCut || hazard.inkGate) {
+      return Math.hypot(Math.max(0,x-zone.rx),Math.max(0,y-zone.ry)) <= playerRadius+margin;
+    }
     return hazard.kind === "bambooCut"
       ? x <= zone.rx + margin && y <= zone.ry + margin
       : Math.hypot(x, y) <= zone.rx + margin;
@@ -122,16 +127,80 @@ window.BAMBOO_COMBAT = (() => {
     return applyLock(hazard, lock, c3aShootsWarning + shootsTiming.active);
   }
 
+  const boarBodyRadius=52; // Same clearance as route Boss movement in game.js.
+  function boarCharge(e,p,options) {
+    const distance=Math.hypot(p.x-e.x,p.y-e.y);
+    const h={kind:"bambooCharge",c3aArt:"c3a-bamboo-charge",x:e.x,y:e.y,
+      angle:Math.atan2(p.y-e.y,p.x-e.x),r:32,length:Math.min(360,distance+64),travelled:0,hit:false};
+    if (!window.BOSS_AI.lockCandidateLane(h,p,options,boarBodyRadius,.86,1.16)) return null;
+    h.phase="telegraph"; h.remaining=h.warningDuration=h.duration;
+    // The existing bamboo renderer can show its native centerline until the
+    // shared raster is ready. Only e.hazard drives movement and damage.
+    h.point={x:h.endX,y:h.endY};
+    e.bambooRush=h;
+    return h;
+  }
+
+  function moveCharge(e,h,p,dt,options) {
+    const speedScale=Number.isFinite(options.speed) && e.speed>0
+      ? Math.max(0,Math.min(1,options.speed/e.speed)) : 1;
+    const dx=Math.cos(h.angle),dy=Math.sin(h.angle);
+    const start=h.travelled, limit=Math.min(h.length,start+520*speedScale*dt);
+    while (h.travelled<limit) {
+      const next=Math.min(limit,h.travelled+8);
+      const x=h.x+dx*next, y=h.y+dy*next;
+      if (!options.escapeBlocked || options.escapeBlocked(x,y,boarBodyRadius,e.x,e.y)) { h.remaining=0; break; }
+      e.x=x; e.y=y; h.travelled=next;
+    }
+    e.faceAng=h.angle;
+    if (h.travelled>=h.length) h.remaining=0;
+    const along=Math.max(start,Math.min(h.travelled,(p.x-h.x)*dx+(p.y-h.y)*dy));
+    return Math.hypot(p.x-h.x-along*dx,p.y-h.y-along*dy)<=h.r+playerRadius;
+  }
+
   function start(e, player, options = {}) {
     const step = e.bambooAttack || 0;
+    const boar = options.c3aCandidate === true && window.BOSS_AI?.officialCandidate(e,options,"bamboo-maze") &&
+      !e.final && (e.bossIndex===0 || e.bossIndex===2 && e.gatekeeper);
+    if (boar && e.bossIndex===0 && step%3===0) {
+      e.bambooAttack=step+1;
+      const charge=boarCharge(e,player,options);
+      if (!charge) { e.attackCd=1.75; return null; }
+      return e.hazard=charge;
+    }
     const attacks = e.trialBoss?.attacks;
-    const cut = attacks ? attacks[step % attacks.length] === "bambooCut" : step % 2 === 0;
+    const cut = boar ? (e.gatekeeper ? step%2===0 : step%3===2) :
+      attacks ? attacks[step % attacks.length] === "bambooCut" : step % 2 === 0;
     const intense = e.final && e.hp <= e.max * .5;
     const kind = cut ? "bambooCut" : "bambooShoots";
     const c3a = !!(options.bambooC3a && intense && e.stageId === "bamboo-maze" &&
       e.officialWaveBoss === true && e.bossIndex === 3 && window.GAME_COMBAT_MATH?.isOfficialWaveBoss(e));
     const hazard = { kind, c3a, x: player.x, y: player.y };
-    if (cut) {
+    if (boar && e.gatekeeper && cut) hazard.boarCut=true;
+    if (cut && options.c3aBossVersion === "v2" && options.c3aCandidate === true &&
+        e.bossIndex === 1 && !e.final && !e.gatekeeper &&
+        window.BOSS_AI?.officialCandidate(e, options, "bamboo-maze")) {
+      const vertical = Math.abs(player.x - e.x) < Math.abs(player.y - e.y);
+      const rx = vertical ? 28 : 136, ry = vertical ? 136 : 28;
+      const side = (step % 2 ? -1 : 1);
+      const layouts = [side, -side].map(sign => {
+        const dx = vertical ? sign * 132 : 0, dy = vertical ? 0 : sign * 132;
+        return { zones: [{ x: player.x, y: player.y, rx, ry },
+          { x: player.x + dx, y: player.y + dy, rx, ry }],
+          seam: { x: player.x + dx / 2, y: player.y + dy / 2, rx, ry } };
+      });
+      const exit = window.BOSS_AI.walkingExit(player, options, 1.05, 1.25, layouts.map(({seam}) =>
+        point => Math.abs(point.x - seam.x) <= (vertical ? 14 : 100) &&
+          Math.abs(point.y - seam.y) <= (vertical ? 100 : 14)));
+      e.bambooAttack = step + 1;
+      if (!exit) { e.attackCd = 1.75; return null; }
+      const layout = layouts[exit.index];
+      hazard.inkGate = true;
+      hazard.c3aV2Art = "c3a-v2-bamboo-princess";
+      hazard.seam = layout.seam;
+      hazard.direction = 1;
+      applyLock(hazard, { zones: layout.zones, warning: exit.warning });
+    } else if (cut) {
       const vertical = Math.abs(player.x - e.x) < Math.abs(player.y - e.y);
       const side = step % 4 === 0 ? 1 : -1;
       const at = ({ x, y }, axis, flank) => {
@@ -143,11 +212,14 @@ window.BAMBOO_COMBAT = (() => {
       const zones = at(player, vertical, side);
       const layoutsAt = center => [at(center, vertical, side), at(center, vertical, -side),
         at(center, !vertical, side), at(center, !vertical, -side)];
-      const lock = c3a
+      const lock = c3a || hazard.boarCut
         ? lockEscapable(hazard, player, zones, layoutsAt, cutTiming.telegraph, c3aCutMaxWarning, options)
         : { zones, warning: cutTiming.telegraph };
       const axis = lock ? lock.zones[0].ry > lock.zones[0].rx : vertical;
       applyLock(hazard, lock, cutTiming.telegraph + cutTiming.active);
+      if (hazard.boarCut && !lock) {
+        e.bambooAttack=step+1; e.attackCd=1.75; return null;
+      }
       hazard.direction = Math.sign(axis ? hazard.y - e.y : hazard.x - e.x) || 1;
     } else {
       hazard.strike = 0;
@@ -161,6 +233,8 @@ window.BAMBOO_COMBAT = (() => {
 
   function step(e, player, dt, options = {}) {
     const result = { hit: null, started: false, finished: false };
+    if (e.bambooRush?.kind==="bambooCharge" && (e.bambooRush!==e.hazard || e.shield || e.dying || e.done || e.hp<=0))
+      delete e.bambooRush;
     if (e.shield || e.dying || e.done || e.hp <= 0) { delete e.hazard; return result; }
     if (options.paused || !(dt > 0)) return result;
     const h = e.hazard, gate=options.earlyGate;
@@ -168,7 +242,7 @@ window.BAMBOO_COMBAT = (() => {
       e.attackCd = Math.max(0, (e.attackCd || 0) - dt);
       if (e.attackCd === 0 && Math.hypot(player.x - e.x, player.y - e.y) < 320 && (!gate || gate.ready(options,e,'telegraph'))) {
         const cast = start(e, player, options);
-        result.started = cast.phase === "telegraph";
+        result.started = cast?.phase === "telegraph";
         if (result.started) gate?.record(options,e,'telegraph');
       }
       return result;
@@ -180,15 +254,22 @@ window.BAMBOO_COMBAT = (() => {
       if (result.started) gate?.record(options,e,'telegraph');
       return result;
     }
+    const phaseStep=Math.min(dt,Math.max(0,h.remaining));
     h.remaining -= dt;
     if (h.phase === "telegraph") {
       if (h.remaining <= 0) {
         if (gate && !gate.ready(options,e,'active')) {h.remaining=0;return result;}
         gate?.record(options,e,'active');
-        h.phase = "active"; h.remaining = h.kind === "bambooShoots" ? shootsTiming.active : cutTiming.active;
+        if (h.kind==="bambooCharge") delete e.bambooRush;
+        h.phase = "active"; h.remaining = h.kind === "bambooCharge" ? h.length/520 :
+          h.kind === "bambooShoots" ? shootsTiming.active : cutTiming.active;
       }
     } else if (h.phase === "active" || h.phase === "gap") {
-      if (h.phase === "active" && !h.hit && h.zones.some(zone => contains(h, zone, player))) {
+      const charge=h.kind==="bambooCharge";
+      const touching=h.phase==="active" && (charge
+        ? moveCharge(e,h,player,phaseStep,options)
+        : !h.hit && h.zones.some(zone => contains(h, zone, player)));
+      if (touching && !h.hit) {
         h.hit = true;
         result.hit = { kind: h.kind, damage: h.kind === "bambooCut" ? 16 : 18, x: player.x, y: player.y };
       }
@@ -201,10 +282,32 @@ window.BAMBOO_COMBAT = (() => {
           if (result.started) gate?.record(options,e,'telegraph');
         } else {
           h.phase = "recovery";
-          h.remaining = h.c3a && h.kind === "bambooShoots" ? 1.20 : cutTiming.recovery;
+          h.remaining = charge ? 1.35 : h.boarCut ? .32 :
+            h.c3a && h.kind === "bambooShoots" ? 1.20 : cutTiming.recovery;
         }
       }
     } else if (h.remaining <= 0) {
+      if (h.seam) {
+        if (gate && !gate.ready(options,e,'telegraph')) return result;
+        const lane = window.BOSS_AI.lockWalkingRect({ ...h.seam, warning: .86 }, player, options, 1.15);
+        delete h.seam;
+        if (lane) {
+          applyLock(h, { zones: [lane], warning: lane.warning });
+          result.started = true;
+          gate?.record(options,e,'telegraph');
+        } else h.remaining = .60;
+        return result;
+      }
+      if (h.boarCut) {
+        if (gate && !gate.ready(options,e,'telegraph')) {h.remaining=0;return result;}
+        const charge=boarCharge(e,player,options);
+        if (charge) {
+          e.hazard=charge; result.started=true; gate?.record(options,e,'telegraph');
+        } else {
+          h.boarCut=false; h.remaining=1.35;
+        }
+        return result;
+      }
       delete e.hazard;
       e.attackCd = e.final ? 1.1 : 1.75;
       result.finished = true;

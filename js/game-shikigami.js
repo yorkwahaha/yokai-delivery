@@ -342,7 +342,7 @@ window.GAME_SHIKIGAMI = (() => {
           : nearWolf*.42-nearPlayer*.36-(ranged ? 380**2*.38 : 0);
         if(score<normalScore){normalScore=score;normal=enemy;}
       }
-      return cfg.roles && ally.coat==="black" ? boss||normal : normal||boss;
+      return (cfg.roles && ally.coat==="black") || normal?.oniSpectator ? boss||normal : normal||boss;
     }
     function refreshTargets(enemies,player,cfg) {
       candidates.length=0;
