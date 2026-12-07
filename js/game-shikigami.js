@@ -227,7 +227,7 @@ window.GAME_SHIKIGAMI = (() => {
     let howlWave=null, echoWave=null;
     const isFeared=e => (fearEnds.get(e)??0)>meteorTime;
     const armorMultiplier=e => (armorEnds.get(e)??0)>meteorTime ? (e.type==="boss"?1.10:1.20) : 1;
-    let paused = false, previousSpec = null, scanAt = 0, scanCursor = 0, aggroAt = 0;
+    let paused = false, peaceful = false, previousSpec = null, scanAt = 0, scanCursor = 0, aggroAt = 0;
     const preferred = () => slots[0].body || slots[1].body;
     const hostile = (enemy,player,ally,cfg) => targetable(enemy) &&
       distanceSquared(enemy,player) <= cfg.maxFollowDistance ** 2 &&
@@ -263,7 +263,7 @@ window.GAME_SHIKIGAMI = (() => {
       howlReadyAt=howlScanAt=0;
       howlWave=echoWave=null;
       lastEnemyCount=-1;
-      paused = false;
+      paused = peaceful = false;
       previousSpec = null;
       scanAt = scanCursor = aggroAt = 0;
     }
@@ -317,6 +317,60 @@ window.GAME_SHIKIGAMI = (() => {
           break;
         }
         if(!moved)break;
+      }
+    }
+    function moveFlight(ally,player,cfg,blocked) {
+      const f=ally.flight;
+      const wanted=f.len*Math.min(1,(f.age-METEOR.windup)/METEOR.dash);
+      while(wanted-f.moved>1e-7){
+        const step=Math.min(MOVE_STEP,wanted-f.moved);
+        const x=ally.x+step*f.dx,y=ally.y+step*f.dy;
+        if(blocked?.(x,y,BODY_RADIUS) || (x-player.x)**2+(y-player.y)**2>cfg.maxFollowDistance**2)return false;
+        ally.x=x;ally.y=y;f.moved+=step;
+      }
+      return true;
+    }
+    function beginPeace(){
+      if(peaceful)return;
+      peaceful=true;
+      candidates.length=0;
+      howlWave=echoWave=null;
+      for(const slot of slots){
+        slot.taunted.clear();
+        const ally=slot.body;
+        if(!ally)continue;
+        ally.target=ally.chasing=ally.avoidTarget=null;
+        ally.howlReleaseAt=null;
+        ally.longHowl=null;
+        ally.howlT=0;
+        ally.biteRemaining=0;
+        ally.flight=null;
+        ally.following=false;
+        ally.peaceAge=0;
+        if(ally.phase && !["idle","roam","catch-up"].includes(ally.phase))
+          ally.phase="idle";
+      }
+    }
+    function ensurePeaceRoam(slot,ally,index){
+      if(ally.roam)return;
+      const profile=ROAM[ally.coat];
+      ally.roam={seed:slot.roamSeed ?? (index===0 ? 0x9e3779b9 : 0x85ebca6b)};
+      ally.roam.readyAt=meteorTime+roamBetween(ally.roam,profile.rest);
+    }
+    function stepPeace({dt,player,blocked}){
+      const cfg=previousSpec;
+      if(!peaceful || !cfg || !(dt>0))return;
+      meteorTime+=dt;
+      for(const [i,slot] of slots.entries()){
+        if(slot.effect && (slot.effect.life-=dt)<=0)slot.effect=null;
+        const ally=slot.body;
+        if(!ally)continue;
+        ally.peaceAge+=dt;
+        if(ally.trail?.length)ally.trail=ally.trail.filter(p=>(p.life-=dt)>0);
+        if(ally.flashes?.length)ally.flashes=ally.flashes.filter(p=>(p.life-=dt)>0);
+        if(ally.flash && (ally.flash.life-=dt)<=0)ally.flash=null;
+        ensurePeaceRoam(slot,ally,i);
+        roamV3(ally,slots[1-i].body,player,cfg,blocked,dt);
       }
     }
     function chooseTarget(ally,otherTarget,player,cfg) {
@@ -508,7 +562,7 @@ window.GAME_SHIKIGAMI = (() => {
         if(!damage)continue;
         flight.hit.add(e);
         hit?.(e,damage,"shikigami",cfg.roles && e.type!=="boss");
-        if(slot.body!==ally)return;
+        if(peaceful || slot.body!==ally)return;
         if(cfg.meteorV2 && e.hp>=hpBefore)continue;
         if(e.hp>0 && e.type!=="boss" && knock &&
           (!cfg.meteorV2 || (!e.knockQueue?.length && meteorTime+1e-9>=(knockReadyAt.get(e)??0)))){
@@ -567,20 +621,13 @@ window.GAME_SHIKIGAMI = (() => {
       if(ally.phase==="windup"){ally.phase="dash";onEvent?.("meteorDash",ally.species);}
       if(ally.phase==="dash"){
         const from={x:ally.x,y:ally.y};
-        const wanted=f.len*Math.min(1,(f.age-METEOR.windup)/METEOR.dash);
-        let stopped=false;
-        while(wanted-f.moved>1e-7){
-          const step=Math.min(MOVE_STEP,wanted-f.moved);
-          const x=ally.x+step*f.dx,y=ally.y+step*f.dy;
-          if(blocked?.(x,y,BODY_RADIUS) || (x-player.x)**2+(y-player.y)**2>cfg.maxFollowDistance**2){stopped=true;break;}
-          ally.x=x;ally.y=y;f.moved+=step;
-        }
+        const stopped=!moveFlight(ally,player,cfg,blocked);
         const ghosts=cfg.meteorV2?3:4;
         if(f.moved>f.ghost*f.len/ghosts && f.ghost<ghosts){
           ally.trail.push({...from,facing:ally.facing,frame:f.ghost++,life:.24});
         }
         sweep(slot,ally,from,f,enemies,cfg,effectiveDamage,blocked,hit,knock,onEvent);
-        if(slot.body!==ally)return;
+        if(peaceful || slot.body!==ally)return;
         if(stopped || f.age>=METEOR.windup+METEOR.dash-1e-9){
           ally.phase="recovery";ally.dashes++;ally.contacts+=f.hit.size;
           if(!f.hit.size)ally.emptyDashes++;
@@ -667,7 +714,7 @@ window.GAME_SHIKIGAMI = (() => {
       return true;
     }
     function tick({dt,level=0,player,enemies=[],effectiveDamage=1,mutations=[],blocked,hit,knock,onEvent,meteor=false,growth=false,bossBodyRadius=16,roamSeed=0}={}) {
-      if(!(dt>0)||!player||paused)return;
+      if(!(dt>0)||!player||paused||peaceful)return;
       for(const slot of slots)if(slot.effect&&(slot.effect.life-=dt)<=0)slot.effect=null;
       if(!(level>0)){
         for(const slot of slots)dismiss(slot,"vanish",onEvent);
@@ -737,7 +784,7 @@ window.GAME_SHIKIGAMI = (() => {
         const peer=slots[1-i].body;
         if(meteor && !ally.blackBite){
           meteorTick(slot,peer,player,enemies,cfg,effectiveDamage,blocked,hit,knock,onEvent,dt);
-          if(!slot.body)return;
+          if(peaceful || !slot.body)return;
           continue;
         }
         const separation=distanceSquared(ally,player);
@@ -814,7 +861,7 @@ window.GAME_SHIKIGAMI = (() => {
           species:ally.species,kind:"attack",life:.2};
         const hpBefore=target.hp;
         hit?.(target,damage,ally.blackBite?"bite":"shikigami",ally.blackBite && target.type!=="boss");
-        if(slot.body!==ally)return; // A finishing bite can synchronously settle and reset the run.
+        if(peaceful || slot.body!==ally)return; // A finishing bite can synchronously end combat.
         if(ally.blackBite && target.hp<hpBefore){
           if(targetable(target))armorEnds.set(target,meteorTime+HOWL.armorTime);
           ally.bites++;
@@ -825,13 +872,13 @@ window.GAME_SHIKIGAMI = (() => {
       }
     }
     function targetForEnemy(enemy,player,existingAim=player) {
-      if(paused||existingAim!==player||!previousSpec)return existingAim;
+      if(paused||peaceful||existingAim!==player||!previousSpec)return existingAim;
       for(const slot of slots)
         if(slot.taunted.has(enemy)&&validTaunt(enemy,player,slot.body,previousSpec))return slot.body;
       return existingAim;
     }
     function receiveEnemyAttack(enemy,damage,onEvent,{projectile=false,target}={}) {
-      if(paused||enemy?.type==="boss")return false;
+      if(paused||peaceful||enemy?.type==="boss")return false;
       const slot=target ? slots.find(x=>x.body===target) : slots.find(x=>x.body&&x.taunted.has(enemy));
       const ally=slot?.body;
       if(!ally || ally.hp<=0 || (!projectile && (!slot.taunted.has(enemy)||!targetable(enemy)||distanceSquared(enemy,ally)>60**2)))return false;
@@ -843,6 +890,7 @@ window.GAME_SHIKIGAMI = (() => {
       return true;
     }
     function stepProjectile(bullet,previous,blocked,onEvent) {
+      if(peaceful)return false;
       const ally=bullet.target;
       if(!ally||!slots.some(slot=>slot.body===ally))return true;
       const steps=Math.max(1,Math.ceil(distance(previous,bullet)/MOVE_STEP));
@@ -859,7 +907,7 @@ window.GAME_SHIKIGAMI = (() => {
       const f=pose.flight, dashing=pose.phase==="dash", black=pose.coat==="black", v2=pose.meteorV2;
       const fx=art.meteor, flames=fx[pose.coat], finalArt=pose.waveHowl && art.v31;
       const k=window.VIEWPORT?.tiltScale?.()||1;
-      const age=pose.maxLife-pose.life;
+      const age=pose.maxLife-pose.life+(pose.peaceAge??0);
       const scale=dashing?1.35:pose.phase==="windup"?1.15-.23*Math.min(1,f.age/METEOR.windup):1.15;
       const w=width*scale, h=w*.59, facing=pose.facing<0?-1:1;
       function layer(img,x,y,w,h,alpha,angle=0,mirror=false,anchorX=.5,anchorY=.5){
@@ -1014,7 +1062,8 @@ window.GAME_SHIKIGAMI = (() => {
           : biting ? Math.min(3,Math.max(0,Math.floor((BITE_HOLD-pose.biteRemaining)/(BITE_HOLD/4))))
           : Math.floor(pose.walkTime*11)%4;
         const black=pose.coat==="black" && art.black;
-        const idleIndex=Math.floor(Math.max(0,(pose.maxLife??pose.life)-pose.life)*2+(black ? .25 : 0))%2;
+        const idleAge=Math.max(0,(pose.maxLife??pose.life)-pose.life)+(pose.peaceAge??0);
+        const idleIndex=Math.floor(idleAge*2+(black ? .25 : 0))%2;
         const realBlack=black && (biting ? black.bite[index] : pose.walkTime>0 ? black.run[index]
           : black.idle[idleIndex]);
         const whiteBite=biting && art.whiteBite?.[index];
@@ -1070,7 +1119,7 @@ window.GAME_SHIKIGAMI = (() => {
         ...(longHowl && {howlAge:meteorTime-longHowl.start}),
         ...(pulse && {howlPulse:{pulse,at:LONG_HOWL.pulses[pulse-1],controls:pulse===1}})};
     }
-    return Object.freeze({tick,targetForEnemy,receiveEnemyAttack,reset,stepProjectile,paint,paintHowl,paintHowlWave,paintMarks,snapshot,cooldownRemaining,isFeared,armorMultiplier,
+    return Object.freeze({tick,beginPeace,stepPeace,targetForEnemy,receiveEnemyAttack,reset,stepProjectile,paint,paintHowl,paintHowlWave,paintMarks,snapshot,cooldownRemaining,isFeared,armorMultiplier,
       activeCount:()=>Number(!!slots[0].body)+Number(!!slots[1].body),
       suspend(){paused=true;},resume(){paused=false;},body:preferred,bodies:()=>slots.map(s=>s.body).filter(Boolean),
       effect:()=>slots[0].effect||slots[1].effect,effects:()=>slots.map(s=>s.effect).filter(Boolean),species:kind});

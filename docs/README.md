@@ -1,11 +1,12 @@
 # 現行文件索引
 
-更新：2026-11-27。這是日常文件的唯一入口。先讀根目錄 AGENTS.md 與 roadmap.md，依任務查下表，不批次讀取所有報告。
+更新：2026-12-07。這是日常文件的唯一入口。先讀根目錄 AGENTS.md 與 roadmap.md，依任務查下表，不批次讀取所有報告。
 
 | 主題 | 現行入口 |
 | --- | --- |
 | 遊戲及玩法 | [GAME_DESIGN_MASTER.md](GAME_DESIGN_MASTER.md)、[PRODUCTION_PLAN.md](PRODUCTION_PLAN.md) |
 | 當前交接及待辦 | [agent-handoff.md](agent-handoff.md)、[roadmap.md](../roadmap.md) |
+| 現行 HD-2D／V0.5 接手 | [HD2D_THREEJS_EXPERIMENT.md](HD2D_THREEJS_EXPERIMENT.md#v04r4-final1) 的結案段落、現行 `scratch/hd2d-v04r` overlay；歷代交接只供查證。 |
 | 八關及素材路徑 | [PROJECT_FILE_MAP.md](PROJECT_FILE_MAP.md)、[STAGE_PATHS.json](STAGE_PATHS.json)、[ASSET_CONVENTIONS.md](ASSET_CONVENTIONS.md)、ASSET_REGISTRY.json、ASSET_INVENTORY.json |
 | 美術 | [ART_STYLE.md](ART_STYLE.md)、[ART_STAGES.md](ART_STAGES.md)、[ART_PROMPTS.md](ART_PROMPTS.md)；有衝突以當前母風格、核准清冊及 AGENTS 為準 |
 | 詞庫及配送語音 | [DELIVERY_MEDIA_PATHS.md](DELIVERY_MEDIA_PATHS.md)、js/delivery-lexicon.js |
@@ -16,7 +17,7 @@
 | 試玩／未核准美術 | [FIRST_FOUR_STAGES_POLISH_PHASE_E_20261125.md](FIRST_FOUR_STAGES_POLISH_PHASE_E_20261125.md)、[FIRST_FOUR_STAGES_ART_AUDIO_BACKLOG.md](FIRST_FOUR_STAGES_ART_AUDIO_BACKLOG.md)、[FIRST_FOUR_STAGES_QUALITY_BALANCE_AUDIT_20261125.md](FIRST_FOUR_STAGES_QUALITY_BALANCE_AUDIT_20261125.md)、[NEON_INTEGRATION_AUDIT_20261127.md](NEON_INTEGRATION_AUDIT_20261127.md)、[八關公開版 Neon 審查與修復](NEON_PUBLIC_RELEASE_AUDIT_20261128.md) |
 | 測試與歷史查證 | [TEST_SUITE_STATUS.md](TEST_SUITE_STATUS.md)、[HISTORICAL_TESTS.json](HISTORICAL_TESTS.json)、[HISTORY_INDEX.json](HISTORY_INDEX.json)、TEST_TRIAGE_20261104.json |
 
-歷史原始文件與完整舊 roadmap／AGENTS 本機保存在 `.cleanup-archive/history/20261127/`，未用圖片在 `.cleanup-archive/images/`。兩者不上傳。HISTORY_INDEX.json 記載原路徑、封存位置與 SHA256；歷史文件中的相對連結應按原路徑解讀，必要時精準復原，不作現行指令。舊融合與委託路線企劃暫停，僅保留歷史。其他根目錄少數 Markdown 為既有生成／測試／技術契約，按需查閱。
+必要歷史來源與測試保存在 `.cleanup-archive/history/20261127/`，少量保留的退役圖在 `.cleanup-archive/images/`，均不上傳。HISTORY_INDEX.json 及 scratch/cleanup-audit/ 記載歷史索引與退役收據；已結案的易重製原圖和舊副本可能已刪除，歷史路徑不保證存在，也不作現行指令。舊融合與委託路線企劃暫停，僅保留歷史。其他根目錄少數 Markdown 為既有生成／測試／技術契約，按需查閱。
 
 ## 本機開發工具
 

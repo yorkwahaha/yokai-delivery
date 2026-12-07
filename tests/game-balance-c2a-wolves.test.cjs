@@ -417,7 +417,7 @@ test('Official wolves without DEV grow from one to two and use the V3.2 control 
   assert.deepEqual([...pulses],[1,2,3]);
   assert.ok(feared);
   assert.deepEqual(audio.filter(([cue])=>cue==='shikigami_howlWave'),[
-    ['shikigami_howlWave',null,.3]
+    ['shikigami_howlWave','assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3',.3]
   ]);
 });
 
@@ -677,4 +677,62 @@ test('C2-A 無敵時返回護衛點，分流至多八隻，Lv4 沿用單狼',()=
   assert.ok(a.pack.bodies().every(w=>w.phase==='idle' && Math.abs(w.x-530)<95));
   a.pack.reset();a.input.level=4;a.input.enemies=[mob(500,23)];a.step(120);
   assert.equal(a.pack.activeCount(),1);assert.equal(a.pack.body().phase,undefined);
+});
+
+test('victory preserves the original wolves through pending attacks and 60 seconds of roaming',()=>{
+  const a=arena({meteor:3.2,enemies:[mob(124,28),mob(144,28),mob(155,28)]});
+  const wall=(x,y,r)=>x+r>73 && x-r<110 && y+r>-100 && y-r<0;
+  let blockedSteps=0;
+  const blocked=(x,y,r)=>{
+    const intersects=wall(x,y,r);
+    if(intersects)blockedSteps++;
+    return intersects;
+  };
+  a.step();
+  const wolves=Array.from(a.pack.bodies());
+  const positions=wolves.map(w=>[w.x,w.y]);
+  const events=a.events.length;
+  const hp=a.input.enemies.map(e=>e.hp);
+  const tracks=[[],[]];
+  assert.equal(wolves.length,2);
+  assert.ok(wolves.some(w=>w.flight || w.longHowl));
+  a.pack.beginPeace();
+  assert.deepEqual(wolves.map(w=>[w.x,w.y]),positions);
+  assert.ok(wolves.every(wolf=>!wolf.flight && !wolf.longHowl && !wolf.howlT && !wolf.biteRemaining));
+  for(let tick=0;tick<1200;tick++){
+    const moving=tick>=300 && tick<600;
+    if(moving){
+      const [dx,dy]=[[1,0],[0,1],[-1,0],[0,-1]][Math.floor((tick-300)/75)];
+      a.input.player.x+=8*dx;
+      a.input.player.y+=8*dy;
+    }
+    a.pack.stepPeace({dt:.05,player:a.input.player,blocked});
+    a.pack.tick(a.input);
+    wolves.forEach((wolf,i)=>{
+      assert.ok(!wall(wolf.x,wolf.y,15));
+      const prior=tracks[i].at(-1);
+      if(prior)assert.ok(Math.hypot(wolf.x-prior.x,wolf.y-prior.y)<=380*.05+1e-7);
+      tracks[i].push({x:wolf.x,y:wolf.y,rx:wolf.x-a.input.player.x,ry:wolf.y-a.input.player.y,
+        phase:wolf.phase,facing:wolf.facing});
+    });
+    assert.ok(Math.hypot(wolves[0].x-wolves[1].x,wolves[0].y-wolves[1].y)>=30-1e-6);
+  }
+  a.pack.bodies().forEach((wolf,i)=>{
+    assert.equal(wolf,wolves[i]);
+    assert.ok(Math.hypot(wolf.x-a.input.player.x,wolf.y-a.input.player.y)<=300);
+    const stationary=tracks[i].slice(0,300), walking=tracks[i].slice(300,600);
+    assert.ok(stationary.some(row=>row.phase==='roam'));
+    assert.ok(stationary.some(row=>row.phase==='idle'));
+    assert.equal(new Set(stationary.map(row=>row.facing)).size,2);
+    assert.ok(Math.max(...walking.map(row=>row.rx))-Math.min(...walking.map(row=>row.rx))>100);
+  });
+  assert.notDeepEqual(tracks[0].slice(0,300).map(row=>row.phase),tracks[1].slice(0,300).map(row=>row.phase));
+  assert.ok(blockedSteps>0,'peaceful wolves must exercise obstacle rejection');
+  assert.equal(a.pack.activeCount(),2);
+  assert.equal(a.events.length,events);
+  assert.deepEqual(a.input.enemies.map(e=>e.hp),hp);
+  a.pack.reset();
+  assert.equal(a.pack.activeCount(),0);
+  a.step();
+  assert.equal(a.pack.activeCount(),2);
 });

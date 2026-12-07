@@ -181,11 +181,21 @@ test('C2-C C4 pause retains queued timers and resume releases them once',()=>{
  f.a.pause();for(let i=0;i<31;i++)f.g.update(1/60);
  assert.equal(f.a.snapshot().state,'play');assert.equal(f.p.queue().length,0);assert.equal(f.p.shots.length,10);
 });
-test('C2-C C4 loss, win, leave, home and a stage switch dispose the previous volley',()=>{
- for(const transition of [f=>f.p.lose(),f=>f.g.winStage(),f=>f.g.leaveStage(),f=>f.g.lateDraftForTest.quit(),
+test('C2-C C4 loss, leave, home and a stage switch dispose the previous volley',()=>{
+ for(const transition of [f=>f.p.lose(),f=>f.g.leaveStage(),f=>f.g.lateDraftForTest.quit(),
   f=>f.a.start({scene:'kyoto',seed:2524,needleMode:'current',tilt:.6,stationary:true,loadout:[{id:'needle',rank:1,mutations:[]}]})]){
   const f=fixture(5);f.step(6);assert.ok(f.p.queue().length);assert.ok(f.p.shotsNow());
   transition(f);
   assert.equal(f.p.queue().length,0);assert.equal(f.p.shotsNow(),0);
  }
+});
+test('victory cancels the queued needles and keeps the projectiles already in flight',()=>{
+ const f=fixture(5);f.step(6);
+ const flying=f.p.shotsNow();
+ assert.ok(f.p.queue().length && flying);
+ f.g.winStage();
+ assert.equal(f.p.queue().length,0);
+ assert.equal(f.p.shotsNow(),flying);
+ f.g.leaveStage();
+ assert.equal(f.p.shotsNow(),0);
 });

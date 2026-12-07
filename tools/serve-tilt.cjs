@@ -6,6 +6,22 @@ const port=Number(process.env.YOKAI_PREVIEW_PORT||8788);
 const host=process.env.YOKAI_PREVIEW_HOST||'127.0.0.1';
 const devGate=require('../js/dev-mode.js');
 const oniB4LanEnabled=process.env.YOKAI_PREVIEW_ONI_B4_LAN==='1';
+const hd2dEnabled=process.env.YOKAI_PREVIEW_HD2D==='1' && port===8854;
+const v04rEnabled=process.env.YOKAI_PREVIEW_HD2D==='v04r' && port===8855;
+const v04rRuntime=v04rEnabled?require('../scratch/hd2d-v04r/runtime-source.cjs')(root):null;
+let fixedGame;
+const hd2dRoot=path.join(root,'scratch','hd2d-lab');
+const hd2dModules=new Map([
+  ['/hd2d-dev/a2.mjs','a2.mjs'], ['/hd2d-dev/a2-snapshot.mjs','a2-snapshot.mjs'],
+  ['/hd2d-dev/a2-renderer.mjs','a2-renderer.mjs'], ['/hd2d-dev/a2-panel.css','a2-panel.css'],
+  ['/hd2d-dev/random.mjs','a2-random.mjs'], ['/hd2d-dev/e1-batches.mjs','e1-batches.mjs'],
+  ['/three/three.module.js','node_modules/three/build/three.module.js'],
+  ['/three/three.core.js','node_modules/three/build/three.core.js'],
+]);
+const v04rModules=new Map(['main','contract','world','environment','fixed-lab','stress-lab','frame-profile','skill-profile'].map(name=>
+  ['/hd2d-v04r/'+name+'.mjs',path.join(root,'scratch','hd2d-v04r',name+'.mjs')]));
+v04rModules.set('/hd2d-v04r/alpha-worker.js',path.join(root,'scratch','hd2d-v04r','alpha-worker.js'));
+const v04rAtlases=new Set(['player-idle','player-run','player-attack'].map(name=>'/hd2d-v04r/'+name+'.webp'));
 const oniMediaAliases=new Map(require('../assets/img/stages/night-town/boss-finale-manifest.json').assets
   .filter(({source})=>source.startsWith('art/dev-runtime/'))
   .map(({source,path:target})=>['/'+source,'/'+target]));
@@ -106,6 +122,52 @@ const server=http.createServer((req,res)=>{
   try { name=decodeURIComponent(url.pathname); }
   catch { res.writeHead(400).end('Bad path');return; }
   if(name==='/')name='/index.html';
+  const fixedLab=v04rEnabled && name==='/fixed-lab.html';
+  if(v04rEnabled && name==='/hd2d-v04r/fixed-game.js') {
+    if(!fixedGame)try {
+      const {instrumentSource}=require('../scratch/hd2d-lab/a2-check.cjs');
+      const {addFixture}=require('../scratch/hd2d-v04r/fixed-source.cjs');
+      fixedGame=addFixture(instrumentSource(v04rRuntime.get('/js/game.js').toString('utf8')));
+    } catch(error) {
+      console.error('V0.4R fixed scene',error.message);
+      return res.writeHead(500).end('Fixed scene unavailable');
+    }
+    res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'});
+    return res.end(req.method==='HEAD'?undefined:fixedGame);
+  }
+  if (v04rRuntime?.has(name)) {
+    res.writeHead(200,{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+    return res.end(req.method==='HEAD'?undefined:v04rRuntime.get(name));
+  }
+  if (v04rEnabled && v04rAtlases.has(name)) {
+    return fs.readFile(path.join(root,'scratch','hd2d-v04r',path.basename(name)),(error,body)=>{
+      if(error)return res.writeHead(404).end('Not found');
+      res.writeHead(200,{'content-type':'image/webp','cache-control':'no-store','x-content-type-options':'nosniff'});
+      res.end(req.method==='HEAD'?undefined:body);
+    });
+  }
+  if ((hd2dEnabled || v04rEnabled) && (fixedLab || name==='/index.html' || hd2dModules.has(name) || (v04rEnabled && v04rModules.has(name)))) {
+    const page=fixedLab||name==='/index.html';
+    const gate=new URL(req.url,'http://'+requestHost);
+    const variant=v04rEnabled?'v04r':'a2';
+    const explicitV04R=gate.searchParams.size===2&&gate.searchParams.get('dev')==='1'&&gate.searchParams.get('hd2d')==='v04r';
+    if (page && (v04rEnabled?!explicitV04R:!devGate.isHd2dLab(gate)))
+      return res.writeHead(307,{location:(fixedLab?'/fixed-lab.html':'/index.html')+'?dev=1&hd2d='+variant,'cache-control':'no-store'}).end();
+    const source=page?path.join(root,'index.html'):v04rModules.get(name)||path.join(hd2dRoot,hd2dModules.get(name));
+    return fs.readFile(source,'utf8',(error,body)=>{
+      if (error) return res.writeHead(404).end('Not found');
+      if(fixedLab)body=body.replace(/src="js\/game\.js\?[^"]+"/,'src="/hd2d-v04r/fixed-game.js"');
+      if (page) body=body.replace(/<script>\s*if \('serviceWorker' in navigator\)[\s\S]*?<\/script>/,
+        '<link rel="stylesheet" href="/hd2d-dev/a2-panel.css"><script type="module" src="'+
+        (fixedLab?'/hd2d-v04r/fixed-lab.mjs':v04rEnabled?'/hd2d-v04r/main.mjs':'/hd2d-dev/a2.mjs')+'"></script>');
+      // Three.js UUIDs use Math.random. Bind only these preview modules to an independent RNG.
+      if (name.startsWith('/three/')) body='import { visualRandom } from "/hd2d-dev/random.mjs";\n'
+        +'const Math=Object.create(globalThis.Math); Math.random=visualRandom;\n'+body;
+      const type=page?'text/html':name.endsWith('.css')?'text/css':'text/javascript';
+      res.writeHead(200,{'content-type':type+'; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
+      res.end(req.method==='HEAD'?undefined:body);
+    });
+  }
   const combatReview=/^\/c3a-review\/(?:index\.html|v2-review\.js|v2-evidence\/(?:night-town|rain-port|sakura-pass|bamboo-maze|hyakki-kyoto|snow-temple|spirit-ferry|yomi)-w[1-4](?:-(?:comparison|sequence)\.webp|\.json)|v2-replay\/(?:night-town|sakura-pass)-w[1-4]\.(?:mp4|webp))?$/.test(name);
   if(combatReview) {
     if(!localRequest)return res.writeHead(403).end('Forbidden');
@@ -176,7 +238,7 @@ const server=http.createServer((req,res)=>{
     /^\/art\/dev-runtime\/audio\/sfx\/enemies\/(c3a-[a-z0-9-]+)\/\1__(?:warning|impact|phase)\.mp3$/.test(name)
   );
   const devFont=/^\/art\/ui-font-trials\/YokaiTrial(?:BakudaiTC|MasaTC|WenKaiTC|Xuandong)\.woff2$/.test(name);
-  const privateCue=/^\/assets\/audio\/sfx\/skills\/(shikigami\/shikigami__howl__lv05|hamaya\/hamaya__draw|ice-ball\/ice-ball__(?:enemy-hit|wall-hit)|wind-hole\/wind-hole__slice|spider-silk\/spider-silk__(?:bind|tick))\.mp3$/;
+  const privateCue=/^\/assets\/audio\/sfx\/skills\/(hamaya\/hamaya__draw|ice-ball\/ice-ball__(?:enemy-hit|wall-hit)|wind-hole\/wind-hole__slice|spider-silk\/spider-silk__(?:bind|tick))\.mp3$/;
   const cueMatch=privateCue.exec(name);
   if(cueMatch && !localRequest)return res.writeHead(403).end('Forbidden');
   if(cueMatch)name='/art/dev-runtime/audio/sfx/c2-local/'+cueMatch[1]+'.mp3';

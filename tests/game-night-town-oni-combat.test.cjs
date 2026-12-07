@@ -289,7 +289,7 @@ test("R2 third leap pillar contact immediately cancels the remaining five-chain 
   assert.equal(e.hazard.duration,7);
   assert.equal(e.oniPillar.hits,3);
   assert.equal(e.oniSmash.chain,null);
-  assert.equal(combat.vulnerability(e),2);
+  assert.equal(combat.vulnerability(e),1.3);
   assert.equal(combat.regenerationRate(e),0);
   advance(e,p,7,opts,bossAI.step);
   assert.equal(advance(e,p,.02,opts,bossAI.step).exhausted,undefined);
@@ -345,11 +345,11 @@ test("a 50% + 25% crossing waits for the current move, full break, reading and b
   assert.equal(tick(.20).finaleStarted,undefined);
   assert.equal(tick(.15).finished,true);
   e.oniPillar = {hits:3,broken:true};
-  e.hazard = {kind:"oniDown",phase:"recovery",duration:7,t:0,damageMultiplier:2};
+  e.hazard = {kind:"oniDown",phase:"recovery",duration:7,t:0,damageMultiplier:1.3};
   assert.equal(tick(10,{...opts,paused:true}).finaleStarted,undefined);
   assert.equal(e.hazard.t,0);
   assert.equal(tick(6.99).finaleStarted,undefined);
-  assert.equal(combat.vulnerability(e),2);
+  assert.equal(combat.vulnerability(e),1.3);
   assert.equal(tick(.02).finished,true);
   assert.equal(tick(.02).breachStarted,true);
   assert.equal(tick(2).finaleStarted,undefined);
@@ -414,7 +414,7 @@ test("the finale skips closed walking routes and keeps the entire pillar punish 
     assert.equal(e.hazard.kind,"oniDown");
     assert.equal(e.oniFinale.complete,true);
     assert.equal(e.oniPillar.hits,3);
-    assert.equal(combat.vulnerability(e),2);
+    assert.equal(combat.vulnerability(e),1.3);
     assert.equal(combat.pillarArmor(e),1);
     assert.equal(combat.regenerationRate(e),0);
     assert.equal(advance(e,p,6.99,setup,bossAI.step).finished,undefined);
@@ -478,9 +478,9 @@ test("intact pillar halves player damage in A.1 and broken pillar ends armor per
   assert.equal(combat.pillarArmor(e),.5);
   e.oniPillar.hits=3;
   e.oniPillar.broken=true;
-  e.hazard={kind:"oniDown",t:0,duration:7,damageMultiplier:2};
+  e.hazard={kind:"oniDown",t:0,duration:7,damageMultiplier:1.3};
   assert.equal(combat.pillarArmor(e),1);
-  assert.equal(combat.vulnerability(e),2);
+  assert.equal(combat.vulnerability(e),1.3);
   assert.equal(combat.regenerationRate(e),0);
   delete e.hazard;
   assert.equal(combat.pillarArmor(e),1);
@@ -515,11 +515,11 @@ test("formal Oni applies one armor state before, during and after the seven-seco
   assert.equal(damage(),20);
   assert.equal(combat.regenerationRate(e),.003);
   e.oniPillar = {hits:3,broken:true};
-  e.hazard = {kind:"oniDown",t:0,duration:7,damageMultiplier:2};
-  assert.equal(damage(),100);
+  e.hazard = {kind:"oniDown",t:0,duration:7,damageMultiplier:1.3};
+  assert.equal(damage(),65);
   assert.equal(combat.regenerationRate(e),0);
   e.hazard.t = 6.999;
-  assert.equal(damage(),100);
+  assert.equal(damage(),65);
   e.hazard.t = 7;
   assert.equal(damage(),50);
   delete e.hazard;
@@ -532,18 +532,18 @@ test("formal Oni applies one armor state before, during and after the seven-seco
 
 test("half-HP crossing survives healing and waits for the full downed and paused windows", () => {
   const e = {...boss(),hp:50,max:100,oniPillar:{x:10,y:offset,broken:true,hits:3}};
-  e.hazard = {kind:"oniDown",t:0,duration:7,damageMultiplier:2};
+  e.hazard = {kind:"oniDown",t:0,duration:7,damageMultiplier:1.3};
   const pillar = e.oniPillar;
   const wall = {x:240,y:offset};
   const opts = {...options,oniBreach:true,breachWall:wall,now:10};
   const p = player(380);
   combat.queueBreach(e);
   e.hp = 55;
-  assert.equal(combat.vulnerability(e), 2);
+  assert.equal(combat.vulnerability(e), 1.3);
   assert.equal(advance(e,p,12,{...opts,paused:true}).breachStarted,undefined);
   assert.equal(e.hazard.t,0);
   assert.equal(advance(e,p,6.99,opts).breachStarted,undefined);
-  assert.equal(combat.vulnerability(e),2);
+  assert.equal(combat.vulnerability(e),1.3);
   assert.equal(advance(e,p,.02,opts).finished,true);
   assert.equal(advance(e,p,.02,opts).breachStarted,true);
   assert.equal(e.hazard.kind,"oniBreach");
@@ -692,7 +692,7 @@ test("three independent heavy hits break the pillar once and hold a complete pun
   assert.equal(e.x,70);
   assert.equal(e.hazard.kind,"oniDown");
   assert.equal(e.hazard.duration,7);
-  assert.equal(combat.vulnerability(e),2);
+  assert.equal(combat.vulnerability(e),1.3);
   assert.equal(combat.vulnerability({...e,shield:true}),1);
   assert.equal(combat.vulnerability({...e,bossIndex:2}),1);
   assert.equal(e.oniPillar.broken,true);

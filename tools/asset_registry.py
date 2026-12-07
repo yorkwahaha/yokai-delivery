@@ -307,6 +307,7 @@ def inventory(entries):
   if stage!='yomi':
    art_trials.update(f'assets/{kind}/delivery/{stage}/{i:02d}.{ext}' for i in range(1,21) for kind,ext in (('img','webp'),('audio','mp3')))
  expansion=json.loads((ROOT/'assets/img/skills/expansion-manifest.json').read_text(encoding='utf-8'))
+ art_trials.add('assets/img/stages/night-town/props/night-town__life-oil.webp')
  art_trials.update(x['path'] for x in expansion['assets'].values())
  audio=json.loads((ROOT/'assets/audio/stage58-manifest.json').read_text(encoding='utf-8'))
  art_trials.update(x['path'] for x in audio['assets'])
@@ -319,6 +320,7 @@ def inventory(entries):
    if base=='assets/fonts':status='canonical'
    elif e:status='legacy_alias_active' if e['route'] else 'legacy_source_pending_renderer'
    elif path in selected:status='canonical'
+   elif path=='assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3':status='canonical'
    elif path.startswith(('assets/img/enemies/kyoto-crossroads-boss/','assets/img/enemies/snow-ice-pillar-boss/',
                          'assets/img/vfx/enemies/yomi-cinder-burst/')):status='trial_pending_review'
    elif path in art_trials or path=='assets/audio/sfx/skills/needle/needle__burst__lv05.mp3' or path.startswith(('assets/audio/delivery/bamboo-maze/','assets/img/characters/shikigami/')):status='trial_pending_review'

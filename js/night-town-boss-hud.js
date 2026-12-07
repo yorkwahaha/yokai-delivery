@@ -39,7 +39,7 @@
       "大妖鬼已倒下・送達最後一單"],
     "石柱與反擊":[messages.pillar,armor(0,true,50),armor(1,true,80),armor(2,true,90),armor(3,true,50,true),
       `${hits(2)}・${messages.lureAgain}`,messages.pillarReady,messages.pillarBroken,messages.lure,
-      recovery(2,"7.0"),recovery(null,"2.5")],
+      recovery(1.3,"7.0"),recovery(null,"2.5")],
     "雷達與封印":["妖","東 西 南 北","10:00","封印 10s・"+messages.firstWrong,
       messages.seal+"・"+messages.againWrong,messages.curse+" 10s・"+messages.waitAnswer,
       messages.playing,messages.listen,messages.pierce,"LB　RB　Y　？","× 1"]

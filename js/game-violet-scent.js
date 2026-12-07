@@ -47,15 +47,10 @@ window.GAME_VIOLET_SCENT = (() => {
     return art;
   }
   function create(){
-    let clouds=[],infections=new Map(),visuals=new Map(),travel=0,since=99,interval=TIERS[0].interval,revision=0;
-    const reset=()=>{clouds=[];infections.clear();visuals.clear();travel=0;since=99;revision++;};
+    let clouds=[],infections=new Map(),visuals=new Map(),travel=0,since=99,interval=TIERS[0].interval,revision=0,coasting=false;
+    const reset=()=>{clouds=[];infections.clear();visuals.clear();travel=0;since=99;revision++;coasting=false;};
     const suspend=reset;
-    function tick({dt,level,start,end,enemies=[],effectiveDamage=1,mutations=[],hit,onEvent,refine}){
-      if(!(level>0)||!(dt>0))return;
-      const base=spec(level,effectiveDamage,mutations);
-      const cfg=refine ? refine(base) : base;
-      interval=cfg.interval;
-      since=Math.min(99,since+dt);
+    function ageArt(dt){
       let keepClouds=0;
       for(let i=0;i<clouds.length;i++){
         const c=clouds[i];
@@ -68,6 +63,22 @@ window.GAME_VIOLET_SCENT = (() => {
         if(next<=0)visuals.delete(enemy);
         else visuals.set(enemy,next);
       }
+    }
+    function coast(dt){
+      if(!coasting){coasting=true;revision++;}
+      if(!(dt>0))return;
+      ageArt(dt);
+      for(const [enemy,inf] of infections){
+        if((inf.remaining-=dt)<=0)infections.delete(enemy);
+      }
+    }
+    function tick({dt,level,start,end,enemies=[],effectiveDamage=1,mutations=[],hit,onEvent,refine}){
+      if(coasting||!(level>0)||!(dt>0))return;
+      const base=spec(level,effectiveDamage,mutations);
+      const cfg=refine ? refine(base) : base;
+      interval=cfg.interval;
+      since=Math.min(99,since+dt);
+      ageArt(dt);
 
       // Actual movement creates at most one cloud per frame: no stall burst
       // or timer-spawned damage while standing still. Dash is real movement.
@@ -203,7 +214,7 @@ window.GAME_VIOLET_SCENT = (() => {
         });
       }
     }
-    return {reset,suspend,tick,paint,paintEnemyImpacts,
+    return {reset,suspend,tick,coast,paint,paintEnemyImpacts,
       cooldownRemaining:()=>Math.max(0,interval-since),cooldownMax:()=>interval,
       snapshot:()=>({marks:clouds.length,clouds:clouds.length,
         infected:infections.size,positions:clouds.map(c=>[c.x,c.y]),

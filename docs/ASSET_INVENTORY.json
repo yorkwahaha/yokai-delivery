@@ -527,10 +527,10 @@
     }
   ],
   "totals": {
-    "files": 1743,
+    "files": 1745,
     "by_status": {
-      "canonical": 422,
-      "trial_pending_review": 795,
+      "canonical": 423,
+      "trial_pending_review": 796,
       "legacy_unmigrated": 354,
       "legacy_review_required": 62,
       "legacy_alias_active": 62,
@@ -2139,6 +2139,12 @@
       "status": "legacy_unmigrated",
       "bytes": 9447,
       "sha256": "028d8bb64f8f91cdfcc26c8729155130bd3afb6575652e70ecc4e7112ad59054"
+    },
+    {
+      "path": "assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3",
+      "status": "canonical",
+      "bytes": 58752,
+      "sha256": "f158b5a046f935b005eb45f20cd3866e9c19847dce88e55ef9593b2ce1e29405"
     },
     {
       "path": "assets/audio/sfx/skills/shikigami/shikigami__hurt.mp3",
@@ -7197,6 +7203,12 @@
       "status": "canonical",
       "bytes": 32570,
       "sha256": "f68b511b421fd7be0aaa7df57504e9dc502cd0f87566e0e31c8ddee661a2c992"
+    },
+    {
+      "path": "assets/img/stages/night-town/props/night-town__life-oil.webp",
+      "status": "trial_pending_review",
+      "bytes": 56944,
+      "sha256": "43b874239c6b251b64cf1af2d15469c4f4f6924095dd47142437a319b1e7dc8d"
     },
     {
       "path": "assets/img/stages/night-town/props/night-town__sakura.webp",

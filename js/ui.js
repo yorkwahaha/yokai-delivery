@@ -1367,6 +1367,7 @@ window.UI = (() => {
   // 初始化時同步一次佈局（確保 VIEWPORT 已就緒）
   try { window.VIEWPORT?.get?.(); refreshMenuButtons(); } catch {}
   const END_BTNS = [{id:'restart',...RESTART_BTN},{id:'world',...WORLD_BTN},{id:'menu',...HOME_BTN}];
+  const ROAM_BTN = { id:'roam', x:570, y:492, w:180, h:48 };
   // 正式勝利後可重開同關。結算繪製和輸入共用按鈕與焦點順序。
   const standardRun = window.DEV_MODE?.usesStandardRules?.(window.location) !== false;
   // game.js 命中測試與 drawEndScreen 都必須吃這個 getter，避免畫出但點不到、或點到但沒畫。
@@ -1381,6 +1382,7 @@ window.UI = (() => {
     const right = left + (v.width || 900), bottom = top + (v.height || 600);
     const replay = state === "won" && standardRun;
     const base = replay ? [END_BTNS[1],END_BTNS[0]] : END_BTNS.filter(b => state !== "won" || b.id === "world");
+    if (state === "won") base.push(ROAM_BTN);
     if (!base.length) return [];
     if (hasResultTrialArt()) {
       // One hand-painted blank button is reused for each real action.
@@ -1388,7 +1390,9 @@ window.UI = (() => {
       const minH = Math.max(54, cssPx(MIN_TOUCH_CSS));
       const y = Math.min(476, bottom - minH - cssPx(12));
       const geometry = state === "won"
-        ? (replay ? [{id:"world",x:210,w:220},{id:"restart",x:470,w:220}] : [{ id:"world", x:325, w:250 }])
+        ? (replay
+          ? [{id:"world",x:97,w:220},{id:"restart",x:340,w:220},{id:"roam",x:583,w:220}]
+          : [{id:"world",x:150,w:220},{id:"roam",x:420,w:220}])
         : [{ id:"restart", x:97, w:220 }, { id:"world", x:340, w:220 },
            { id:"menu", x:583, w:220 }];
       return geometry.map(b => ({
@@ -1445,7 +1449,7 @@ window.UI = (() => {
       cssH: Math.round(h * scale)
     }));
   }
-  const END_BTN_LABEL = { restart: "再踏夜行", world: "回旅路地圖", menu: "回到首頁" };
+  const END_BTN_LABEL = { restart: "再踏夜行", world: "回旅路地圖", menu: "回到首頁", roam: "繼續漫遊" };
   function endButtonLabel(id,state) {
     return state==="won" && id==="restart" ? "再玩這關" : END_BTN_LABEL[id] || id;
   }

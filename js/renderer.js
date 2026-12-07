@@ -226,7 +226,8 @@ window.RENDERER = (() => {
   function blitTerrain(target, x, y, width, height) {
     try {
       if (width === undefined) target.drawImage(terrainCv, x, y);
-      else target.drawImage(terrainCv, x, y, width, height);
+      else if (target !== ctx || !window.HD2D_A2?.sink?.ground(terrainCv,x,y,width,height,groundCacheBuilds))
+        target.drawImage(terrainCv, x, y, width, height);
       return true;
     } catch (error) {
       if (error.name !== "InvalidStateError") throw error;
@@ -317,7 +318,7 @@ window.RENDERER = (() => {
 
   function init(canvas) {
     cv = canvas;
-    ctx = cv.getContext("2d", { alpha: false });
+    ctx = cv.getContext("2d", { alpha: window.DEV_MODE?.isHd2dLab?.(window.location) === true });
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = W * dpr;
     cv.height = H * dpr;
@@ -1932,6 +1933,7 @@ window.RENDERER = (() => {
   function drawLampShadow(l) {
     // 雨港無石燈籠/提燈/灯籠，直接返回
     if (currentStageId() === "rain-port") return;
+    if (window.HD2D_A2?.sink?.shadow(l.x,l.y+8,16,6,17,14,17,.42)) return;
     ctx.save();ctx.fillStyle="rgba(17,14,17,0.42)";
     ctx.beginPath();ctx.ellipse(l.x,l.y+8,16,6,0,0,6.28);ctx.fill();
     ctx.restore();
@@ -1943,6 +1945,7 @@ window.RENDERER = (() => {
     if (bw === 0) return;
     const rx = Math.round(bw * 0.42);
     const ry = 12;
+    if (window.HD2D_A2?.sink?.shadow(h.x,h.y+48,rx,ry,12,15,21,.38)) return;
     ctx.save();
     ctx.fillStyle = "rgba(12, 15, 21, 0.38)";
     ctx.beginPath();
@@ -1957,6 +1960,8 @@ window.RENDERER = (() => {
     const bob=moving?Math.abs(Math.sin(elapsed*strideFreq))*1.5:0;
     const spritecook = !!window.SPRITECOOK_DEV?.ready?.(moving ? "run" : "idle");
     const size=spritecook ? 1 : 1-bob/18;
+    if (window.HD2D_A2?.sink?.shadow(P.x,P.y+(spritecook?2:22),spritecook?22:28*size,
+        spritecook?7:11*size,0,0,0,spritecook?.32:.39)) return;
     ctx.save();ctx.fillStyle=spritecook ? "rgba(0,0,0,0.32)" : "rgba(0,0,0,0.39)";
     ctx.beginPath();ctx.ellipse(P.x,P.y+(spritecook?2:22),spritecook?22:28*size,spritecook?7:11*size,0,0,6.28);ctx.fill();
     ctx.restore();
@@ -1970,6 +1975,7 @@ window.RENDERER = (() => {
     // Convert that offset back to floor space; the ellipse itself stays flat.
     const harborSprite = e.umibozu && !window.BOSS_ROSTER_TRIAL?.sprite(e);
     const foot = e.type === "shiome" || harborSprite ? radius * .85 : monsterFootOffset(e) / tiltK();
+    if (window.HD2D_A2?.sink?.shadow(e.x,e.y+foot,radius,radius*.4,32,26,31,.33)) return;
     ctx.save();ctx.fillStyle="rgba(32,26,31,0.33)";
     ctx.beginPath();ctx.ellipse(e.x,e.y+foot,radius,radius*0.4,0,0,6.28);ctx.fill();
     ctx.restore();
@@ -2356,7 +2362,7 @@ window.RENDERER = (() => {
 
     // Foot contact shadow belongs to drawPlayerShadow(), in ground space.
     // 衝刺時加入殘影
-    if (isDashing && motion && Math.random() < 0.45 && pImg) {
+    if (isDashing && motion && (window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
       addGhostTrail(pImg, P.x, P.y - walkBob, flipX, 1.0, 0.45, pKey, poseHeight);
     }
 
@@ -2797,6 +2803,8 @@ window.RENDERER = (() => {
       // 腳底對齊深度排序與接地陰影基準點 (Boss 44, Mis 27, 一般怪 19)，消除素材懸空與遮擋穿透
       const footY = monsterFootOffset(e);
       if (motionFrame) artIndex = motionFrame.row*8+motionFrame.col;
+      const raster = window.HD2D_A2?.sink;
+      if (raster) raster.kind = 2;
       const box = motionFrame ? pilot.draw(ctx,e,motionFrame,footY,scaleX,tiltK(),elapsed,motion) :
         drawFrame(ctx,sprite,artKey,artIndex,0,footY,actualH);
       spriteTop = box.dy;
@@ -2816,6 +2824,7 @@ window.RENDERER = (() => {
         ctx.globalAlpha *= 0.7;
         ctx.drawImage(mask,box.dx,box.dy,box.dw,box.dh);
       }
+      if (raster) raster.kind = 0;
     } else {
       ctx.fillStyle = e.flash > 0 ? "#ffffff" : isBoss ? "#8a2434" : isMis ? "#68399e" : "#80c4ff";
       ctx.beginPath();
@@ -2945,7 +2954,7 @@ window.RENDERER = (() => {
   }
 
   function drawSpiritGems(gems, elapsed, nearView) {
-    if (!useGemTiles) return false;
+    if (!useGemTiles && !window.HD2D_A2?.sink) return false;
     if (!gems.length) return true;
     const small = gemTile(false), large = gemTile(true);
     if (!small || !large) return false;
@@ -6590,11 +6599,11 @@ window.RENDERER = (() => {
     drawSlashArcs,
     drawAtmosphere,
     drawPortAtmosphereRain,
-    getShakeOffset() {
+    getShakeOffset(random = Math.random) {
       if (!allowsMotion() || shake === 0) return { x: 0, y: 0 };
       return {
-        x: (Math.random() - 0.5) * shake,
-        y: (Math.random() - 0.5) * shake
+        x: (random() - 0.5) * shake,
+        y: (random() - 0.5) * shake
       };
     }
   };

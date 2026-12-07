@@ -74,10 +74,17 @@ window.GAME_SEAL_NAIL = (() => {
     ctx.restore();return count;
   }
   function create({staged=false}={}){
-    let pins=[], cooldown=0, delayed=[], effects=[], swift=false, revision=0;
+    let pins=[], cooldown=0, delayed=[], effects=[], swift=false, revision=0, coasting=false;
     let b2Art=null, useB2Art=false, visualLevel=0;
-    const suspend=()=>{pins=[];delayed=[];effects=[];useB2Art=false;visualLevel=0;revision++;};
+    const suspend=()=>{pins=[];delayed=[];effects=[];useB2Art=false;visualLevel=0;revision++;coasting=false;};
     const reset=()=>{suspend();cooldown=0;swift=false;};
+    function coast(dt){
+      if(!coasting){coasting=true;revision++;}
+      if(!(dt>0))return;
+      pins=pins.filter(pin=>(pin.life-=dt)>0);
+      delayed=delayed.filter(wave=>(wave.time-=dt)>0);
+      effects=effects.filter(fx=>(fx.life-=dt)>0);
+    }
     function effect(type,x,y,radius,angle=0){
       const life=staged?EFFECT_LIFETIMES[type]:.38;
       effects.push({type,x,y,radius,angle,life,max:life});
@@ -95,7 +102,7 @@ window.GAME_SEAL_NAIL = (() => {
       return true;
     }
     function tick({dt,level,start,end,dashing=false,enemies=[],hit,effectiveDamage=1,mutations=[],onEvent}){
-      if(level<=0||!(dt>0))return;
+      if(coasting||level<=0||!(dt>0))return;
       const cfg=spec(level,effectiveDamage,mutations,{staged});
       visualLevel=level;
       useB2Art=staged&&level>=3;
@@ -233,7 +240,7 @@ window.GAME_SEAL_NAIL = (() => {
         if(useB2Art)emberBudget-=paintEmbers(ctx,f,fade,emberBudget);
       }
     }
-    return {tick,reset,suspend,paint,paintPillar,activeCount:()=>pins.length,
+    return {tick,coast,reset,suspend,paint,paintPillar,activeCount:()=>pins.length,
       snapshot:(level=1,mutations=[])=>({
       active:pins.length>0,activeCount:pins.length,pendingSecond:delayed.length>0,secondCount:delayed.length,effects:effects.length,
       cooldown:Math.max(0,cooldown),cooldownMax:spec(level,1,mutations).cooldown

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <title>夜行町尾王 HUD 字型預覽</title>
+  <style>
+    :root{color-scheme:dark;background:#17131e;color:#fff2d4;font:16px/1.6 system-ui}
+    body{max-width:68rem;margin:auto;padding:1.25rem}
+    header,section{border-bottom:1px solid #6a513d;padding:0 0 1rem;margin:0 0 1.5rem}
+    h1,h2{margin:0 0 .6rem}
+    h1{font-size:clamp(1.55rem,4vw,2.4rem)}
+    h2{font-size:1.1rem}
+    nav{display:flex;gap:.8rem 1.4rem;flex-wrap:wrap}
+    a{color:#f5ca86}
+    #status{color:#dbc8ab}
+    .samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.55rem}
+    .sample{background:#28202d;border:1px solid #725744;border-radius:.35rem;padding:.45rem .75rem;min-height:2rem;display:grid;align-items:center}
+    .sample span{font-size-adjust:from-font}
+    canvas{display:block;width:min(100%,38rem);height:auto;margin:0 auto 1.25rem;border:1px solid #725744;border-radius:.4rem}
+  </style>
+  <script src="js/night-town-boss-hud.js?v=20261206-c3b51"></script>
+</head>
+<body>
+  <header>
+    <h1>夜行町尾王 HUD 字型預覽</h1>
+    <p id="status" role="status">載入月星楷</p>
+    <nav aria-label="試玩入口">
+      <a href="/?dev=1&amp;oniTest=run">完整跑關</a>
+      <a href="/?dev=1&amp;oniTest=boss&amp;oniArmor=50">尾王減傷 50%</a>
+      <a href="/?dev=1&amp;oniTest=boss&amp;oniArmor=80">尾王減傷 80%</a>
+      <a href="/?dev=1&amp;oniTest=boss&amp;oniArmor=90">尾王減傷 90%</a>
+      <a href="/?dev=1&amp;oniTest=pillar">雷達破柱快測</a>
+    </nav>
+  </header>
+  <canvas id="preview" width="608" height="226" aria-label="戰鬥 HUD，顯示護甲、石柱進度、必殺預警及金色雷達石柱"></canvas>
+  <main id="samples"></main>
+  <script>
+    const hud = window.NIGHT_TOWN_BOSS_HUD;
+    const art = new Image();
+    art.src = "assets/img/stages/night-town/props/night-town__seal-pillar.webp";
+    function paint() {
+      const ctx=document.querySelector("#preview").getContext("2d");
+      ctx.save();
+      ctx.fillStyle="#181b28";
+      ctx.fillRect(0,0,608,226);
+      ctx.textAlign="center";
+      for (const [y,text,size] of [[62,hud.armorText(80),23],[111,"3/5　飛鬼墜地",25],[160,hud.recovery(1.3,"7.0"),22]]) {
+        ctx.fillStyle="#352831";
+        ctx.strokeStyle="#ac8950";
+        ctx.beginPath();
+        ctx.roundRect(25,y-29,399,40,7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font=hud.font(size);
+        ctx.fillStyle="#ffe2a4";
+        ctx.fillText(text,225,y);
+      }
+      ctx.strokeStyle="#c09b5c";
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.arc(507,100,66,0,2*Math.PI);
+      ctx.stroke();
+      ctx.fillStyle="#f5d481";
+      ctx.font=hud.font(20);
+      ctx.fillText("妖",507,62);
+      ctx.fillText(hud.hits(1),507,195);
+      if (art.naturalWidth) {
+        ctx.shadowColor="#e5a73b";
+        ctx.shadowBlur=7;
+        ctx.drawImage(art,14,12,116,180,494,83,27,42);
+      }
+      ctx.restore();
+    }
+    function render() {
+      document.querySelector("#status").textContent=hud.status()==="ready"?"月星楷已載入":"系統備援字型";
+      const main=document.querySelector("#samples");
+      for (const [title,lines] of Object.entries(hud.groups)) {
+        const section=document.createElement("section"), heading=document.createElement("h2");
+        const list=document.createElement("div");
+        heading.textContent=title;
+        list.className="samples";
+        for (const line of lines) {
+          const row=document.createElement("div"), sample=document.createElement("span");
+          row.className="sample";
+          sample.style.font=hud.font(21);
+          sample.textContent=line;
+          row.append(sample);
+          list.append(row);
+        }
+        section.append(heading,list);
+        main.append(section);
+      }
+      paint();
+    }
+    art.addEventListener("load",paint);
+    document.fonts.ready.then(render);
+  </script>
+</body>
+</html>

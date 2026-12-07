@@ -154,9 +154,13 @@ test('混亂且無同伴的射手只慢走，接觸不扣油也不射玩家', ()
   assert.ok(p.oil-game.oilNow()<1);
 });
 
-test('雙狼在放棄、勝利、失敗後清除，重新開始可以再召喚', () => {
+test('雙狼在勝利時留場，在放棄、離場或失敗後清理，重開可再召喚', () => {
   const game=arena();
-  for(const end of [()=>game.leaveStage(),()=>game.winStage(),()=>{game.setOil(0);game.update(.05); }]){
+  for(const end of [()=>game.leaveStage(),()=>{
+    game.winStage();
+    assert.equal(game.companion().wolves.length,2);
+    game.leaveStage();
+  },()=>{game.setOil(0);game.update(.05); }]){
     game.start('bamboo-maze');
     game.stopSpawns();
     game.setWeaponRank('shikigami',5);

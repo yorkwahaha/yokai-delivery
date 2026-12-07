@@ -1,0 +1,501 @@
+# 《妖怪快遞社》水墨 HD-2D Three.js 實驗（V0.1–V0.4R.4）
+
+<a id="v04r4-final1"></a>
+
+## V0.4R.4-Final.1｜勝利演出玩家複驗
+
+**2026-12-07 玩家複驗三項全部通過，累計 8/8，V0.4R 階段結案。** 保留 R.4 原有效能技術債，不把未達標的 1% low 或自然戰鬥 FPS 認作通過；V0.5 前僅進行資料整理。
+
+**現行還原點：** `scratch/hd2d-v04r-checkpoints/v04r4-final1-verified.zip`（442,453,427 bytes，4,499 個來源檔；CRC、完整解壓 SHA-256、還原後 11 個 overlay、勝利 fixture 與 7/7 契約均通過）。五個已淘汰的歷史 ZIP 不再提供還原；原始 SHA 清冊留在 `scratch/cleanup-audit/retired-checkpoint-manifests/`，刪除收據為 `scratch/cleanup-audit/mcp1-archive-cleanup.json`。舊段落的歷史 ZIP 路徑不代表現行可用入口。還原包包含現行程式、執行素材、DEV overlay 與必要收據；美術母稿及 Git 歷史另保留原處。清理後現行回歸 1,752 PASS／0 FAIL／1 TODO。
+
+上一版玩家驗收 5 項通過、2 項未通過、1 項待測。本輪修正妖刀收尾、雙狼遊蕩與狐火驗收入口。 [iPad 同區網 8855](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#victory) · [桌機 8855](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#victory)
+
+1. 進入 Lab 可在同一畫格查看正式 Lv5 妖刀金青風刃、狐火、風穴及白狼與黑狼。按「擊倒大妖鬼」播放勝利演出。Lab 拉遠鏡頭以保留整段風刃射程。
+2. 結算後按「繼續漫遊」，分別停留與移動觀察雙狼。展開 Lab 可切換 Three.js 或 Canvas。「重新準備場景」可再觸發一次，免重跑關卡。
+
+| 項目 | Chrome 受控證據 |
+| --- | --- |
+| 妖刀 | 原版畫面重現朱墨近刃停在第一格，原因是它用勝利後凍結的戰鬥時鐘。真正 Lv5 金青風刃在原版 `victory` 仍有位置和像素位移。受控提早進入 `won` 才重現遠程物件、渲染座標均停止。修後近刃完成剩餘畫格，遠程風刃保持原方向、速度與剩餘射程，雙後端均拍到消失前一格及消失；風刃打出致死一擊也測過。Three.js 貼圖可維持快取，世界提交座標仍逐幀更新。擊倒後無新風刃或額外傷害。 [修前 Three.js](../scratch/hd2d-v04r/r4/final1/before-ward/three.json) · [修後 Three.js](../scratch/hd2d-v04r/r4/final1/after/three.json) · [修後 Canvas](../scratch/hd2d-v04r/r4/final1/after/canvas.json) · [跨結算 Three.js](../scratch/hd2d-v04r/r4/final1/after/three-won.json) · [跨結算 Canvas](../scratch/hd2d-v04r/r4/final1/after/canvas-won.json) |
+| 雙狼 | 沿用 V3.2 各自的遊蕩、停留、轉向、避障及追趕遲滯。和平開始時取消攻擊、突進與狼嚎，保留原物件與位置。用相同種子記錄雙後端各 900 幀靜止及 900 幀移動，移動含五次轉向。單元測試另外提供實際拒絕路徑的牆體及存活敵人，確認和平雙狼未穿牆且未攻擊。 [Three.js 逐幀](../scratch/hd2d-v04r/r4/final1/after/three-wolves.json) · [Canvas 逐幀](../scratch/hd2d-v04r/r4/final1/after/canvas-wolves.json) |
+| Lab | 擊倒前四招同時可見，擊倒後狐火持續繞行，風穴沿原流程收尾。 [擊倒前畫面](../scratch/hd2d-v04r/r4/final1/after/three-before.png) · [區網入口與重播](../scratch/hd2d-v04r/r4/final1/player-entry.json) |
+
+畫面像素用同一時點的正式合成畫面與只關閉風刃的重繪相減，結算測試取結果板右側。正常勝利依原時點結算，跨 `won` 測試刻意讓仍在飛的正式風刃跨過狀態邊界。四格畫面依序為擊倒前、擊倒後第 12、24、25 幀。雙後端的雙狼逐幀軌跡一致，最小中心間距 30.01 世界單位。 [風刃四格畫面](../scratch/hd2d-v04r/r4/final1/wind-frames.webp) · [逐幀摘要](../scratch/hd2d-v04r/r4/final1/summary.json)
+
+Grok 4.7 XHigh 施工雙狼遊蕩，本機 Qwen 核對原始逐幀收據，Codex 審查、拍攝雙後端畫面與整合。Qwen 與摘要的白狼靜止路徑差異來自首步 2.813 世界單位，摘要從靜止段起點起算。初次移動路線有一段被牆擋住，改走可連續移動 900 幀的路線後由 Codex 重驗。
+
+現行回歸 1,752 PASS、0 FAIL、1 既有 TODO，R.4 世界／診斷契約 7/7。另驗雙後端 60 秒受控漫遊、回結算及重開或離場。最後一單答完才結算一次，學生存檔哨兵保留。真 iPad 與實體手把交由玩家複驗。 [現行回歸](../scratch/hd2d-v04r/r4/final1/current.log) · [世界／診斷契約](../scratch/hd2d-v04r/r4/final1/contracts.log) · [60 秒收據](../scratch/hd2d-v04r/r4/final1/victory-independent.json) · [尾單收據](../scratch/hd2d-v04r/r4/final1/final-delivery.json)
+
+<a id="v04r4-final"></a>
+
+## V0.4R.4-Final｜上一版勝利後自然收招與自由漫遊
+
+玩家已在 iPad 自然通關 R.4，回報大妖鬼倒下時劍氣停在半空、雙狼消失。8855 專項場景使用四招 Lv5 的正式出手及尾王擊殺流程，免重跑關卡。原版受控畫格在擊殺前有 1 道劍氣、1 枚靈針、20 筆風穴繪製資料與 2 隻狼，勝利切換當下只剩劍氣。 [原版重現收據](../scratch/hd2d-v04r/r4/final/victory-before.json)
+
+此段記錄上一版靈針配裝與原始驗收。現行入口及操作見 [Final.1](#v04r4-final1)。
+
+1. 按「擊倒大妖鬼」，觀察劍氣、靈針、風穴與雙狼。按原時點顯示結算後，選「繼續漫遊」。
+2. 用方向鍵、觸控或左搖桿移動，以空白鍵、觸控衝刺鈕或手把 B 衝刺。可從「返回結算」、Esc 或手把 Start 回結算，再選重開或離開。
+3. 展開 Lab 可切換 Three.js 或 Canvas，或按「重新準備場景」再驗一次。
+
+Grok 4.7 XHigh 施工勝利主迴圈與結算入口。Codex 接上式神、風穴與其他技能的演出步進，清除待發攻擊，延續已在場彈道的位移、動畫和剩餘時間。白狼與黑狼保有原物件、等級外觀與原位置，既有動作收尾後沿現有碰撞路徑跟隨。兩個後端共用狀態更新。漫遊可隨時回原結算，保留原記分時點與最後一單配送規則。
+
+Chrome 受控測試以實際尾王擊殺帶入勝利，Three.js、Canvas 各走完整演出與 60 秒漫遊。各自保留原本兩隻狼，劍氣、靈針與風穴自然消散，通關、分數、燈油、最後一單及學生存檔哨兵符合預期。另驗觸控結果入口與返回、模擬手把移動與衝刺、離場與重開清理。正式 Canvas 受控結算及世界／診斷契約通過。現行完整回歸 1,752 PASS、0 FAIL、1 既有 TODO。真 iPad、實體手把、畫面與手感待驗。本輪為本機候選。[雙後端 60 秒收據](../scratch/hd2d-v04r/r4/final/victory-independent.json) · [末單與輸入收據](../scratch/hd2d-v04r/r4/final/victory-inputs.json) · [完整回歸](../scratch/hd2d-v04r/r4/final/victory-current-final.log)
+
+另以飛行中的妖刀劍氣打出致死一擊，令同幀已就緒的靈針保持原有一枚，驗證武器更新立即停止發招。OpenCode 本機 Qwen 核對並彙整兩後端和末單收據。 [致死畫格](../scratch/hd2d-v04r/r4/final/victory-lethal-frame.json) · [Qwen 收據摘要](../scratch/hd2d-v04r/r4/final/victory-qwen.json)
+
+<a id="v04r4"></a>
+
+## V0.4R.4 本機工程｜2026-12-07
+
+| 接手狀態 | 工作項目 |
+| --- | --- |
+| 已完成且有收據 | Astra 封存 R.3-G 還原包與 iPad 原始檔，建立四組桌機修前基準與 300 幀逐招同格對照，完成靈陣貼圖重用、罩頂分層快取、部分素材預熱及逐幀診斷。備份 ZIP 與五份真機 JSON 均重新核對 SHA-256。 |
+| 已修改，當時尚缺同版收據 | 第一批 R.4 四組桌機收據跨過 8855 重啟，最後一版 patch 晚於像素與完整回歸收據。 |
+| 接手後補齊 | 依實測上傳事件提前準備天狐雷核准圖與大妖鬼動作 atlas。60 秒 Lab 開打前等待現有解碼、驗圖與預熱佇列，最多 1.5 秒，並分別記錄首畫格、候場時間、預熱上傳、開打後前 10 秒及後 50 秒。 |
+| 待玩家驗收 | R.4 iPad Safari 的四組 FPS、1% low、P99、回退、context loss，以及實機畫面與操作。 |
+
+[iPad 四構築 60 秒集中驗收](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A) · [桌機相同入口](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A) · [單招同格診斷](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#profile/C) · [R.3-G 還原包與 SHA-256](../scratch/hd2d-v04r-checkpoints/v04r3g-before-r4.sha256)
+
+使用同一個 Safari 分頁與橫向尺寸依序跑 A–D。每組可匯出 JSON，四組完成後可匯出比較。維持前景，分頁離開前景或畫質變動的樣本會作廢。壓測初始種子、150 圍觀怪、512 靈玉、Boss、石柱與四招 Lv5 沿用 R.3-G。
+
+### P0｜同格逐招歸因
+
+Chrome 以 1762×1177 backing 跑各 300 個固定模擬畫格。五種配置共用怪群、靈玉、Boss、種子、攝影機與玩家路徑，每 60 幀核對幾何簽章。表中上傳含共同場景成本。prepare 與 submit 為 CPU 計時。
+
+| 配置 | R.3-G → Astra R.4 上傳 MiB/幀 | prepare ms/幀 |
+| --- | ---: | ---: |
+| 妖刀 | 0.606 → 0.531 | 2.35 → 2.25 |
+| 靈陣 | 5.124 → 0.539 | 8.00 → 2.08 |
+| 紫藤毒香 | 0.565 → 0.530 | 1.98 → 2.09 |
+| 妖絲 | 0.575 → 0.542 | 2.05 → 2.11 |
+| C 組 | 5.168 → 0.574 | 8.72 → 2.21 |
+
+C 組修前的靈陣地印、罩頂、核心圖合計 4.549 MiB/幀，約佔 88%。修後每幀重新光柵的像素由約 130 萬降到 11 萬，submit 由 1.03 降到 0.77 ms，平均繪製呼叫 98.1 → 98.2。靈陣地印與核心改共用原圖，罩頂的填色、亮邊及地面輪廓分層預繪，只逐幀更新變換與透明度。紫藤毒香、蛛網與怪物狀態維持既有繪法。怪物狀態仍有約 0.322 MiB/幀的共同上傳。像素對照的 15 個可見樣本保有 89.4%–96.2% 光效重疊，亮度總量比 96.0%–103.3%。[逐招修前](../scratch/hd2d-v04r/r4/before/attribution.json) · [逐招修後](../scratch/hd2d-v04r/r4/after/attribution.json) · [光效取樣](../scratch/hd2d-v04r/r4/parity.json)
+
+### P1｜開場與淘汰
+
+Astra 第一批 R.4 中，靈陣暖紋理 CPU 上傳最高 42 ms，天狐雷首張符印近 44 ms。跨四組的大妖鬼 motion atlas 首次各上傳 16 MiB，CPU 約 33–37 ms。C、D 最慢間隔仍為 150 ms，個別工作與開場慢幀重疊。已量到的工作未能解釋全部間隔。候選版將這些圖片提早解碼並請現有暖機佇列上傳，仍由 96 MiB 觸控預算決定能否常駐。診斷保留前一畫格的工作以對照 RAF 間隔，同時留存編譯、解碼、上傳與淘汰資料。冷啟動需合看頁面載入、預覽與預熱時段。前 10 秒統計從按開始後算起。
+
+最新版四組均完成開打前的佇列，預覽後多花 267–425 ms。大妖鬼 motion atlas 於開打前 0.41–0.61 秒先上傳，D 組三張天狐雷圖也在開打前上傳。四組 Shader 程式數從起跑至結束均為六。A 組該 atlas 在開打約 18.7 秒後仍有一筆 16 MiB 重傳，CPU 32.3 ms。各組合計淘汰／重傳為 A 245／61、B 64／29、C 116／18、D 90／30。C 組開場仍有 150.1 ms RAF 間隔，當段未記到冷紋理重傳、Shader 程式數變化或足以解釋整段的 CPU 工作。快取預算維持原值。
+
+C 組以新分頁短測兩次。打開 Chrome Tracing 時出現 200 ms 間隔，與 GPU 行程的 Dawn worker 任務重疊，該段 Lab 主執行緒腳本約 15 ms。關閉 Tracing 再測的最大間隔是 50 ms。GPU 路徑有時間上的關聯，個別 GPU 工作和 iPad Safari 根因仍待確認。[開場追蹤](../scratch/hd2d-v04r/r4/final/c-opening-recheck.json)
+
+### 最新版 60 秒桌機重測
+
+Chrome 60 Hz，1762×1177 backing。修前與修後使用相同起始配置 `74cd19e3`、相同種子與相同輸入測試方式。交戰中的剩餘怪量與補怪隨接戰時序改變，逐招固定畫格對照提供相同數量的歸因證據。
+
+| 組別 | 平均 FPS | 1% low FPS | P99 ms | 最慢 ms | 上傳 MiB/幀 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A | 59.38 → 59.77 | 29.46 → 42.87 | 16.8 → 16.8 | 216.7 → 66.5 | 0.982 → 0.973 |
+| B | 59.77 → 59.88 | 42.99 → 49.80 | 16.8 → 16.8 | 83.4 → 66.6 | 1.478 → 1.478 |
+| C | 59.67 → 59.75 | 38.29 → 42.08 | 16.8 → 16.8 | 83.5 → 150.1 | 5.092 → 0.521 |
+| D | 59.87 → 59.95 | 48.68 → 54.77 | 16.8 → 16.8 | 83.4 → 33.3 | 1.093 → 1.091 |
+
+四組共 14,364 個 GPU 畫格，零 Canvas 回退及零 context loss。C 組桌機上傳減少 89.8%，開打前 10 秒／後段為 58.70／59.96 FPS。R.3-G iPad C 組原為 38.16 FPS、1% low 14.57 FPS、P99 52 ms、5.106 MiB/幀。R.4 真機成績待測。[同 backing 三組數據與慢幀](../scratch/hd2d-v04r/r4/final/results.json) · [最新版四組匯出](../scratch/hd2d-v04r/r4/final/r4-comparison.json) · [iPad R.3-G 原始收據](../scratch/hd2d-v04r/r4/ipad-r3g/)
+
+### 最新版驗證
+
+現行完整回歸 1,750 PASS、0 FAIL、1 既有 TODO。另有世界契約 4/4、診斷契約 3/3、十三招 Lv1／Lv5 共 26 組像素、四組混裝 600 幀、Boss atlas alpha 邊界、觸控與手把模擬、區網中斷與匯出、故障回退和復原。純 Canvas 受控結算到 `won`，含正式配送、四波 Boss 與學生存檔哨兵。正式 Canvas 由 8849 受控入口測試。8855 的 loopback 與區網回應其 21 份執行檔均符合本機 SHA-256。真 iPad、實體手把及自然跑關由玩家驗收。[完整回歸](../scratch/hd2d-v04r/r4/final/current.log) · [技能](../scratch/hd2d-v04r/r4/final/skills.json) · [混裝](../scratch/hd2d-v04r/r4/final/mixed.json) · [Canvas 結算](../scratch/hd2d-v04r/r4/final/verify-canvas-finish.json) · [回退與復原](../scratch/hd2d-v04r/r4/final/verify-lifecycle.json) · [區網入口](../scratch/hd2d-v04r/r4/final/verify-device-entry.json) · [執行檔雜湊](../scratch/hd2d-v04r/r4/final/served-sources.json)
+
+8855 保持執行。若主機重啟，從專案根目錄在 PowerShell 執行下列預覽設定。R.4 改動留在 DEV overlay 與現有工程文件，發布狀態維持本機。
+
+```powershell
+$env:YOKAI_PREVIEW_PORT='8855'
+$env:YOKAI_PREVIEW_HOST='0.0.0.0'
+$env:YOKAI_PREVIEW_HD2D='v04r'
+node tools/serve-tilt.cjs
+```
+
+<a id="v04r3"></a>
+
+## V0.4R.3 本機工程收據｜2026-12-07
+
+玩家已用 iPad Air M4 Safari 自然通關 V0.4R.2。原始 JSON 已逐位元核對，SHA-256 為 `d51158684de84e5d3a462d198dfa99dfbce5a55682ebec6a576de1ced447ee70`。開工前封存的 V0.4R.2 含工作樹來源、預覽 overlay、啟動依賴與 R.2 收據，5,033 個項目通過 ZIP CRC。[原始真機檔](../scratch/hd2d-v04r/r3/yokai-hd2d-v04r%202.json) · [分段重算](../scratch/hd2d-v04r/r3/ipad-summary.json) · V0.4R.2 ZIP 已於 Final.1 驗證後移除 · [封存 SHA-256](../scratch/hd2d-v04r-checkpoints/v04r2-before-r3.sha256)
+
+### 8855 集中驗收
+
+| 入口 | 玩家操作 |
+| --- | --- |
+| [iPad 四構築連續戰鬥 R.3-G](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A) | 在同一分頁橫向選 A–D、按「開始 60 秒」。戰鬥中可用觸控或手把移動，展開右上角面板可看效能。各組可下載 JSON，四組同畫質完成後可匯出比較。 |
+| [iPad 後期固定場景](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#late) · [桌機同格](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late) | 「尖峰畫格」帶出 96 隻圍觀怪、三片灼地、狼嚎標記、狐火、風穴與刀氣。可在同一張畫格切換兩個後端，比較大妖鬼和地板。 |
+| [石柱與續命燈油](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#oil) | 選完整、已破倒地、已破站立，各按「測試玩家打王」。畫面列出原傷 100 的實扣。擊殺小怪後，可用「靠近第一瓶」看回血提示。 |
+| [iPad 自由試玩](http://192.168.50.107:8855/) · [桌機自由試玩](http://127.0.0.1:8855/) | 開發選關 → 夜行町 → 直接進關。右上角匯出診斷 JSON 可讀 `revision: v04r.3`。真 iPad 正常戰鬥至少 45 FPS、理想 55～60 FPS、亮度及手感待玩家複驗。 |
+
+R.3-G 每組從獨立場景起跑。種子為 20261206，使用淡霧、0.60 投影、四招 Lv5、150 隻圍觀怪、512 顆靈玉、大妖鬼與完整石柱。正式決戰上限 160 包含大妖鬼，後續由正常擊殺與補怪改變場上數量。為支援原地量測，Lab 起始燈油及容量為 1,000，升級選卡於壓測中暫停。開打前的準備幀排除於統計之外。分頁切到背景、解析度變動或戰鬥提前結束時，該次須重測。
+
+單組收據含前景逐幀間隔、每秒戰況、燈油、Boss 實傷及補怪數。P99 為幀間隔第 99 百分位，1% low 取最慢 1% 幀的平均間隔換算。上傳依世界紋理的 RGBA 位元組計數，回退同時列出 Canvas 幀數與連續區段數。比較摘要以本分頁各組最近完成的相同初始配置及畫質為準。[桌機四組測試收據](../scratch/hd2d-v04r/r3g-comparison.json)
+
+### 真機瓶頸與修正
+
+V0.4R.2 原檔為 52,968 GPU 幀、60 Canvas 幀、0 次 context loss。每次自動回退都命中 1,800,000 個當幀重畫像素總額。首次越線時正處理 actor-detail 50 次、風穴 6 次、狐火 3 次、刀氣 1 次。單張寬高上限 1,500 與每幀 128 個光柵項目走另一個錯誤分支。原始計數只能辨識越線時的類別。V0.4R.3 額外記錄最近一次撞限種類、已用量及本次請求量。
+
+最後 7,200 幀為 43.40 FPS、P99 48 ms、1% low 16.86 FPS。5,633 個 play 幀平均 40.91 FPS，上傳平均 2.096、中位 2.087 MiB/幀。update、publish、prepare、submit 與 world 中位數分別為 1、1、11、2、14 ms。
+
+| 來源 | R.2 play 平均 MiB/幀 | R.3 的繪製與失效條件 |
+| --- | ---: | --- |
+| 狐火 | 0.659 | 舊版三顆環身狐火每幀各重畫一張。現在直接共用原圖與光暈素材，逐顆傳朝向、呼吸縮放、殘影和透明度，保留玩家前後景順序。缺圖仍走原 painter。 |
+| 黑龍灼地 | 0.441 | 共用地面原圖，GPU 每幀更新呼吸、位置與淡入淡出。六枚流火各用小框繪出原來的曲線和火星。 |
+| 大妖鬼 | 0.355 | 單格姿態直接取正式 atlas 的 256×256 UV。煞車交疊、衝刺尾流、旋斬、特殊光暈與複合狀態沿用原 painter。 |
+| actor-detail | 0.286 | 狼嚎恐懼、破甲原先讓整隻普通怪改用大光柵。現在本體仍用原 atlas，抖動寫進位移，標記另外依原動畫播放。發光石柱、凍結及誤配名牌仍可按需重畫。 |
+| c3aSignature | 0.238 | 飛鬼墜地與旋狩的固定預警依相位、標記及來源相對位置、半徑、裁框與素材載入狀態重用。原 painter 無可見內容的階段跳過。追蹤預警、旋斬和有變化的收尾持續更新。 |
+
+五項約佔真機 play 上傳的 94.4%。R.2 累計淘汰 3,759 張，最後 play 樣本的最高紋理估算為 84.79 MiB；96 MiB 是觸控預覽的軟預算。引擎會在壓力下依最後使用幀淘汰冷紋理，也會回收超過 360 幀未用的動態圖。該數包含兩者，舊 JSON 無法回推各有多少重新上傳。R.3 保留原預算和釋放策略，新增淘汰後再次上傳的累計張數與位元組。
+
+換守和已結算畫面的戰鬥時間停止。R.2 仍重畫技能，won 的 544 幀全部上傳狐火，每幀 0.659 MiB。R.3 在靜止階段重用光柵，考慮畫面、相機、素材、字型、owner 與相位，換狀態即失效。觸控設定 Chrome 實測 charmswap 與 won 各 12 幀，尾四幀均為 0 bytes。victory 保留崩解、移動及黎明演出。配送結界只有在倒數、動畫時間、傾角、動態設定相同時才能重用大裁框。96 個時間樣本四邊 alpha 皆為 0，六個 Canvas 狀態與舊基準光效像素相同。[階段與文字驗證](../scratch/hd2d-v04r/r3/scenes.json) · [結界邊緣](../scratch/hd2d-v04r/r3/ring/receipt.json)
+
+### 同種子後期比較
+
+種子 20261206，Chrome 158、1440×900、DPR 1。四招 Lv5，兩隻式神、大妖鬼起跳預警、受擊一次的石柱、96 隻圍觀怪、23 隻帶恐懼、512 顆靈玉。固定位置、演出時間、物件數與各畫格索引；每 60 幀的末 10 幀把後半群怪移入視野，灼地由一片增加至三片。每輪暖機 60 幀後取 240 個 RAF 間隔，各三輪取統計量中位數。為量測畫面成本，戰鬥時序由 fixture 指定。R.2 來源取自本次封存。[重現腳本](../scratch/hd2d-v04r/r3/late-perf.cjs) · [逐輪摘要](../scratch/hd2d-v04r/r3/comparison.json)
+
+| 指標 | Chrome 原速 R.2 → R.3 | Chrome CPU 4 倍降速 R.2 → R.3 |
+| --- | ---: | ---: |
+| 每輪回退 | 40 → 0 | 40 → 0 |
+| 相同 GPU 畫格上傳均量 | 3.770 → 0.369 MiB/幀 | 3.770 → 0.369 MiB/幀 |
+| 相同 GPU 畫格 prepare 中位 | 3.40 → 1.20 ms | 18.70 → 7.85 ms |
+| 全部畫格平均 FPS | 60.00 → 60.00 | 26.97 → 47.68 |
+| 全部畫格 P99 | 16.8 → 16.8 ms | 66.8 → 33.5 ms |
+| 全部畫格 1% low | 59.52 → 59.52 FPS | 13.83 → 29.85 FPS |
+
+每輪 40 個尖峰畫格在 R.2 都由 Canvas 繪製，原因皆為 actor-detail 超過累計像素預算。上傳與 prepare 只比較兩版同為 GPU 的 200 個對應畫格；R.3 全部 240 個 GPU 畫格平均上傳 0.385 MiB。FPS、P99、1% low 均含尖峰畫格，1% low 取最慢 1% 畫格平均時間的倒數。原速以 60 Hz 顯示封頂。CPU 降速不能模擬 iPad GPU、Safari 或長局記憶體壓力。[原速修前](../scratch/hd2d-v04r/r3/before.json) · [原速修後](../scratch/hd2d-v04r/r3/after.json) · [降速修前](../scratch/hd2d-v04r/r3/before-cpu4.json) · [降速修後](../scratch/hd2d-v04r/r3/after-cpu4.json)
+
+### 文字、破柱與回歸
+
+地板抓到實際的 `夜行町・町屋用品` 與 `— 町屋用品 —`。區塊取自詞包主題，分別以 18%、14% 透明度繪在區塊中心及其下方。GPU 將它存為地面 district 貼圖，建築招牌則是獨立的 actor 圖層。兩後端現在只在大妖鬼獨立決戰略過區域題字。固定場景已驗地板未提交 district、仍有建築牌；Canvas 仍畫夜行商店、稻荷社、宵待酒屋。玩家當時右側的確切構圖待實機複驗。
+
+續命燈油移除數值插值前的反斜線。已驗滿油保留、97/100 時顯示「續命燈油 ＋3」、95/100 時顯示「續命燈油 ＋5」，並補登接手時已有的油壺 WebP，狀態為待人審。V0.4R.3-F 將三擊破柱後七秒的額外受傷改為 ×1.3。正式受傷入口和區網 Lab 的原傷 100 均實扣 **20／65／50**；完整柱每秒回 0.3%，破柱後永久停止。[三態 Lab 實扣](../scratch/hd2d-v04r/r3/oil-lab.json) · [針對性測試](../scratch/hd2d-v04r/r3/focused.log)
+
+現行回歸 1,750 PASS、0 FAIL、1 既有 TODO（基線 1,749 PASS，新增實扣血量測試）。世界渲染契約 4/4。十三招 Lv1、Lv5 的 26 組均有可見 GPU 像素，四組混裝 600/600 幀使用 GPU。Context loss 同局回退與復原、純 Canvas 受控結算、DEV／學生存檔隔離通過。桌機與同網路 8855 已驗，真 iPad R.3 FPS、長局尾幀、亮度、視覺與手把手感待玩家確認。本輪僅本機修改。[完整回歸](../scratch/hd2d-v04r/r3/current-final.log) · [世界契約](../scratch/hd2d-v04r/r3/contract.log) · [技能像素](../scratch/hd2d-v04r/r3/skills.json) · [混裝](../scratch/hd2d-v04r/r3/mixed.json) · [回退與復原](../scratch/hd2d-v04r/r3/verify-lifecycle.json) · [純 Canvas 結算](../scratch/hd2d-v04r/r3/verify-canvas-finish.json) · [區網診斷匯出與入口](../scratch/hd2d-v04r/r3/verify-device-entry.json)
+
+<a id="v04r2"></a>
+
+## V0.4R.2 本機候選｜2026-12-07
+
+8855 驗收入口沿用 V0.4R 存檔隔離。固定 Lab 可在同一畫格切換 Three.js／Canvas。真 iPad 的 V0.4R.2 效能、耳聽與自然跑關待玩家複驗。 [桌機自由試玩](http://127.0.0.1:8855/) · [iPad 自由試玩](http://192.168.50.107:8855/) · [iPad 驗收 Lab](http://192.168.50.107:8855/fixed-lab.html)
+
+| 項目 | 操作與通過條件 |
+| --- | --- |
+| [文字答案](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#pad)／[圖片答案](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#pictures) | 分別踩入、踩出、衝刺進墊，再切 Canvas。三個答案各留在地墊，角色可遮住自己的地墊，配送提示與建築名稱照常。 |
+| [大妖鬼補血](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#oil) | 用兩個擊殺按鈕累積掉落。固定種子供重現。比較 5%、7.5%、10%、滿油保留與 25 秒到期。切換石柱狀態後按「測試玩家打王」，兩種狀態均能造成傷害。 |
+| [黑狼 Lv5](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#howl) | 點播放，三波畫面配一次長嘯。切 Canvas 再比較。 |
+| [十三招](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#skills) | 選技能及等級，用「前進 6 幀」觀察技能，按「試聽技能音效」聽該等級的代表聲。 |
+| [自然試玩](http://192.168.50.107:8855/) | 開發選關 → 夜行町 → 直接進關。以一場正常操作驗收配送、選卡、黑狼和大妖鬼決戰。用右上「診斷 JSON」匯出整局計數與末段逐幀資料。iPad 戰鬥目標至少 45 FPS、理想 55～60 FPS。 |
+
+**配送。** P0-G 近距離分支另在 UI 畫布上將同一答案往上重畫。已移除此呼叫，兩後端的字和圖均在地表繪製。文字與圖片各驗三個位置、兩個後端共 12 組。原倍率畫面來自還原包中的修前執行檔與同一套驗收場景。 圖片修前（歷史圖已精簡，保留文字／數據結論） · 圖片修後（歷史圖已精簡，保留文字／數據結論） · 文字修前（歷史圖已精簡，保留文字／數據結論） · 文字修後（歷史圖已精簡，保留文字／數據結論）
+
+<a id="delivery-ring-clip"></a>
+
+**配送結界裁切補修。** Three.js 的 `delivery-floor` 用固定離屏裁框繪製藍環。向上飄升的羽化霧抵銷地面傾角後，超出該框並在光柵化時出現直邊。8855 的 `runtime.patch` 現按傾角換算垂直範圍，把霧柱升幅、羽化半徑、橫向飄移及環線一併納入。沿用既有判定、色彩和動畫。 文字原倍率對照（歷史圖已精簡，保留文字／數據結論） · 圖片原倍率對照（歷史圖已精簡，保留文字／數據結論）
+
+Chrome 固定畫格取樣三段倒數、96 個動畫時間點。修前紋理上緣最高 alpha 為 126／255，修後四邊皆為 0。文字及圖片的踩入、踩出、衝刺共六個狀態，原生 Canvas 結界光效像素的雜湊修前後一致。淨化靈陣 Lv1／Lv5 的光圈及罩頂紋理邊緣皆透明，黑狼三波狼嚎以完整圖幅繪製。含 512 顆靈玉及配送結界的綜合場景連續 12 個受控畫格由 GPU 繪製。實機 iPad 與自然跑關待驗。 [修前取樣](../scratch/hd2d-v04r/r2/ring-check/before/receipt.json) · [修後取樣](../scratch/hd2d-v04r/r2/ring-check/after/receipt.json) · [相關環效及 Labs](../scratch/hd2d-v04r/r2/ring-check/related-and-lab.json) · [綜合場景](../scratch/hd2d-v04r/r2/ring-check/compound.json)
+
+**續命燈油。** 第一關決戰由正式模擬管理。玩家傷害 10%、大妖鬼直殺 25%，各 4,000 次固定種子分別掉 438、1,035 瓶。每瓶預設回最大燈油 5%，距離小於 42 世界單位時拾取，滿油保留，最多 5 瓶，25 個有效戰鬥秒到期。保留既有靈玉與配送回油。兩後端讀同一份掉落狀態。完整石柱的 80% 減傷及每秒 0.3% 回血與破柱後 50% 減傷、停止回血均已對照。固定 Lab 可讀取兩狀態，擊殺收尾另由真實遊戲函式測試。 [掉落、拾取及石柱收據](../scratch/hd2d-v04r/r2/after/acceptance.json)
+
+**正式美術覆蓋路徑。** `assets/img/stages/night-town/props/night-town__life-oil.webp`。單張 256×256 的 sRGB WebP，真透明，水平居中，壺底約在 y=240，外緣留少量透明像素。遊戲繪製 48×48 世界單位，底部以地面錨點對齊。兩後端使用同一素材。現階段 Lab 標示暫用圖。 暫用圖與實際錨點（歷史圖已精簡，保留文字／數據結論）
+
+**音效。** 正式狼嚎直接使用原核准 MP3，修正遊戲的 localhost 路徑門禁和預覽伺服器的私人試音分流。正式 V3.2 維持一次音效事件配三波。另核對 13 招、41 個現役音檔／相容路徑，普通本機入口、8855 本機及區網均回 HTTP 200、雜湊一致。13 個 Lv5 試音按鈕各呼叫一次對應音效 API。紫藤毒香三個未提供錄音仍靜音，四個擴充技能的六個候選沿用 loopback 試音門禁，正式入口沿用原 fallback。 [HTTP、別名與音效空缺](../scratch/hd2d-v04r/r2/after/skill-audio.json) · [試音事件](../scratch/hd2d-v04r/r2/after/skill-audio-events.json)
+
+**效能。** 妖刀風刃及針體保留原光柵畫法，外觀參數未變時重用像素。選卡使用凍結的戰鬥光柵，HUD、飄字與輸入照常更新。依圖片 URL 重用已載入的 GPU 紋理，記憶體壓力下按最後使用幀淘汰冷資源。診斷增加逐類上傳位元組與紋理預算。角色解析度、敵人、靈玉上限、技能效果與 DPR 沿用已驗收設定。 [修前戰鬥收據](../scratch/hd2d-v04r/r2/before/battle-perf.json) · [修後戰鬥收據](../scratch/hd2d-v04r/r2/after/battle-perf.json)
+
+Chrome 受控戰鬥修前後同為 150 隻壓測敵、512 顆靈玉、四技能、同移動時序。三輪各 360 幀，實際選卡與擊殺後狀態有差異。以下取三輪各統計量的中位數。 [固定 500 敵對照](../scratch/hd2d-v04r/r2/after/verify-fixed-timing.json)
+
+| 指標 | V0.4R.1 | V0.4R.2 |
+| --- | ---: | ---: |
+| 戰鬥平均 FPS | 58.7 | 58.8 |
+| 戰鬥 P99 | 33.3 ms | 33.3 ms |
+| 戰鬥 1% low | 21.8 FPS | 20.0 FPS |
+| 戰鬥平均每幀紋理上傳 | 0.65 MiB | 0.13 MiB |
+| 戰鬥每幀紋理上傳中位數 | 0.59 MiB | 0 MiB |
+| 選卡每幀紋理上傳中位數 | 0.59 MiB | 0 MiB |
+
+固定 500 敵與 512 玉的 GPU 場景仍約 60 FPS、P99 16.8 ms。玩家較早的 iPad Air M4 Safari 自然通關資料為 46,097 GPU 幀、200 Canvas 幀、0 次 context loss、最後 7,200 幀平均 42.6 FPS。本機未取得該原始 JSON，戰鬥分段、Canvas 手動切換與逐幀上傳基準待原檔複核。 [Chrome 觸控模擬及診斷匯出](../scratch/hd2d-v04r/r2/after/verify-device-entry.json)
+
+**回歸。** 現行 1,749 PASS、0 FAIL、1 既有 TODO，世界契約 4/4。十三招 Lv1／Lv5 共 26 個像素樣本通過，四組混裝共 600/600 GPU 幀。Context loss 同局回退與復原、封鎖 WebGL 和 Three.js 的純 Canvas 受控結算、DEV 存檔隔離均通過。本機與區網各 14 份執行檔的 HTTP 輸出符合本機 SHA-256。 [現行回歸](../scratch/hd2d-v04r/r2/current.log) · [技能像素](../scratch/hd2d-v04r/r2/after/skills.json) · [混裝](../scratch/hd2d-v04r/r2/after/mixed.json) · [Context loss](../scratch/hd2d-v04r/r2/after/verify-lifecycle.json) · [純 Canvas 結算](../scratch/hd2d-v04r/r2/after/verify-canvas-finish.json) · [HTTP SHA-256](../scratch/hd2d-v04r/r2/after/runtime-check.json)
+
+**還原包。** 解壓至獨立位置可取得原工作樹、現役 overlay、啟動依賴與收據。兩份清冊共 4,929 筆，ZIP CRC 與逐檔 SHA-256 均已驗證。 V0.4R.1 完整 ZIP 已於 Final.1 驗證後移除。現行還原點是 [v04r4-final1-verified.zip](../scratch/hd2d-v04r-checkpoints/v04r4-final1-verified.zip)。 [SHA-256 收據](../scratch/hd2d-v04r-checkpoints/v04r1-complete-20261206T221133Z.json)
+
+## V0.4R.1 本機候選｜2026-12-07
+
+兩王本體直接取用正式 WebP，保留 UV 裁框、腳點、衝鋒光及護盾。世界渲染在進關前編譯材質，分幀上傳素材。GPU 批次可同時繪製受光及未受光的角色／特效，首次揮刀直接取樣刀弧紋理。十三招 Lv1、Lv5 的 26 個實際技能畫格均通過像素與同局切換檢查。真 iPad Safari 清晰度、長局及手感待玩家驗收。[實機入口、十三招清冊、效能及回歸](#v04r1-retired-handoff)
+
+## V0.4R 夜行町世界渲染重建｜2026-12-07
+
+**本機 DEV，玩家 P0-A～G 驗收 7/7 通過。** 兩王清晰度已列 V0.4R1，獨立審查及真 iPad 長局效能待驗。從「開發選關」選夜行町，再按「直接進關」。右上面板可在同局切換 V0.4R／Canvas、調整霧氣及下載診斷。標準 tilt 為 .60。C4、V0.5 暫停。 [V0.4R1 交接](#v04r1-retired-handoff) · [桌機 8855](http://127.0.0.1:8855/) · [iPad 同區網 8855](http://192.168.50.107:8855/) · [Astra 架構依據](HD2D_V04_ASTRA_ARCHITECTURE_AUDIT.md)
+
+| 範圍 | 實作 |
+| --- | --- |
+| 正式模擬 | 原 runFrame 保有時鐘、輸入、技能、敵人、解題與存檔。預覽使用獨立 `yokai-hd2d-v04r-v1`，切換與回退發生在同一局的畫面接點。 |
+| 座標與繪序 | 遊戲 X/Y 依原值進 Three.js 世界 X/Z，Y 留作離地高度。正式鏡頭、震動、世界縮放和視口進正交鏡頭。每幀交替使用兩份有界資料列，傳遞圖源、UV、腳點、姿勢、alpha、phase、穩定物件 ID 和 pass。 |
+| 世界美術 | 正式石地用原圖與世界平面，沿網格移動時重用紋理。商店／神社重用 V0.3 浮雕輪廓與法線。酒肆保留原畫平面。半球光、方向光 PCF 陰影、四盞附近暖點光、提燈局部光及三張世界霧片都在 Three.js。屋後沿用正式重疊淡化公式。 |
+| 角色與效果 | 正式玩家與普通敵共用既有姿勢及裁圖，以 GPU billboard 顯示。靈玉與接地影連續批次。答案墊／字面、結界、普通砸地、風穴本體進地表 pass。站近答案時另顯示抬高標籤。躍擊落石、碎屑、雷雲、刀氣與飛行效果走各自空間層。 |
+| 過渡繪法 | Boss 本體／盾、貨物、部分既有技能與演出由正式 painter 繪入有界的世界小圖，記錄 revision 和上傳量。固定 HUD、螢幕閃光、環境游光、額外可讀標籤沿用 Canvas。未轉譯技能世界段、超出局部圖預算、WebGL 故障或其他關卡整幀回退 Canvas。 |
+| 冷資源與量測 | 玩家 idle／run／attack 由核准原始圖集生成 256 px 高的 DEV 圖集，保留格序及 UV。GPU 上傳分到選單幀。天狐雷透明邊檢查移至 Worker，支援不足時用既有驗證。收據有 rAF、CPU 階段、GPU timer、disjoint 及長動畫幀。 |
+
+<a id="v04r-p0"></a>
+
+### P0-A～G 接手與驗收
+
+**2026-12-07 玩家驗收結論。** 下表的 A 物件入地、B 左右色差、C 過亮、D 玩家消失、E 妖毬改變全場色調、F Boss／貨物變形或跳位、G 配送答案圓圈均通過，共 7/7。
+
+**新增缺失。** 玩家回報狛犬石將、燈籠法師本體解析度偏低。P0-F 的腳點與輪廓收據量測位置及形狀；兩王的墨線、五官與邊緣清晰度留待 V0.4R1 在同姿勢、同倍率下與 Canvas 對照，再交玩家複驗。本輪僅登錄。 狛犬石將現有畫格（歷史圖已精簡，保留文字／數據結論） · 燈籠法師現有畫格（歷史圖已精簡，保留文字／數據結論）
+
+Sol 在 `wM:p1` 的原生 session `01a24c9c-3bc0-7ad0-a45f-d89a92291c21` 因五小時額度停止。終端 1,000 行及原生紀錄保有 A～C、七條 Canvas 安全規則和第二輪跑關命令。Sol 已處理腳點、UV、受光、答案墊拆層及可變畫布紋理尺寸；中斷時尚缺 D～G 原始觀察、逐項像素驗證及最後效能收據。第二輪舊版在 645.9 秒燈油耗盡，送達 8 單，四王出現、二王擊倒，記錄 6,763 幀待支援世界繪製回退。Astra 在 `wM:p2` 接續，其他 pane 閒置。玩家補上的四張截圖依原始 SHA-256 保存在本機。[玩家觀察](../scratch/hd2d-v04r/player-observations/) · [Sol 第二輪](../scratch/hd2d-v04r/p0-live.json)
+
+| 問題 | 本版修正及同狀態檢查 |
+| --- | --- |
+| A 物件入地 | tilt=.60，遊戲 X/Y 對應世界 X/Z。貼地物用微小高度差，直立圖四角沿鏡頭射線補足離地高度，螢幕腳點保持原位。修正浮雕頂點下界，地面保留深度寫入。綜合場景含夜行町五種普通敵、512 顆靈玉、三類建物、樹、答案、砸地、風穴與接地影。 |
+| B 左右色差、C 過亮 | 左右共用正幾何，以 UV 翻面。角色保留有上限的暖光，兩向使用同一光照。固定燈下玩家平均亮度差從約 110 降至 0.04 以下，普通敵從約 117 降至 0.17 以下，Boss 小於 0.1。三者修後比較範圍內近白比例為 0。已保留 Canvas、V0.3 及修前後圖供玩家判讀墨線與暖色。式神技能沿用整幀 Canvas 退路。 |
+| D 玩家消失 | 普通、替代圖格、攻擊、衝刺、受擊及無敵閃爍沿用原生角色姿勢。特例繪入玩家專屬圖面；建築、樹與角色按原腳點穿插，保留屋後避擋淡化。單人與混戰各六姿勢逐幀去除角色量像素。 |
+| E 妖毬改變全場色調 | 舊版把妖毬列為未支援效果，發射時整幀回到 Canvas。接入原有發射、飛行、碰撞、碎裂與覺醒拖尾繪法。相同位置與時鐘下，修前妖毬五階段均切換後端；修後五階段皆 V0.4R，遠處 44,200 像素區域沒有變色像素，建築 alpha 相同，技能區有可見變化。 |
+| F Boss、貨物變形或跳位 | 局部畫布變更尺寸時重新分配 WebGL 紋理。Boss 本體、衝鋒光效及貨物分開，依擁有者保存圖面，使用原始裁框與一次投影。舊版真實 GPU 讀回兩次出現錯色及 `INVALID_VALUE`，修後四次都讀到指定顏色。兩王各 12 個連續移動狀態跨越待機、預警與攻擊，量測腳點與原生 Canvas 的偏差。玩家截圖缺少模擬座標，無法回推出該局每次跳位的軌跡。 |
+| G 配送答案圓圈 | 將地墊本體、地面字面及近距離抬高標籤分層。移除字面因素單獨量地墊，修前三處為 0，修後三處皆超過 3,700 像素。移走站在第一墊的玩家後，露出約 600 個地墊像素，另兩墊維持相同。 |
+
+**世界繪製契約。** 地形使用原圖並寫入深度。地面貼花、答案、風穴與 Boss 預警在地表，接地陰影位於角色下方；靈玉獨立於陰影。玩家、普通敵、Boss、樹和浮雕建築依投影腳點排序，浮雕繼續投射方向光陰影。飛行物與空中特效依高度及前景語義繪製，加色光使用自己的混色狀態。所有空間圖元保留深度測試，正式模擬決定無敵閃爍、屋後淡化與拾取判定。承接時發現的局部畫布上傳錯誤可以獨立重現，渲染收據與遊戲勝負分別記錄。[共通契約](../scratch/hd2d-v04r/contract.mjs) · [修前](../scratch/hd2d-v04r/original-scenes/receipt.json) · [修後](../scratch/hd2d-v04r/fixed-scenes/receipt.json)
+
+**玩家入口。** 固定 Lab 可在同一畫格換 Canvas／V0.4R。妖毬場景切換發射或碎裂時看店面和遠處石地；兩王場景切換動作，拖動「移動逐幀」查看腳點；配送場景看第一個答案墊被玩家局部遮住。自由試玩和固定 Lab 分別使用 `yokai-hd2d-v04r-v1` 與 `yokai-hd2d-fixed-v1`。[桌機固定 Lab](http://127.0.0.1:8855/fixed-lab.html) · [同網路固定 Lab](http://192.168.50.107:8855/fixed-lab.html) · [同狀態三版比較](../scratch/hd2d-v04r/comparison.jpg) · [V0.3 已核准光影參照](../scratch/hd2d-lab/e1-arch-v03-6.png)
+
+**實際運動與紋理。** 在受控夜行町分別讓兩王的正式 AI 推進 900 幀，經過待機、預警、攻擊與恢復。逐幀比較模擬座標、可見性與提交給 GPU 的矩陣。狛犬石將可見 900 幀，燈籠法師可見 656 幀，其餘 244 幀位於正式視野邊界以外。兩王各使用一個實體 ID 和一張專屬畫布，可見幀位置誤差均小於 0.001 邏輯像素。另一組 48 個姿勢、位置和貨物的影像對照中，兩王輪廓寬高相對 Canvas 最多差 3 個實體像素，腳點水平差至多 1.5、垂直差至多 1。一般貨物、文字貨物及兩側聽辨貨箱皆有對照。[AI 軌跡](../scratch/hd2d-v04r/verify-boss-motion.json) · [同畫格輪廓](../scratch/hd2d-v04r/fixed-scenes/receipt.json)
+
+**夜行町地圖。** 正式場景使用 `ground_dirt`。先前預熱了不同的地圖鍵，鏡頭內 6～9 塊地板各上傳一份相同像素。現在從原始 512×512 地圖共用一張 GPU 紋理，其他尺寸仍沿用正式地板繪法。三個鏡頭位置各比對 720×310 像素，地圖區逐像素一致。[修前取樣](../scratch/hd2d-v04r/floor-share-before.json) · [修後取樣](../scratch/hd2d-v04r/floor-share-after.json)
+
+**Canvas 及移除範圍。** 8855 專用路由在記憶體套用八份渲染適配；清冊核對正式檔與 V0.4R 前 A2 基線。手動切換、強制 WebGL context loss、接回後的遊戲 hash 相同。封鎖 Three 匯入仍可送達；另在原 Canvas 入口攔下全部 WebGL、WebGPU 與 Three 請求，用正式取貨、答題、四波排程、妖刀命中及破曉結算驗到 `won`。該項固定測試快轉出王時間並設殘血解盾，學生存檔哨兵保留。[檔案清冊](../scratch/hd2d-v04r/file-inventory.json) · [切換與故障回退](../scratch/hd2d-v04r/verify-lifecycle.json) · [純 Canvas 受控結算](../scratch/hd2d-v04r/verify-canvas-finish.json) · [本機還原點](../scratch/hd2d-v04r-checkpoints/)
+
+**完整自然跑關。** Chrome 使用真正鍵盤事件、正式時鐘、正式題目與卡池。純 Canvas 在 8849 封鎖 Three 模組及 WebGL／WebGPU，種子 2501、既有 A6 `v1-range` 策略送達 14 單、擊倒四名正式 Boss，996.9 遊戲秒後走到 `won`。共 62,886 個 Canvas 幀、WebGL 請求 0、Three 載入 0，學生存檔保留。較早的 V1 配裝在 707.2 秒燈油耗盡。V0.4R 種子 20261206 的妖毬 Lv3 局送達 12 單、擊倒兩王，673.0 秒燈油耗盡，42,130 個世界幀，技能回退 0。共用地圖後另一局種子 2501 送達 12 單、擊倒一王，676.0 秒燈油耗盡。該局得到紫藤毒香後沿用現有 Canvas 退路，17,822 個 V0.4R 幀、24,570 個 Canvas 幀。三局皆無執行錯誤。兩種配裝的後端覆蓋率與勝負分列。[純 Canvas 自然通關](../scratch/hd2d-v04r/canvas-range.json) · [結算畫面](../scratch/hd2d-v04r/canvas-range-end.png) · [妖毬局](../scratch/hd2d-v04r/ag-live.json) · [紫藤毒香局](../scratch/hd2d-v04r/floor-live.json)
+
+另外用 60 Hz 固定時鐘逐幀繪製、只送按鍵的純 Canvas 跑關，種子 1202 送達 19 單、擊倒三王，600.7 秒落敗。現行回歸 1,743 通過、0 失敗、1 個既有 TODO；四項世界契約測試通過。8855 的桌機與同區網 Chrome 觸控模擬均實際切換過固定場景及 Canvas；仍需真機驗收。[固定時鐘鍵盤局](../scratch/hd2d-v04r/verify-canvas-keyboard.json) · [現行回歸](../scratch/hd2d-v04r/current-handoff.log) · [玩家入口操作](../scratch/hd2d-v04r/lab-entries.json)
+
+### 桌機效能
+
+Windows Chrome 158、RTX 4090／ANGLE D3D11、1440×900、DPR 1。以下幀時間取瀏覽器 rAF，1% low 使用最慢 1% 幀平均毫秒數的倒數。受控效能測試在自然跑關及其他瀏覽器檢查結束後依序執行。兩場自然跑關的部分期間同機另有 Canvas 或固定場景測試，其尖峰無法全部歸因於渲染器。
+
+| V0.4R 場景 | 平均 FPS | 1% low FPS | P99 ms | 最長 ms |
+| --- | ---: | ---: | ---: | ---: |
+| 第一次直接進關後 2.2 秒 | 55.0 | 9.2 | 16.8 | 200.1 |
+| 同次進關 5.5 秒以後 | 60.0 | 59.5 | 16.8 | 16.8 |
+| 首次妖毬 Lv1 發射前 100 ms 至後 950 ms | 56.2 | 15.0 | 66.7 | 66.7 |
+| 固定 150 敵＋512 玉，鏡頭平移，三輪 | 60.0 | 58.6～59.5 | 16.8 | 17.6 |
+| 固定 500 敵＋512 玉，鏡頭平移，三輪 | 60.0 | 59.4～59.5 | 16.8 | 16.9 |
+| 正式更新、移動及選卡，同狀態三輪 | 58.4～58.5 | 17.1～18.5 | 33.3～33.4 | 83.3 |
+| 妖毬自然局，41,350 個 play 間隔 | 59.7 | 38.9 | 16.8 | 450.0 |
+| 紫藤毒香混合局，含 Canvas 回退 | 59.7 | 38.8 | 16.8 | 216.6 |
+
+固定負載每輪 240 幀、凍結模擬並平移鏡頭，V0.4R 各輪均 240 個 GPU 世界幀。500 敵組世界繪製 CPU 中位數 2.2 ms，Canvas 對照 5.9～6.0 ms。正式更新組則從 149 敵打至 78 敵，同步選卡後進入封印釘 Canvas 退路；各輪記錄 223 個世界幀、202 個 Canvas 幀（含預備幀），起訖狀態 hash 跨三版一致。相較接手前的 33.3～33.4 ms，此組 P99 持平。首次發射視窗包含相關素材載入與同幀工作，不能視為單一技能函式耗時。自然妖毬局的第一刀與第一次雷擊視窗最長各 66.6 與 100.1 ms，GPU 計時緩衝保留 3,000 筆有效樣本，disjoint 0。最長幀、動態 P99 與長局 1% low 仍有缺口。真 iPad 的 45 FPS 下限及玩家目測待驗。[冷啟動與動態對照](../scratch/hd2d-v04r/verify-timing.json) · [固定負載與首次妖毬](../scratch/hd2d-v04r/verify-fixed-timing.json) · [妖毬局逐窗](../scratch/hd2d-v04r/performance-receipt-ag-live.json) · [混合局逐窗](../scratch/hd2d-v04r/performance-receipt-floor-live.json)
+
+### 重跑
+
+自然跑關的收據保留當時的 `world pass pending` 累計。交付版診斷會附技能 ID，並在擴充技能第一次正式 cue 記錄事件。封印釘回退及妖毬首次發射另有針對性測試。可用 `remove-v04r-server.patch` 在接手基線移除 8855 入口；副本實套後與原 A2 伺服器逐位元一致（換行正規化）。[回退收據](../scratch/hd2d-v04r/verify-lifecycle.json) · [移除演練](../scratch/hd2d-v04r/rollback-check.json)
+
+1. 專案根執行 `node scratch/hd2d-v04r/build-textures.cjs` 可重建三份 DEV 玩家圖集。
+2. 設定 `$env:YOKAI_PREVIEW_PORT='8855'`、`$env:YOKAI_PREVIEW_HOST='0.0.0.0'`、`$env:YOKAI_PREVIEW_HD2D='v04r'`，執行 `node tools/serve-tilt.cjs`。8855 首頁導向精確 DEV 入口。8851–8854 保留各自入口。
+3. 執行 `node --test scratch/hd2d-v04r/contract.test.mjs`、`node scratch/hd2d-v04r/verify.cjs visuals`、`node scratch/hd2d-v04r/verify.cjs lifecycle`。設 `$env:V04R_HEADED='1'` 後執行 `node scratch/hd2d-v04r/verify.cjs timing`。實時鍵盤策略跑關使用 `node scratch/hd2d-v04r/live.cjs`。原圖與 JSON 保存在本機 `scratch/hd2d-v04r/`。
+4. `node scratch/hd2d-v04r/verify.cjs p0` 比較左右受光與綜合狀態；`node scratch/hd2d-v04r/verify-player.cjs` 對照角色、妖毬、貨物與地墊，附加 `--original` 可重播修前繪法。純 Canvas 結算用 `verify.cjs canvas-finish`。固定 150 或 500 敵＋512 玉的正式瀏覽器平移測試用 `V04R_HEADED=1` 執行 `verify.cjs fixed-timing`。獨立執行兩種效能測試，排除測試間爭用 GPU。
+5. 純 Canvas 自然通關收據使用 `live.cjs`，其環境為 `V04R_LIVE_BACKEND=canvas`、`V04R_LIVE_SEED=2501`、`V04R_LIVE_POLICY=v1-range`、`V04R_LIVE_SECONDS=1400`。使用新的 `V04R_LIVE_PREFIX` 可保留既有收據。正式 AI 移動對位使用 `verify.cjs boss-motion`。
+
+## V0.4／A2 夜行町正式狀態接入｜2026-12-07
+
+**獨立 DEV，待玩家驗收。** [桌機 8854](http://127.0.0.1:8854/) · [iPad 同區網 8854](http://192.168.50.107:8854/)。點「開發選關 → 第 1 關夜行町 → 直接進關」，右上「HD-2D V0.4・開發比較」可在同局切換 Three.js／Canvas、調整四級霧氣、顯示碰撞輪廓與下載診斷。霧氣預設淡。正式發布基準 `352ef7c`，C4 雨夜港町暫停。
+
+| 階段 | 實作 |
+| --- | --- |
+| A2-A 場景 | 正式夜行町 `WORLD_STATE` 提供區塊、建物、植栽、燈與碰撞。沿用正式地形快取，僅在快取重畫時重新上傳；地面取樣及角色沿用相同正式鏡頭與 tilt 0.60。夜行町是串流區塊，實測 25 塊、每塊 900×720，這關正式 `runBounds` 為空，沒有額外畫出有限地圖。碰撞診斷讀取實際矩形。 |
+| A2-B 角色 | 採用正式繪圖路徑當幀所選的玩家、敵人及 Boss 原畫、圖格、變換、透明度、受擊遮罩、尺度與腳底順序。使用 V0.3 的 InstancedMesh／動態緩衝，最多 12 張原圖一組並保持提交順序，接地陰影使用共用圖磚。WASD、觸控、手把、衝刺、生成、追擊、受傷與死亡均由正式程式處理。 |
+| A2-C 靈玉與配送 | 正式 `gems` 狀態由既有掉落、吸附、拾取、升級處理，GPU 批次讀取兩種既有靈玉圖磚。取貨、貨箱、目標、作答結界與選項沿用現有 Canvas 路徑，HUD、油量、經驗與選卡維持同一套介面。 |
+| A2-D 切換 | `game.js` 仍執行唯一的遊戲更新與畫面排程。切換只改繪製去向。Three.js 模式把支援的世界貼圖提交給 GPU，Canvas 繪製 HUD、題目與保留特效。Canvas 模式停送 GPU 幀，約 4 秒後釋放 WebGL 資源。WebGL 失效可在同一局回到 Canvas。 |
+
+唯讀快照位於正式繪圖與 Three.js 之間。快照以可重用 typed arrays 儲存像素仿射變換、原圖 UV、alpha、地形版本與圖層順序。Three.js 讀取的是圖像及繪圖數值，遊戲實體留在正式閉包。鏡頭與碰撞資料由正式世界提供。夜行町的分區標記與學習文字仍走原版路徑。Three.js 資源 ID、DEV 鏡頭震動與殘影使用獨立視覺 RNG，存檔鍵為 `yokai-hd2d-a2-v1`。8854 限 loopback／私有 IPv4 與精確 DEV 標記，啟用同一套正式玩法、掉落和技能池。一般正式入口仍使用 Canvas，V0.4 啟動腳本由預覽伺服器明確注入。
+
+### 留待後續驗收或 V0.5
+
+- 十三招的貼地陣、光暈、拖尾、飛行圖層、伴靈、前景粒子，以及大妖鬼的完整預警、光環、衝撞／落地、破防／恢復及其前後景合成，仍由現有 Canvas 路徑繪製。V0.4 捕捉可用的正式 Boss 本體與圖格。技能和 Boss 數值／行為照正式遊戲。
+- 配送結界、貨箱、文字、夜色光罩與不支援的特殊混色／濾鏡繼續在舊繪製層。混合合成下，未轉譯的貼地特效或濾鏡畫面可能顯示在 GPU 角色前面，與原版遮蔽有差異。選擇 Canvas 可核對原版順序。
+- V0.4 場景沿用正式立面原畫投影。V0.3 的側視定格與浮雕實驗保留在 8853，尚未接入正式地圖的三維建築與光影。
+- iPad Air M4 Safari 的完整正式戰鬥、真手把、完整自然長局及實體裝置資源上限待驗。既有目標為長局至少 45 FPS、理想 55–60 FPS。
+
+### Windows Chrome／RTX 4090 驗證
+
+Chrome 158、1440×900、DPR 1、種子 20261206。每個短測先預熱 2.4 秒，再讀 4.5 秒真實 rAF。前者由正式排程自然生成，後者從正式生成與掉落函式布置 180 敵與 512 玉，使用正式妖刀、追擊、傷亡與拾取更新。壓測固定玩家免傷以量同一帶的主場景，實際量測區間兩條路徑都是 149→144 敵、512 玉。四窗皆全程在實際戰鬥更新，選卡暫停的早期量測已剔除。
+
+| 場景 | 路徑 | 平均 FPS | 1% low | P95／P99 ms | 更新 P50 ms | 快照 P50 ms | 批次準備／提交 P50 ms | 世界繪製 P50 ms | GPU calls／實例 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 排程 8→11 敵 | Canvas | 60.0 | 59.2 | 16.8／16.8 | 0.1 | — | — | 0.6 | — |
+| 排程 8→11 敵 | Three.js | 60.0 | 59.5 | 16.8／16.8 | 0.1 | 0.0 | 0.0／0.1 | 0.6 | 1／30 |
+| 149→144 敵＋512 玉 | Canvas | 59.1 | 25.7 | 16.8／17.1 | 0.5 | — | — | 4.1 | — |
+| 149→144 敵＋512 玉 | Three.js | 59.3 | 29.8 | 16.8／16.9 | 0.5 | 0.2 | 0.1／0.1 | 1.5 | 2／1,171 |
+
+快照成本每八幀抽一次素材指令打包，批次準備與提交以 CPU 牆鐘計。整段世界繪製另含正式投影、排序、保留的場景特效與光罩。Three.js 壓測結束幀的 1,171 個實例包含 144 張敵圖與 868 筆靈玉本體／影子。該幀更新實例資料約 105 KiB，Texture 底層原始 RGBA 估計約 47.8 MiB，瀏覽器 GPU 駐留量未取得。短測平均接近 60 Hz，壓測 1% low 仍有明顯慢幀。
+
+連續 60 秒壓測以四個 15 秒視窗記錄，平均 59.8–60.0 FPS，1% low 44.5–59.2，512 玉全程保留，尾幀敵人數 40／24／26／24。WebGL 紋理數尾幀皆 22，沒有自發 context loss。另強制 WebGL context loss 一次，證實在事件期間遊戲狀態相同，Canvas 續跑，重選 Three.js 可建立新 context。切回 Canvas 後驗證 GPU 畫布移除及累計兩次資源釋放。
+
+同種子與輸入下，全 Canvas、全 Three.js、Canvas→Three.js→Canvas 的三個檢查點逐項相同。正式戰鬥時鐘到 5.1 秒，三路均為 Lv2、燈油 57.807、RNG 5,549 次。各路正式繪圖 331 幀的 gameplay RNG 增量均為零。另跑正式取貨、結界、答題及配送成功，寫入 A2 journal，預植學生存檔完全一致。模擬觸控和手把分別讓玩家右移約 49.3 與 55.2 世界單位。兩種渲染畫面均有傷害數字、靈玉及原圖場景。這組截圖含 A2 霧與合成差異，未宣稱逐像素一致。 [行為收據](../scratch/hd2d-lab/a2-check.json) · [效能／資源收據](../scratch/hd2d-lab/a2-performance.json)
+
+正式首波 Boss 通過排程生成與本體取圖快測。普通入口 8849 由主選單走旅路進夜行町，確認未載入 A2 且 Canvas 保持不透明。8851–8854 路由皆回應，8853 舊偏好的紙紋欄位遷移已驗，保留霧量及獨立歷史版。完整 `npm test` 為 **1,743 PASS／0 FAIL／1 既有 TODO**。早期畫面驗證曾因原 Canvas 不透明而遮住 GPU 世界，已在 A2 專用透明 Canvas 路徑修復。早期壓測曾停在升級選單，已改用分散位置與實際戰鬥幀驗證。 [相容收據](../scratch/hd2d-lab/a2-entry-compat.json) · [完整回歸](../scratch/hd2d-lab/a2-current.log)
+
+### 重現
+
+1. 專案根 PowerShell 設定 `$env:YOKAI_PREVIEW_PORT='8854'`、`$env:YOKAI_PREVIEW_HOST='0.0.0.0'`、`$env:YOKAI_PREVIEW_HD2D='1'` 後執行 `node tools/serve-tilt.cjs`。8851／8852 仍用原伺服器，8853 已有現役與和紙歷史路徑。
+2. `node scratch/hd2d-lab/a2-check.cjs` 跑正式入口、固定時鐘、配送、存檔、輸入及畫面。 `node scratch/hd2d-lab/a2-performance.cjs` 另用瀏覽器的真實 rAF 間隔量兩組負載及持續運行。 `HD2D_A2_URL` 可換到 loopback。測試期間請保留前景、同一尺寸與畫質。
+
+## V0.3／E1 GPU 渲染結案｜2026-12-06
+
+**玩家結案。** iPad Air M4 Safari 實機最高畫質回報無掉幀。100／200／300 敵＋0 玉，及 200／300／500 敵＋512 玉，六組均回報 60 FPS。遮蔽與墨線、靈玉散落／吸附、紙紋可辨識、淡霧／關閉、左右 6° 和 Boss／技能流暢度全部通過。正式遊戲長局另待 V0.4 驗證。
+
+**美術決議。** 玩家移動時感到螢幕紙紋與世界分離，定案取消螢幕空間和紙覆蓋與設定。保留原畫、地板中的和紙質感。8853 保留霧氣四級及淡霧預設，[和紙歷史版](http://127.0.0.1:8853/history/washi) 保留舊畫面。以下 V0.3 測試為取消覆層之前的歷史收據。
+
+**各代獨立入口。** [桌機 8853](http://127.0.0.1:8853/) · [iPad 同區網 8853](http://192.168.50.107:8853/) · [V0.1](http://127.0.0.1:8851/) · [V0.2](http://127.0.0.1:8852/)。V0.3 原驗收時，V0.1／V0.2 六個入口、程式與伺服器檔案的 SHA-256 檢查一致。正式基準 `352ef7c`，C4 雨夜港町暫停。
+
+### E1 渲染路徑
+
+| 項目 | 實作與比較 |
+| --- | --- |
+| 敵人 | 預設以 InstancedMesh 連續批次繪製原畫。CPU 每幀先剔除視錐外實例，按腳點世界深度排序。同一整數深度用相機深度穩定排序，遇玩家、Boss 或其他透明道具切成相鄰批次，讓透明混色可穿插。建築浮雕沿用深度測試。共用幾何與 Lambert／Basic 材質，保留 V0.2 的 alpha 門檻、深度測試及半透明，實例傳入位置、尺寸、朝向和動畫幀。雙面單趟只用在同平面的敵人批次。 |
+| 敵人取樣 | 預設「原圖」在同一材質中選取六張來源紋理，保留每張圖本來的 mip 和插值，UV 翻面維持 billboard 法線。另提供 1,536×1,024 圖集候選（每格 16 px 邊緣延伸），取樣範圍可換。首輪圖集測得 3.23–3.49% 像素的任一 RGB 通道差超過 8／255，主要沿敵人墨線及柔邊，採原圖批次後五個定格場景的最重一幀降至 0.00104%。 |
+| 陰影 | V0.2 普通敵人已有軟邊接地貼圖，V0.3 合併為單一材質、紋理與 InstancedMesh，保留每隻腳下的寬度、扁率及透明度。可單切逐物件接地影，另用「接地＋即時投影」量方向光 shadow map 的增量。玩家、Boss、地面、建築與其他物件的陰影維持 Lab 原路徑。 |
+| 靈玉 | 0／128／256／512 顆共用材質與幾何。由正式 Canvas 靈玉畫法烘焙青色切面、墨邊、金環與青光；由固定種子生成位置、大小及浮動相位，按鈕重放散落與吸附。靈玉在地面與人物之間的獨立繪製層，沒有逐顆光源，沒有拾取判定或經驗值。 |
+| 對照方式 | 集中入口的「V0.2 逐物件」保留逐 mesh、逐敵材質與透明雙趟，與 V0.3 使用相同動畫、場景、靈玉資料和共用幾何。三個批次開關可獨立切換，不會重建場景時鐘。8852 是原樣 V0.2，沒有新增的靈玉壓力場。牆鐘提交、批次寫入、顯示幀時間與 GPU timer 分開記錄。 |
+
+實例緩衝使用可重用的 typed arrays，只標記當幀有效區段。JSON 中的 `instanceUpdateBytes` 是各區段理論傳輸大小，首次建立緩衝可能上傳完整容量。透明序維持 V0.2 腳點語意。新靈玉是單一地面繪製層，吸附段仍低於角色圖層。 [Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) · [BufferAttribute 更新範圍](https://threejs.org/docs/pages/BufferAttribute.html)
+
+### Windows Chrome 158 實測
+
+V0.2 原入口先量 1.2 秒預熱及 2.4 秒提交抽樣，1440×735、DPR 1。50／100／200／300／500 敵人依序為 176／302／557／806／1,295 calls，CPU 提交中位數 1.2／1.8／3.4／4.9／8.5 ms。隨敵人數增加，逐物件角色、貼圖陰影和雙面透明的提交成本一起上升。原入口沒有靈玉，畫質／霧設定及畫布尺寸與下一組矩陣不同。
+
+V0.3 矩陣用同一台 Windows／RTX 4090、Chrome 158 headless（ANGLE D3D11），1440×900 視口，實際畫布 1440×739，DPR 1。種子 20261206，C、淡霧、細緻和紙、Medium、接地陰影、原圖取樣。每組預熱 1 秒，Boss 4.35 秒；量 120 個畫面間隔，合成動畫固定每步 1/60 秒，同一組交替先量原路徑或批次。統計以三角形及 draw calls 的樣本中位數計，包含 shadow map 與主繪製。1% low 以最慢 1% 幀時間的平均換算。GPU 時間為查詢非同步樣本的中位數，每約 12 幀一筆，適用於同場景比較。
+
+| 敵人 | 0 玉 calls | 128 玉 calls | 256 玉 calls | 512 玉 calls |
+|---:|---:|---:|---:|---:|
+| 50 | 179 → 68 | 296 → 69 | 408 → 69 | 627 → 69 |
+| 100 | 308 → 68 | 425 → 69 | 538 → 69 | 757 → 69 |
+| 200 | 565 → 68 | 682 → 69 | 794 → 69 | 1,013 → 69 |
+| 300 | 822 → 69 | 939 → 70 | 1,051 → 70 | 1,270 → 70 |
+| 500 | 1,308 → 69 | 1,425 → 70 | 1,538 → 70 | 1,756 → 70 |
+
+| 敵人＋靈玉／演出 | Calls 降幅 | 平均 FPS | 1% low FPS | P95／P99 ms 原 → 新 | CPU 提交 P50 ms | GPU P50 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 200＋512 | 93.2% | 60.0 → 60.0 | 59.5 → 59.5 | 16.8／16.8 → 16.8／16.8 | 3.6 → 0.4 | 2.15 → 1.98 |
+| 300＋512 | 94.5% | 60.0 → 60.0 | 59.5 → 59.5 | 16.8／16.8 → 16.7／16.8 | 5.5 → 0.4 | 4.49 → 2.01 |
+| 500＋512 | 96.0% | 60.0 → 60.0 | 59.5 → 59.5 | 16.8／16.8 → 16.8／16.8 | 9.0 → 0.4 | 8.38 → 1.90 |
+| 300＋512／Boss 砸地 | 94.5% | 60.0 → 60.0 | 59.5 → 59.5 | 16.8／16.8 → 16.7／16.8 | 5.5 → 0.4 | 4.27 → 1.85 |
+| 300＋512／妖刀 | 94.5% | 60.0 → 60.0 | 59.5 → 59.5 | 16.7／16.8 → 16.8／16.8 | 5.5 → 0.4 | 4.05 → 1.98 |
+| 300＋512／風穴 | 94.0% | 60.0 → 60.0 | 59.5 → 59.5 | 16.8／16.8 → 16.7／16.8 | 5.4 → 0.4 | 4.54 → 2.52 |
+| 300＋512／妖毬 | 94.0% | 60.0 → 60.0 | 59.5 → 57.8 | 16.8／16.8 → 16.7／16.9 | 5.5 → 0.4 | 5.13 → 2.16 |
+
+桌機平均接近 60 Hz 的更新上限，主要可見收益在渲染提交和高負載 GPU 時間。測得的畫面延遲、GPU 計時與 iPad Safari 的實機 FPS 是不同資料。
+
+在 300 敵＋512 玉場景，逐物件為 1,270 calls。只開敵人批次為 767，只開影子批次為 1,019，只開靈玉批次為 823，全開為 70。單項測試重跑時固定接地模式，收據記錄生效設定。300 敵＋0 玉且逐物件時，原接地影與加開即時投影為 822 → 1,079 calls，CPU 提交中位數 5.5 → 5.8 ms。GPU 中位數同為約 4.8 ms。Lab 預設採接地影，保留角色腳下的影子並省去普通敵人的方向光重畫。
+
+| 512 玉巡場 | 三角形原 → 新 | 結束幀實例（敵／影／玉） | 上傳中位數 | 批次整理與寫入 CPU P50 | 已上傳紋理原 → 新 |
+|---|---:|---:|---:|---:|---:|
+| 200 敵 | 2,374 → 2,034 | 169／169／448 | 51.8 KiB | 0.1 ms | 19 → 19 |
+| 300 敵 | 2,888 → 2,374 | 255／253／448 | 63.8 KiB | 0.1 ms | 19 → 19 |
+| 500 敵 | 3,860 → 3,018 | 417／412／448 | 86.5 KiB | 0.2 ms | 19 → 19 |
+
+冷開三次均繪出場景，停用 HTTP 快取。從導覽到自動化觀測成功為 508／202／201 ms，從 Lab 模組開始到首幀提交結束為 441／137／135 ms。記憶體收據含 WebGL 紋理與幾何計數、實例配置與更新 bytes，以及 CDP 的 JS used heap。A/B 同頁累積載入部分紋理，JS heap 快照受回收週期影響，GPU 實際駐留用量未取得。 [WebGL 記憶體量測限制](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices)
+
+500 敵＋512 玉及循環 Boss 演出，預熱 3 秒後連跑六窗共約 180.1 秒。每窗平均約 60 FPS，1% low 為 58.6–59.4 FPS，P95／P99 均 16.8 ms，自發 WebGL context loss 0。六窗紋理數維持 39，實例陣列配置維持 504,768 bytes。另以 WebGL 擴充模擬一次 context loss，切入 Canvas 備援並成功回到 WebGL。20 分鐘持久測試及 iPad Safari V0.3 效能未驗證。
+
+### C3 霧氣與紙紋歷史候選
+
+- 霧氣四級為關閉、淡（預設）、標準、濃，沿用世界座標層霧和玩家／Boss 減霧。Low 仍使用兩層，Medium／High 三層。畫質與 A/B/C 切換後保留霧氣選值。
+- 紙紋為關閉、細緻和紙、明顯和紙。使用內建 ImageGen 生成平光俯視、自然楮纖維與不規則紙漿的和紙掃描候選，縮至 1,024² 後灰階置中編碼。兩檔共用 `scratch/hd2d-lab/washi-v03.webp`，以不同透明度覆於場景，控制項與診斷文字在紋理層外。遊戲內日語題目仍需在正式 UI 接入階段實測。完整生圖提示見本節末尾。
+- Lab 以 `yokai-hd2d-v03-prefs` 保存 `fog` 與 `paper`。儲存被瀏覽器拒絕時仍可使用當頁設定。未來正式設定頁可沿用枚舉 `off/light/standard/dense` 和 `off/fine/strong`，只在缺值時用 `light/fine`，將明確選值交給渲染偏好，紙紋合成在 HUD 和日語題目之前。正式 Canvas 路徑需先作同場像素與效能對照，再決定接線。
+
+### B3 建築側視角
+
+原圖內已有屋頂後退、前屋簷和一側牆面的透視。現有網格以圖像橫向及屋頂／屋簷／牆面分帶配置實體深度，並按 `Yscreen = 0.80Y − 0.60Z` 回算高度，地面腳點仍錨定在零高。V0.3 正面採與 V0.2 相同網格，固定鏡頭逐像素相同。左右 6° 候選將原浮雕 Z 振幅改用 56%，同步回算 Y，縮短原圖側帶被拉開的距離。左右 15° 用 30% 並標為診斷，仍可能看出單張透視原畫的壓扁與切面。保留同角度 V0.2 浮雕及平面比較，正式 tilt 始終 0.60。
+
+左右 6° 是目前可試的提案，需玩家核准。完整轉視需每棟建物同尺寸光向的正面、左側、右側與背面原畫，及分層屋頂前／後坡、簷底與側牆，另附門窗、招牌方向、接地錨點、屋脊高度和遮蔽遮罩。現有素材只有繪入單張原畫的部分方向資訊。正面和左右截圖保留在 `scratch/hd2d-lab/e1-arch-*.png`。
+
+### 重現與收據
+
+1. 專案根 PowerShell 執行 `node scratch/hd2d-lab/server-b3.cjs`。預設 8853，可用 `HD2D_PORT` 單次覆蓋。原 8851、8852 沿用各自伺服器。
+2. 桌機點 [V0.3](http://127.0.0.1:8853/)，iPad 同一 Wi-Fi 點 [區網入口](http://192.168.50.107:8853/)。相同畫質及場景先測 200、300 敵人＋0 靈玉，接著 512 靈玉，切逐物件／批次。各次切換後等穩定，再下載診斷 JSON。記錄 iPadOS、瀏覽器、畫質、DPR、量測時長，目標為 200 敵穩定 55–60 FPS、300 敵至少 45 FPS。
+3. `node scratch/hd2d-lab/e1-baseline.cjs` 量 8852 原版。`e1-smoke.cjs`、`e1-visual.cjs` 和 `e1-bench.cjs --soak` 重現保留紙紋時的歷史收據，預設進 8853 的 `/history/washi`。
+4. 收據存於 `scratch/hd2d-lab/` 的 `e1-baseline.json`、`e1-matrix.json`、`e1-smoke.json`、`e1-visual.json`。實驗程式及收據沿用既有 Git 忽略的 Lab 目錄。
+
+最終 smoke 與視覺測試從 Windows 區網入口通過。Chrome 模擬觸控、1194×834 CSS viewport 時，三畫質依序得到 DPR 1／1.5／2 及霧層 2／3／3。早期 smoke 在重繪前讀到上一幀的霧層數，改為等待重繪後通過。512 顆靈玉可散到定點、吸附完畢歸零，場景重置可回到 512。JSON 下載、偏好重新整理、正面建築及 WebGL 復原均已檢查。
+
+和紙生圖提示
+
+> Generate a single square 1024x1024 seamless tileable material scan, an authentic hand-made Japanese kozo washi paper texture for a game compositing overlay. Orthographic directly top-down, lighting absolutely flat. Pale neutral warm off-white, finely dispersed short mulberry fibers that vary independently in angle, tiny strands occasionally crossing, tiny natural pulp flecks, fine uneven pulp clouding with very subdued variations, no big obvious lines, no visible repeated marks, no vignette, shadow, fold, illustration, text, border, subject, crease or book. Full bleed. Natural scanned paper, neutral enough for a soft light blend over painted dark ukiyo-e ground. The sheet must look quietly textured at half resolution.
+
+## V0.2 B2／C2 候選｜2026-12-06
+
+- V0.1 桌機 5/5 美術驗收通過；B/C 均獲認可，C 霧氣較具空間感。V0.2 入口 http://127.0.0.1:8852/，保留 8851 比較；同區網 iPad http://192.168.50.107:8852/。
+- 3 棟原畫浮雕網格，各 42 頂點，深度約 164–211 世界單位，可切回平面。三層世界座標霧、三段濃度、角色／Boss 局部減霧、左右 15° 檢視，Low 兩層；不替換原畫及正式 runtime。並非完整封閉式 3D 建築，尚未實作景深。
+- Chrome smoke 通過：C 浮雕層霧 52.5 FPS／78 calls、C 平面原霧 60／84、B 浮雕層霧 60／78、C 無霧 57.2／77、C 側視濃霧 60／77；100 敵短測 60 FPS／306 calls。WASD、Canvas 切換與平板尺寸 Low 兩層皆核對，無瀏覽器錯誤。短測不可推論真實 iPad 或正式戰鬥效能。
+- V0.2 建築立體感、分層墨霧、濃霧下戰鬥辨識度、整體水墨光影及 iPad Safari 流暢度通過，左右側視角需修改。玩家偏好淡霧，現有紙紋開關差異不明顯。
+
+- iPad Air M4 Safari 實機回饋：200 敵約 52 FPS，300 敵約 35 FPS。畫質、DPR、量測時長未完整記錄。
+
+日期：2026-12-06。正式發布基準：352ef7c950e7edcd76c71cc676539cac11271ac2。狀態：V0.1 玩家桌機五項美術及演出 5/5 通過；B/C 均獲認可，C 霧氣更有立體感。V0.2 的 iPad 實機回饋如上，正式玩法適配未開始。
+
+## 1. 正式版與隔離邊界
+
+- C3-B6 正式提交與 GitHub Pages 建置成功，正式入口 https://yorkwahaha.github.io/yokai-delivery/ 已確認 HTTP 200，包含新 Build 及音效門禁修正。完整現行回歸 1,741 PASS / 0 FAIL / 1 既有 TODO；修正後聚焦 41/41。核准素材與清冊檢查通過。尚待實體 iPad、手把及完整自然跑關。
+- C4 雨夜港町暫停。
+- 原型位於 Git 忽略的 scratch/hd2d-lab/，不修改正式 runtime、根 package.json、學生存檔或正式素材。原型未部署。
+- 本機：http://127.0.0.1:8851/；同區網：http://192.168.50.107:8851/（Windows 防火牆與 iPad 實際連線待驗證）。8850 已占用，因此改用 8851，未停止原服務。
+- 重啟：專案根 PowerShell 執行 `$env:HD2D_PORT='8851'; node scratch/hd2d-lab/server.cjs`。
+
+## 2. 架構與投影
+
+原 renderer 的 VIEWPORT.projectPoint 使用 k=0.60 的地面 Y 壓縮、獨立 worldZoom 與 camera offset，玩家與敵人的 upright sprite 又有各自腳點、姿勢、遮蔽與補償。正式引擎的動畫、更新、碰撞與繪製仍耦合，首輪不強行拆分。
+
+Three.js npm 穩定版查詢為 0.187.0，鎖在原型自己的 package-lock.json。採 WebGLRenderer、OrthographicCamera；地面 X/Z，垂直 Y。攝影機仰俯角 asin(0.60)=36.8698976°，地面投影與原 k=0.60 一致，billboard 使用攝影機朝向與腳點位移。原型自己的攝影機平滑追蹤、代理碰撞及 Canvas 同場景參考，不等於正式世界、zoom 或 gameplay snapshot。沒有接觸 localStorage。
+
+參考：[WebGLRenderer 官方文件](https://threejs.org/docs/pages/WebGLRenderer)、[WebGL 2 iOS 實作資訊](https://wikis.khronos.org/webgl/Implementations/SafariiOS)。iPad 真實 GPU、Safari 版本、context loss 仍須實機測試。
+
+## 3. 素材及空間
+
+沿用 19 個公開圖檔：夜行町石板地面、商店、稻荷社、櫻樹、鳥居、石燈籠、封印石柱；玩家 idle/walk/dash；大妖鬼 idle 與 motion atlas；鬼火及跑怪；大妖鬼 impact、妖刀、風穴、妖毬 raster。素材 URL 明列於 lab.mjs。新圖、正式資源覆寫均為零。腳點與尺寸是原型近似，尚未逐幀對齊正式 renderer。
+
+地面使用真正 X/Z 平面，場景物件與人物是有空間位置及高度的 raster billboard；建築低底座屬可逆代理幾何，不是完成的 3D 建築。前後遮蔽以深度測試及 z 排序初版；代理碰撞不是真實地圖碰撞。建築原圖本身有透視，仍保留整張，缺正面、側面、屋頂等可重組正式美術。未宣稱全地圖已移植。
+
+## 4. 美術及演出
+
+A 忠實原畫（無光照、霧、陰影）；B 暖點光、冷環境光、接地／方向性陰影、薄霧；C 加強光影及空氣感、紙紋候選。光影、霧、陰影、紙紋可獨立調整；Low/Medium/High 為 DPR 上限 1/1.5/2 的原型畫質設定。未做景深與高成本後處理。Canvas 參考使用同位置、相同場景素材與排序，但不實作 Three.js 光影或霧，屬基礎對照；不是正式 Canvas renderer 的效能比較。
+
+WASD、空白衝刺、觸控方向鍵；玩家姿勢、Boss atlas 跳躍及砸地、妖刀/風穴/妖毬獨立演出。所有展示是合成視覺場景，不執行 Boss AI、血量、傷害、正式技能判定、配送或題目，不可視為 C3 行為移植。尚缺完整技能與 Boss 演出、妖毬殘影、四技能同時運行及靈玉 instancing。
+
+## 5. 短測及收據
+
+Chrome 158 headless / Windows，1440×900 視口（渲染區 1440×735），DPR 1。首次驗證：全部指定資產成功載入、畫面三種預設/Canvas 切換、WASD 向右移動約 95.8 世界單位、Boss 展示、844×390 橫向 viewport。無 pageerror 或 HTTP 資源失敗。第二次短測含底座修整、敵人計數切換、妖刀/風穴/妖毬切換，全部無 pageerror，context loss=0。每組約 1.2 秒，不是 20 分鐘持久測試。
+
+| 敵人 | FPS | P95 ms | P99 ms | Draw calls |
+|---:|---:|---:|---:|---:|
+| 50 | 60.0 | 16.8 | 16.8 | 185 |
+| 100 | 60.0 | 16.8 | 16.8 | 316 |
+| 200 | 60.0 | 16.8 | 16.8 | 572 |
+| 300 | 59.2 | 16.8 | 33.3 | 829 |
+| 500 | 58.4 | 16.8 | 50.1 | 1316 |
+
+收據：scratch/hd2d-lab/short-test.json。截圖：scratch/hd2d-lab/three-b.png（底座修整後）、canvas.png 與 three-c-boss.png（首次短測）。非完全同一幀、非嚴謹畫面或效能 A/B，後續應固定時間及攝影機狀態再截圖。未實測 Safari/實體 iPad、20 分鐘長局、GPU 記憶體、載入時間、四技能同時與 512 靈玉。原型診斷 JSON 含目前幀樣本 FPS、1% low、P95/P99、calls、triangles、texture count、DPR、context loss；沒有可靠的 GPU 記憶體數值。
+
+既有 Canvas 2D iPad 基準（docs/IPAD_PERFORMANCE_OPTIMIZATION_PHASES.md）：雨港完整自然局最低目視約 46–47 FPS、後期平均 51 FPS 以上、512 靈玉約 54–55 FPS，無背景消失。與本次合成渲染短測不可直接比較。
+
+## 6. 下一輪驗收
+
+第一優先：玩家評價 A/B/C 美術、水墨質感、光照與遮蔽。確認 B 或 C 的方向後，拆分屋頂/側面素材，建立有高度的少量正式場景物件；在不更動 gameplay 的前提下以唯讀 snapshot 適配實際世界座標、攝影機、動畫 frame 與事件。正式 Canvas 繼續保留。對照相同種子/物件數/實際 framebuffer、固定攝影機及時間；增加透明批次、texture atlas、靈玉 instancing、視錐剔除、陰影品質與更新頻率，再做 20 分鐘持久與真 iPad Safari。
+
+全面移植：潛力最高，耦合、素材、透明排序與行動效能風險最高，現階段不可承諾。局部導入：優先推薦，以獨立 DEV 逐步接入現有唯讀狀態，可逆並保護學習規則。維持現況：保有已驗收遊戲與學生存檔，若 iPad 效能或風格不成立則仍可用。未經玩家核准，不替換正式 renderer 或發布原型。
+
+<a id="v04r1-retired-handoff"></a>
+
+### V0.4R.1 歷史交接摘要（已退役，非現行指令）
+
+兩王本體改用原圖正式格，兩王各 900 幀 AI 軌跡、13 招 Lv1/Lv5 共 26 組實際 GPU 像素、四組混裝共 600 幀 GPU 世界繪製通過；當時現行回歸 1,743 PASS／0 FAIL／1 TODO，世界契約 4/4。以下清冊保留 R1 的實作分類供後續研究，現行行為以 Final.1 及實際程式為準。舊交接中的待驗收、啟動順序、還原包和工作樹數量已失效；舊截圖多已退休。現行入口 8855、overlay、最終還原包及玩家驗收見本文件頂部。
+
+| 技能 | 夜行町 V0.4R.1 主要繪法 | 局部合成或條件退路 |
+| --- | --- | --- |
+| 妖刀斬 | 原圖刀弧、玩家短刀光、Lv5 陣印 | 風刃與未就緒的刀弧 painter 走局部畫布 |
+| 淨化靈陣 | 靈陣、衝擊環、Lv5 地陣與穹頂分層 | 原 painter 使用局部畫布，受像素預算限制 |
+| 狐火炎 | 狐火依玩家腳點分前後，飛彈與焦土獨立合成 | 狐火與焦土走局部畫布，黑龍上層沿用正式前景 |
+| 陰陽符 | 符紙、命中及雙段爆破 | 彈道、碎屑和命中畫入局部畫布 |
+| 天狐雷 | 雲、印、落雷直接提交原圖 | 素材未就緒時沿用正式特效 painter |
+| 天狐靈針 | 靈針彈道與命中按世界位置合成 | 針體走局部畫布 |
+| 紫藤毒香 | 毒霧貼地，感染與混亂圖在空中，直接提交正式素材 | 讀題透明度、動畫與原圖裁框沿用正式 painter |
+| 距爆・封印釘 | 釘、標記、預警、破裂及延遲二段直接提交正式素材 | 覺醒火柱與餘燼沿用前景 Canvas |
+| 白狼式神 | 白黑狼本體、咬擊及殘影依腳點提交原圖 | 狼嚎波紋沿用前景 Canvas，恐懼及破甲標記隨敵人合成 |
+| 破魔・神弓 | 弓、箭、蓄力與覺醒長箭按原圖方向提交 | 覺醒染色重用正式快取 |
+| 絡新婦・妖絲 | 發射、絲線、束縛及切割按實際端點與長度合成 | 大網按正式範圍繪入局部圖或重用已建立的網圖 |
+| 冰魄・妖毬 | 發射、飛行、撞擊、碎裂直接提交 | 寬拖尾依可見區分塊並保留實際障礙裁切 |
+| 冥風・風穴 | 風場、收束與飛刃直接提交 | 浮動數字走局部畫布 |

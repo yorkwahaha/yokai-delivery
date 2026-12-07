@@ -462,6 +462,7 @@
     }
     if (id === "start") enterOverworld();
     else if (id === "restart") start();
+    else if (id === "roam") beginVictoryRoam();
     else if (id === "world" && state === "pause") { quitConfirm = true; quitTarget = "world"; menuFocus = 0; }
     else if (id === "world") enterOverworld(false);
     else if (id === "resume") togglePause();
@@ -713,6 +714,62 @@
   const oniFinaleEnabled = !oniSmashEnabled && window.DEV_MODE?.nightTownOniFinale?.(window.location) === true;
   const oniRetreatTime = 2.1, oniShotFadeTime = .32;
   let oniDuel = null;
+  const oilDrops = [];
+  const ONI_OIL_CHANCE = { player: .10, oni: .25 };
+  const ONI_OIL_CAP = 5, ONI_OIL_LIFE = 25, ONI_OIL_RADIUS = 42, ONI_OIL_HEAL = .05;
+  const ONI_OIL_ART = "assets/img/stages/night-town/props/night-town__life-oil.webp";
+  // Existing raster icon for local review until the transparent prop arrives.
+  const ONI_OIL_PREVIEW = "assets/img/ui/passive/washi-v2/hud_passive_oil_heal.webp";
+  let oniOilArt;
+
+  function loadOniOilArt() {
+    if (oniOilArt) return;
+    oniOilArt = new Image();
+    oniOilArt.decoding = "async";
+    oniOilArt.onerror = () => {
+      oniOilArt.onerror = null;
+      oniOilArt.src = ONI_OIL_PREVIEW;
+    };
+    oniOilArt.src = ONI_OIL_ART;
+  }
+
+  function rollOniOilDrop(e, source) {
+    if (STAGE.id !== "night-town" || !oniDuel || oniDuel.boss.hp <= 0 ||
+        e.oilDropRolled || !["ghost","runner","tank","shooter"].includes(e.type) ||
+        e.isClone || e.clone || e.isSummon || e.summon) return;
+    e.oilDropRolled = true;
+    if (oilDrops.length >= ONI_OIL_CAP) return;
+    // This stream is independent of combat, crowd refills, experience and loot.
+    const seed = oniDuel.oilDropSeed ?? (globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Date.now());
+    oniDuel.oilDropSeed = (Math.imul(seed,1664525)+1013904223) >>> 0;
+    if (oniDuel.oilDropSeed / 4294967296 < ONI_OIL_CHANCE[source]) {
+      oilDrops.push({ x:e.x, y:e.y, life:ONI_OIL_LIFE });
+    }
+  }
+
+  function updateOniOilDrops(dt) {
+    for (let i=0; i<oilDrops.length;) {
+      const drop = oilDrops[i];
+      drop.life -= dt;
+      if (drop.life <= 0) {
+        oilDrops.splice(i,1);
+      } else if (oil < maxOil && dist(P,drop) < ONI_OIL_RADIUS) {
+        const amount = Math.min(maxOil-oil,maxOil*(oniDuel?.oilHealFraction ?? ONI_OIL_HEAL));
+        oil += amount;
+        oilDrops.splice(i,1);
+        say(`續命燈油 ＋${Number(amount.toFixed(2))}`,P.x,P.y-48,"#ffdf87");
+        HAPTICS.pickup?.();
+      } else i++;
+    }
+  }
+
+  function paintOniOilDrop(target,drop) {
+    const size = 48;
+    target.save();
+    target.globalAlpha *= Math.min(1,drop.life*2);
+    target.drawImage(oniOilArt,drop.x-size/2,drop.y-size+3,size,size);
+    target.restore();
+  }
   let formalOni = false, formalOniMotion;
   const formalOniMedia = new Set(["c3a-v2-oni","c3a-oni-rush","c3a-oni-spin"]);
   const c3aMediaRoot = id => formalOni && formalOniMedia.has(id) ? "assets" : "art/dev-runtime";
@@ -1557,10 +1614,9 @@
     ? { ...window.GAME_CATALOG.WEAPON_UPGRADES, shikigami: shikigamiModule.UPGRADES }
     : window.GAME_CATALOG.WEAPON_UPGRADES;
   const shikigamiArt = {};
-  const wolfHowlPath = () => window.DEV_MODE?.isLoopback?.(window.location) ? shikigamiModule.SFX_PATHS.howlWave : null;
   const shikigamiCue = event => {
     const cue = event === "death" || event === "expire" ? "vanish" : event;
-    AUDIO.playOptionalCue?.("shikigami_" + cue, cue === "howlWave" ? wolfHowlPath() : shikigamiModule.SFX_PATHS[cue],
+    AUDIO.playOptionalCue?.("shikigami_" + cue, shikigamiModule.SFX_PATHS[cue],
       cue === "summon" ? .36 : .30);
   };
   function prepareApprovedSkillArt(id, level) {
@@ -1574,7 +1630,7 @@
       shikigamiModule.loadBlackArt(art);
       shikigamiModule.loadMeteorArt(art, false);
       shikigamiModule.loadRoleArt(art, true, false);
-      AUDIO.preloadOptionalCue?.(wolfHowlPath());
+      AUDIO.preloadOptionalCue?.(shikigamiModule.SFX_PATHS.howlWave);
     }
   }
   const bambooCombat = window.BAMBOO_COMBAT;
@@ -1584,7 +1640,9 @@
     proj = []; needles = []; needleQueued = []; winds = []; ghosts = []; dragonShots = []; dragonScorches = [];
     crosscuts = []; barrierPulses = []; splitblasts = []; duoShockwaves = []; inkfireMarks = []; sacredSanctuary = null;
     enemyBullets = []; gems = [];
+    oilDrops.length = 0;
     oniDuel = null;
+    victorySeq = victoryBossEnt = victoryBossPos = null;
     FX.reset(); SKILLFX.reset();
   }
   const inkTrail = window.GAME_VIOLET_SCENT.create();
@@ -2247,6 +2305,7 @@ if (isRainPort) {
     buildRevision++;
     buildMutations = [];
     resetCharmRun();
+    oilDrops.length = 0;
     buildDuos = [];
 
     // 融合系統重置與橋接更新
@@ -2370,7 +2429,7 @@ if (isRainPort) {
       armor:actualOniReduction(boss), pillar:pillar ? pillar.broken ? "已破壞" : `${pillar.hits || 0}/3` : "—",
       intactArmor:hasPillarRules ? selectedOniReduction() : null,
       brokenArmor:hasPillarRules ? brokenOniReduction() ?? 0 : null,
-      downSeconds:multiplier>1 ? Math.max(0,boss.hazard.duration-boss.hazard.t) : 0,
+      downMultiplier:multiplier, downSeconds:multiplier>1 ? Math.max(0,boss.hazard.duration-boss.hazard.t) : 0,
       healing:(window.NIGHT_TOWN_ONI_COMBAT?.regenerationRate(boss,formalOni && oniDuel?.boss===boss) || 0)>0,
       seconds:ledger?.started != null ? elapsed-ledger.started : 0, breakSeconds:ledger?.breakSeconds,
       raw:ledger?.raw || 0,damage:ledger?.damage || 0,absorbed:ledger?.absorbed || 0,
@@ -3345,6 +3404,7 @@ if (isRainPort) {
     if (e.hp <= 0) {
       expansionSkills?.anchorDeath(e);
       if (!expansionLabRound?.review) tryRollCharmDrop(e);
+      rollOniOilDrop(e,"player");
     }
     const cutLabel = impactType === "expansion_slice";
     const periodic = cutLabel || impactType === "expansion_periodic";
@@ -3502,13 +3562,16 @@ if (isRainPort) {
       e.hitReactT = .14;
       e.hitReactDir = Math.sign(e.x-origin.x) || 1;
       RENDERER.spawnDamageNumber(dmg,e.x,e.y-25,false,"#ffffff");
-      if (e.hp<=0) defeatedEnemyDrop(e);
+      if (e.hp<=0) {
+        rollOniOilDrop(e,"oni");
+        defeatedEnemyDrop(e);
+      }
       else burst(e.x,e.y,"#ffe6aa",4);
     });
   }
 
   function dash() {
-    if (state !== "play" || dashCd > 0 || P.knockQueue?.length) return;
+    if ((state !== "play" && state !== "victory" && state !== "roam") || dashCd > 0 || P.knockQueue?.length) return;
     const m = move();
     if (Math.hypot(m.x, m.y) < 0.1) {
       m.x = Math.cos(P.faceAng);
@@ -3633,6 +3696,7 @@ if (isRainPort) {
     if (victorySeq || state !== "play") return;
     if (autoPlay) autoPlay.terminalLate = { ...lateStats };
     closeDeliveryDiagnostics("run-won");
+    oilDrops.length = 0;
     if (oniDuel) {
       oniBreachWall = null;
       syncWorld(true);
@@ -3659,6 +3723,7 @@ if (isRainPort) {
     if (boss) enemies.push(boss);
     victorySeq = {
       t: 0,
+      katanaCoastTime: 0,
       bossX: p.x,
       bossY: p.y,
       boss,
@@ -3669,39 +3734,188 @@ if (isRainPort) {
       ignited: false,
       fireT: 0
     };
-    inkTrail.reset(); sealNail.reset(); shikigami?.reset(); expansionSkills?.reset();
+    inkTrail.coast(0);
+    sealNail.coast(0);
+    shikigami?.beginPeace();
     bossCastStagger = { lastTelegraphAt: -99, lastActiveAt: -99 };
     mudZones = [];
     bossBanners = [];
     state = "victory";
-    // 停止下一次施法與所有自動攻擊排程，但保留已經飛出去的招式短暫收尾。
-    dashT = 0; playerAttackPoseT = 0;
-    keys.delete("dash");
+    // 停掉尚未出手的排隊攻擊。已經在場上的劍氣、飛行物與技能視覺留給和平步進收招。
     gems = [];
-    needles = []; needleQueued = [];
+    needleQueued = [];
     bossQ = null;
     job = null;
     orders = [];
     inter = null;
-    enemyBullets = [];
+    P.knockQueue = [];
     RENDERER.clearShake(); // 演出期間不震動整個畫面，只有 Boss 自己抖
     // Final-Boss explosions use only the dedicated recording.
   }
 
-  function updateVictorySequence(dt) {
-    const v = victorySeq;
-    if (!v) return;
-    v.t += dt;
-    const t = v.t;
-    if (STAGE.id === "yomi" && t >= VICTORY.dawn && !v.endingStarted) {
-      v.endingStarted = true;
-      AUDIO.startStageEnding?.();
+  function beginVictoryRoam() {
+    if (state !== "won") return;
+    state = "roam";
+    endCooldown = 0;
+    menuFocus = 0;
+    keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
+  }
+
+  function returnToSettlement() {
+    if (state !== "roam") return;
+    state = "won";
+    endCooldown = 0;
+    keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
+  }
+
+  function coastVelocity(group, dt) {
+    const keep = [];
+    for (const fx of group) {
+      const step = Number.isFinite(fx.life) ? Math.min(dt, Math.max(0, fx.life)) : dt;
+      if (Number.isFinite(fx.vx)) fx.x += fx.vx * step;
+      if (Number.isFinite(fx.vy)) fx.y += fx.vy * step;
+      if (Number.isFinite(fx.age)) fx.age += step;
+      if (Number.isFinite(fx.life)) fx.life -= dt;
+      if (!(fx.life <= 0) && !fx.done) keep.push(fx);
     }
-    // Boss 長篇崩解與其後 6 秒喘息期間，玩家仍可自由移動，鏡頭照常追隨。
+    return keep;
+  }
+
+  function coastKatanaWinds(dt) {
+    victorySeq.katanaCoastTime += dt;
+    if (!winds.length) return;
+    winds = winds.filter(wave => {
+      const speed = Math.hypot(wave.vx, wave.vy);
+      const remaining = (wave.maxTravel || 720) - (wave.traveled || 0);
+      if (!(wave.life > 0 && remaining > 0 && speed > 0)) return false;
+      const step = Math.min(dt, wave.life, remaining / speed);
+      wave.x += wave.vx * step;
+      wave.y += wave.vy * step;
+      wave.traveled = (wave.traveled || 0) + speed * step;
+      wave.life = Math.max(0, wave.life - dt);
+      return wave.life > 0 && step < remaining / speed;
+    });
+  }
+
+  function coastGhosts(dt) {
+    const keep = [];
+    for (const spirit of ghosts) {
+      if (spirit.dragon) {
+        if (EVOLUTIONS.dragonStep(spirit, dt, P, null)) keep.push(spirit);
+      } else if (EVOLUTIONS.move(spirit, dt, null, 10)) keep.push(spirit);
+    }
+    ghosts = keep;
+  }
+
+  function coastProj(dt) {
+    const keep = [];
+    for (const q of proj) {
+      q.t += dt;
+      if (q.stuck) {
+        if (Number.isFinite(q.fuse)) q.fuse -= dt;
+        if (q.fuse > 0) keep.push(q);
+        continue;
+      }
+      if (Number.isFinite(q.vx)) q.x += q.vx * dt;
+      if (Number.isFinite(q.vy)) q.y += q.vy * dt;
+      if (Number.isFinite(q.life)) q.life -= dt;
+      if (!(q.life <= 0)) keep.push(q);
+    }
+    proj = keep;
+  }
+
+  function coastDragonShots(dt) {
+    const keep = [];
+    for (const shot of dragonShots) {
+      const impact = EVOLUTIONS.dragonFireballStep(shot, dt, [], null);
+      if (!impact.impact && shot.life > 0) keep.push(shot);
+    }
+    dragonShots = keep;
+  }
+
+  function coastFusion(dt) {
+    for (const fx of fusionEffects) {
+      fx.burnAge = (fx.burnAge || 0) + dt;
+      fx.progress = Math.min(1, fx.burnAge / (fx.life || 0.8));
+      const warn = Number(fx.warn) || 0;
+      fx.phase = fx.burnAge < warn ? "warn" : (fx.progress >= 0.8 ? "fade" : "active");
+      if (fx.talismans) {
+        for (const talisman of fx.talismans) {
+          if (!Number.isFinite(talisman.fromX)) continue;
+          const tr = Math.min(1, fx.burnAge / Math.max(0.001, talisman.delay || 0.001));
+          talisman.x = talisman.fromX + (talisman.targetX - talisman.fromX) * tr;
+          talisman.y = talisman.fromY + (talisman.targetY - talisman.fromY) * tr;
+        }
+      }
+    }
+    const kept = fusionEffects.filter(fx => {
+      const ttl = fx.kind === "fusion_inkblade" ? (fx.burnDuration || 2.5) : (fx.life || 0.8);
+      return (fx.burnAge || 0) < ttl;
+    });
+    kept._idCounter = fusionEffects._idCounter || 0;
+    fusionEffects = kept;
+  }
+
+  function coastFoxOrbit(dt) {
+    if (!(WL.fire > 0)) return;
+    const fireSpec = resolveAttackSpec("fire", WL.fire, combatBuildState());
+    fAng += dt * (fireSpec.angularSpeed || 0);
+    fireEmitT -= dt;
+    if (fireEmitT > 0) return;
+    fireEmitT = 0.05;
+    const count = fireSpec.count || 0;
+    for (let i = 0; i < count; i++) {
+      if (ghosts.some(p => p.fireAttack && p.life > 0 && p.slot === i)) continue;
+      const a = fAng + (i * 6.283) / count;
+      const rx = fireSpec.rx || 0, ry = fireSpec.ry || 0;
+      SKILLFX.play("fire", "ember", WL.fire, {
+        x: P.x + Math.cos(a) * rx, y: P.y + Math.sin(a) * ry, ang: a,
+        vx: -Math.sin(a) * rx * (fireSpec.angularSpeed || 0),
+        vy: Math.cos(a) * ry * (fireSpec.angularSpeed || 0)
+      });
+    }
+  }
+
+  function coastPeaceVisuals(dt) {
+    coastKatanaWinds(dt);
+    coastGhosts(dt);
+    coastProj(dt);
+    needles = coastVelocity(needles, dt);
+    enemyBullets = coastVelocity(enemyBullets, dt);
+    coastDragonShots(dt);
+    dragonScorches = dragonScorches.filter(scorch => {
+      if (scorch.birthFrame) { scorch.birthFrame = false; return true; }
+      if (Number.isFinite(scorch.life)) scorch.life -= dt;
+      if (Number.isFinite(scorch.delay)) scorch.delay -= dt;
+      return scorch.life > 0;
+    });
+    barrierPulses = barrierPulses.filter(bp => (bp.delay -= dt) > 0);
+    crosscuts = crosscuts.filter(cc => (cc.delay -= dt) > 0);
+    splitblasts = splitblasts.filter(sb => (sb.delay -= dt) > 0);
+    duoShockwaves = duoShockwaves.filter(sw => (sw.delay -= dt) > 0);
+    inkfireMarks = inkfireMarks.filter(im => (im.delay -= dt) > 0);
+    if (boomLv5BurstFx) boomLv5BurstFx = boomLv5BurstFx.filter(fx => (fx.life -= dt) > 0);
+    coastFusion(dt);
+    if (sacredSanctuary?.life > 0) {
+      sacredSanctuary.life -= dt;
+      if (sacredSanctuary.life <= 0) sacredSanctuary = null;
+    }
+    coastFoxOrbit(dt);
+    inkTrail.coast(dt);
+    sealNail.coast(dt);
+    expansionSkills?.coast(dt, P, blocked);
+  }
+
+  function stepPeaceWorld(dt) {
     animElapsed += dt;
-    const m = move();
+    playerAttackPoseT = Math.max(0, playerAttackPoseT - dt);
+    playerHurtPoseT = Math.max(0, playerHurtPoseT - dt);
+    dashT = Math.max(0, dashT - dt);
+    dashCd = Math.max(0, dashCd - dt);
+    P.inv = Math.max(0, P.inv - dt);
+    const m = dashT > 0 ? dashDir : move();
     if (Math.hypot(m.x, m.y) > 0.05) P.faceAng = Math.atan2(m.y, m.x);
-    const sp = getEffectiveMoveSpeed();
+    const sp = dashT > 0 ? 780 : getEffectiveMoveSpeed();
     const steps = Math.max(1, Math.ceil(sp * dt / 9));
     for (let i = 0; i < steps; i++) {
       const nx = P.x + m.x * sp * dt / steps;
@@ -3715,23 +3929,34 @@ if (isRainPort) {
     const cam = RENDERER.getCam();
     RENDERER.setCam(cam.x + (targetCamX - cam.x) * Math.min(1, dt * 9),
       cam.y + (targetCamY - cam.y) * Math.min(1, dt * 9));
-    // 既有彈道自然飛走並淡出，1.5 秒後回收，且不執行 weapons()。
-    if (t < 1.5) {
-      for (const group of [winds, ghosts, proj, needles, crosscuts, dragonShots, splitblasts]) {
-        for (const fx of group) {
-          if (Number.isFinite(fx.vx)) fx.x += fx.vx * dt;
-          if (Number.isFinite(fx.vy)) fx.y += fx.vy * dt;
-          if (Number.isFinite(fx.life)) fx.life = Math.max(0, fx.life - dt);
-        }
-      }
-    } else if (!v.attackFxCleared) {
-      winds = []; ghosts = []; proj = []; needles = []; crosscuts = []; barrierPulses = [];
-      sacredSanctuary = null; dragonShots = []; dragonScorches = []; splitblasts = [];
-      duoShockwaves = []; inkfireMarks = []; fusionEffects = []; fusionEffects._idCounter = 0;
-      v.attackFxCleared = true;
-    }
+    if (keys.has("dash")) dash();
+    coastPeaceVisuals(dt);
+    shikigami?.stepPeace?.({ dt, player: P, blocked });
+    FX.update(dt);
     SKILLFX.update(dt);
+    for (const tx of texts) { tx.y -= 32 * dt; tx.life -= dt; }
+    texts = texts.filter(tx => tx.life > 0);
+    for (const r of rings) r.life -= dt;
+    rings = rings.filter(r => r.life > 0);
+    for (const bn of bossBanners) bn.life -= dt;
+    bossBanners = bossBanners.filter(bn => bn.life > 0);
+    mudZones = [];
+  }
 
+  function updateVictoryRoam(dt) {
+    stepPeaceWorld(dt);
+  }
+
+  function updateVictorySequence(dt) {
+    const v = victorySeq;
+    if (!v) return;
+    v.t += dt;
+    const t = v.t;
+    if (STAGE.id === "yomi" && t >= VICTORY.dawn && !v.endingStarted) {
+      v.endingStarted = true;
+      AUDIO.startStageEnding?.();
+    }
+    stepPeaceWorld(dt);
 
     if (!v.bossGone) {
       if (t < VICTORY.explode) {
@@ -3782,18 +4007,6 @@ if (isRainPort) {
       }
       if (k >= 1) enemies = [];
     }
-
-    FX.update(dt);
-    for (const tx of texts) {
-      tx.y -= 32 * dt;
-      tx.life -= dt;
-    }
-    texts = texts.filter(tx => tx.life > 0);
-    for (const r of rings) r.life -= dt;
-    rings = rings.filter(r => r.life > 0);
-    for (const bn of bossBanners) bn.life -= dt;
-    bossBanners = bossBanners.filter(bn => bn.life > 0);
-    mudZones = [];
 
     if (t >= VICTORY.settle) {
       state = "won";
@@ -3978,7 +4191,7 @@ if (isRainPort) {
     // B 鍵 (Button 1): 衝刺
     if (justPressed(1)) {
       if (state === "overworld") requestOverworldExit();
-      else if (state === "play") dash();
+      else if (state === "play" || state === "victory" || state === "roam") dash();
     }
 
 
@@ -4007,7 +4220,8 @@ if (isRainPort) {
 
     // Start 鍵 (Button 9): 暫停開關
     if (justPressed(9)) {
-      if (state === "play" || state === "pause") togglePause();
+      if (state === "roam") returnToSettlement();
+      else if (state === "play" || state === "pause") togglePause();
     }
 
     // Select 鍵 (Button 8): 圖鑑開關
@@ -4062,6 +4276,7 @@ if (isRainPort) {
   }
 
   function clearOniBattle(boss) {
+    oilDrops.length = 0;
     if (oniR4) window.VIEWPORT?.setNightRecoveryZoom?.(1);
     delete boss.hazard;
     delete boss.oniBasic;
@@ -4119,6 +4334,7 @@ if (isRainPort) {
       {next:combat.crowdInterval(),followUp:false,cap,distanceScale};
     oniDuel = {boss,audience:field.audience,ring:field.ring,fadingShots:field.fadingShots,age:0,ringPlanAt:0,
       crowd};
+    loadOniOilArt();
     enemies = [...field.bosses,...(field.crowd || field.ring || [])];
     enemyBullets = field.bossShots;
     surgeWarningT = 0;
@@ -4653,6 +4869,7 @@ if (isRainPort) {
             for (const e of hitTargets) {
               if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
                 hurt(e, damagePerTarget, false, false, "", "katana");
+                if (state === "victory") return;
                 e.flash = 0.15;
               }
             }
@@ -4731,6 +4948,7 @@ if (isRainPort) {
               const crit = dualScale ? rollCrit(spec, undefined, undefined, nearRandom) : null;
               hurt(e, spec.slashDmg * dualScale * armor * (crit?.mult ?? 1),
                 crit?.isCrit ?? false, false, "blade", "", false, wardSound?.near);
+              if (state === "victory") return;
               if (dualScale && e.hp >= hpBefore) {
                 nearHits.delete(e);
                 continue;
@@ -4750,6 +4968,7 @@ if (isRainPort) {
                 const wasBurned = !!(e.fireBurnEnds && e.fireBurnEnds > elapsed);
                 const crit = rollCrit(spec);
                 hurt(e, spec.slashDmg * (e.type === "boss" ? spec.bossDamageMultiplier : e.type === "tank" ? spec.armoredDamageMultiplier : 1) * crit.mult, crit.isCrit, false, "blade");
+                if (state === "victory") return;
                 if (katanaHits && e.hp < hpBefore) katanaHits.near++;
                 SKILLFX.play("katana", "hit", WL.katana, { x: e.x, y: e.y, ang: faceAng, crit: crit.isCrit });
                 if (spec.hasDuoInkfire && !qualifyingInkfireHit && wasBurned && e.hp < hpBefore && !e.shield && !e.vanish && !e.done) {
@@ -4853,6 +5072,7 @@ if (isRainPort) {
         const damage = alreadyHitByFirst
           ? Number(((wave.attackSnapshot?.slashDmg || 0) * 0.40).toFixed(2)) : wave.dmg;
         hurt(e, damage * pierceScale * (e.type === "boss" ? (wave.attackSnapshot?.bossDamageMultiplier || 1) : e.type === "tank" ? (wave.attackSnapshot?.armoredDamageMultiplier || 1) : 1) * crit.mult, crit.isCrit, false, "blade", "", false, wave.bladeSound);
+        if (state === "victory") return;
         if (katanaHits && e.hp < hpBefore) {
           if (wave.crosscutSecondary) katanaHits.crosscut++;
           else {
@@ -4921,6 +5141,7 @@ if (isRainPort) {
                   const crit = rollCrit(cc.attackSnapshot || cc);
                   const hpBefore = e.hp;
                   hurt(e, finalDmg * (e.type === "boss" ? (cc.attackSnapshot?.bossDamageMultiplier || 1) : e.type === "tank" ? (cc.attackSnapshot?.armoredDamageMultiplier || 1) : 1) * crit.mult, crit.isCrit, false, "blade");
+                  if (state === "victory") return;
                   if (katanaHits && e.hp < hpBefore) katanaHits.crosscut++;
                   SKILLFX.play("katana", "hit", cc.level, { x: e.x, y: e.y, ang: cc.crossAng, crit: crit.isCrit });
               }
@@ -4967,6 +5188,7 @@ if (isRainPort) {
                 hitCount++;
                 const hitDmg = spec.slashDmg * crit.mult;
                 hurt(e, hitDmg, crit.isCrit, false, "blade");
+                if (state === "victory") return;
                 fusionRecordDamage("fusion_inkblade", hitDmg);
                 SKILLFX.play("katana", "hit", 5, { x: e.x, y: e.y, ang: faceAng, crit: crit.isCrit });
               }
@@ -5054,6 +5276,7 @@ if (isRainPort) {
           for (const e of targets) {
             const hitDmg = spec.slashDmg * crit.mult;
             hurt(e, hitDmg, crit.isCrit, false, "blade");
+            if (state === "victory") return;
             fusionRecordDamage("fusion_exorcistblade", hitDmg);
             SKILLFX.play("katana", "hit", 5, { x: e.x, y: e.y, ang: faceAng, crit: crit.isCrit });
             marks.push({
@@ -5460,6 +5683,7 @@ if (isRainPort) {
             hitAny = true;
             const crit = rollCrit(spec);
             hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "barrier");
+            if (state === "victory") return;
             if (e.hp > 0 && e.type !== "boss" && spec.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, spec.slowDuration);
             if (spec.knockback > 0 && e.type !== "boss") knockback(e, spec.knockback);
             burst(e.x, e.y, "#ffe082", 6);
@@ -5502,6 +5726,7 @@ if (isRainPort) {
                 hitAny = true;
                 const crit = rollCrit(bp.attackSnapshot || bp);
                 hurt(e, bp.damage * crit.mult, crit.isCrit, false, "", "barrier");
+                if (state === "victory") return;
                 if (e.hp > 0 && e.type !== "boss" && bp.attackSnapshot?.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, bp.attackSnapshot.slowDuration);
                 if (bp.knockback > 0 && e.type !== "boss") knockback(e, bp.knockback, bp);
                 burst(e.x, e.y, "#ffe082", 6);
@@ -5767,6 +5992,7 @@ if (isRainPort) {
             }
           }
           hurt(e, dmg, false, false, "", "needle");
+          if (state === "victory") return;
           if (!returnBonusHit && (nd.frost || nd.ice)) applyFrost(e, elapsed, nd.volley || null);
           SKILLFX.play("needle", "hit", nd.level ?? WL.needle, { x: nd.x, y: nd.y, frost: nd.frost });
         }
@@ -5853,6 +6079,7 @@ if (isRainPort) {
               const isPrimary = (e === sb.primaryTarget);
               const dmg = isPrimary ? sb.directDamage : sb.splashDamage;
               hurt(e, dmg, false, false, "", "boom");
+              if (state === "victory") return;
             }
           }
         }
@@ -5953,6 +6180,7 @@ if (isRainPort) {
             e.ifr = elapsed + fireSpec.hitInterval;
             const hpBefore = e.hp;
             hurt(e, fireSpec.contactDamage, false, false, "", "fire");
+            if (state === "victory") return;
             if (e.hp < hpBefore) {
               fireHit = true;
               if (e.hp > 0 && e.type !== "boss" && fireSpec.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, fireSpec.slowDuration);
@@ -6081,6 +6309,7 @@ if (isRainPort) {
           const spiritDmg = typeof spirit.spiritDamage === "number" ? spirit.spiritDamage : (2.1+(spirit.level||1)*0.9)*getEffectiveDmg();
           const hpBefore = e.hp;
           hurt(e, spiritDmg, false, false, "", "fire");
+          if (state === "victory") return;
           if (e.hp < hpBefore && (spirit.hasDuoInkfire || spirit.hasDuoCinderseal) && e.hp > 0 && !e.shield && !e.vanish && !e.done) {
             e.fireBurnEnds = elapsed + 1.0;
           }
@@ -6100,6 +6329,7 @@ if (isRainPort) {
       if(impact.target) {
         const hpBefore = impact.target.hp;
         hurt(impact.target, directDmg, false, false, "", "fire");
+        if (state === "victory") return;
         if (impact.target.hp < hpBefore && (shot.hasDuoInkfire || shot.hasDuoCinderseal) && impact.target.hp > 0 && !impact.target.shield && !impact.target.vanish && !impact.target.done) {
           impact.target.fireBurnEnds = elapsed + 1.0;
         }
@@ -6108,6 +6338,7 @@ if (isRainPort) {
         if(e.hp>0&&e!==impact.target&&!e.shield&&Math.hypot(e.x-impact.x,e.y-impact.y)<140) {
           const hpBefore = e.hp;
           hurt(e, splashDmg, false, false, "", "fire");
+          if (state === "victory") return;
           if (e.hp < hpBefore && (shot.hasDuoInkfire || shot.hasDuoCinderseal) && e.hp > 0 && !e.shield && !e.vanish && !e.done) {
             e.fireBurnEnds = elapsed + 1.0;
           }
@@ -6151,6 +6382,7 @@ if (isRainPort) {
             for (const e of hitTargets) {
               if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
                 hurt(e, damagePerTarget, false, false, "", "fire");
+                if (state === "victory") return;
                 e.flash = 0.15;
                 e.scorchReady = Math.max(e.scorchReady || 0, elapsed + 0.3);
               }
@@ -6168,6 +6400,7 @@ if (isRainPort) {
           const scorchDmg = typeof scorch.scorchDamage === "number" ? scorch.scorchDamage : 1.8*getEffectiveDmg();
           const hpBefore = e.hp;
           hurt(e, scorchDmg, false, false, "", "fire");
+          if (state === "victory") return;
           if (e.hp < hpBefore && (scorch.hasDuoInkfire || scorch.hasDuoCinderseal) && e.hp > 0 && !e.shield && !e.vanish && !e.done) {
             e.fireBurnEnds = elapsed + 1.0;
           }
@@ -6189,6 +6422,7 @@ if (isRainPort) {
             for (const e of hitTargets) {
               if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
                 hurt(e, damagePerTarget, false, false, "", "thunder");
+                if (state === "victory") return;
                 e.flash = 0.15;
               }
             }
@@ -6234,6 +6468,7 @@ if (isRainPort) {
                 primaryTargets.push(e);
                 const hpBefore = e.hp;
                 hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "thunder");
+                if (state === "victory") return;
                 if (e.hp > 0 && spec.hasStun) e.slowT = Math.max(e.slowT || 0, e.type === "boss" ? spec.bossSlowDuration : spec.slowDuration);
                 e.flash = 0.22;
                 if (!qualifyingHitPoint && hasDuoThundercircle && hpBefore > e.hp && dist(e, circleCenter) <= barrierRadius && !e.vanish && !e.done) {
@@ -6249,6 +6484,7 @@ if (isRainPort) {
               SKILLFX.play("thunder", "strike", spec.level, { x: e.x, y: e.y, r: radius, delay: 0 });
               const hpBefore = e.hp;
               hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "thunder");
+              if (state === "victory") return;
               if (e.hp > 0 && spec.hasStun) e.slowT = Math.max(e.slowT || 0, e.type === "boss" ? spec.bossSlowDuration : spec.slowDuration);
               if (!qualifyingHitPoint && hasDuoThundercircle && hpBefore > e.hp && dist(e, circleCenter) <= barrierRadius && !e.vanish && !e.done) {
                 qualifyingHitPoint = { x: e.x, y: e.y };
@@ -6262,6 +6498,7 @@ if (isRainPort) {
               struck.add(branchTarget);
               SKILLFX.play("thunder", "strike", spec.level, { x: branchTarget.x, y: branchTarget.y, r: spec.branchRadius, branch: true, delay: 0 });
               hurt(branchTarget, spec.branchDamage * crit.mult, crit.isCrit, false, "", "thunder");
+              if (state === "victory") return;
               branchTarget.flash = 0.15;
             }
           }
@@ -7465,6 +7702,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     gems = gems.filter(g => !g.done);
     // Read-time suspension must also freeze dropped charms and swap UI.
     updateCharmDrops(dt);
+    updateOniOilDrops(dt);
     }
     // Picking up a fourth charm opens a modal. Do not keep running the same
     // combat frame and potentially overwrite that modal with a level-up.
@@ -8515,14 +8753,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   }
   const renderActors = [];
   function drawWorld() {
+    const raster = window.HD2D_A2?.sink;
     const stageLabArt = stageLabArtFor(STAGE.id);
     const cam = RENDERER.getCam();
     const shakeOffset = frameShakeOffset;
-    const holdDawn = elapsed >= DAWN && state !== "victory" && state !== "won" && state !== "lost";
-    const dawnBlend = state === "victory" ? victoryDawn() : 0;
+    const afterVictory = state === "victory" || state === "roam";
+    const holdDawn = elapsed >= DAWN && !afterVictory && state !== "won" && state !== "lost";
+    const dawnBlend = afterVictory ? victoryDawn() : 0;
     const visualElapsed = holdDawn
       ? DAWN * 0.92
-      : state === "victory"
+      : afterVictory
         ? DAWN * (0.92 + 0.08 * dawnBlend)
         : elapsed;
     // Visual dawn time freezes in the victory sequence; weather time does not.
@@ -8597,8 +8837,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.restore();
     }
     if (portPerf) endFx();
-    // Leave scenery and crossing sightlines clear of repeating ground labels.
-    if (STAGE.id !== "rain-port" && STAGE.id !== "bamboo-maze" && !stageLabArt)
+    // Keep district vocabulary on the exploration floor, outside the Oni duel.
+    if (!oniDuel && STAGE.id !== "rain-port" && STAGE.id !== "bamboo-maze" && !stageLabArt)
       RENDERER.drawDistrictLabels?.(activeChunks);
 
     // 2. 地面高空流雲投影視差層 (Far Sky Cloud Shadows, 0.20x)
@@ -8772,9 +9012,48 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       });
     }
 
+    // 答案字面與圖片貼在各自地墊，保留角色與建物的遮蔽。
+    if(job && deliveryPadsReady() && dist(P,job.to)<330) {
+      const pictures = hiddenParcel() ? job.parcel.options : null;
+      ctx.save();ctx.textAlign='center';
+      ansPos(job.to).slice(0,deliveryPadCount()).forEach((p,i)=>{
+        ctx.save();uprightHere(p.x,p.y);
+        if (pictures) {
+          const picture = pictures[i].image;
+          listening.drawPicture(ctx, picture, p.x, p.y - 10, 70);
+          ctx.restore();
+          return;
+        }
+        const meaning=job.showMeaningT>0 && job.ans[i]===job.word;
+        ctx.strokeStyle='#fff4dd';ctx.lineWidth=2.5;
+        const text=job.rev?job.ans[i].zh:job.ans[i].jp, y=p.y+(meaning?0:8);
+        ctx.font=job.rev?UI.cargoFont(31,'700'):sceneAnswerFont(33);
+        const ready=job.rev || UI.answerFontReady(text,31,'700');
+        if(ready){
+          ctx.fillStyle=job.eliminatedIdx===i || job.wrong?.includes(i)?'#888899':'#161224';
+          const maxPadW = 190;
+          if (UI.fitText) {
+            UI.fitText(ctx, text, p.x, y, maxPadW, {
+              minSize: 18,
+              wrap: true,
+              stroke: true,
+              y1: meaning ? p.y - 7 : p.y - 1,
+              y2: meaning ? p.y + 7 : p.y + 15
+            });
+          } else {
+            ctx.strokeText(text,p.x,y);
+            ctx.fillText(text,p.x,y);
+          }
+        }
+        // 答錯時不標注當題中文釋義以防洩題
+        ctx.restore();
+      });ctx.restore();
+    }
+
     // 6. 手繪封印靈玉：以墨線／和紙亮面取代螢光圓點。
     portPerf?.pass("gems");
     const visibleGems = perfGemFixture ?? gems;
+    if (raster) raster.kind = 3;
     if (portPerf?.config.gemBatch === "original" || !RENDERER.drawSpiritGems?.(visibleGems,elapsed,nearView)) {
       for (const g of visibleGems) {
         if (!nearView(g.x, g.y, 40)) continue;
@@ -8783,6 +9062,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
     portPerf?.pass("world");
+
+    if (raster) raster.kind = 0;
 
     // 技能的貼地圖案（淨化靈陣等）畫在所有角色之前，才會被角色蓋住。
     if (sanctuary && sanctuary.life > 0 && experiment?.array !== false) {
@@ -9020,6 +9301,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (nearView(d.x, d.y, 60)) paintCharmDrop(d);
     }
 
+    if (oniOilArt?.naturalWidth) for (const drop of oilDrops) {
+      if (nearView(drop.x,drop.y,60)) upright(drop.x,drop.y,()=>paintOniOilDrop(ctx,drop));
+    }
+
     // 獨立於 safeRead 的角色動畫時鐘，確保世界暫停時角色仍能流暢邁步／衝刺
     const pAnimElapsed = typeof animElapsed === "number" ? animElapsed : elapsed;
     // 7. 依腳底地面接觸點排序；北側角色被屋頂遮住，南側角色在屋前。
@@ -9092,6 +9377,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const basicClip = reviewBoss?.hazard?.kind === "oniBasic" && (reviewBoss.hazard.move.halfAngle>.5 ? "sweep" : "cleave");
     const recoveryFocus = oniRecoveryBoss() || (basicClip && (oniB3 === "all" || oniB3 === basicClip) ? reviewBoss : null);
     for (const actor of actors) {
+      if (raster) raster.kind = actor.house || actor.torii || actor.tree || actor.ancient ||
+        actor.lamp || actor.oniPillar || actor.oniBreachWall ? 1 : 0;
       portPerf?.pass(actor.enemy ? "enemies" : "sceneryActors");
       if (actor.torii || actor.tree || actor.ancient || actor.forest) RENDERER.drawDecorActor?.(actor,P.y);
       else if (actor.port) RENDERER.drawPortProp?.(actor.port, P.y);
@@ -9172,7 +9459,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const frontFireballs = [];
         RENDERER.drawPlayerShadow?.(P, pAnimElapsed, movement, effSpeed);
 
-        if (WL.fire > 0 && bossCurseRemaining <= 0 && state !== "victory") {
+        if (WL.fire > 0 && (bossCurseRemaining <= 0 || afterVictory)) {
           const fireSpec = resolveAttackSpec("fire", WL.fire, combatBuildState());
           const count = fireSpec.count;
           const rx = fireSpec.rx, ry = fireSpec.ry;
@@ -9191,7 +9478,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             const a = fAng + (i * 6.283) / count;
             const fx = P.x + Math.cos(a) * rx;
             const fy = P.y + Math.sin(a) * ry;
-            const fireData = { x: fx, y: fy, ang: a, origin: P, orbitR: rx, orbitRy: ry, rx, ry, time: elapsed + i * 0.2, orbit: true };
+            const fireData = { x: fx, y: fy, ang: a, origin: P, orbitR: rx, orbitRy: ry, rx, ry, time: (afterVictory ? animElapsed : elapsed) + i * 0.2, orbit: true };
             // Larger world Y is nearer to the camera (not farther).
             if (fy < P.y) upright(fx, fy, () => SKILLFX.paint(ctx, "fire", WL.fire, fireData));
             else frontFireballs.push({ fx, fy, fireData });
@@ -9201,13 +9488,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         // The barrier preserves combat immunity time while pose animation keeps advancing.
         const combatBlink = job?.reading ? 0 : P.inv;
         upright(P.x, P.y, () => drawCargo(movement));
+        if (raster) raster.kind = 4;
         upright(P.x, P.y, () => RENDERER.drawPlayer(P, dashT > 0, combatBlink, pAnimElapsed, movement, b.shield || 0, playerAttackPoseT > 0, playerHurtPoseT > 0, effSpeed));
+        if (raster) raster.kind = 0;
         for (const fb of frontFireballs) {
           upright(fb.fx, fb.fy, () => SKILLFX.paint(ctx, "fire", WL.fire, fb.fireData));
         }
       }
     }
 
+    if (raster) raster.kind = 0;
     if(wolfMeteorVersion()>=3.1)shikigami.paintHowlWave(ctx,shikigamiArt.hound,true);
 
     // 8. Weapon projectiles (after depth-sorted actors).
@@ -9388,7 +9678,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       });
     }
     RENDERER.drawSlashArcs();
-    officialKatanaArt?.paint(ctx, elapsed, bossWarningVisible);
+    // The remaining near slash uses the same time base as its combat start.
+    const katanaVisualTime = elapsed + (victorySeq?.katanaCoastTime ?? 0);
+    officialKatanaArt?.paint(ctx, katanaVisualTime, bossWarningVisible);
     if (portPerf) { endFx(); beginFx("hazardOverlays"); }
     if (nightTownOniMoves) {
       for (const e of enemies) {
@@ -9554,43 +9846,6 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (portPerf?.config.damageText !== "off") RENDERER.drawDamageNumbers();
     portPerf?.pass("world");
 
-    // Put the image or text above its own ground pad and above airborne effects.
-    if(job && deliveryPadsReady() && dist(P,job.to)<330) {
-      const pictures = hiddenParcel() ? job.parcel.options : null;
-      ctx.save();ctx.textAlign='center';
-      ansPos(job.to).slice(0,deliveryPadCount()).forEach((p,i)=>{
-        ctx.save();uprightHere(p.x,p.y);
-        if (pictures) {
-          const picture = pictures[i].image;
-          listening.drawPicture(ctx, picture, p.x, p.y - 10, 70);
-          ctx.restore();
-          return;
-        }
-        const meaning=job.showMeaningT>0 && job.ans[i]===job.word;
-        ctx.strokeStyle='#fff4dd';ctx.lineWidth=2.5;
-        const text=job.rev?job.ans[i].zh:job.ans[i].jp, y=p.y+(meaning?0:8);
-        ctx.font=job.rev?UI.cargoFont(31,'700'):sceneAnswerFont(33);
-        const ready=job.rev || UI.answerFontReady(text,31,'700');
-        if(ready){
-          ctx.fillStyle=job.eliminatedIdx===i || job.wrong?.includes(i)?'#888899':'#161224';
-          const maxPadW = 190;
-          if (UI.fitText) {
-            UI.fitText(ctx, text, p.x, y, maxPadW, {
-              minSize: 18,
-              wrap: true,
-              stroke: true,
-              y1: meaning ? p.y - 7 : p.y - 1,
-              y2: meaning ? p.y + 7 : p.y + 15
-            });
-          } else {
-            ctx.strokeText(text,p.x,y);
-            ctx.fillText(text,p.x,y);
-          }
-        }
-        // 答錯時不標注當題中文釋義以防洩題
-        ctx.restore();
-      });ctx.restore();
-    }
     // 受傷、首領出場及送達字幕保留墨邊，避免與亮光混成一片。
     for (const t of texts) {
       if (t.delivery) {
@@ -9807,6 +10062,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         requestOverworldExit();
         return;
       }
+      if (state === "roam") { returnToSettlement(); return; }
       if (state === "won") { activateMenu("world"); return; }
       if (state === "lost") { activateMenu("menu"); return; }
       if (state === "play" || state === "pause") {
@@ -9901,8 +10157,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       else if (e.key === "Enter" || action === "interact" || action === "dash") { e.preventDefault(); confirmOverworld(); }
       return;
     }
-    if (state === "victory") {
-      if (["u", "d", "l", "r"].includes(action)) {
+    if (state === "victory" || state === "roam") {
+      if (state === "roam" && !e.repeat && (e.code === "Escape" || e.key === "Escape")) {
+        e.preventDefault();
+        returnToSettlement();
+        return;
+      }
+      if (["u", "d", "l", "r", "dash"].includes(action)) {
         e.preventDefault(); heldCodes.add(e.code); keys.add(action);
       }
       return;
@@ -10048,13 +10309,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
 
     // Instant 2D / 2.5D toggle. Do not let this touch start a movement joystick.
-    if (state === 'play' && hitButton(p, btnView)) {
+    if (state === "play" && hitButton(p, btnView)) {
       toggleViewMode();
       return;
     }
 
-    // 檢查右上角暫停鈕點擊
+    // 檢查右上角暫停鈕點擊。漫遊中它回到結算，不開戰鬥暫停。
     if (hitButton(p, btnPause)) {
+      if (state === "roam") { returnToSettlement(); return; }
       if (state === "play" || state === "pause") {
         togglePause();
         return;
@@ -10159,7 +10421,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       return;
     }
-    if (state === "victory") {
+    if (state === "victory" || state === "roam") {
+      if (hit(p, btnD)) { dash(); return; }
       if (!joy && (e.pointerType !== "mouse" || (p.x < W / 2 && p.y > 80))) {
         joy = { id: e.pointerId, x: p.x, y: p.y, dx: 0, dy: 0 };
       }
@@ -10271,6 +10534,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   let frameError = false;
   function recoverFrameError() {
     closeDeliveryDiagnostics("frame-error");
+    oilDrops.length = 0;
     frameError = false;
     inkTrail.reset(); sealNail.reset(); shikigami?.reset(); expansionSkills?.reset();
     bossCastStagger = { lastTelegraphAt: -99, lastActiveAt: -99 };
@@ -10416,6 +10680,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     // Never transfer accumulated play time across menus, pause or reading panels.
     if (state !== "play") simulationCarry = 0;
+    const hd2d = window.HD2D_A2;
+    const hd2dUpdateStart = hd2d ? performance.now() : 0;
     const perfUpdateStart = portPerf ? perfApi.clock() : 0;
     const perfOldX = portPerf ? P.x : 0, perfOldY = portPerf ? P.y : 0;
     if (holdPerfScene) {
@@ -10438,19 +10704,25 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     } else if (state === "victory") {
       simulationCarry = 0;
       updateVictorySequence(dt);
+    } else if (state === "roam") {
+      simulationCarry = 0;
+      updateVictoryRoam(dt);
+    } else if (state === "won" && victorySeq) {
+      coastKatanaWinds(dt);
     } else if (state === "overworld") {
       simulationCarry = 0;
       window.OVERWORLD.update(overworld, dt);
       if (overworldNoticeT > 0) overworldNoticeT = Math.max(0, overworldNoticeT - dt);
     if (overworldExitArmT > 0) overworldExitArmT = Math.max(0, overworldExitArmT - dt);
     }
+    hd2d?.updateTiming(now, performance.now() - hd2dUpdateStart);
     const shownParcel = job?.parcel && state === "play" && !tutorial && !artPending() && !isPortrait() && !CONTROLS.isOpen();
     listeningUI?.sync(shownParcel ? job.parcel : null, job?.reading === true);
     metaPanel?.sync(state === "menu" && !tutorial && !CONTROLS.isOpen(),
       state === "play" || state === "pause", metaGauge, canCastMeta(), state === "won" || state === "lost");
     // Noncombat rain carries on after the final Boss dies. It stops only when
     // leaving the run, pausing, or opening a reading/upgrade overlay.
-    if (!holdPerfScene && STAGE.id === "rain-port" && (state === "play" || state === "victory") &&
+    if (!holdPerfScene && STAGE.id === "rain-port" && (state === "play" || state === "victory" || state === "roam") &&
         !tutorial && !job?.reading && !bossQ?.reading) {
       const before=rainCycle.snapshot().level;
       const after=rainCycle.tick(wallDt);
@@ -10467,7 +10739,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // The compendium overlays its origin. A home visit must keep the cover
     // owned by the homepage, rather than entering the gameplay release path.
     const viewState = state === "codex" ? codexBack : state;
-    AUDIO.updateBgm(dt, tutorial ? "pause" : viewState, viewState === "overworld" ? 0 : elapsed, DAWN);
+    const musicState = tutorial ? "pause" : viewState === "roam" ? "won" : viewState;
+    AUDIO.updateBgm(dt, musicState, viewState === "overworld" ? 0 : elapsed, DAWN);
 
     if ((state === "won" || state === "lost") && !ended) {
       ended = true;
@@ -10504,7 +10777,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     btnE.y = btnD.y - 110;
     btnFusionHeld.x = btnE.x;
     btnFusionHeld.y = btnE.y - 85;
-    if (artPending()) {
+    const loading = artPending();
+    if (hd2d && (loading || viewState === "menu" || viewState === "overworld")) hd2d.idle();
+    if (loading) {
       ctx.save();
       const area = viewBounds(), cover = window.ART?.cover;
       ctx.fillStyle = '#080c1a'; ctx.fillRect(area.left,area.top,area.width,area.height);
@@ -10539,16 +10814,18 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     } else {
       window.releaseRunCover?.();
-      frameShakeOffset = RENDERER.getShakeOffset();
+      frameShakeOffset = RENDERER.getShakeOffset(hd2d?.visualRandom);
       const worldStart = portPerf ? perfApi.clock() : 0;
       portPerf?.pass("world");
-      drawWorld();
+      hd2d?.begin(STAGE.id, elapsed, P.x, P.y, tiltK(), runBounds, solids, activeChunks, worldSyncSignature, enemies.length, gems.length, !!job);
+      try { drawWorld(); }
+      finally { hd2d?.finish(); }
       if (portPerf) {
         worldMs = perfApi.clock()-worldStart;
         portPerf.time("world",worldMs);
         portPerf.pass("ui");
       }
-      if (state === "victory" || state === "lampout") {
+      if (state === "victory" || state === "roam" || state === "lampout") {
         const dawnP = victoryDawn();
         if (dawnP > 0) {
           const dawnGlow = ctx.createLinearGradient(0, 0, 0, H);
@@ -10560,7 +10837,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.fillRect(area.left, area.top, area.width, area.height);
           FX.glow(ctx, (area.left + area.right) / 2, area.top, 900, "#ffe0a4", 0.6 * dawnP);
         }
-      } else {
+      }
+      if (state !== "victory" && state !== "lampout") {
         const dashMax = Math.max(0.6, 1.8 - b.dash * 0.38);
         const bossHunt = elapsed >= DAWN && !bossEncounterComplete();
         UI.drawHud(
@@ -10568,6 +10846,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           job, hintT, orders, inter, bossQ, touch, joy, btnE, btnD, btnPause, WL, WI, b, nameT, GOAL_DELIVERIES,
           dashCd, dashMax, bossHunt, hudExtra(now / 1000)
         );
+        if (state === "roam") {
+          ctx.save();
+          ctx.textAlign = "right";
+          ctx.font = UI.readableFont(16, "700");
+          ctx.fillStyle = "#fff2ce";
+          ctx.fillText("返回結算", btnPause.x - 8, btnPause.y + btnPause.h / 2 + 6);
+          ctx.restore();
+        }
         let topBannerY = 68;
         // 反噬狀態常駐醒目提示：不扣油但禁止所有攻擊，明確顯示剩餘秒數。
         if (bossCurseRemaining > 0) {

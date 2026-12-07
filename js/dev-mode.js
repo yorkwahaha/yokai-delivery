@@ -4,7 +4,7 @@
 const OFFICIAL_KEY = "yokai-delivery-v1";
 const DEV_KEY = "yokai-delivery-dev-v1";
 const NOTE = "開發測試，不寫入正式進度";
-const BUILD_ID = "20261206-c3b6-1";
+const BUILD_ID = "20261207-final1-canvas";
 
 function hostnameOf(loc) {
   return String(loc && loc.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -21,7 +21,7 @@ function searchParams(loc) {
 }
 
 function isDevMode(loc) {
-  return (isLoopback(loc) || isSakuraPlaytest(loc) || isNightTownOniB4Lan(loc) || !!nightTownOniTest(loc)) &&
+  return (isLoopback(loc) || isHd2dLab(loc) || isSakuraPlaytest(loc) || isNightTownOniB4Lan(loc) || !!nightTownOniTest(loc)) &&
     searchParams(loc).get("dev") === "1";
 }
 
@@ -31,7 +31,7 @@ function isDeliveryTrial(loc) {
 
 function usesStandardRules(loc) {
   return !isDevMode(loc) || isDeliveryTrial(loc) || isMetaTrial(loc) || !!c3aFullRunVersion(loc) ||
-    !!nightTownOniTest(loc) || isUniversalBossLab(loc);
+    !!nightTownOniTest(loc) || isUniversalBossLab(loc) || isHd2dLab(loc);
 }
 
 function usesStandardSkillPool(loc) {
@@ -174,6 +174,12 @@ function isPrivateIPv4(loc) {
     (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31));
 }
 
+function isHd2dLab(loc) {
+  if (String(loc?.port) !== '8854' || (!isLoopback(loc) && !isPrivateIPv4(loc))) return false;
+  const params = searchParams(loc);
+  return params.size === 2 && params.get('dev') === '1' && params.get('hd2d') === 'a2';
+}
+
 // The preview server separately gates the assets used by this exact LAN review.
 function isNightTownOniB4Lan(loc) {
   if (!isPrivateIPv4(loc)) return false;
@@ -200,6 +206,7 @@ function isShikigamiEnabled(loc) {
 }
 
 function sessionKey(loc) {
+  if (isHd2dLab(loc)) return 'yokai-hd2d-a2-v1';
   if (c3aFullRunVersion(loc)) return "yokai-delivery-dev-c3a-full-v1";
   if (isMetaTrial(loc)) return "yokai-delivery-dev-meta-v1";
   return isDevMode(loc) ? DEV_KEY : OFFICIAL_KEY;
@@ -412,6 +419,7 @@ const api = {
   BUILD_ID,
   isLoopback,
   isDevMode,
+  isHd2dLab,
   isDeliveryTrial,
   usesStandardRules,
   usesStandardSkillPool,

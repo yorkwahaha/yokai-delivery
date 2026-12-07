@@ -1,8 +1,7 @@
-# 現行交接卡｜2026-11-28
+# 現行交接卡｜2026-12-07
 
-八關課堂試玩發布版。公開入口 https://yorkwahaha.github.io/yokai-delivery/ 。關卡正常逐關解鎖；現行發布規格十三招自第一關全部開放、沿用原隨機權重（無正式介紹或保底）；融合維持關閉，四主動槽，DEV guided draft 與錯峰仍隔離。
-
-- S5–8 現役圖與新四招圖、音訊已同步 canonical assets，原稿仍留本機。正式試玩不等於美術核准。
-- 下一步由使用者及學生自然試玩八關、回報難度、操作、美術、音色與效能，再按反饋逐項修改。
-- 現行測試與素材清冊以 TEST_SUITE_STATUS.md、ASSET_REGISTRY.json、ASSET_INVENTORY.json 為準。83 歷史測試與清理資料依 HISTORY_INDEX.json 回查。
-- 發行、提交和部署需另行取得授權；本次已獲八關試玩與十三招自第一關開放的發布授權。Stable Audio 3 商業使用須另核對 Community License 資格與註冊。
+- V0.4R.4-Final.1 已獲玩家 8/8 驗收，正式公開版仍使用 Canvas；HD-2D 留在本機隔離 DEV。現行規則見 AGENTS.md、roadmap 頂端及 HD2D_THREEJS_EXPERIMENT.md 結案段落。不要照已退休交接重新執行 R1～R4。
+- 下一個工程：跨 Agent A/B Phase 1～5 已完成，續做隔離實際專案 T4 與最終選型（scratch/agent-orchestration-bench/PLAN.md），取得使用者核准後才進 V0.5；C4 仍暫緩。Codex 暫停派工，額度與代理切換須遵守玩家授權。
+- DEV 8855 使用現行 overlay；唯一 Final.1 完整還原包為 scratch/hd2d-v04r-checkpoints/v04r4-final1-verified.zip。舊歷史報告只供查證，部分原始截圖已清理。
+- 公開課堂版八關正常逐關解鎖、十三招第一關起依原權重抽卡、融合關閉。現行素材、存檔與正式版本保護規則不變；發行、提交、部署需另獲授權。Stable Audio 3 商業授權及字型授權仍須確認。
+- 測試及素材入口：TEST_SUITE_STATUS.md、ASSET_REGISTRY.json、ASSET_INVENTORY.json、HISTORICAL_TESTS.json。

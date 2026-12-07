@@ -43,7 +43,7 @@ test('standard runs and the isolated preview open the next pickup corridor and o
     g.winStage();
     assert.equal(g.runSummary().highlight ?? '',standard?'剩 9 燈油時完成配送':'');
     const buttons=g.env.window.UI.endScreenButtons('won');
-    assert.deepEqual(Array.from(buttons,b=>b.id),standard?['world','restart']:['world']);
+    assert.deepEqual(Array.from(buttons,b=>b.id),standard?['world','restart','roam']:['world','roam']);
     const devSave=hostname==='localhost' && search.includes('dev=1');
     const official=g.env.localStorage.getItem('yokai-delivery-v1');
     const isolated=g.env.localStorage.getItem('yokai-delivery-dev-v1');

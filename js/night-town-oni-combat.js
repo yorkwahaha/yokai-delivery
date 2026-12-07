@@ -3,7 +3,7 @@
 ((root) => {
   const engage = 78, attackRange = 102, resumeChase = 120, bodyGap = 58;
   const pillarImpactRadius = 90, knockdownTime = 7;
-  const breakDamageMultiplier = 2, pillarMaxHits = 3, pillarRegenRate = .003;
+  const breakDamageMultiplier = 1.3, pillarMaxHits = 3, pillarRegenRate = .003;
   const defaultPillarReduction = 50;
   const formalPillarArmor = Object.freeze({intact:80,broken:50});
   const breachWarning = 1.45, breachRadius = 124;
@@ -879,7 +879,7 @@
   }
 
   const api = { supports, eligible, pursuit, engage, resumeChase, blocksPlayer, step, placePillar, drawPillar, drawPillarMarker, loadPillarArt,
-    vulnerability, regenerationRate, queueBreach, queueFinale, queueSmash, placeBreachWall, drawBreachWall, ensurePillar, prepareDuel,
+    vulnerability, regenerationRate, breakDamageMultiplier, queueBreach, queueFinale, queueSmash, placeBreachWall, drawBreachWall, ensurePillar, prepareDuel,
     planRing, walkRing, joinCrowd, walkCrowd, crowdInterval, stepCrowdSpawns, crowdRefillInterval, stepCrowdRefills,
     crowdSpawnPosition, recoveryFraming, hitSpectators, pillarArmor, defaultPillarReduction, formalPillarArmor };
   if (typeof module === "object" && module.exports) module.exports = api;

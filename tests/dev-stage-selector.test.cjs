@@ -67,6 +67,25 @@ test("dev sandbox records and finishes do not touch the official save", () => {
   assert.equal(dev.readProgress(storage, { hostname: "localhost", search: "" }).m["いぬ"], undefined);
 });
 
+test("HD-2D A2 runs standard rules on its dedicated private DEV save", () => {
+  const marker = "?dev=1&hd2d=a2";
+  for (const host of ["127.0.0.1", "192.168.50.107", "10.0.0.2"]) {
+    const entry = new URL(`http://${host}:8854/${marker}`);
+    assert.equal(dev.isHd2dLab(entry), true);
+    assert.equal(dev.isDevMode(entry), true);
+    assert.equal(dev.usesStandardRules(entry), true);
+    assert.equal(dev.usesStandardSkillPool(entry), true);
+    assert.equal(dev.sessionKey(entry), "yokai-hd2d-a2-v1");
+  }
+  const ordinary = ["https://example.com:8854/"+marker,"http://192.168.50.107:8853/"+marker,
+    "http://192.168.50.107:8854/","http://192.168.50.107:8854/"+marker+"&stageLab=1"];
+  for (const entry of ordinary) {
+    const loc = new URL(entry);
+    assert.equal(dev.isHd2dLab(loc), false);
+    assert.equal(dev.sessionKey(loc), dev.OFFICIAL_KEY);
+  }
+});
+
 test("normal entry still rejects a locked stage; dev can open 3, 5 and 8", () => {
   const locked = { dev: false, unlocked: false, nodes, getStage: stageOf };
   assert.equal(dev.canStart("sakura-pass", locked), false);

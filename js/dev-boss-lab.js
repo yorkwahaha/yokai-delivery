@@ -322,7 +322,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       return [`${s.title || "等候 Boss"}　HP ${fmt(s.hp)} / ${fmt(s.max)}　${s.result || ""}`,
         `減傷 ${s.armor}%　石柱 ${s.pillar}${s.healing ? "・回血中" : ""}　戰鬥 ${fmt(s.seconds)} 秒　破柱 ${fmt(s.breakSeconds)} 秒`,
         s.intactArmor != null ? `完整／破柱減傷 ${s.intactArmor}%／${s.brokenArmor}%` : "",
-        s.downSeconds > 0 ? `破防！傷害 ×2　剩餘 ${fmt(s.downSeconds)} 秒` : "",
+        s.downSeconds > 0 ? `破防！傷害 ×${s.downMultiplier}　剩餘 ${fmt(s.downSeconds)} 秒` : "",
         `原始傷害 ${fmt(s.raw)}　實扣 ${fmt(s.damage)}　護甲吸收 ${fmt(s.absorbed)}　回血 ${fmt(s.healed)}`,
         `七秒破防輸出 ${fmt(s.vulnerabilityDamage)}`,s.buildMessage,
         ...Object.entries(s.skills).map(([id,n])=>`${model.skills[id] || model.passives[id.replace("passive:","")]?.name || id}　${fmt(n)}`)].filter(Boolean).join("\n");

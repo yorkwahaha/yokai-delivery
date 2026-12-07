@@ -1053,13 +1053,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
     function releaseWebArea() {
       if (web?.area) web=null;
     }
-    function tick(dt,env) {
-      clock+=dt;
-      let due=false;
-      for (const id of ids) if (env.levels[id]>0) {
-        cooldowns[id]=Math.max(0,cooldowns[id]-dt);
-        due ||= cooldowns[id]===0;
-      }
+    function ageArt(dt) {
       for (const [e,mark] of cutMarks) if (clock>=mark.expires) {
         cutMarks.delete(e);
       }
@@ -1068,6 +1062,52 @@ const YOKAI_SKILL_EXPANSION = (() => {
       for (const [ball,ribbon] of ribbons) if ((ribbon.fade-=dt)<=0) ribbons.delete(ball);
       if (trails.length) trails=trails.filter(fx=>(fx.time-=dt)>0);
       if(bowTrail && (bowTrail.time-=dt)<=0)bowTrail=null;
+    }
+    function coast(dt,player,blocked) {
+      if(!(dt>0))return;
+      clock+=dt;
+      ageArt(dt);
+      if(bow && (bow.left-=dt)<=0)bow=null;
+      if(follow && (follow.left-=dt)<=0)follow=null;
+      for(const p of arrows){
+        const step=Math.min(dt,Math.max(0,p.travel)/p.s.speed);
+        p.x+=p.vx*step;p.y+=p.vy*step;p.travel-=p.s.speed*step;
+        if(!p.secondary && p.s.awakened && bowTrail){
+          bowTrail.length=Math.sqrt(gap(p,p.origin));bowTrail.time=.26;
+        }
+      }
+      arrows=arrows.filter(p=>p.travel>1e-5);
+      for(const p of balls){
+        const step=Math.min(dt,Math.max(0,p.life));
+        p.life-=dt;
+        p.x+=(p.vx??Math.cos(p.angle)*p.s.speed)*step;
+        p.y+=(p.vy??Math.sin(p.angle)*p.s.speed)*step;
+        p.spin+=step*(p.vx==null?8:Math.sign(Math.abs(p.vx)>1?p.vx:p.vy)*10);
+      }
+      balls=balls.filter(p=>p.life>0);
+      for(const p of shards){
+        const step=Math.min(dt,Math.max(0,p.life));
+        p.life-=dt;
+        p.x+=Math.cos(p.angle)*820*step;p.y+=Math.sin(p.angle)*820*step;
+      }
+      shards=shards.filter(p=>p.life>0);
+      if(web && (web.age+=dt)>=web.s.life)web=null;
+      for(const field of winds){
+        field.left-=dt;
+        field.spin-=dt*field.s.spinRate;
+        field.coasting=true;
+        if(player && blocked && field.left>0)driftWind(field,dt,{player,blocked});
+      }
+      winds=winds.filter(field=>field.left>0);
+    }
+    function tick(dt,env) {
+      clock+=dt;
+      let due=false;
+      for (const id of ids) if (env.levels[id]>0) {
+        cooldowns[id]=Math.max(0,cooldowns[id]-dt);
+        due ||= cooldowns[id]===0;
+      }
+      ageArt(dt);
       if (due || bow || follow || arrows.length || balls.length || shards.length || web || winds.length) {
         grid.rebuild(env.enemies);
         stepArrows(dt,env);
@@ -1162,7 +1202,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
         }
       }
       for (const wind of winds) draw.push({id:"wind_hole",event:"field",ground:true,x:wind.x,y:wind.y,
-        radius:wind.s.radius,angle:wind.spin,opacity:wind.s.field?.cuts ? Math.min(1,wind.left/.30) : 1,compressed:wind.compressed,awakened:wind.s.awakened,role:wind.role});
+        radius:wind.s.radius,angle:wind.spin,opacity:wind.coasting || wind.s.field?.cuts ? Math.min(1,wind.left/.30) : 1,compressed:wind.compressed,awakened:wind.s.awakened,role:wind.role});
       for (const field of winds) if (field.s.field?.cuts) {
         const fade=Math.min(1,field.left/.30);
         for (let i=0;i<5;i++) {
@@ -1208,7 +1248,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
         foreground:true,life:mark.expires-clock});
       return [...draw,...arrows,...balls,...shards,...flashes];
     }
-    return {tick,reset,suspend:clear,visuals,pull,slow,releaseWebArea,anchorDeath,
+    return {tick,coast,reset,suspend:clear,visuals,pull,slow,releaseWebArea,anchorDeath,
       inWebArea:()=>!!web?.area};
   }
 
