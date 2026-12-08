@@ -67,7 +67,7 @@ function completeDeliveries(game, count) {
   assert.equal(game.snapshot().state, 'play');
 }
 
-test('八關前三王不換曲、尾王實際登場只觸發一次決戰曲', () => {
+test('八關前三王不換曲、尾王解封才觸發一次決戰曲', () => {
   for (const [i, stage] of ALL_STAGES.entries()) {
     const game = bootStage(stage, 5100 + i);
     const count = () => game.audioCalls.filter(c => c === 'startBossMusic').length;
@@ -79,8 +79,22 @@ test('八關前三王不換曲、尾王實際登場只觸發一次決戰曲', ()
     assert.equal(count(), 0, `${stage} blocked final wave`);
     defeatWave(game, 0);
     reachWave(game, 3);
-    assert.equal(count(), 1, `${stage} final wave`);
-    assert.ok(liveOfficialBosses(game).some(e => e.final && e.shield));
+    assert.equal(count(), 0, `${stage} shielded final wave`);
+    const final = liveOfficialBosses(game).find(e => e.final && e.shield);
+    assert.ok(final);
+    const p = game.snapshot();
+    for(const e of liveOfficialBosses(game)) { e.x=p.x+1000; e.y=p.y; e.speed=0; }
+    final.x=p.x+100; final.y=p.y;
+    game.clearSolids(); game.setInvulnerability(5); game.update(.05);
+    const q=game.snapshot().bossQ;
+    assert.ok(q && q.word===final.word);
+    game.unlockBoss();
+    game.answerBoss(q.ans.findIndex(w=>w!==q.word));
+    assert.equal(count(),0,`${stage} wrong answer`);
+    game.setCurseSeconds(0); game.unlockBoss();
+    game.answerBoss(q.ans.indexOf(q.word));
+    assert.equal(final.shield,false);
+    assert.equal(count(),1,`${stage} correct final seal`);
     defeatWave(game, 3);
     defeatWave(game, 1);
     game.update(0.05);

@@ -75,12 +75,13 @@ test('P23 two bullets colliding simultaneously apply only one invulnerability hi
  assert.ok(g.snapshot().inv>0);
  assert.equal(g.snapshot().enemyBullets.length,0);
 });
-test('P23 safe Boss reading freezes hostile bullet position, lifetime and oil',()=>{
+test('Boss quiz in combat advances hostile bullets, time and oil',()=>{
  const g=battle(225);g.prepareBoss();
  const b=bullet(g,{dx:100,vx:-150,life:2}),p=g.snapshot();
  g.update(.05);
- near(g.snapshot().elapsed,p.elapsed);near(g.snapshot().oil,p.oil);
- near(b.x,p.x+100);near(b.life,2);
+ assert.ok(g.snapshot().bossQ);
+ near(g.snapshot().elapsed,p.elapsed+.05);assert.ok(g.snapshot().oil<p.oil);
+ near(b.x,p.x+92.5);near(b.life,1.95);
 });
 test('P23 Boss curse prevents sword attacks but does not grant bullet immunity',()=>{
  const g=battle(226);

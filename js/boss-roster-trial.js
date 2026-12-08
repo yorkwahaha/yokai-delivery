@@ -46,7 +46,7 @@ window.BOSS_ROSTER_TRIAL = (() => {
     const poses = images.get(enemy.trialBoss?.id);
     if (!poses) return null;
     const windingUp = enemy.hazard?.phase === "telegraph" || enemy.hazard?.phase === "active";
-    if (!enemy.shield && !enemy.dying && (windingUp || enemy.pose === "attack" || enemy.attackT > 0)
+    if ((!enemy.shield || enemy.sealedBasicT>0 || enemy.hazard?.kind==="oniBasic") && !enemy.dying && (windingUp || enemy.pose === "attack" || enemy.attackT > 0)
         && poses.attack.naturalWidth > 0) return poses.attack;
     return poses.idle.naturalWidth > 0 ? poses.idle : null;
   }

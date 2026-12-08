@@ -1115,6 +1115,7 @@ const MEDIA_REVISIONS = {
   "assets/img/stages/night-town/props/night-town__sakura.webp": "3e12eec863b60d3322dbcbd5",
   "assets/img/stages/night-town/props/night-town__seal-pillar.webp": "a6f4cb5fb85804ce9d2ea5fb",
   "assets/img/stages/night-town/props/night-town__torii.webp": "1aa6ac94059c85aaeee685db",
+  "assets/img/stages/night-town/scene/night-town__finisher.webp": "6f05b449593f5805dc6bd74c",
   "assets/img/stages/night-town/scene/night-town__house-shop.webp": "dd584fee0c1cb0cb94718ad4",
   "assets/img/stages/night-town/scene/night-town__house-shrine.webp": "3698802dfa7d8e4092b08a65",
   "assets/img/stages/night-town/scene/night-town__house-tavern.webp": "81e3465f890cd7b3fb1b6afc",

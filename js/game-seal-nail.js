@@ -122,13 +122,26 @@ window.GAME_SEAL_NAIL = (() => {
         if(staged)effect("fallout",wave.x,wave.y,wave.radius,wave.angle);
         onEvent?.("second");
       }
-      for(let i=0;i<pins.length;){
+      // Process existing pins first to preserve same-tick freed slots and cooldown.
+      // After that, also check a freshly deployed pin immediately for occupancy.
+      let deployed=false;
+      for(let i=0;;){
+        let fresh=false;
+        if(i>=pins.length){
+          if(deployed||pins.length>=cfg.maxPins||cooldown>1e-9||dashing||!start||!end||
+              Math.hypot(end.x-start.x,end.y-start.y)<=0.05)break;
+          deployed=true;fresh=true;
+          pins.push({x:start.x,y:start.y,life:cfg.life,maxLife:cfg.life,radius:cfg.radius,
+            triggerRadius:cfg.triggerRadius,angle:Math.atan2(end.y-start.y,end.x-start.x)});
+          cooldown=cfg.cooldown;onEvent?.("drop");
+          if(current!==revision)return;
+        }
         const pin=pins[i];
-        pin.life-=dt;
+        if(!fresh)pin.life-=dt;
         pin.radius=cfg.radius;
         pin.triggerRadius=cfg.triggerRadius;
         if(pin.life<=0){pins.splice(i,1);continue;}
-        // Only an eligible enemy center crossing the small trigger zone can detonate the mine.
+        // Occupancy, including the deployment frame, is sufficient.
         const trigger=enemies.find(e=>eligible(e)&&Math.hypot(e.x-pin.x,e.y-pin.y)<=cfg.triggerRadius);
         if(!trigger){i++;continue;}
         const {x,y}=pin;
@@ -145,15 +158,7 @@ window.GAME_SEAL_NAIL = (() => {
         }
         effect("break",x,y,cfg.radius,angle);
       }
-      // Deploy only on valid normal movement frames, never during dash.
-      // A stationary player cannot deploy new mines; existing mines remain armed.
-      // Idle and collision-stalled frames must not spend a cast.
-      if(pins.length<cfg.maxPins&&cooldown<=1e-9&&!dashing&&start&&end&&
-          Math.hypot(end.x-start.x,end.y-start.y)>0.05){
-        pins.push({x:start.x,y:start.y,life:cfg.life,maxLife:cfg.life,radius:cfg.radius,
-          triggerRadius:cfg.triggerRadius,angle:Math.atan2(end.y-start.y,end.x-start.x)});
-        cooldown=cfg.cooldown;onEvent?.("drop");
-      }
+
     }
     function paintMarker(ctx,img,x,y,size,alpha){
       if(!ready(img))return;

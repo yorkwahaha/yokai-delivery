@@ -307,7 +307,10 @@ def inventory(entries):
   if stage!='yomi':
    art_trials.update(f'assets/{kind}/delivery/{stage}/{i:02d}.{ext}' for i in range(1,21) for kind,ext in (('img','webp'),('audio','mp3')))
  expansion=json.loads((ROOT/'assets/img/skills/expansion-manifest.json').read_text(encoding='utf-8'))
- art_trials.add('assets/img/stages/night-town/props/night-town__life-oil.webp')
+ # Player approved the existing life-oil artwork on 2026-12-07.
+ selected.add('assets/img/stages/night-town/props/night-town__life-oil.webp')
+ # Player approved the finisher illustration and animation in R3 on 2026-12-08.
+ selected.add('assets/img/stages/night-town/scene/night-town__finisher.webp')
  art_trials.update(x['path'] for x in expansion['assets'].values())
  audio=json.loads((ROOT/'assets/audio/stage58-manifest.json').read_text(encoding='utf-8'))
  art_trials.update(x['path'] for x in audio['assets'])

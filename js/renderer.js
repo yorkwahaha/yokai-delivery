@@ -653,21 +653,7 @@ window.RENDERER = (() => {
       });
     }
   }
-  function drawDistrictLabels(chunks) {
-    for (const chunk of chunks) {
-      const cx=chunk.x+chunk.w/2,y=chunk.y+105;
-      window.VIEWPORT.upright(ctx,cx,y,()=>{
-        ctx.save();ctx.textAlign="center";
-        ctx.font="900 38px 'Kaisei Decol', 'Yokai Noto JP', 'Noto Sans JP', serif";
-        ctx.fillStyle="rgba(255,230,180,0.18)";ctx.fillText(chunk.name,cx,y);
-        ctx.font="bold 15px 'Zen Maru Gothic', sans-serif";
-        ctx.fillStyle="rgba(255,230,180,0.14)";ctx.fillText(`— ${chunk.sub || ""} —`,cx,y+24);
-        ctx.restore();
-      });
-    }
-  }
-
-  // 地名、鳥居與櫻樹跟底圖一起快取。
+  // 鳥居與櫻樹跟底圖一起快取。
   // Paint only this world-space region: leave cached overlapping pixels unchanged.
   // 相鄰磚共用整數像素邊，不重疊、不留縫，也不把邊緣像素拉寬來假裝無縫。
   function tileImage(c, imgOrPick, left, top, right, bottom, scale = 1) {
@@ -2255,15 +2241,17 @@ window.RENDERER = (() => {
       "'Yokai Noto JP', 'Noto Sans JP', 'Microsoft JhengHei', sans-serif",
       "'Yuji Syuku', 'Kaisei Decol', 'Yokai Noto JP', 'Noto Sans JP', serif"
     );
-    ctx.strokeStyle = "#e3d0a8";
-    ctx.lineWidth = 0.7;
+    const townSign = currentStageId() === "night-town";
+    ctx.strokeStyle = townSign ? "#19130f" : "#e3d0a8";
+    ctx.lineWidth = townSign ? 3 : 0.7;
+    ctx.lineJoin = "round";
     const S2_SIGNS = { building_port_warehouse: "港町倉庫", building_fish_workshop: "魚市工坊", building_port_tavern: "海潮酒肆", building_wharf_shop: "碼頭商屋", building_port_teahouse: "番所茶屋" };
     const signLabel = s2Building ? (S2_SIGNS[s2Building.id] || "港町商屋")
       : isFishWorkshop ? "魚市工坊"
       : h.bType === "port_fishmonger" ? "魚舖"
       : h.bType === "port_warehouse" ? "港町倉庫"
       : (HOUSE_NAMES[h.bType] || HOUSE_NAMES.house_shop);
-    ctx.fillStyle = "#e3d0a8";
+    ctx.fillStyle = townSign ? "#f4e5c5" : "#e3d0a8";
     if (portRole && !houseSprite) {
       ctx.fillText(window.PORT_ART_STATUS?.[portRole] === "error" ? "港圖載入失敗" : "港圖載入中", h.x, signY + 23, signW - 8);
     } else {
@@ -2506,7 +2494,7 @@ window.RENDERER = (() => {
       ? { idle: "shiomeIdle", attack: "shiomeAttack", w: 250, h: 220, ax: 125, ay: 205, scale: 0.48, nativeFacing: -1 }
       : { idle: "bossIdle", attack: "bossAttack", w: 350, h: 330, ax: 175, ay: 320,
           scale: e.final ? 0.67 : 0.60, nativeFacing: -1 };
-    const key = (!e.shield && e.pose === "attack") ? spec.attack : spec.idle;
+    const key = ((!e.shield || e.sealedBasicT>0) && e.pose === "attack") ? spec.attack : spec.idle;
     const img = window.PORT_ENEMIES?.[key];
     const motion = allowsMotion();
 
@@ -2717,7 +2705,7 @@ window.RENDERER = (() => {
     // 取得當前關卡對應的 sprite（優先 STAGE_ASSET_SLOTS，缺圖回落通用）
     const idleKey = getStageSpriteKey(e, "idle");
     const portMob = currentStageId() === "rain-port" && window.ART[idleKey]?.portMobHeight;
-    const useAttack = !e.shield && (e.pose === "attack" ||
+    const useAttack = (!e.shield || e.sealedBasicT>0) && (e.pose === "attack" ||
       (portMob && !e.dying && e.attackT > 0) ||
       (currentStageId() === "sakura-pass" && window.isSakuraCandidateEnabled?.() && (e.attackT > 0 || e.hazard?.phase === "active")));
     let spriteKey = idleKey;
@@ -6571,7 +6559,6 @@ window.RENDERER = (() => {
     getPortBounds,
     paintPortBoundedTerrain,
     drawPortSceneLayers,
-    drawDistrictLabels,
     drawScenerySprite,
     drawPlayer,
     drawFrame,

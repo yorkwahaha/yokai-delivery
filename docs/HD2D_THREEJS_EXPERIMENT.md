@@ -1,4 +1,176 @@
-# 《妖怪快遞社》水墨 HD-2D Three.js 實驗（V0.1–V0.4R.4）
+# 《妖怪快遞社》水墨 HD-2D Three.js 實驗（V0.1–V0.5）
+
+<a id="v05-e"></a>
+
+## 2026-12-08｜V0.5-E：核准渲染整合與比較入口（DEV；正式遷移暫 NO-GO）
+
+玩家 DR1 最終美術核准不再重做。E1 自然遊玩入口預設 B11/C11/D0/c-lite（七效果），只提供完整核准方案及全零原版比較，保留 Canvas 選擇、JSON 診斷、隔離存檔；fixed Lab 保留核准 B/C 子項診斷及舊 #space-b/c 相容，原版及 stress/profile 三零/off 鎖不變。入口仍嚴格兩參數 dev=1&hd2d=v04r，Canvas 選擇用 #canvas 或固定場景 #.../space/canvas，避免破壞門禁。正式公開學生版仍為 Canvas。E2 刪除 B3 開關、reliefVertex、setReliefDepth、頂點副本與動態幾何變形分支；舊 B3 位元4 fail-closed 遮掉，不再可啟用；原 V0.3 核准建築幾何、原樹木、素材、光影、C1/C2/C4/C-lite 不改。C3/D1–D4/舊景深候選已於 DR/DR1 退役，本輪未再施工。沒有清除仍可能用於回歸、來源或還原的歷史資料；未另建完整備份。
+
+- 修改隔離 `scratch/hd2d-v04r/{main,contract,environment,world,fixed-lab}.mjs`、`contract.test.mjs`；新增現役有界檢查 `check-v05-e.cjs`，無正式玩法/素材/音效/題庫修改。CodeGraph 語義 probe timeout，直接精讀 overlay；單 writer、未派其他模型。8855 模組即時供應，LAN 192.168.50.107:8855 首頁/固定頁/新 main 均 200，未重啟正式服務。Git HEAD 8e0bf27，master 與 origin/master 同步，原 8 個未提交 tracked 修改保留；scratch 為忽略路徑，尚未進 Git。未提交/推送/部署。
+- 契約17/17＋壓測3/3＝20/20，完整現行1752 PASS/0 FAIL/1 TODO（20.77s）。原 check-visual-dr.cjs 四場景 C-lite/精簡/原版像素恢復差0；calls34/30/31/41，triangles416/294/294/2618，無 pageerror/loss/fallback，sentinel不變；stress 三零/off。首批交易精確定位重疊被拒絕，無寫入，合併 import 修改後通過。B3 歷史幾何 oracle 改為明確退役位元遮罩與整合設定契約，現役原圖投影契約照舊。
+- E3 新增 compound 與 late 的 30 幀預熱＋180 幀渲染短測，late 按固定畫格索引推進相同尖峰，兩後端同固定遊戲負載、同視口/DPR、同初始 layout hash、分開新頁初始化；JSON 含 rAF FPS/1%low/P95/P99、CPU paint、可用 GPU timer、shader/preload/nav、上傳與回收、末幀 calls/triangles/sprite batches/紋理估算、負載指紋、fallback/context loss。隱藏/尺寸改變/20 秒逾時中止。Canvas 指標無 WebGL 量測視為 N/A，不是0；固定短測不是完整遊戲 FPS 或冷網路載入，Canvas 冷入口仍在隔離 overlay 內但無 GL context；獨立 raw JSON 保留真機證據。Chrome/RTX4090 D3D11 三組等負載 A/B：
+
+| 固定短測 | Canvas / HD-2D FPS | 1%low | P95/P99 ms (Canvas → HD-2D) | CPU paint ms | HD-2D GPU ms | HD-2D 末幀 calls/triangles/batches | 紋理估算 MiB |
+|---|---|---|---|---|---|---|---|
+| PC 1280×800 compound, 6敵/512玉 | 60.00 / 60.00 | 59.52/59.52 | 16.8/16.8 → 16.8/16.8 | 5.37/3.16 | .76 | 43/2464/18 | 26.83 |
+| PC 1280×800 late, 97敵/512玉 | 60.00 / 60.00 | 59.00/57.80 | 16.8/16.8 → 16.8/16.9 | 5.43/4.06 | 2.15 | 43/2872/23 | 68.40 |
+| PC Chrome touch 模擬 844×390 late | 60.00 / 60.00 | 59.52/58.31 | 16.8/16.8 → 16.8/16.8 | 3.64/4.07 | 1.43 | 53/3008/29 | 68.55 |
+
+三組 HD-2D 180 幀累積上傳約71.19/69.26/69.26 MiB、evictions0、loss0、fallback0；Three 預載約131/107/124ms；另次受控初始化 compileAsync 17.4ms、預載118.5ms，並非全部網站首載或真機保證。首輪面板 button 未回傳導致匯出初始化錯誤，修正；次輪 compound fixture 有 Chromium 未授權震動政策訊息、手機按鈕超出 viewport，新增有界捲動與44px觸控按鈕，僅將特定政策訊息另記且不吞 pageerror/其他 console error；失敗兩組定向重測均通過（最終 warnings=[]）。原 PC late 與自然入口已通過，不重跑。匯總腳本修正 compileAsyncMs 欄名，使用 raw 開場資料。觸控模擬 CPU paint 反較 Canvas 高約12%，不能外推 iPad。
+
+- E4 真正非 fixture 自然入口 PC Chrome 42 HD-2D 幀/0 Canvas；WASD x1350→1465.023，無 pageerror；人為 WebGL context loss 1 次自動回 Canvas，手動切回 HD-2D 成功。Canvas #canvas 41幀/0世界幀、0 GL context；手機 touch 模擬 11 世界幀/0回退、觸控點按進關。三組隔離 key yokai-hd2d-v04r-v1、學生 sentinel不變。另受控兩後端同種子取貨「はこ」/讀題/答題配送1次完整 gameplay snapshot 相同；石柱完整80%減傷/0.3%秒回血/原傷100實扣20，倒地實扣65、破後站立50，無回血，兩後端結果相同；6次受控小怪擊殺第6次掉1油、拾取45→50、剩0，兩後端同值。未自行跑完整自然長局；13招、抽卡、碰撞、Boss普攻/特殊攻擊/三撞石柱/破城/狂宴/圍觀、BGM/SFX、勝敗與實體手把仍須玩家整局核對；現行程式回歸與舊 V0.4R 證據不能代替 E 自然真人驗收。
+- 玩家同區網入口（橫向、同尺寸，按開始短測後匯出 JSON）：[第一關 HD-2D](http://192.168.50.107:8855/?dev=1&hd2d=v04r)、[第一關 Canvas](http://192.168.50.107:8855/?dev=1&hd2d=v04r#canvas)；[512玉 HD-2D](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#compound/space)／[Canvas](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#compound/space/canvas)；[大妖鬼 HD-2D](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#late/space)／[Canvas](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#late/space/canvas)。PC 將主機替換為127.0.0.1；iPad Safari 真機平均≥45 FPS 為硬門檻、穩定60為目標，須另檢查自然局冷啟動、慢幀及長局；實體手把/手機真機未驗。先 iPad BOSS A/B，再依證據做自然跑關，不改美術。
+- E5：**GO 隔離玩家驗收／NO-GO 正式遷移與發布**。目前只支援 night-town/tilt .60，其他關卡安全走 Canvas。實際 Three 0.187.0 在 scratch/hd2d-lab/node_modules，不在根 package/lock；8855 server 以 runtime.patch/r4.patch 套 11 個共用 JS overlay、替換 HTML/停用 ServiceWorker、供應 Three/批次/RNG/CSS/worker/atlas。正式 GitHub Pages 不能依賴本機 server patch、忽略 scratch 或 DEV fixture。若通過真機及整局驗收，下一切片先將最小世界 renderer 模組/資源、11個接點及 feature gate 以可審查的正式模組與固定依賴/授權落地；維持 RNG 隔離、Canvas 立即可用且低效能不預熱 GL、資產清冊、版本 cache/SW 與存檔相容、靜態部署驗證；不要將固定場景、測試 hook 或舊候選混入學生版。先做第一關可選 HD-2D，第二至八關須逐關地形/遮蔽、獨有 boss/技能/UI、負載、觸控及結算驗收，成本尚未量化，不先切換。保留 Canvas 長期相容備援。未獲玩家授權不提交部署。
+
+<a id="v05-dr1"></a>
+
+## 2026-12-08｜V0.5-DR1 C-lite 收尾（玩家最終美術核准）
+
+玩家最終驗收：通過，其他意見無。B11/C11/D0/c-lite 為最新核准美術組合，草木維持移除；DR1 美術結案，不再重複精修。後續進入 V0.5-E 整體整合與實機效能驗證；本次僅更新紀錄，不改程式預設，不提交推送部署。
+
+玩家選C，但要求上方霧量降至A；草木僅在近乎免費時保留。C-lite沿用A的遠景強度.72、起止.14/.52、線性RGB[.34,.43,.47]，保留C近景.64/邊緣.35及原戰鬥核心保護。唯一景深選項off/c-lite，舊#space、#space-b、#space-c均指向C-lite，#candidate為B11/C11/off精簡基線。舊A/B/C候選定義移除。原版及壓測仍三零/off。
+- 草木單獨對照舊C，四場景各48次固定同步畫格：夜景calls34→35、triangles416→432、耗時.8→.7ms；店前30→32、294→326、.6→.6；店後31→33、294→326、.6→.6；touch戰鬥41→43、2618→2634、2.2→2.3。穩態upload/instances/programs不變。因效益有限且有額外呼叫及iPad未驗證，採保守判定移除微擺、試作樹木、開關、shader及相關測試；原圖及原地圖樹木不改。舊D mask一律0。
+- 最終check-visual-dr.cjs四場景通過，C-lite單開calls/triangles/instances/upload/programs均同精簡基線，夜景34、店前30、店後31、戰鬥41 calls；與基線平均通道差9.20/10.09/10.20/8.08，兩基線恢復均0通道差；無error/fallback/context loss，存檔sentinel不變。16次交錯同步中位.9→.6/.6→.6/.6→.6/2.3→2.4ms，非真機FPS。舊入口及壓測鎖定通過；契約17/17，完整回歸1752 PASS/0 FAIL/1 TODO（20.78s）。兩次交易因重複匹配/版本過期拒絕，重新定位後成功，無部分寫入。未自然長局、未改正式Canvas、玩法、碰撞、音效、題庫，未提交推送部署。
+- [夜景](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/space)、[店前](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#front/space)、[店後](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#behind/space)、[戰鬥](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late/space)。玩家已確認霧量通過，iPad真機效能仍待驗；下方DR為歷史收據。
+
+<a id="v05-dr"></a>
+
+## 2026-12-08｜V0.5-DR 精簡與三種空氣透視候選（待玩家驗收）
+
+依玩家同意執行後續修正。實際刪除 C3 角色融景 shader、D1 細分地面網格、D2 UV 拆層/放大、舊 D3 兩片局部弱霧、D4 四點貼圖柔焦與相應開關、快取及舊 D 測試腳本。保留草木微擺及其獨立開關；舊 D 位元僅保留 motion=4，舊 C3 位元遮掉，防止舊遮罩重啟落選效果。B11/C11/D0、景深 off 為精簡核准基線，原版/壓測三零且景深 off；原 B3 試驗開關仍保留。未改正式 Canvas、原始美術素材、碰撞、戰鬥規則、題庫、音效；未部署。
+- DR3/4：地面及屋舍/景物材質依世界座標和相機深度，在光照後做空氣透視混色；保留原有貼圖取樣、輪廓、alpha、比例，無貼圖柔焦、全螢幕 postprocess、額外 draw pass 或相機位移。保護玩家165–300、Boss195–340 世界單位漸變區；景物採落腳錨點判斷保護，角色/怪物/技能/HUD不進新 shader。A 淡墨遠景（far .72/near .18），B 濃墨霧境（.91/.33），C 劇場式濃淡（.83/.64、edge .35），均為候選；實際屬空氣透視而非光學散景。C2/B4 原有核准效果保留。草木沿用既有櫻樹及根部固定微擺，未加花瓣/落葉等新特效，集中驗收景深。
+- 入口：[夜景 A](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/space)、[夜景 B](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/space-b)、[夜景 C](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/space-c)、[店前](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#front/space)、[店後](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#behind/space)、[戰鬥](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late/space)。同場景可切換「霧化景深」關閉/A/B/C及草木；切換場景保存景深方案；#candidate 精簡基線。
+- check-visual-dr.cjs：PC夜景/店前/店後、touch模擬戰鬥均獨立比較A/B/C；與精簡基線平均色彩通道差 A 6.04–8.10、B 10.88–15.03、C 9.25–12.39（0–255），候選彼此平均差3.34–6.92；此為工程差異證據，非美術核准。兩基線最終恢復0通道差，無error/loss/fallback，存檔sentinel不變。關閉C4及景深、730ms獨立樹冠動態12531–24657通道變化。B/C入口、stress鎖定亦通過（未開始壓測戰鬥）。景深單開 calls/triangles/instances/upload/programs 與基線一致；A+樹夜景34→35、店前30→32、店後31→33、戰鬥41→43 calls；16次固定畫格同步中位0.6→0.6、0.6→0.6、0.5→0.6、2.7→2.2ms（波動，非真機FPS或速度提升證明）。契約17/17、完整回歸1752 PASS/0 FAIL/1 TODO（21.31s）。初次載入因C3選項殘留引號超時，定位後修正，重測通過。未跑自然長局、未提交推送部署。
+- 下一步：玩家在正常遊戲尺寸比較 A/B/C，僅保留有明顯水墨空間感且不影響戰鬥的方案；iPad效能待真機。舊D.5及早期收據為歷史，不再作當前入口/遮罩規格。
+
+## 2026-12-08｜D.5 玩家實戰否決與方向修正
+
+玩家最新回饋優先於早期靜態驗收及工程測試：D1僅陰影角度改變，可有可無；D2上層放大意義不明；D3草木微擺尚可，無樹時無感、局部霧流完全看不出；D4是最想要的功能，但目前像近視失焦（玩家截圖），不像霧化景深；C3角色融景實際遊戲亦看不出差異。D.5工程通過不等於美術核准，C3先前核准須撤回/重新評估。當時尚未批准刪除程式；後續玩家已同意，施工見上方 DR 收據。
+- 下一輪提案：淘汰C3、D1、D2、D3現有霧流及D4貼圖柔焦，保留可見的草木微擺；先以B11/C11（C1+C2+C4）為建議保留基線，不自動修改預設或遮罩契約。原測試版本暫供追溯。
+- 高優先：重做水墨霧化空間景深，以世界距離/相機深度、遠景空氣透視、前中後景清楚分界、近景遮擋及戰鬥焦點保護，避免整張建築貼圖模糊或變形。避免重複堆疊弱色調效果。先做少量明顯不同的A/B方案，正常遊戲尺寸一眼可辨才保留；玩家實戰回饋優先，不以像素差或測試數量替代美術價值。
+- 本次僅記錄玩家回饋與提案，不修改程式、預設、素材、碰撞，不提交推送部署。後續清理與新原型待玩家確認。
+
+<a id="v05-d5"></a>
+
+## V0.5-D.5｜D1～D4 集中整合（2026-12-08，待玩家一次驗收）
+
+依玩家要求一次完成D2～D5，不逐項停工；D1/D2沿用既有候選，D3/D4新增，D5是整合驗證而非第五個視覺效果。D獨立mask 1/2/4/8，全開15；B11/C15/D0仍為最新玩家核准版、B11/C15/D15新候選；原版與stress/profile三0。#candidate核准對照、#space D1～D4全開。獨立overlay，正式Canvas、規則、碰撞、音效、素材檔、題庫不改。
+- D3：原街區取景沒有原生櫻樹，因此僅在D3啟用時於第一街區選擇少量固定錨點、避開已發佈屋舍與景物，沿用prop_sakura，寬82，純渲染不加碰撞；後方重疊時降低透明度。上端以雙正弦頂點變形（最大約6.1%局部寬度），下端固定；D2開啟時也可拆層。陰影維持靜態近似，不每幀重算。兩片360×138局部墨霧靠近燈籠、沿用原霧shader及玩家/Boss安全區；獨立視覺時鐘，不推進遊戲；關霧仍可單獨看樹冠。
+- D4：遠近非戰鬥景物才做貼圖內部四點透明度加權柔化，最多5世界單位取樣偏移；保留alpha輪廓，不處理玩家、敵人、Boss、技能、HUD、石燈籠及玩家190/Boss220單位內景物；不做全屏景深、額外render pass或相機位移。屬物件選擇式柔焦原型，不是真正光學景深。
+- D5：Chrome PC夜景/店前/店後及touch戰鬥四場景D1/D2/D3/D4獨立測試、夜景16種mask全部通過、四場景D3關霧且C4關閉時730ms純樹冠動態12920–24616色彩通道改變，開霧及樹冠13105–98629通道改變；2–3棵樹、2片霧、D4單開5–6物件柔焦。固定畫格最終原版及B+C回復均0差異；追加初測店後基線自身連續重繪2通道微差，測試改為以實測基線噪聲上限（最多4通道且每通道最多1級）比較，末次仍全部精確0。零fallback/loss/page error、學生sentinel與玩家相機不變。街道向右12幀由1462→1508，D15維持；stress A只驗三0入口不開戰。
+- D0→D15最終固定畫格：calls夜景34→50、店前30→42、店後31→43、touch戰鬥41→56；triangles 416→1252、294→1492、294→1492、2618→3454。D4不增calls，instances及穩態upload/programs不增；首次使用櫻樹可能需紋理上傳。16次交錯paint+gl.finish中位0.7→0.6、0.5→0.6、0.6→0.6、2.1→2.4ms；非iPad FPS，不能保證效能。契約17/17、完整回歸1752 PASS/0 FAIL/1 TODO（19.28s）。未跑自然長局，未新增完整備份、未提交推送部署。
+- [夜景（觀察動態5秒）](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/space) · [街道](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#walk/space) · [店前](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#front/space) · [店後](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#behind/space) · [戰鬥](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late/space)。一次集中驗收D1～D4及整體效果；iPad真機效能待驗。下方D1/D2收據屬歷史版本，舊D3數值代表mask=3，而非D3效果。
+
+<a id="v05-d12"></a>
+
+## V0.5-D.1／D.2｜場景立體化小原型（2026-12-08，待玩家驗收）
+
+隔離 overlay contract/main/world/fixed-lab、契約與 check-visual-d.cjs；D 獨立 mask1/2，核准B11/C15/D0、新候選B11/C15/D3、原版及 stress/profile 三遮罩0。#candidate 保持已核准，#space 開新候選。正式 Canvas、碰撞、玩法、技能、素材、音效、題庫不改。
+- D1：第一街區最多9張512地面 tile，8×8細分、81頂點/128三角形，邊緣0、內部負高度最多40；沿相機射線補償投影，保地面貼圖接縫、角色/警示/地面貼花原座標，重算法線呈現受光。這是真實渲染網格而非C1亮度浮紋，但非可行走高度、石階或完整地形重製；若人審無感不硬做。
+- D2：商店／神社採既有 relief 的原貼圖UV分段，酒屋／櫻樹採細分plane；屋頂/樹冠與下半部獨立material group，共用原貼圖，上段外展、抬升與深度位移，下段保留落腳錨點；玩家在後方時只上段額外漸淡，仍保原遮蔽排序，B3未採用且互斥。不宣稱已有原畫語意分割或完整3D模型。幾何及材質按既有生命週期快取釋放。
+- 受控Chrome PC lantern/front/behind、touch late，固定C4視覺時鐘做像素比較：4場景原版、B+C往返逐像素一致，D1/D2獨立均有可見像素差，0回退/loss/page error，學生存檔sentinel、玩家及相機不變。D1 6–9張 tile、486–729頂點，D2 6–9個物件；店後與戰鬥各有1個上層淡化，店前0。stress A僅入口三0鎖定，不開戰。
+- B11/C15/D0→D3穩態：夜景calls34→42、triangles416→1200；店前30→36、294→1456；店後31→37、294→1456；戰鬥41→47、2618→3402。D1 calls不增；D2增加6–8。各場景 instances/texture upload/programs不增（戰鬥1173/387072bytes/6）。各16次交錯 paint+gl.finish 中位數夜景0.7→0.6ms、店前0.6→0.6、店後0.6→0.6、touch戰鬥2.8→3.6；非GPU獨立耗時或iPad實機FPS，不宣稱免費。
+- 契約16/16，四場景瀏覽器短測及stress入口鎖定通過；現行回歸1752 PASS/0 FAIL/1 TODO（18.70s）。前輪兩次多重匹配均交易拒絕未寫入，本輪以唯一呼叫錨點與版本圍欄成功，未派額外Agent、未新增完整備份。8855實際載入新候選，不重啟、不提交推送部署。
+- [夜景](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/space) · [街道](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#walk/space) · [店前](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#front/space) · [店後](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#behind/space) · [戰鬥](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late/space)。此為D1/D2當時施工收據；後續D3/D4/D5見上段，iPad全開效能仍待實機驗證。
+
+<a id="v05-c1"></a>
+
+## V0.5-C.1｜四項視覺效果（2026-12-08，玩家核准 5/5）
+
+2026-12-08 玩家集中實機驗收：C1 地面材質與浮紋、C2 前中後景、C3 角色融景、C4 燈火動態、全開整體水墨 HD-2D 與戰鬥辨識度，全部通過；其他意見無。C.1 美術階段結案，B11/C15 為最新玩家核准組合，B11/C0 保留上一階段核准對照，B0/C0 保留原版與壓測基線。既有 candidate URL／開關保留相容，不改程式預設、不發布正式 Canvas。iPad 全開效能仍待實機確認；不因美術通過宣告效能結案。
+
+只改隔離 overlay：contract/main/world/fixed-lab 與契約、短測腳本；B核准 mask11、B3不採用、C獨立mask 1/2/4/8（全開15）。原版B0/C0，核准B11/C0，新候選B11/C15；stress/profile鎖雙0。正式 Canvas、遊戲規則、數值、素材、音效、題庫不改。
+- C1：既有512地面 raster 亮度差分、每片段額外兩次取樣，局部浮紋明暗；不改幾何高度、碰撞、UV或原材質。C2：依景物落腳深度作遠景青灰融色、前景色階壓深，保留原遮蔽排序及建築幾何；初版平均通道差0.077/255偏弱，一次修正後夜景0.697、店前0.818、戰鬥0.684，仍非新建模或真正景深；若玩家無感停止。C3：角色下緣漸進冷墨色融合，批次與獨立角色 portrait 同步，不改透明度、技能、HUD；單角色改變區域小，待近看。C4：既有石燈籠 point light 與燈暈以獨立視覺時間及位置相位微動；夜景新增3秒純渲染觀察，不推進遊戲。未加入草木／新粒子，先驗燈火。
+- Chrome固定 PC lantern/front、touch 模擬 late：B11/C15初始入口與四單獨C開關正常，C關閉回B11及原版B0皆逐像素恢復；玩家、相機不變，零page errors/fallback/context loss，學生存檔sentinel不變。C1全畫面平均通道差2.43–3.22/255，C2 0.68–0.82，C3戰鬥178242通道改變；C4靜止夜景370ms兩次畫格293401通道改變。不是美術人審。stress A 只查入口鎖定，未開戰。
+- B11→B11/C15：夜景calls34、instances13、triangles416、programs5、上傳0；店前30/10/294/5/0；戰鬥41/1173/2618/6/387072 bytes，全部不增加。同次交錯固定畫格各16次 paint+gl.finish 中位數0.8→0.6、0.7→0.6、2.0→2.1ms；非實機FPS、GPU單獨耗時或完整戰鬥保證。C1額外片段取樣成本仍需iPad實機驗收。
+- 專項 contract 15/15、check-visual-c.cjs 三場景及stress鎖定通過；現行回歸1752 PASS/0 FAIL/1 TODO（18.38s）。首輪瀏覽器臨時腳本因ESM require失敗，改createRequire後通過，未更動既有oracle。CodeGraph未索引scratch，改局部原碼。8855已實際載入新候選，未重啟、提交、推送、部署；不增完整備份。單writer未派額外Agent。
+- 玩家入口 [夜景](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/candidate) · [街道](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#walk/candidate) · [店前](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#front/candidate) · [戰鬥](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late/candidate)。本組已獲玩家5/5核准；停止重複微調 C1–C4。後續可另評估真正前中後景素材拆層及局部立體地形，但非本次核准範圍，不自動啟動。
+
+<a id="v05-district-label-removal"></a>
+
+## 共用地圖浮字清理（2026-12-08）
+
+玩家截圖在靜止時可見淡地區字樣。根因為 `drawDistrictLabels(activeChunks)`：地名 alpha .18、帶破折號副標題 alpha .14，原先探索地面有意繪製；Three.js 另透過 district decal 提交。移除 js/game.js 呼叫、js/renderer.js 函式及匯出、runtime.patch 對應分支，不改素材、地區資料或其他文字 UI。11模組重建及兩套語法檢查通過。隔離8855 PID62000→26204，HTTP200、實際供應程式無浮字、A.2a/A.3/A.4保留。PC/touch Chrome 夜景先 Three.js 再 Canvas：無 district、函式 undefined、Three.js label/lantern-glow/player/shadow保留、mask11、無錯誤/loss、正式存檔sentinel不變。完整1752 PASS/0 FAIL/1 TODO（18.27s）。本機共用正式原始碼已修，尚未提交部署；玩家實機視覺確認待刷新。無新增備份。
+
+<a id="v05-b-approved"></a>
+
+## V0.5-B.5｜玩家美術驗收 4/5／核准組合
+
+2026-12-08 玩家 B1、B2、B4、整體通過，B3 不通過：「建築物深度只是影子的角度稍微不同 其他沒變化，是最看不出效果的。其他幾個有把層次加強 但建築深度感覺不需要」。B3 不採用、不再追加精修；僅保留原獨立開關作標記實驗對照。原建築幾何保留。核准效果全開 mask11（1|2|8），原版0，手動實驗組合可至15，既有 #lantern/all、#walk/all、#late/all 現在開核准組合。壓測仍鎖0。專項17/17；Chrome PC/touch UI 11→15→11→0→11，核准組合各次像素完全相同、B3自動關閉、0 context loss/page error。正式學生版不變、未提交部署、未重啟。B 階段美術結案；核准組合 iPad 真機效能待複驗，開場慢幀仍是技術債。
+
+<a id="v05-b5"></a>
+
+## V0.5-B.1a～B.4｜獨立開關與 B.5 集中驗收（候選）
+
+玩家認可 B1 夜晚方向，但怪太多看不到石燈籠；授權四項一起施工、獨立開關、B5 一次人審。
+- B1：保留冷暖光，既有四點光源半徑 320→350；接回 native FX.glow 的 64×64 共用 raster，alpha .44、46×46 世界尺寸，至多四個可見燈暈依石燈籠深度排序。隔離 LAN 診斷兩座燈籠共享 16 KiB 紋理，3016 非透明像素。
+- B2：既有 shadow 寬×1.10、深×1.18、alpha×1.23（上限.55），不增加影子實例或改碰撞。B3：既有店家／神社 relief 負深度增加20%，相機射線上的頂點保持投影輪廓、地面夾限；切換才重算頂點／法線、更新陰影，無新建築素材。B4：三張既有霧層遠中近倍率1.35/.83/.48、青墨 tint，排序移到角色和戰鬥貼圖之前；不新增全螢幕 pass。
+- Visual mask 1/2/4/8，可任意組合。全部關閉0、全部開啟15；原版預設，stress/profile 鎖0並隱藏控制，未知值安全回0。所有候選只在隔離 overlay 生效。#lantern/all 無怪近燈固定場景；#walk/all 方向按鈕每次12模擬幀、總300幀受控短步（非完整自由漫遊），店前／店後按鈕比較遮蔽，重開重置；#late/all 大妖鬼固定戰鬥畫格。
+- Chrome PC/touch 各 lantern/front/late，實際 UI 四獨立開關及全開/全關六組均通過。穩態 draw calls 32→34、28→30、39→41（兩裝置相同），instances各+2、triangles各+4、shader programs 不增；四個效果獨立均有可見差異，回0逐像素一致、camera/player不變、零 page errors/context loss/fallback，正式存檔 sentinel 不變。LAN walk 玩家座標 [1462,1041.6]→[1508,1087.6]、0敵、遮蔽按鈕可用；stress未開始且鎖原版。非 iPad Safari 真機 FPS 證明。首輪擷取在不同 WebGL 畫格導致黑圖，修正同呼叫擷取；第二輪 same-document hash 未重載導致逾時，改獨立頁面完成；保留失敗原因。初始編輯因 environment 混合換行被整批拒絕，read revision fenced write 正規化，無其他改動。
+- 專項17/17、完整1752 PASS/0 FAIL/1 TODO（20.02s）。直接單 writer，無額外 Agent 派工。8855 即時供應，不重啟、不提交推送部署。原 Final.1 還原包留存；候選僅技術驗證，等玩家集中視覺／手感。B3 只增強現有浮雕，不宣稱全場景3D重製。開場慢幀仍為技術債。
+- [PC 夜景](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/all) · [PC 街道](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#walk/all) · [PC 戰鬥](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#late/all) · [iPad 夜景](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#lantern/all)。
+
+<a id="v05-b1"></a>
+
+## V0.5-B.1｜墨夜暖燈（候選，待玩家美術驗收）
+
+2026-12-08 玩家同意先進入視覺階段。V0.5-A 階段性結案而非完整效能達標：最新 iPad B 60s 實測 54.73 FPS（原52.77）、前10秒44.04（原42.93）、後50秒56.87（原54.74）、1% low24.26（原24.24）、最大間隔75ms（原68），總上傳1885686960 bytes（原4868142768，−61.3%），0 fallback/context loss。實機操作路徑、戰況不同且版本欄沿用，不能視為嚴格配對；保留開場慢幀技術債、不強制重跑 A/C/D。不宣稱玩家已核准全部視覺手感。
+- B1 只用現有光源與霧層，冷環境、暖燈籠與提燈，角色受光略增冷暖反差，保留原貼圖、墨線、和紙材質、tilt=.60、深度與物件投影、技能/UI、正式 Canvas。新增共享 actor tint uniforms 並同步 painted portrait 色調；沒有新增 mesh、光源、霧層、後製 pass 或紋理素材。原版預設，未知 style 回原版，固定 stress/profile 永遠使用原版（不改既有測量契約）。
+- 固定場景入口採既有兩 query 參數門禁與 #compound/ink、#late/ink、#front/ink、#behind/ink、#player/ink 等 hash；光影選單可即時比較原版／墨夜暖燈。初次 query visual=ink 被既有 gate 307 去掉，定向改 hash，不放寬門禁。第一次 exact edit 多重匹配被 transactional 拒絕、無寫入，改唯一位置後完成。
+- Chrome 固定 compound 同畫格 original→ink→original：PC 41 calls、1062 instances、2464 triangles、5 programs、70 textures 均不變；touch 41 calls、1061 instances、2462 triangles、5 programs、69 textures 均不變。色彩通道平均差 4.26/255、回原版 0 changed channels（兩裝置）。相同 camera、placement、無錯誤/context loss、正式存檔 sentinel 不變。LAN late/ink 確認使用候選、操作實際選單往返成功，stress B 入口原版鎖定且不啟動戰鬥。這是固定畫格技術驗證，不是 Safari FPS 或美術人審。
+- 來源 scratch/hd2d-v04r/{contract.mjs,world.mjs,main.mjs,fixed-lab.mjs,contract.test.mjs}。15/15 專項、1752 PASS/0 FAIL/1 TODO（23.65s）；現行 8855 即時供應模組，不需重啟。保留唯一 Final.1 還原包，未提交、推送、部署。直接單 writer，無額外 agent 派工。先讓玩家檢視光影方向、墨線、敵我及技能辨識；下一候選 B2 場景深度/接地陰影，依玩家回饋再決定，不同時堆疊未核准的視覺變更。
+
+<a id="v05-a4"></a>
+
+## V0.5-A.4｜大妖鬼有界合成圖層裁剪（候選，已整合 DEV）
+
+- Boss 常態動作已直接使用 atlas，剩餘 boss raster 需保留原 native painter 與人物 anchor。初版保守排除破甲/恐懼/冰凍，固定 A 300 幀對照 47128576→47128576 bytes，未達改善門檻；診斷顯示 118 個 raster 全有額外效果、無冰凍，分布 recover_slam 33、idle 1、run_start 17、run 22、telegraph_basic 27、active_basic 14、recovery_basic 4。查核 native paintMarks 破甲圖示最多寬 36，位於本體 256 的範圍內。
+- 單次定向修正：只在 coarse pointer 對 night-town-oni 已審核、無冰凍/恐懼的有界 atlas pose 裁剪左右透明邊，保留原 anchor、top、全高370、原採樣格與4 texels gutter/16 texels 對齊；允許破甲小圖示；dash/recover_dash/spin/recover_spin/windup_spin、未知 pose、素材未就緒回原幅。沒有修改 native painter、人物動作、技能數值、場景美術、正式 Canvas 或 PC 路徑。
+- 固定 A 300 模擬幀，151 entities（含王）、512 玉、四招 Lv5，六組 geometry hash 完全相同；boss raster active 118/118、draw calls 55438/55438。Boss 紋理 47128576→18853888 bytes（−60.0%），全體 533124812→504850124（−5.3%），boss raster pixels 10995712→3927040（−64.3%）。118 張合成 raster 逐張還原到原取樣格，560268 個可見像素，alpha exact、premult RGB exact、0 lost pixels、0 affected pixels；零 fallback/context loss/page error，學生 sentinel 未變。非整局或 Safari FPS 證明；未測全體動態 pose，所以不推廣裁剪至複雜動作。
+- 來源 scratch/hd2d-v04r/{contract.mjs,main.mjs,runtime.patch,contract.test.mjs,check-boss-crop.cjs}。14/14 專項、1752 PASS/0 FAIL/1 TODO（21.86s），重建 runtime 11 模組及語法驗證通過。受核准集中重啟隔離 8855，最終 PID 62000，LAN 200、main/contract/world SHA256 與本機相同，served fixed-game 含 A.2a/A.3/A.4 最終呼叫（新版 guard 已確認）。未提交推送部署；HEAD 8e0bf27，六個既有 dirty tracked paths 保留，唯一 Final.1 還原包仍 442453427 bytes。直接單 writer、無額外 agent 派工。
+- 實機門檻：優先 iPad [B 組](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/B) 60秒（妖毬主改善），有餘力再 [A 組](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A) 複驗 Boss/開場；不要求 PC 或 C/D 重跑。舊 V0.4R.4 版本欄沿用，需刷新重開，非同路徑/同 layout 不視為嚴格配對。待實機確認後決定是否進入 V0.5-B 水墨視覺階段，開場慢幀仍未確證修復。
+
+<a id="v05-a3"></a>
+
+## V0.5-A.3｜妖毬殘影透明區裁剪（候選）
+
+- B 組 iPad 原始 ice-trail 約 55.8% 紋理流量；native singleColorIceBand/iceBand 已快取，瓶頸是 wideTrail 將全體 runs 的聯集分成至多 640 world-unit 原 raster tiles，每幀重畫及全幅 GPU upload。僅 coarse pointer 使用 cropIceTrailTile，保留原 raster pixel lattice、原生裁牆/evenodd/alpha/接縫及 draw order，依原 painter 最大 clip bounds 加 4 texels gutter、對齊 16 texels；每舊 tile 最多一個 crop、空 tile 省略，invalid bounds 回原 tile。PC 原路徑、正式 Canvas、技能機制不變。
+- Chrome 固定六案例：horizontal 270336→143360 bytes，vertical 236544→138240，diagonal 382976→291840，1-unit wall 159744→78848，multiple 839680→485376，corner 470016→337920。五案例重建原 tile 逐像素相同；水平案例 15730 非透明像素中 1 個 RGB channel straight 差8，premult 差1/255、alpha 完全同一、0遺失像素。原 strict byte-exact 新驗證 5/6、座標精度定向修正後仍 5/6；明確保留該失敗，不宣稱六組 byte-exact。新增候選視覺條件 alpha exact、premult 最大1、受影響可見色彩通道不超過 ceil(非透明像素×0.0001)、無 lost pixels，六組通過；此候選條件屬技術判斷，待玩家最終視覺驗收。均無 fallback/page error。
+- Chrome touch backing 1762×1177，固定 B 組 180 模擬畫格，同一四招 Lv5、151 entities（含大妖鬼）、512 玉，四個 geometry hash 一致、ice-trail active 175/175；殘影 129551360→34826240 bytes（−73.1%），全體 230629068→135903948（−41.1%），raster pixels 32387840→8706560，draw calls 23674→23656，0 fallback/0 context loss，學生 sentinel 不變。非自然長局、非真機 FPS 證明。
+- 來源：scratch/hd2d-v04r/{contract.mjs,main.mjs,runtime.patch,contract.test.mjs,check-ice-crop.cjs}；最後的 check-ice-crop.cjs 供重製固定案例及 --profile 收據，舊 8855 runtime 啟動時快取，測試在隔離 Playwright route 注入相同呼叫位置，未改服務。13/13 專項，現行回歸 1752 PASS/0 FAIL/1 TODO（20.88s）。ChatGPT 單 writer 無額外 agent 派工、未提交推送部署。A.2a 與 A.3 累積後可集中更新 8855 並驗收 iPad B，不需重跑所有組；開場慢幀仍未結案，A.4 Boss 圖層待研究。保留唯一 Final.1 還原包，不新增完整備份。
+
+<a id="v05-a2"></a>
+
+## V0.5-A.2a｜破柱後靜態 actor-detail 快取（候選）
+
+玩家 A.1 iPad A 組實測：FPS 54.11→54.27，前10秒 44.44→44.52，後50秒 56.04→56.22，1% low 20.00→19.42，P99 37→39ms，最慢 246→206ms，0回退/0 context loss。移動、場景 layout、戰況不同，版本標記仍 V0.4R.4，不能確證容量策略改善 Safari；停止盲調，不要求重跑 A.1。
+- 查明 actor-detail 含石柱、破城牆、spectator、特殊怪等，不可一概視作靜態敵人。原生完整柱含脈動光暈、文字與撞擊震動；破柱落石至 age 1.1s，之後本體固定。只對 coarse pointer 的實際三撞破柱且 elapsed-impactAt>=1.1 開啟 contentRevision（含 imageRevision）；同 owner、尺寸及 fontRevision 仍由原快取契約檢查，回到動態時使暫停快取失效。完整柱、落石中、無有效 impactAt 的 fixture、其他 actor-detail 保留原 painter；正式 Canvas、玩法、素材、PC 正常路徑不改。
+- 來源：scratch/hd2d-v04r/{main.mjs,contract.mjs,contract.test.mjs,runtime.patch}。Chrome touch 固定油壺 Lab 以隔離 route 注入與 patch 相同的候選呼叫及受控實際破柱時間；單畫格 raster byte-exact dataURL 相同，原連續三幀每幀 337920 bytes/84480 pixels，候選首次相同，後兩幀 0 bytes/0 pixels；完整柱與落石各兩幀仍每幀原量。0 fallback、0 page error，正式存檔 sentinel 不變。首次用重建 fixed-game 的 harness 等待場景逾時，改用伺服器實際 fixture 加精確 route 修改後通過；未更改原測試門檻。契約 12/12，現行回歸 1752 PASS/0 FAIL/1 TODO（20.13s）。
+- 這只消除破柱落石結束後的重複流量，未證明開場或整局 FPS 改善，不能視為所有敵人細節完成。依上一輪 Qwen4 逾時結果，ChatGPT 小幅直接施工，無額外 agent 派工。8855 runtime.patch 於服務啟動讀取，本輪未獲重啟明確授權，因此現行服務尚未載入新遊戲呼叫；需重啟隔離 DEV 後才可真人驗收。未提交/推送/部署。下一步優先治理 B 妖毬殘影，或在完整石柱保持逐像素契約下另外研究光暈重用；避免讓玩家反覆跑 A 組。
+
+<a id="v05-a1"></a>
+
+## V0.5-A.1｜觸控裝置 instance 容量估算（候選，待 iPad）
+
+2026-12-08 玩家上傳四組 PC、四組 iPad 實機 60 秒收據，核准集中平板效能優化。PC 59.83–59.90 FPS、1% low 46.48–51.09；iPad A/B/C/D FPS 54.11/52.77/56.81/54.17、前 10 秒 44.44/42.93/51.16/47.31、1% low 20.00/24.24/25.09/20.06；八組無回退/context loss。iPad A 第二個 RAF 間隔 246ms，前一幀 246 draw calls、9216 allocated slots、world 86ms，尚不能確定 Safari 卡頓根因；D 有一次 atlas 戰鬥重傳 16MiB/22ms。B ice-trail 55.8% 上傳流量，待下一獨立切片。四組實機 layout 與 PC/歷史基線不同、收據版本欄仍 V0.4R.4，不用作嚴格配對比較。
+
+- 局部修正 `contract.mjs` / `world.mjs`：僅 any-pointer coarse 採前向容量 hint，按 8 texture keys、blend、透明 solid/portrait 邊界及 2048 cap 分段；opaque terrain 不截斷，異常分批可用 32 fallback。保留真實提交順序和分批守門、PC 舊 hint、材質、畫質、玩法、紋理預算及正式 Canvas。
+- 新增兩項契約：11/11，現行回歸 1752 PASS/0 FAIL/1 TODO（19.42s）。Chrome 同次配對 5s A 組觸控 backing 模擬（舊 hint 以 in-memory route 關閉新分支，未改存檔/基線），累計觀測 allocated slots 93184→83776（−10.1%），單幀峰值 9280→9184（−1.0%）；相同 1894 instances 的開場畫格 draw calls 263→265。兩次 285/283 個觀測畫格，均 0 回退、0 context loss、0 page error，學生 sentinel 未變。不同 RAF 序列、非實機 Safari，不視為幀率改善或 P0 結案。首個短測因自寫檢查誤用後端名稱 Three.js 失敗，依現行程式確認名稱 V0.4R 後更正檢查通過；既有 oracle 未更動。8855 served world/contract 內容與本機一致。
+- 本機 Qwen4 單次 OpenCode 150s 逾時、exit -1，未進入寫入；核對來源雜湊仍為 A 版後，ChatGPT 直接小幅施工；未派其他雲端施工 Agent。可見 CLI cost=0，完整 token/呼叫及訂閱差值未知。未重啟 DEV、提交、推送或部署。保留唯一 Final.1 還原點。
+- 待玩家只複驗 [iPad A](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A)，觀察前 10 秒與 1% low；若沒有改善不繼續盲調容量。下一獨立候選：B 妖毬殘影/共通 actor-detail raster 流量，保留像素與裁牆契約。PC 不另跑真人四組。
+
+<a id="v05-a"></a>
+
+## V0.5-A｜大妖鬼動作 atlas 冷紋理淘汰優先度（候選，待 iPad 複驗）
+
+**2026-12-07：首輪已施工、技術驗證通過；尚未取得整體效能或玩家驗收。** 只改 DEV overlay `scratch/hd2d-v04r/{contract,world}.mjs` 並新增 2 項契約測試。一般冷紋理先淘汰，目標 atlas 後淘汰；不硬 pin、不增加紋理預算、不改近期使用/retained 保護、不改遊戲行為、素材、音效與正式 Canvas。Final.1 唯一完整還原包保留原狀。
+
+- 單 Agent：Herdr 清單已核對，MCP1 不在 Herdr pane；Grok 額度未確認，改用既有 OpenCode 本機 Qwen4（`unsloth/unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS`），1 次成功啟動、0 次施工返工、0 次新增雲端施工 Agent 派工。第一個 CLI 提交在啟動前被參數限制拒絕；改用相容參數後啟動成功。可見 OpenCode step cost=0；完整 export 失敗，內部模型呼叫數、token 合計、精確施工耗時與訂閱額度差值未取得，不以估算補填。
+- 獨立驗證：現行回歸 1,752 PASS／0 FAIL／1 TODO（19.32s）；HD-2D 原 7/7、新 2/2、總 9/9；2 個來源檔逐一對照 Final.1 與 8855 served SHA；既有六個未提交檔案在施工完成時雜湊未變，隨後僅追加現行三份工程交接紀錄。桌機及區網 8855 HTTP 200。
+- A 組 60.0165s Chrome 受控測試：同歷史 R.4 A 基線（`scratch/hd2d-v04r/r4/final/r4-A.json`），seed 20261206、layout 74cd19e3、150 怪、512 玉、妖刀/狐火/風穴/式神 Lv5、1762×1177。atlas 戰鬥中重傳 1→0；上傳 bytes 3658568368→3358782128（−8.2%）；淘汰 245→221；FPS 59.77→59.65；1% low 42.87→37.66；後 50 秒 55.56→57.38；P99 16.8→16.8ms；兩版均無 Canvas 回退及 context loss；候選 3,580 幀全 GPU。手把/觸控、學生存檔 sentinel 與頁面錯誤檢查通過。執行單組腳本初次因 CRLF 字串匹配失敗（未啟動瀏覽器），修正 harness 後通過；原測試及基線收據未覆蓋。
+- 限制：單次候選與歷史基線比較，不足以確認普遍收益；開場 atlas 預熱 53.7→118ms，1% low 下降，尚需 V0.5-A.1 冷啟動上傳/慢幀治理與 iPad 實機複驗；未執行完整自然長局、未提交、未推送、未部署。既有 v04r URL gate 不改名。
+- 驗收：[桌機 A 組](http://127.0.0.1:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A) · [iPad A 組](http://192.168.50.107:8855/fixed-lab.html?dev=1&hd2d=v04r#stress/A)。
+
 
 <a id="v04r4-final1"></a>
 
@@ -190,7 +362,7 @@ Chrome 固定畫格取樣三段倒數、96 個動畫時間點。修前紋理上�
 
 **續命燈油。** 第一關決戰由正式模擬管理。玩家傷害 10%、大妖鬼直殺 25%，各 4,000 次固定種子分別掉 438、1,035 瓶。每瓶預設回最大燈油 5%，距離小於 42 世界單位時拾取，滿油保留，最多 5 瓶，25 個有效戰鬥秒到期。保留既有靈玉與配送回油。兩後端讀同一份掉落狀態。完整石柱的 80% 減傷及每秒 0.3% 回血與破柱後 50% 減傷、停止回血均已對照。固定 Lab 可讀取兩狀態，擊殺收尾另由真實遊戲函式測試。 [掉落、拾取及石柱收據](../scratch/hd2d-v04r/r2/after/acceptance.json)
 
-**正式美術覆蓋路徑。** `assets/img/stages/night-town/props/night-town__life-oil.webp`。單張 256×256 的 sRGB WebP，真透明，水平居中，壺底約在 y=240，外緣留少量透明像素。遊戲繪製 48×48 世界單位，底部以地面錨點對齊。兩後端使用同一素材。現階段 Lab 標示暫用圖。 暫用圖與實際錨點（歷史圖已精簡，保留文字／數據結論）
+**正式美術覆蓋路徑。** `assets/img/stages/night-town/props/night-town__life-oil.webp`。單張 256×256 的 sRGB WebP，真透明，水平居中，壺底約在 y=240，外緣留少量透明像素。遊戲繪製 48×48 世界單位，底部以地面錨點對齊。兩後端使用同一素材。2026-12-07 玩家核准現用油壺美術，正式採用原 WebP，不需重新製作；原被替代的備援圖才標示暫用圖。實際錨點（歷史圖已精簡，保留文字／數據結論）
 
 **音效。** 正式狼嚎直接使用原核准 MP3，修正遊戲的 localhost 路徑門禁和預覽伺服器的私人試音分流。正式 V3.2 維持一次音效事件配三波。另核對 13 招、41 個現役音檔／相容路徑，普通本機入口、8855 本機及區網均回 HTTP 200、雜湊一致。13 個 Lv5 試音按鈕各呼叫一次對應音效 API。紫藤毒香三個未提供錄音仍靜音，四個擴充技能的六個候選沿用 loopback 試音門禁，正式入口沿用原 fallback。 [HTTP、別名與音效空缺](../scratch/hd2d-v04r/r2/after/skill-audio.json) · [試音事件](../scratch/hd2d-v04r/r2/after/skill-audio-events.json)
 

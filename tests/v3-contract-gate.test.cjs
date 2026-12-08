@@ -130,13 +130,14 @@ test('V3 contract: a scheduled boss reviews a word actually picked up this run',
   }
 });
 
-test('current contract: leaving a boss reading radius preserves unused safety time', () => {
+test('current contract: Boss question never freezes the clock on approach, departure or reentry', () => {
   const g=fresh();g.prepareBoss();g.update(.05);
-  const frozen=g.snapshot().elapsed;g.update(.1);assert.equal(g.snapshot().elapsed,frozen);
-  g.moveBoss(500);g.update(.1);const resumed=g.snapshot().elapsed;
-  assert.ok(resumed>frozen);
+  const before=g.snapshot().elapsed;g.update(.1);const nearBoss=g.snapshot().elapsed;
+  assert.ok(nearBoss>before);
+  g.moveBoss(500);g.update(.1);const away=g.snapshot().elapsed;
+  assert.ok(away>nearBoss);
   g.moveBoss(100);g.update(.1);
-  assert.equal(g.snapshot().elapsed,resumed,'reentry resumes the same remaining reading window');
+  assert.ok(g.snapshot().elapsed>away);
 });
 
 test('V3 contract: an awakened blade keeps its rear blind spot and cannot hit beyond 720', () => {

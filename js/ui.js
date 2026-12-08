@@ -1283,7 +1283,7 @@ window.UI = (() => {
       listen: ['看圖聽音', 'listen', '取貨時會正常播放發音；記住包裹圖像，送貨時請自行判斷日語答案。原免費聽音提示已取消。'],
       delivery: ['配送答題墊', 'pickup', `收件處答題結界最多暫停 10 秒；離圈會恢復戰鬥，但倒數不會停止。逾時包裹立即作廢、記錯並扣最大燈油 5%。踩答案墊 0.65 秒提交。完成配送可補充燈油、獲得經驗與分數。`],
       dash: ['衝刺避險', 'dash', `移動中用${key('dash')}快速穿過危險；衝刺期間短暫無敵。右側衝刺鈕顯示冷卻秒數，恢復後才能再次使用。`],
-      boss: ['Boss 封印', 'listen', `靠近 Boss 按${key('boss')}選假名破印。${bossNote}各關封印讀題最多暫停 10 秒；答錯立即恢復戰鬥，禁攻擊第一次 10 秒、再錯 30 秒；仍可移動且燈油照常消耗。`]
+      boss: ['Boss 封印', 'listen', `靠近 Boss 按${key('boss')}選假名破印。${bossNote}封印問答不暫停，請邊閃避邊作答，燈油照常消耗；首次答錯禁攻擊 10 秒，再錯 30 秒。`]
     }[id];
   }
   // Shared monochrome operation symbols, independent of OS Emoji fonts.
@@ -1595,7 +1595,7 @@ window.UI = (() => {
     ctx.restore();
   }
 
-  function drawDiegeticOilLantern(ctx, x, y, oil, maxOil, lowOil, time, hit = 0) {
+  function drawDiegeticOilLantern(ctx, x, y, oil, maxOil, lowOil, time, hit = 0, hitPhase = 0) {
     const art = window.ART?.hud_lantern_oil;
     if (!art?.complete || !art.naturalWidth || !art.naturalHeight) {
       drawDiegeticOilLanternFallback(ctx, x, y, oil, maxOil, lowOil, time);
@@ -1629,7 +1629,7 @@ window.UI = (() => {
     const pivotX = dx + assetW * 0.57;
     const pivotY = dy + assetH * 0.025;
     const idleSwing = motion ? Math.sin(time * 1.55) * 0.012 + Math.sin(time * 2.7 + 0.9) * 0.005 : 0;
-    const impactSwing = motion ? hitImpulse * (Math.sin(time * 32) * 0.055 + Math.sin(time * 47 + 0.5) * 0.018) : 0;
+    const impactSwing = motion ? hitImpulse * Math.sin(hitPhase) * .55 : 0;
     const lanternBob = motion ? Math.sin(time * 2.2 + 0.4) * 0.35 + hitImpulse * Math.sin(time * 36) * 1.3 : 0;
 
     ctx.save();
@@ -2774,7 +2774,7 @@ window.UI = (() => {
     if (lowOil && motion) glow(ctx, pBoxX + pBoxW / 2, pBoxY + pBoxH / 2, pBoxW * 1.6, '#ff3b3b', 0.3 * pulse(8, 0.3));
 
     if (diegetic) {
-      drawDiegeticOilLantern(ctx, pBoxX, pBoxY - 4, oil, curMaxOil, lowOil, time, extra.lanternHit || 0);
+      drawDiegeticOilLantern(ctx, pBoxX, pBoxY - 4, oil, curMaxOil, lowOil, time, extra.lanternHit || 0, extra.lanternHitPhase || 0);
     } else {
       drawLantern(ctx, pBoxX + 16, pBoxY + pBoxH / 2, Math.max(28, oilTextSize * 1.5), lowOil ? '#ff6a4a' : '#ffb03a');
       ctx.fillStyle = '#fff4dd';
@@ -4455,8 +4455,7 @@ window.UI = (() => {
     const quizLocked = bossQ.lock > 0 || curseRemaining > 0 || listening && bossQ.audioState !== "heard";
     const quizNotice = curseRemaining > 0
       ? "反噬禁攻 " + Math.ceil(curseRemaining) + "s・暫停作答"
-      : Number.isFinite(bossQ.barrierTimer)
-      ? `封印 ${Math.ceil(bossQ.barrierTimer)}s・${curseHint}` : `封印問答・${curseHint}`;
+      : `戰鬥中作答・${curseHint}`;
     ctx.fillText(quizNotice, mid, by - 12, boxW - 12);
     // Testing memory of the actual picked-up object: the Boss no longer
     // repeats its Chinese name. Use exactly the stage word-image art.

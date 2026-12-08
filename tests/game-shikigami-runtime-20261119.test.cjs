@@ -120,7 +120,7 @@ test('式神目標妖火跨過碰撞點仍命中，發射後仇恨轉移也不�
   assert.ok(p.oil - game.oilNow() < 1);
 });
 
-test('戰鬥更新召喚式神；暫停、Boss 讀題及重新開始的生命週期', () => {
+test('戰鬥更新召喚式神；暫停凍結、Boss 問答持續及重開生命週期', () => {
   const game = arena();
   game.setWeaponRank('shikigami', 5);
   game.update(.05);
@@ -134,7 +134,8 @@ test('戰鬥更新召喚式神；暫停、Boss 讀題及重新開始的生命週
   game.prepareBoss();
   game.moveBoss(40);
   game.update(.05);
-  assert.deepEqual(game.companion(), before);
+  assert.notDeepEqual(game.companion(), before);
+  assert.equal(game.companion().wolves.length, 2);
   assert.equal(game.snapshot().enemies[0].hp, 999);
   assert.equal(game.snapshot().delivered, 0);
   game.start('rain-port');

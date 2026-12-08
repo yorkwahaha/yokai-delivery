@@ -100,7 +100,7 @@ window.createNightTownBossMotion = function(official = false) {
         rushAura.decoding = "async";
         rushAura.src = "assets/img/vfx/enemies/night-town-boss/night-town-boss__charge-aura.webp";
       }
-      if (e.shield || e.revealT > 0) return;
+      if ((e.shield&&!e.sealedBasicEnabled) || e.revealT > 0) return;
       let track = tracks.get(e);
       if (!track) {
         track = { idleStart:now, phaseEvent:null, phaseAge:0, lastPhaseTick:null, trail:[] };
@@ -128,7 +128,7 @@ window.createNightTownBossMotion = function(official = false) {
     function advanceGait(e, dx, dy, dt, held) {
       const track = tracks.get(e);
       if (!gait || !track) return;
-      if (held || e.hazard || e.shield || e.revealT > 0 ||
+      if (held || e.hazard || (e.shield&&!e.sealedBasicEnabled) || e.revealT > 0 ||
           (track.phaseEvent !== null && track.phaseAge < phaseDuration)) {
         track.gait = null;
         return;
@@ -183,7 +183,7 @@ window.createNightTownBossMotion = function(official = false) {
 
     function pose(e, now) {
       const track = tracks.get(e);
-      if (!track || e.shield || e.revealT > 0 || e.hp <= 0 || e.dying || e.done) return null;
+      if (!track || (e.shield&&!e.sealedBasicEnabled) || e.revealT > 0 || e.hp <= 0 || e.dying || e.done) return null;
       const h = e.hazard;
       let row = 0, progress = ((now-track.idleStart)*1.25)%1;
       if (h) {

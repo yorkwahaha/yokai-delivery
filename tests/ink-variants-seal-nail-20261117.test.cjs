@@ -213,12 +213,15 @@ test("試玩封印釘不隨玩家離位引爆、踩踏鎖定方向後依序爆�
   tick(.18,point(-160),point(-160));
   assert.deepEqual(hits.slice(2),[[aroundPin,8.4],[towardEast,8.4]]);
   nail.reset();
+  // Already occupying the center triggers in the exact deployment tick.
   tick(.05,point(),point(1));
+  assert.deepEqual(hits.slice(4),[[aroundPin,14],[towardWest,14]]);
+  assert.equal(nail.snapshot().pendingSecond,true);
   aroundPin.x=40;
   tick(.05,point(1),point(160));
   nail.suspend();
   tick(.8,point(160),point(160));
-  assert.equal(hits.length,4);
+  assert.equal(hits.length,6);
   assert.equal(nail.snapshot().active,false);
 });
 test("封印釘讀題中止和重開會清除待爆第二段",()=>{

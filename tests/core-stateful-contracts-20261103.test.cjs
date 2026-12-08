@@ -71,11 +71,11 @@ test('Boss: wrong answer disables direct and pending damage while combat time re
  assert.equal(foe.hp,hp);assert.equal(g.snapshot().score,score);
  assert.ok(g.combatPhase().curse<10);
 });
-test('Boss: first ten-second read window freezes elapsed and oil while shield is readable',()=>{
+test('Boss: first question window advances elapsed and oil while shield is readable',()=>{
  const g=scene(78);g.prepareBoss();
  const boss=g.snapshot().enemies.find(e=>e.type==='boss'),before=g.snapshot();
  g.update(.05);const after=g.snapshot();
- near(after.elapsed,before.elapsed);near(after.oil,before.oil);
+ near(after.elapsed,before.elapsed+.05);assert.ok(after.oil<before.oil);
  assert.equal(boss.quizEntered,true);
  assert.ok(boss.barrierTimer<10&&boss.barrierTimer>9.9);
 });

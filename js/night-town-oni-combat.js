@@ -510,7 +510,7 @@
     const dx = p.x-x, dy = p.y-y, gap = Math.hypot(dx,dy);
     const move = basics[state.next];
     if (state.cooldown > 0 || gap > attackRange || gap < bodyGap ||
-        e.attackCd < move.windup+move.active+move.recovery+.15 ||
+        (!opts.basicOnly && e.attackCd < move.windup+move.active+move.recovery+.15) ||
         opts.escapeBlocked(p.x,p.y,6,x,y)) return event;
     const h = { kind:"oniBasic", title:move.title, x, y, angle:Math.atan2(dy,dx), move,
       phase:"telegraph", t:0, duration:move.windup };

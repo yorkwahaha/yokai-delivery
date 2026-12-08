@@ -527,10 +527,10 @@
     }
   ],
   "totals": {
-    "files": 1745,
+    "files": 1746,
     "by_status": {
-      "canonical": 423,
-      "trial_pending_review": 796,
+      "canonical": 425,
+      "trial_pending_review": 795,
       "legacy_unmigrated": 354,
       "legacy_review_required": 62,
       "legacy_alias_active": 62,
@@ -7206,7 +7206,7 @@
     },
     {
       "path": "assets/img/stages/night-town/props/night-town__life-oil.webp",
-      "status": "trial_pending_review",
+      "status": "canonical",
       "bytes": 56944,
       "sha256": "43b874239c6b251b64cf1af2d15469c4f4f6924095dd47142437a319b1e7dc8d"
     },
@@ -7227,6 +7227,12 @@
       "status": "canonical",
       "bytes": 47486,
       "sha256": "1aa6ac94059c85aaeee685dbac2761868cfd09143e25704fd279e7ce72c5aedd"
+    },
+    {
+      "path": "assets/img/stages/night-town/scene/night-town__finisher.webp",
+      "status": "canonical",
+      "bytes": 456610,
+      "sha256": "6f05b449593f5805dc6bd74cb9abf15f3d677e53d748a6f2fccfd7090d2d6680"
     },
     {
       "path": "assets/img/stages/night-town/scene/night-town__house-shop.webp",

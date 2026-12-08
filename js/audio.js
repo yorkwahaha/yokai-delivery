@@ -1611,6 +1611,22 @@ window.AUDIO = (() => {
       scheduleNote(() => playShamisen(noteFreq(2, 260), 0.22, 0.08), 40);
     },
 
+    // Tail-kill cut-in: short low sweep; the authored death sound follows the image.
+    finisherCue() {
+      const ac=getCtx();if(!ac||muted||suspended||ac.state!=="running")return;
+      const t=ac.currentTime, osc=ac.createOscillator(), gain=ac.createGain();
+      osc.type="sine";osc.frequency.setValueAtTime(220,t);osc.frequency.exponentialRampToValueAtTime(42,t+1.45);
+      gain.gain.setValueAtTime(.001,t);gain.gain.exponentialRampToValueAtTime(.14,t+.1);gain.gain.exponentialRampToValueAtTime(.001,t+1.7);
+      osc.connect(gain);gain.connect(output(ac));osc.start(t);osc.stop(t+1.75);
+      playTaiko(60,.14);
+    },
+    // 續命燈油：短上行鈴音，與普通靈玉及委託拾取區分。
+    oilRecover() {
+      playSuzu(980, 0.12);
+      scheduleNote(() => playSuzu(1470, 0.10), 65);
+      scheduleNote(() => playSuzu(1960, 0.07), 130);
+    },
+
     // 結界啟動音效（神道清聖結界）
     sanctuary() {
       playSuzu(2100, 0.2);

@@ -25,8 +25,21 @@ const probe = `
     bossKill(e) { strikeOniSpectators({},100,target=>target===e?{x:e.x-2,y:e.y}:null,0,true); },
     drops() { return oilDrops; },
     resetDrops() { oilDrops.length=0; },
+    finisherReady() { finisherImage={complete:true,naturalWidth:1670,naturalHeight:942}; },
+    finisherStatus() { return {remaining:finisherRemaining, victoryT:victorySeq?.t??null, pending:finisherDeathCuePending}; },
+    finisherKill(all=true) { if(all)jumpToBossWave(BOSS_TIMES.length-1);const boss=this.duel(97);boss.hp=1;hurt(boss,100,false,false,'','katana');return boss; },
     step(dt) { updateOniOilDrops(dt); },
     move(x) { P.x+=x; },
+    hitPlayer(amount) { hurtPlayer(amount); return lanternHitStrength; },
+    lantern() {return {duration:lanternHitDuration,remaining:lanternHitT};},
+    sealed(oni) {
+      const e={x:P.x+150,y:P.y-44/tiltK(),type:"boss",stageId:STAGE.id,bossIndex:oni?3:0,final:oni,officialWaveBoss:true,word:ALL[0],shield:true, hp:9999,max:9999,speed:70,attackCd:1.2,flash:0,wob:0,...(oni?{trialBoss:{id:"night-town-oni"}}:{})};
+      enemies=[e];bossQ=mkQ(e);job=null;orders=[];for(const k of Object.keys(WL)) WL[k]=0;return e;
+    },
+    gap(e) {return Math.hypot(P.x-e.x,P.y-e.y-44/tiltK());},
+    knock() { return P.knockQueue?.[0] || null; },
+    contact(type) { enemies=[{x:P.x+10,y:P.y,type,stageId:STAGE.id,hp:999,max:999,speed:0,shield:false,attackCd:99,flash:0,wob:0}]; },
+    shot() { enemies=[]; enemyBullets.push({x:P.x,y:P.y,vx:10,vy:0,life:2,nightTownBossShot:true}); },
     status() { return {oil,maxOil,xp,gems:gems.length,lastText:texts.at(-1)?.v}; },
     howl() { shikigamiCue("howlWave"); },
     prepare() { prepareApprovedSkillArt("shikigami",5); }
@@ -71,6 +84,7 @@ test('燈油上限、滿血保留、距離、實得量、到期與離關', () =>
   assert.equal(p.drops().length,5);
   game.setOil(97);p.move(55);p.step(1);
   assert.equal(p.status().oil,97);
+  assert.equal(game.audioCalls.filter(k=>k==='oilRecover').length,0);
   p.move(-55);p.step(1);
   assert.equal(p.status().oil,100);
   assert.equal(p.status().xp,0);
@@ -79,11 +93,38 @@ test('燈油上限、滿血保留、距離、實得量、到期與離關', () =>
   game.setOil(95);p.step(0);
   assert.equal(p.status().oil,100);
   assert.equal(p.status().lastText,'續命燈油 ＋5');
+  assert.equal(game.audioCalls.filter(k=>k==='oilRecover').length,2);
   p.step(22);
   assert.equal(p.drops().length,0);
   for (let i=0;i<90;i++) p.bossKill(p.enemy());
   game.leaveStage();
   assert.equal(p.drops().length,0);
+});
+
+test('受傷燈籠以實際傷害比例、首關 Boss 接觸及妖火彈擊退', () => {
+  const {game,p}=setup();
+  game.setOil(100); game.setInvulnerability(0);
+  const a=p.hitPlayer(4);
+  game.setInvulnerability(0);
+  const b=p.hitPlayer(10);
+  assert.ok(a>0 && Math.abs(b/a-2.5)<1e-9);
+  game.clearOrders(); game.stopSpawns(); game.setInvulnerability(0);
+  p.contact('boss'); game.update(.05);
+  assert.ok(p.knock()?.remaining>=90);
+  const fresh=setup(); fresh.game.clearOrders();fresh.game.stopSpawns();fresh.game.setInvulnerability(0);
+  fresh.p.contact('ghost');fresh.game.update(.05);assert.equal(fresh.p.knock(),null);
+  const projectile=setup();projectile.game.clearOrders();projectile.game.stopSpawns();projectile.game.setInvulnerability(0);
+  projectile.p.shot();projectile.game.update(.05);assert.ok(projectile.p.knock()?.remaining>=90);
+});
+
+test("封印中大小王保持距離、普攻命中且不發特殊招式，燈籠重傷恢復較慢",()=>{
+  for(const oni of [false,true]) {
+    const {game,p}=setup();game.clearOrders();game.stopSpawns();game.setOil(100);game.setInvulnerability(0);
+    const boss=p.sealed(oni);let attacked=false,minGap=Infinity;
+    for(let i=0;i<90;i++){game.update(.05);assert.ok(!boss.hazard||boss.hazard.kind==="oniBasic");assert.equal(boss.oniPillar,undefined);minGap=Math.min(minGap,p.gap(boss));if(boss.sealedBasicT>0||boss.hazard?.kind==="oniBasic")attacked=true;}
+    assert.ok(attacked,"sealed basic windup "+oni);assert.ok(minGap>=40,"stand-off "+oni+" "+minGap);assert.ok(p.status().oil<95,"real hit "+oni+" "+p.status().oil);
+  }
+  const {game,p}=setup();game.setInvulnerability(0);p.hitPlayer(4);const low=p.lantern();game.setInvulnerability(0);p.hitPlayer(20);const high=p.lantern();assert.ok(high.duration>=1.75&&high.duration>low.duration);
 });
 
 test('續命燈油限定大妖鬼決戰，非普通敵不掉落', () => {
@@ -119,6 +160,20 @@ test('石柱完整與已破都能正常擊殺大妖鬼，收尾清空續命燈�
     assert.ok(boss.hp<=0);
     assert.equal(p.drops().length,0);
   }
+});
+
+test('尾王 Cut-in 先凍結原勝利時計、兩秒後才播放死亡音並續接；缺圖不阻塞', () => {
+  const {game,p}=setup();game.stepFrame(16.7);p.finisherReady();p.finisherKill();
+  assert.equal(game.snapshot().state,'victory');
+  assert.equal(p.finisherStatus().remaining,2);
+  assert.equal(game.audioCalls.filter(k=>k==='finisherCue').length,1);
+  assert.equal(game.audioCalls.filter(k=>k==='finalBossDeath').length,0);
+  for(let i=0;i<19;i++)game.stepFrame(100);
+  assert.ok(p.finisherStatus().remaining>0);assert.equal(p.finisherStatus().victoryT,0);
+  game.stepFrame(100);
+  assert.equal(p.finisherStatus().remaining,0);assert.equal(game.audioCalls.filter(k=>k==='finalBossDeath').length,1);
+  game.stepFrame(50);assert.ok(p.finisherStatus().victoryT>0);
+  const missing=setup();missing.p.finisherKill();assert.equal(missing.p.finisherStatus().remaining,0);assert.ok(missing.game.audioCalls.includes('finalBossDeath'));
 });
 
 test('正式 Canvas 把圖片及文字畫在各自地墊，繪序先於角色', () => {

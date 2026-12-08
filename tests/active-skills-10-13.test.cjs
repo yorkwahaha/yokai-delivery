@@ -703,7 +703,7 @@ test("a crowded cast respects actor, target and secondary-effect caps", () => {
   assert.ok(fight.hits.length>30);
 });
 
-test("real game update suspends candidate combat for pause, both reading owners and curse", () => {
+test("real game update keeps combat during Boss quiz and suspends candidate casts for delivery and curse", () => {
   const {loadGame}=require("./helpers/game-runtime.cjs");
   const game=loadGame({location:{hostname:"127.0.0.1",search:"?dev=1&skillLab=expansion"}});
   const begin=()=>{
@@ -725,7 +725,7 @@ test("real game update suspends candidate combat for pause, both reading owners 
   game.prepareBoss();
   game.moveBoss(140);
   game.update(.016);
-  assert.equal(game.expansionEffects().length,0,"boss reading stops all queued candidate casts");
+  assert.ok(game.expansionEffects().some(effect=>effect.event==="draw"),"Boss quiz keeps queued candidate casts active");
   begin();
   assert.ok(game.prepareOrder());
   game.atAnswer();

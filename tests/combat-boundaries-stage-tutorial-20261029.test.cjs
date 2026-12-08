@@ -76,12 +76,12 @@ test('DEV 教學從獨立紀錄讀寫，保留同來源正式教學紀錄', () =
   assert.deepEqual(Array.from(c.saved()), ['pickup']);
   assert.equal(c.saved('yokai-delivery-dev-v1:tutorial-v1'), 'skip');
 });
-test('舊夜行町教學記錄不吞雨港配送與Boss說明，完成後跨頁保留', () => {
+test('舊夜行町教學記錄不吞雨港配送，Boss 問答不開暫停教學', () => {
   const c = tutorialRuntime(['pickup','listen','delivery','dash','boss']);
   c.checkTutorial(); assert.equal(c.currentTutorial(),null,'shared movement stays learned');
   c.job={to:{x:0,y:0}}; c.checkTutorial();
   assert.equal(c.currentTutorial()?.id,'delivery'); c.closeTutorial();
-  c.job=null;c.bossQ={};c.checkTutorial();assert.equal(c.currentTutorial()?.id,'boss');c.closeTutorial();
+  c.job=null;c.bossQ={};c.checkTutorial();assert.equal(c.currentTutorial(),null,'live Boss quiz must not pause for a modal tutorial');
   const reload=tutorialRuntime(c.saved());reload.job={to:{x:0,y:0}};reload.bossQ={};reload.checkTutorial();
   assert.equal(reload.currentTutorial(),null,'completed port tutorials stay learned');
   const town=tutorialRuntime(c.saved(),'night-town');town.job={to:{x:0,y:0}};town.bossQ={};town.checkTutorial();

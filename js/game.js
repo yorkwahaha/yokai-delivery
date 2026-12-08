@@ -429,6 +429,7 @@
     menuFocus = (menuFocus + delta + buttons.length) % buttons.length;
   }
   function returnHome() {
+    finisherRemaining = 0; finisherDeathCuePending = false;
     closeDeliveryDiagnostics("cancelled");
     window.loadCoverArt?.();
     RENDERER.releaseWorldBackings?.();
@@ -614,7 +615,7 @@
     return { isCrit, mult: isCrit ? 1.8 : 1 };
   }
   const wMax = { katana: 0.72, barrier: 3, needle: 1, boom: 2, thunder: 2.6, fire: 1.1, ink_trail: .95, seal_nail:5.3, fusion_inkblade: 1.8, fusion_foxiai: 1.6, fusion_exorcistblade: 1.7, fusion_foxfirebarrier: 2.5, fusion_exorcistseal: 2.0, fusion_thundercircle: 2.2, fusion_slashwheel: 2.0, fusion_foxthunderlantern: 2.4, fusion_flamefestival: 2.2, fusion_thundertalisman: 2.4 };
-  let orderT = 0, spawnT = 0, atkT = 0, dashT = 0, dashCd = 0, hintT = 0, nameT = 0, endCooldown = 0, lanternHitT = 0;
+  let orderT = 0, spawnT = 0, atkT = 0, dashT = 0, dashCd = 0, hintT = 0, nameT = 0, endCooldown = 0, lanternHitT = 0, lanternHitStrength = 0, lanternHitDuration = 0;
   let playerAttackPoseT = 0, playerHurtPoseT = 0; // 視覺專用計時，不影響武器冷卻／碰撞
   let dashDir = { x: 1, y: 0 };
   let choices = [], levelupCooldown = 0, joy = null, touch = window.matchMedia?.("(pointer: coarse)")?.matches || false, inter = null, cargo = { x: 0, y: 0 }, pTrail = [], last = performance.now();
@@ -758,6 +759,7 @@
         oil += amount;
         oilDrops.splice(i,1);
         say(`續命燈油 ＋${Number(amount.toFixed(2))}`,P.x,P.y-48,"#ffdf87");
+        AUDIO.oilRecover?.();
         HAPTICS.pickup?.();
       } else i++;
     }
@@ -886,6 +888,62 @@
   const FINAL_BOSS_HINT_EVERY = 12;
   let finalBossHintT = 0;
   let victoryBossPos = null, victoryBossEnt = null, victorySeq = null;
+  const FINISHER_SECONDS = 2;
+  let finisherImage = null, finisherRemaining = 0, finisherDeathCuePending = false;
+  function loadFinisher(stageId) {
+    finisherRemaining = 0; finisherDeathCuePending = false;
+    if (stageId !== "night-town" || typeof Image !== "function") { finisherImage = null; return; }
+    if (!finisherImage || finisherImage.complete && !finisherImage.naturalWidth) {
+      finisherImage = new Image();
+      finisherImage.src = "assets/img/stages/night-town/scene/night-town__finisher.webp";
+    }
+  }
+  function beginFinisher() {
+    if (!(finisherImage?.complete && finisherImage.naturalWidth > 0 && finisherImage.naturalHeight > 0)) return false;
+    finisherRemaining = FINISHER_SECONDS;
+    finisherDeathCuePending = true;
+    AUDIO.finisherCue?.();
+    return true;
+  }
+  function stepFinisher(dt) {
+    if (finisherRemaining <= 0) return false;
+    if (state !== "play" && state !== "victory") {
+      if (state === "pause" || state === "levelup" || state === "charmswap") return true;
+      finisherRemaining = 0; finisherDeathCuePending = false; return false;
+    }
+    finisherRemaining = Math.max(0, finisherRemaining - dt);
+    if (finisherRemaining <= 1e-6) {
+      finisherRemaining = 0;
+      if (finisherDeathCuePending && !(hasStage58Audio() && AUDIO.stageDefeatCue?.(true) === true)) AUDIO.finalBossDeath?.();
+      finisherDeathCuePending = false;
+    }
+    return true;
+  }
+  function drawFinisher(ctx, area) {
+    if (finisherRemaining <= 0 || !finisherImage?.naturalWidth) return;
+    const t = FINISHER_SECONDS - finisherRemaining;
+    const ease = x => 1-Math.pow(1-clamp(x,0,1),3);
+    const drift=area.width*.055;
+    const shift = t < .25 ? area.width+(drift-area.width)*ease(t/.25) : t > 1.75 ? -drift-(area.width-drift)*Math.pow(clamp((t-1.75)/.25,0,1),2.6) : drift*(1-2*(t-.25)/1.5);
+    const fit = Math.min(area.width/finisherImage.naturalWidth,area.height/finisherImage.naturalHeight);
+    const iw=finisherImage.naturalWidth*fit, ih=finisherImage.naturalHeight*fit;
+    ctx.save();
+    ctx.beginPath();ctx.rect(area.left,area.top,area.width,area.height);ctx.clip();
+    ctx.fillStyle="#120e10";ctx.fillRect(area.left+shift,area.top,area.width,area.height);
+    // Slight overscan hides the uncovered edge during the slow lateral drift.
+    const zoom=1.13, dw=iw*zoom,dh=ih*zoom;
+    ctx.drawImage(finisherImage,area.left+(area.width-dw)/2+shift,area.top+(area.height-dh)/2,dw,dh);
+    // Independent, edge-only animated speed streaks; no modification to the approved raster.
+    const rush=t<.25||t>1.75;const band=area.height*.105;
+    ctx.globalAlpha=rush?.94:.72;
+    for(let side=0;side<2;side++)for(let i=0;i<36;i++){
+      const u=(i*37%97)/97, y=side?area.bottom-band*u:area.top+band*u;
+      const span=area.width*(.12+(i*13%17)/40), x=area.left+((i*.287-t*(rush?2.8:.35))%1+1)%1*area.width;
+      const g=ctx.createLinearGradient(x-span,y,x,y);g.addColorStop(0,"rgba(239,219,178,0)");g.addColorStop(.72,"rgba(239,219,178,.8)");g.addColorStop(1,"rgba(239,219,178,0)");
+      ctx.strokeStyle=g;ctx.lineWidth=1+((i*7)%4);ctx.beginPath();ctx.moveTo(x-span,y);ctx.lineTo(x,y);ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   const bossEncounterComplete = () => bossSchedule.isComplete();
   const checkVictoryCondition = () => bossEncounterComplete() && !(oniDuel && job);
@@ -1103,8 +1161,9 @@
     keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
   }
   function checkTutorial() {
-    if (tutorialSkipped || tutorial) return;
-    const id = bossQ && !tutorialSeen.has(tutorialKey('boss')) ? 'boss' : job && dist(P, job.to) < 230 && !tutorialSeen.has(tutorialKey('delivery')) ? 'delivery'
+    // The live Boss quiz is its own non-modal instruction; never open a pausing tutorial over it.
+    if (tutorialSkipped || tutorial || bossQ) return;
+    const id = job && dist(P, job.to) < 230 && !tutorialSeen.has(tutorialKey('delivery')) ? 'delivery'
       : elapsed >= 12 && !tutorialSeen.has('dash') ? 'dash'
       : !job && !tutorialSeen.has('pickup') ? 'pickup' : null;
     if (id && !tutorialSeen.has(tutorialKey(id))) showTutorial(id);
@@ -2044,6 +2103,7 @@ if (isRainPort) {
   }
 
   function enterOverworld(reset = true) {
+    finisherRemaining = 0; finisherDeathCuePending = false;
     RENDERER.releaseWorldBackings?.();
     releaseStageLabArt(STAGE.id);
     AUDIO.leaveStageAudio?.();
@@ -2231,6 +2291,7 @@ if (isRainPort) {
     previousAnswerPairs.clear();
     AUDIO.unlockFromInput?.();
     AUDIO.prepareMusic?.('play', stageId);
+    loadFinisher(stageId);
     if (unifiedLabRun) completeLabBattle("中止");
     unifiedLabRun = null;
     devBattleLedger = null;
@@ -2357,7 +2418,7 @@ if (isRainPort) {
     bossStage = bossSchedule.nextWaveIndex();
     bossT = bossSchedule.nextSpawnRemaining(0);
     finalBossDefeated = false; finalBossHintT = 0; victoryBossPos = null; victoryBossEnt = null; victorySeq = null; lampSeq = null;
-    ended = false; bossQ = null; bossSealBreak = null; bossCurseRemaining = 0; orderT = 5; spawnT = 8; atkT = 0.3; dashT = 0; dashCd = 0; hintT = 0; nameT = 0; endCooldown = 0; lanternHitT = 0; playerAttackPoseT = playerHurtPoseT = 0;
+    ended = false; bossQ = null; bossSealBreak = null; bossCurseRemaining = 0; orderT = 5; spawnT = 8; atkT = 0.3; dashT = 0; dashCd = 0; hintT = 0; nameT = 0; endCooldown = 0; lanternHitT = lanternHitStrength = lanternHitDuration = 0; playerAttackPoseT = playerHurtPoseT = 0;
     delete P.knockQueue;
     keys.clear(); heldCodes.clear(); joy = null; gpMove = { x: 0, y: 0 };
     pTrail = [];
@@ -3281,7 +3342,9 @@ if (isRainPort) {
         x: P.x, y: P.y, oilBefore: oil + actualDamage, oilAfter: Math.max(0, oil) };
       autoPlay.hits.push(autoPlay.lastHit);
     }
-    lanternHitT = 0.42;
+    lanternHitStrength = clamp(actualDamage / 20, 0, 1);
+    lanternHitDuration = .65 + 1.15 * lanternHitStrength;
+    lanternHitT = lanternHitDuration;
     P.inv = 1;
     playerHurtPoseT = 0.44; // +0.2 秒視覺時間，無敵與碰撞不變
     if (knock && oil > 0) {
@@ -3472,7 +3535,8 @@ if (isRainPort) {
         }
         // Final Boss is a dedicated recording supplied by the artist:
         // no WebAudio synthetic explosion fallback under any circumstance.
-        if (!(hasStage58Audio() && AUDIO.stageDefeatCue?.(e.final) === true)) {
+        const cutIn = e.final && STAGE.id === "night-town" && beginFinisher();
+        if (!cutIn && !(hasStage58Audio() && AUDIO.stageDefeatCue?.(e.final) === true)) {
           if(e.final)AUDIO.finalBossDeath?.();
           else AUDIO.bossDeath();
         }
@@ -4418,6 +4482,9 @@ if (isRainPort) {
       noteSuccess("boss", assisted);
       bs.shield = false;
       bs.quizzed = true;
+      delete bs.sealedBasicT;delete bs.sealedBasicCd;delete bs.sealedBasicEnabled;
+      if(bs.hazard?.kind==="oniBasic")delete bs.hazard;
+      bs.attackT=0;bs.pose="idle";
       if (devBattleLedger?.boss === bs) devBattleLedger.started = elapsed;
       bossSealBreak = { boss: bs, at: performance.now() };
       bossQ = null;
@@ -4425,6 +4492,7 @@ if (isRainPort) {
       revealFromBoss(bs.word);
       sealQuiz.feedback(answeredQuiz,true,AUDIO);
       beginOniDuel(bs);
+      if (bs.final) AUDIO.startBossMusic?.();
       say(`${bs.word.jp}＝${bs.word.zh}・結界破除！`, bs.x, bs.y - 75, "#9be7ff");
       burst(bs.x, bs.y, "#9be7ff", 35);
       FX.flash("#9be7ff", 0.18, 0.22);
@@ -4434,7 +4502,7 @@ if (isRainPort) {
       HAPTICS.shield();
     } else {
       // 每次 Boss 封印各自計算答錯次數；首次反噬 10 秒，再錯 30 秒。
-      // 詛咒只在能戰鬥的遊戲時間倒數，讀題暫停不會白白消耗懲罰。
+      // 詛咒只在能戰鬥的遊戲時間倒數，交貨安全讀題不會消耗懲罰。
       const strike = bossQ.wrong.length + 1;
       const curseSeconds = strike === 1 ? 10 : 30;
       bossCurseRemaining = Math.max(bossCurseRemaining, curseSeconds);
@@ -6697,10 +6765,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     let quizNear = null;
     let quizNearDistance = BOSS_READING_RADIUS;
-    // Boss protection is determined from the *current* reading owner, not
-    // the frame-start snapshot. Delivery may expire or be exited this tick:
-    // a nearby readable Boss must protect that handoff tick, while its own
-    // countdown must not spend time already charged to delivery.
+    // Boss reading uses the current nearby owner for one-time introduction/audio.
+    // It never pauses combat; delivery still has exclusive safe-reading priority.
     // During an active wrong-answer curse, Boss reading stays unavailable.
     if (bossCurseRemaining <= 0 && !job?.reading) {
       for (const e of enemies) {
@@ -6722,7 +6788,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
     }
-    const safeRead = !!(job?.reading || quizNear);
+    // Boss quiz presentation never pauses combat; delivery retains its safe reading.
+    const safeRead = !!job?.reading;
     const holdExpansion = safeRead || deliveryOwnsReadingFrame || bossCurseRemaining > 0;
     if (metaGauge && !holdExpansion && !document.hidden && !CONTROLS.isOpen()) earnMetaCharge(dt * 8);
     if (holdExpansion) expansionSkills?.suspend();
@@ -6730,7 +6797,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (safeRead || bossCurseRemaining > 0) { inkTrail.suspend(); sealNail.suspend(); }
     if (safeRead || deliveryOwnsReadingFrame || bossCurseRemaining > 0) shikigami?.suspend();
     else shikigami?.resume();
-    // 只有戰場正常推進時才倒數；Boss 答題暫停、交貨答題期間不抵銷反噬。
+    // 反噬隨戰鬥時間倒數；只有交貨安全讀題不抵銷反噬。
     if (!safeRead && bossCurseRemaining > 0) bossCurseRemaining = Math.max(0, bossCurseRemaining - dt);
     if (!safeRead) {
       elapsed += dt;
@@ -6814,7 +6881,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     // 玩家位移（基礎速度微調較慢，可藉由卡片提升）
     const oniCombat = oniCombatVersion && window.NIGHT_TOWN_ONI_COMBAT;
-    const closeOni = oniCombat && !safeRead ? enemies.find(oniCombat.eligible) : null;
+    const closeOni = oniCombat && !safeRead ? enemies.find(e=>oniCombat.supports(e)&&e.hp>0&&!e.dying&&!e.revealT) : null;
     const oniFootOffset = closeOni ? 44 / tiltK() : 0;
     const inkMoveStart = { x:P.x, y:P.y };
     const inkWasDashing = dashActiveAtFrameStart;
@@ -6894,7 +6961,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (bossCurseRemaining <= 0)
       weapons(dt, {start:inkMoveStart,end:{x:P.x,y:P.y},dashing:inkWasDashing,holdExpansion});
     // A finishing hit can switch to victory inside weapons; stop spawns/AI.
-    if (state !== "play") return;
+    if (state !== "play" || finisherRemaining > 0) return;
 
     // 敵人生成強度計算：整段 10 分鐘平滑拉升，破曉後加班不再增加難度。
     const cappedElapsed = Math.min(elapsed, DAWN);
@@ -7018,7 +7085,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const revealing = e.revealT && e.revealT > 0;
       if (revealing) e.revealT = Math.max(0, e.revealT - dt);
       const baseSpd = Number.isFinite(e.speed) ? e.speed : 0;
-      const oniChase = nightTownOniMoves && baseSpd > 0 && !e.shield && e.final && e.bossIndex === 3 &&
+      const oniChase = nightTownOniMoves && baseSpd > 0 && e.final && e.bossIndex === 3 &&
         e.stageId === "night-town" && e.trialBoss?.id === "night-town-oni" &&
         window.GAME_COMBAT_MATH.isOfficialWaveBoss(e);
       let curSpd = revealing ? 0 : ((e.slowT && e.slowT > 0) ? Math.min(baseSpd, 25) : baseSpd);
@@ -7033,6 +7100,24 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       let hazardHit = null;
       let harborSidestep = false;
       let oniFinishingCast = false;
+      const sealedBoss = e.type === "boss" && e.shield;
+      const sealedGeneric = sealedBoss && e !== closeOni;
+      if(sealedBoss){
+        if(e.hazard && (sealedGeneric || e.hazard.kind!=="oniBasic"))delete e.hazard;
+        if(e===closeOni)e.sealedBasicEnabled=true;
+      }
+      if (sealedGeneric && !revealing && !knocked && !surgeWarningT) {
+        const foot=STAGE.id==="night-town"||STAGE.id==="sakura-pass"?44/tiltK():0;
+        const gap=Math.hypot(P.x-e.x,P.y-e.y-foot);
+        e.sealedBasicCd=Math.max(0,(e.sealedBasicCd||0)-dt);
+        if (e.sealedBasicT>0) {
+          const prior=e.sealedBasicT;e.sealedBasicT=Math.max(0,prior-dt);
+          if(prior>.38&&e.sealedBasicT<=.38&&gap<=98&&!blocked(P.x,P.y,6,e.x,e.y+foot)) hazardHit={kind:"sealed-basic",damage:10};
+          e.attackT=e.sealedBasicT;e.pose=e.sealedBasicT>0?"attack":"idle";
+        } else if(gap>=40&&gap<=80&&e.sealedBasicCd<=0) {
+          e.sealedBasicT=.80;e.sealedBasicCd=1.5;e.attackT=.80;e.pose="attack";e.faceAng=Math.atan2(P.y-e.y-foot,P.x-e.x);
+        }
+      }
       if (e.type === "boss" && window.BOSS_AI?.step) {
         const bossVersion = oniVersionFor(e);
         if ((c3aBossVersion === "1" || c3aBossVersion === "v2" && STAGE.id !== "bamboo-maze") &&
@@ -7052,7 +7137,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const slamWasWarning = h?.kind === "slam" && h.phase === "telegraph";
         const oldPhase=h?.phase,oldFanPass=h?.sweepPass,oldLane=h?.index,oldHazardTime=h?.t;
         const oldPillar = e.oniPillar;
-        if (oniBreach && e === closeOni && !h && !oniBreachWall && !e.oniBreachDone &&
+        if (oniBreach && !e.shield && e === closeOni && !h && !oniBreachWall && !e.oniBreachDone &&
             !knocked && !revealing && !deliveryOwnsReadingFrame && surgeWarningT <= 0 &&
             (oldPillar || e.oniBreachPending || e.hp <= e.max*.5) && elapsed >= (e.oniWallRetryAt ?? 0)) {
           e.oniWallRetryAt = elapsed+.8;
@@ -7070,8 +7155,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           c3aCandidate: bossVersion === "1" || bossVersion === "v2",
           c3aBossVersion: bossVersion,
           nightTownOniMoves,
-          oniPillar: oniPillarEnabled,
-          oniBreach,
+          oniPillar: oniPillarEnabled && !e.shield,
+          oniBreach: oniBreach && !e.shield,
+          basicOnly: !!e.shield,
           oniFinale: oniFinaleEnabled && oniDuel?.boss === e,
           oniSmash: oniSmashEnabled && oniDuel?.boss === e,
           playerForcedMove: !!forcedMove,
@@ -7092,7 +7178,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         };
         if (e === closeOni && (knocked || revealing || ((oniBreach || oniSmashEnabled) && deliveryOwnsReadingFrame))) bossOptions.paused = true;
         if (e === closeOni && oniDuel?.boss === e && oniDuel.crowd) bossOptions.hitSpectators = strikeOniSpectators;
-        const stepped = e === closeOni ? oniCombat.step(e,P,dt,bossOptions,window.BOSS_AI.step)
+        const stepped = sealedGeneric ? {} : e === closeOni ? oniCombat.step(e,P,dt,bossOptions,e.shield?()=>({}):window.BOSS_AI.step)
           : window.BOSS_AI.step(e, P, dt, bossOptions);
         window.NIGHT_TOWN_BOSS_MOTION?.sync(e,elapsed,bossVersion);
         oniFinishingCast = oniChase && !!h && stepped?.finished === true;
@@ -7306,7 +7392,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const moveRadius = routeBoss ? 52 : 16;
       const streetAim = routeLayout?.chasePoint?.(e, aim, WORLD_STATE.chunkWidth, WORLD_STATE.chunkHeight, moveRadius);
       const turning = !!streetAim && streetAim !== aim;
-      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast);
+      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast || (sealedGeneric && e.sealedBasicT>0));
       const shiomeHold = e.type === "shiome" && e.hazard && e.hazard.phase !== "recover";
 
       // 所有怪物逼近玩家（加入建築物碰撞障礙滑移）
@@ -7325,7 +7411,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       let smartChase;
       const pursuit = (formalOni || oniB4 === "all" || oniB4 === "chase") && window.BOSS_PURSUIT;
       if (pursuit && oniChase && bossBusy) oniRoutes.delete(e);
-      if (pursuit && e === closeOni && e === oniDuel?.boss && oniChase && aim === P &&
+      if (pursuit && e === closeOni && (e.shield || e === oniDuel?.boss) && oniChase && aim === P &&
           !bossBusy && !knocked && !drawnByWind && !surgeWarningT && pursuitSpeed > 0) {
         let route = oniRoutes.get(e);
         if (!route) { route = pursuit.create(); oniRoutes.set(e,route); }
@@ -7334,7 +7420,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       const waypoint = smartChase?.point;
       const chaseAim = waypoint ?? bambooMotion?.aim ?? streetAim ?? aim;
-      const dx = chaseAim.x - e.x, dy = chaseAim.y - e.y - (e === closeOni && !turning && !waypoint ? oniFootOffset : 0);
+      const dx = chaseAim.x - e.x, dy = chaseAim.y - e.y - (e === closeOni && !turning && !waypoint ? oniFootOffset : sealedGeneric && !turning && (STAGE.id==="night-town"||STAGE.id==="sakura-pass") ? 44/tiltK():0);
       const d = Math.hypot(dx,dy) || 1;
       const chaseStep = (bossBusy || shiomeHold || knocked || drawnByWind) ? 0 :
         CFG.chaseStep(d, bambooMotion?.speed ?? pursuitSpeed, bambooMotion?.rush ? Math.min(dt, .15) : dt, e.type, !turning && STAGE_ENEMY.shots !== false);
@@ -7343,6 +7429,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const gap = oniCombat.pursuit(e,P,oniFootOffset);
         step = gap < 0 && !turning ? Math.max(gap,-Math.min(110,pursuitSpeed)*dt) : Math.min(step,Math.max(0,gap));
       }
+      if(sealedGeneric && !bossBusy && !knocked && !drawnByWind && !turning) step=d<40 ? -Math.min(60*dt,62-d) : Math.min(step,Math.max(0,d-62));
       const stepX = ((dx || (d === 1 && !dy ? 1 : 0)) / d) * step;
       const stepY = (dy / d) * step;
       const oldX = e.x, oldY = e.y;
@@ -7394,7 +7481,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       if (e.final) oniMotion?.advanceGait(e,e.x-oldX,e.y-oldY,dt,
         knocked || revealing || drawnByWind || surgeWarningT > 0);
-      if (separate && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold)
+      if (separate && !sealedBoss && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold)
         separate(e,P,blocked,dt,(drawnByWind ? .50 : 1)*silkSpeed);
       e.walking = !knocked && !revealing && (e.x !== oldX || e.y !== oldY || harborSidestep);
       // 真移動方向記錄：移動時更新 faceAng，停止/凍結/暫停/擊退/揭露不轉向
@@ -7438,6 +7525,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             vy: (shotY / shotDistance) * bulletSpeed,
             life: 2.6,
             ...(oniDuelEnabled && e.type === "boss" ? {bossHazard:true} : null),
+            ...(STAGE.id === "night-town" && e.type === "boss" ? {nightTownBossShot:true} : null),
             ...(companionAim ? { target: aim, shooter: e, shikigami: true } :
               confuseAim !== P ? { target: confuseAim } : null)
           });
@@ -7462,7 +7550,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       e.confuseStrikeCd=Math.max(0,(e.confuseStrikeCd||0)-dt);
       if (!revealing && (hazardHit || (aim === P && !bossBusy && Math.hypot(P.x - e.x, P.y - e.y) < hitRadius &&
-          !oniCombat?.supports(e)))) {
+          !sealedBoss && !oniCombat?.supports(e)))) {
         e.attackT = 0.24;
         // Capped +10% applies only to signposted Boss water spells in rain-port.
         const heavyWater=STAGE.id==="rain-port" && e.type==="boss"
@@ -7474,8 +7562,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           RENDERER.triggerHitStop(.042);
         if (hazardHit?.kind === "body-rush" && hazardHit.knock && P.inv <= 0 && b.shield === 0)
           c3aCue("c3a-v2-oni","impact");
+        let knock = hazardHit?.knock;
+        if (STAGE.id === "night-town" && e.type === "boss") {
+          const angle = Math.atan2(P.y-e.y,P.x-e.x);
+          knock = knock ? {...knock,remaining:Math.max(90,knock.remaining)}
+            : {dx:Math.cos(angle),dy:Math.sin(angle),remaining:Math.max(90,Math.min(180,dmg*8)),duration:.22};
+        }
         if (hurtPlayer(dmg, undefined, autoPlay && (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type),
-          rallyBoosted && !hazardHit, leapImpact ? 5 : undefined, hazardHit?.knock)) return;
+          rallyBoosted && !hazardHit, leapImpact ? 5 : undefined, knock)) return;
       }
     }
 
@@ -7504,7 +7598,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       } else if (dist(P, eb) < 20) {
         eb.life = 0;
-        if (hurtPlayer(8, "妖火灼身・燈油 −8")) return;
+        const shotSpeed = Math.hypot(eb.vx,eb.vy)||1;
+        const knock = eb.nightTownBossShot ? {dx:eb.vx/shotSpeed,dy:eb.vy/shotSpeed,remaining:90,duration:.22} : null;
+        if (hurtPlayer(8, "妖火灼身・燈油 −8",undefined,false,undefined,knock)) return;
       }
     }
     enemyBullets = enemyBullets.filter(eb => eb.life > 0);
@@ -7621,7 +7717,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         window.NIGHT_TOWN_BOSS_MOTION?.sync(spawned,elapsed,oniVersionFor(spawned));
         finalBossHintT = 0;
         AUDIO.prepareBossMusic?.();
-        AUDIO.startBossMusic?.();
+        if (!spawned.shield) AUDIO.startBossMusic?.();
       }
       bossSchedule.markSpawned(waveIndex);
       if (autoPlay) autoPlay.bosses.push({ wave: waveIndex + 1, title: bossTitle, final: plan.role === "final", appearedAt: elapsed, defeatedAt: null });
@@ -8837,9 +8933,6 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.restore();
     }
     if (portPerf) endFx();
-    // Keep district vocabulary on the exploration floor, outside the Oni duel.
-    if (!oniDuel && STAGE.id !== "rain-port" && STAGE.id !== "bamboo-maze" && !stageLabArt)
-      RENDERER.drawDistrictLabels?.(activeChunks);
 
     // 2. 地面高空流雲投影視差層 (Far Sky Cloud Shadows, 0.20x)
     RENDERER.drawGroundParallax?.(visualElapsed, DAWN, cam);
@@ -10611,7 +10704,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       curseSeconds: bossCurseRemaining,
       stageId: STAGE.id,
       bossTitle,
-      lanternHit: clamp(lanternHitT / 0.42, 0, 1),
+      lanternHit: Math.pow(clamp(lanternHitT / (lanternHitDuration || 1), 0, 1),1.45) * lanternHitStrength,
+      lanternHitPhase: (lanternHitDuration-lanternHitT)*Math.PI*4.4 + Math.PI/2,
       // 固定在任務區旋轉的方向箭頭：破曉前或無待狩獵大妖時顯示委託方向，破曉後指向剩餘大妖。
       guideAngle: guideTarget ? Math.atan2(guideTarget.y - P.y, guideTarget.x - P.x) : null,
       bossAngle: huntTarget ? Math.atan2(huntTarget.y - P.y, huntTarget.x - P.x) : null,
@@ -10619,7 +10713,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       oniPillar: pillar && !pillar.broken ? pillar : null,
       awakening: null, // hide retired seal HUD
       reading: {
-        active: !!(job?.reading || bossQ?.reading),
+        active: !!job?.reading,
         kind: job?.reading ? "delivery" : "boss",
         progress: job ? Math.min(1, (job.hold || 0) / READ_DWELL) : 0
       }
@@ -10684,7 +10778,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const hd2dUpdateStart = hd2d ? performance.now() : 0;
     const perfUpdateStart = portPerf ? perfApi.clock() : 0;
     const perfOldX = portPerf ? P.x : 0, perfOldY = portPerf ? P.y : 0;
-    if (holdPerfScene) {
+    if (stepFinisher(wallDt)) {
+      simulationCarry = 0;
+    } else if (holdPerfScene) {
       simulationCarry = 0;
       weatherClock += wallDt;
     } else if (state === "play") {
@@ -10693,7 +10789,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const stepDt = Math.min(0.05, simulationCarry);
         update(stepDt, hitStopped && stepIndex === 0);
         simulationCarry = Math.max(0, simulationCarry - stepDt);
-        if (state !== "play") { simulationCarry = 0; break; }
+        if (state !== "play" || finisherRemaining > 0) { simulationCarry = 0; break; }
       }
     } else if (state === "levelup" || state === "fusion") {
       simulationCarry = 0;
@@ -10723,7 +10819,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // Noncombat rain carries on after the final Boss dies. It stops only when
     // leaving the run, pausing, or opening a reading/upgrade overlay.
     if (!holdPerfScene && STAGE.id === "rain-port" && (state === "play" || state === "victory" || state === "roam") &&
-        !tutorial && !job?.reading && !bossQ?.reading) {
+        !tutorial && !job?.reading) {
       const before=rainCycle.snapshot().level;
       const after=rainCycle.tick(wallDt);
       weatherClock+=wallDt;
@@ -10739,7 +10835,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // The compendium overlays its origin. A home visit must keep the cover
     // owned by the homepage, rather than entering the gameplay release path.
     const viewState = state === "codex" ? codexBack : state;
-    const musicState = tutorial ? "pause" : viewState === "roam" ? "won" : viewState;
+    const musicState = tutorial || finisherRemaining > 0 ? "pause" : viewState === "roam" ? "won" : viewState;
     AUDIO.updateBgm(dt, musicState, viewState === "overworld" ? 0 : elapsed, DAWN);
 
     if ((state === "won" || state === "lost") && !ended) {
@@ -11043,6 +11139,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         perfX + perfWidth / 2, perfY + 27, perfWidth - 12);
       ctx.restore();
     }
+    if (finisherRemaining > 0 && (state === "play" || state === "victory")) {
+      ctx.save();
+      ctx.setTransform(pixelScale,0,0,pixelScale,v.offsetX*pixelScale,v.offsetY*pixelScale);
+      drawFinisher(ctx,viewBounds());
+      ctx.restore();
+    }
     c3aDiagnostics?.();
     devStatusUpdate?.();
     if (portPerf) portPerf.time("ui",Math.max(0,perfApi.clock()-perfBeforeDraw-worldMs));
@@ -11299,6 +11401,27 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         WL.katana = 3;
       }
       if (document.documentElement?.dataset) document.documentElement.dataset.devStage = STAGE.id;
+    }
+    // Only the isolated DEV hash exposes this short official-kill review.
+    if (location.hash === "#finisher" && typeof document.createElement === "function") {
+      const panel=document.createElement("div");
+      panel.style.cssText="position:fixed;bottom:12px;left:12px;z-index:30;background:#f9f4e9;color:#24180f;padding:8px;border-radius:6px";
+      const button=document.createElement("button");button.type="button";button.textContent="準備尾刀演出";
+      const status=document.createElement("span");
+      button.addEventListener("click",()=>{
+        const boss=STAGE.id==="night-town"&&state==="play"&&enemies.find(e=>e.type==="boss"&&e.final&&e.hp>0&&bossSchedule.isOfficialBoss(e));
+        if (!boss) {
+          start("night-town");jumpToBossWave(BOSS_TIMES.length-1);
+          orders=[];job=null;spawnT=surgeT=orderT=Infinity;runIntroOffered=true;
+          for(const id of Object.keys(WL)) WL[id]=0;
+          button.textContent="尾刀試播";status.textContent="　尾王登場後再按一次";return;
+        }
+        if (!(finisherImage?.complete && finisherImage.naturalWidth>0)) {status.textContent="　尾刀圖尚未載入";return;}
+        AUDIO.unlockFromInput?.();boss.shield=false;boss.quizzed=true;boss.revealT=0;
+        bossQ=null;bossCurseRemaining=0;hurt(boss,boss.hp*100,false,false,"","katana");
+        panel.style.display="none";cv.focus?.({preventScroll:true});
+      });
+      panel.append(button,status);document.body.appendChild(panel);
     }
     if (!unifiedLabEnabled) window.DEV_MODE.mountDevPanel(document, {
       dev: true,
