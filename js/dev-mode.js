@@ -4,7 +4,7 @@
 const OFFICIAL_KEY = "yokai-delivery-v1";
 const DEV_KEY = "yokai-delivery-dev-v1";
 const NOTE = "開發測試，不寫入正式進度";
-const BUILD_ID = "20261208-v06-classroom";
+const BUILD_ID = "20261209-v06-entryfix";
 
 function hostnameOf(loc) {
   return String(loc && loc.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -28,9 +28,11 @@ function isDevMode(loc) {
 // Public rendering preference only; never grants DEV permissions.
 function isPublicHD2D(loc) {
   const p=searchParams(loc);
-  // First public HD-2D release: ordinary entry defaults to HD-2D.
-  // Explicit Canvas, malformed/DEV queries and lab URLs retain Canvas.
-  return !isDevMode(loc) && (p.size===0 || (p.size===1 && p.get('renderer')==='hd2d'));
+  // Tracking, cache-busting and ordinary share parameters cannot disable HD-2D.
+  // Reject any DEV/lab request or ambiguous/unknown renderer override.
+  const renderers=p.getAll('renderer');
+  return !isDevMode(loc) && !p.has('dev') && !p.has('hd2d') &&
+    (renderers.length===0 || (renderers.length===1 && renderers[0]==='hd2d'));
 }
 
 function isDeliveryTrial(loc) {

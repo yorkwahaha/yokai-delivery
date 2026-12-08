@@ -1,4 +1,6 @@
-# 現行交接卡｜2026-12-08
+# 現行交接卡｜2026-12-09
+
+- V0.6 分享網址修正：玩家實證移除 `utm_source=chatgpt.com` 即恢復 HD-2D；公開 gate 不再因一般追蹤參數切 Canvas，保留明確 Canvas/DEV/歧義 renderer 門禁，模組載入失敗顯示原因。1759/0/1、靜態6/6；部署查 Pages。
 
 - V0.6 第一關正式發布：玩家 PC 修後四分鐘正常（59.93 FPS、0 loss／回退），iPad 完整局手把正常；已授權第一關先上線。普通入口預設 HD-2D（僅夜行町），純 Canvas `?renderer=canvas`，其餘七關 Canvas，存檔不變。發布門檻 1759/0/1、1745 素材、靜態 6/6 含合成像素；部署狀態查 GitHub Pages。後續 V0.7 雨港，保留 iPad Boss texture churn 為共用效能待辦。
 

@@ -18,7 +18,7 @@ const root=path.resolve(__dirname,'../..'),origin='https://classroom.example/yok
 const shipped=new Set(cp.execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:root,encoding:'utf8'}).split('\0').filter(Boolean));
 const mime={'.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.mp3':'audio/mpeg','.woff2':'font/woff2'};
 async function run(browser,{query='',stage='night-town',blockedGL=false,touch=false}){
- const hd=query===''||query==='?renderer=hd2d';
+ const hd=query!=='?renderer=canvas';
  const p=await browser.newPage({viewport:touch?{width:844,height:390}:{width:1280,height:800},hasTouch:touch,isMobile:touch,serviceWorkers:'block'});
  const errors=[],missing=[],requests=[];p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.url().startsWith(origin)&&r.status()>=400)missing.push([r.status(),r.url().slice(origin.length)]);});
  try{
@@ -82,5 +82,5 @@ async function run(browser,{query='',stage='night-town',blockedGL=false,touch=fa
  }finally{await p.close();}
 }
 (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']});try{
- for(const options of [{query:'?renderer=canvas'},{},{query:'?renderer=hd2d'},{stage:'rain-port'},{blockedGL:true},{touch:true}])await run(b,options);
+ for(const options of [{query:'?renderer=canvas'},{},{query:'?renderer=hd2d&utm_source=class'},{query:'?v=64abcfa',stage:'rain-port'},{blockedGL:true},{touch:true}])await run(b,options);
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

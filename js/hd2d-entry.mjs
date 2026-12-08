@@ -8,5 +8,10 @@ if(typeof window!=='undefined'&&shouldUseHD2D(location,window.DEV_MODE)){
     link.href=new URL('./hd2d/runtime.css',import.meta.url).href;
     document.head.append(link);
     mountHD2D();
-  }).catch(error=>console.warn('[HD2D] Canvas fallback:',error.message));
+    if(!window.HD2D_V04R)throw new Error('渲染器初始化未完成');
+    window.HD2D_BOOT_STATUS?.();
+  }).catch(error=>{
+    console.warn('[HD2D] Canvas fallback:',error.message);
+    window.HD2D_BOOT_STATUS?.(error.message||'渲染模組載入失敗');
+  });
 }

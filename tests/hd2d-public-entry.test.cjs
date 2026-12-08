@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 test('public HD-2D default and exact opt-in never grant DEV authority or change save key',async()=>{
   const {shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
   const gate=require('../js/dev-mode.js');
-  for(const search of ['?renderer=canvas','?renderer=hd2d&dev=1','?renderer=hd2d&renderer=hd2d','?dev=1&hd2d=v04r','?renderer=HD2D']){
+  for(const search of ['?renderer=canvas','?renderer=hd2d&dev=1','?renderer=hd2d&renderer=hd2d','?dev=1&hd2d=v04r','?renderer=HD2D','?renderer=canvas&utm_source=class','?dev=0','?hd2d=v04r']){
     const loc={hostname:'school.example',search,port:'443',pathname:'/yokai-delivery/'};
     assert.equal(shouldUseHD2D(loc,gate),false);assert.equal(gate.sessionKey(loc),'yokai-delivery-v1');
   }
@@ -17,6 +17,12 @@ test('public HD-2D default and exact opt-in never grant DEV authority or change 
       assert.equal(shouldUseHD2D(l,gate),gate.isPublicHD2D(l));
     }
   }
+  for(const search of ['?v=64abcfa','?renderer=hd2d&utm_source=class','?fbclid=share','?utm_source=class&renderer=hd2d']){
+    const l={hostname:'school.example',search,port:'443',pathname:'/yokai-delivery/'};
+    assert.equal(shouldUseHD2D(l,gate),true);assert.equal(gate.sessionKey(l),'yokai-delivery-v1');
+  }
+  const html=fs.readFileSync('index.html','utf8');
+  assert.match(html,/hd2d-boot-status/);assert.match(html,/HD2D_BOOT_STATUS/);
   const renderer=fs.readFileSync('js/renderer.js','utf8');
   assert.match(renderer,/isPublicHD2D\?\.\(window\.location\) === true/);
   assert.match(renderer,/getContext\("2d", \{ alpha: transparentHUD \}\)/);
