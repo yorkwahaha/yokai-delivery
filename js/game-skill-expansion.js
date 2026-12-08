@@ -1296,6 +1296,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
     if (!image) {
       image=new Image();
       image.decoding="async";
+      if (cache===trialImages) image.onload=()=>window.HD2D_V04R?.decode(image,path.split("/").at(-2));
       cache.set(path,image);
       image.src=path;
     }
@@ -1384,7 +1385,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
     ctx.fillStyle="rgba(145,218,244,.53)";ctx.fillRect(60,0,240,201);
     return flatIceBand=canvas;
   }
-  function paint(ctx,effect,diagnostics,view,tilt=1) {
+  function paint(ctx,effect,diagnostics,view,tilt=1,publish=null) {
     const {x,y,event,radius,angle}=effect;
     if (event==="cutLabel") {
       const lift=effect.local ? (.15-effect.life)*76 : (.20-effect.life)*18;
@@ -1430,7 +1431,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
           pen.fillRect(area.x0,area.y0,w,h);
         }
         pen.restore();
-        if (pen!==ctx) {area.layer=layer;ctx.drawImage(layer,area.x0,area.y0,w,h);}
+        if (pen!==ctx) {globalThis.HD2D_V04R?.notePaint("spider_silk/webArea",layer.width*layer.height);area.layer=layer;ctx.drawImage(layer,area.x0,area.y0,w,h);}
         return;
       }
       for (let i=0;i<nodes.length;i++) {
@@ -1534,14 +1535,25 @@ const YOKAI_SKILL_EXPANSION = (() => {
       const paintY=y-(effect.ground ? 0 : (effect.lift ?? 10)*scaleY);
       const rotation=effect.spin ?? (effect.ground ? slope : Math.atan2(Math.sin(slope)*tilt,Math.cos(slope)));
       if (insideView(view,x,paintY,left,width,height,rotation,scaleY)) {
+        const alpha=(effect.time ? Math.min(1,effect.time/.17) : event==="field" ? .68 : 1)*(event==="draw" ? .76 : 1)*(surge?.48:effect.opacity??1);
+        const image=effect.awakened && (effect.id==="ice_ball" || effect.id==="hamaya") ? tintedRaster(art,effect.id==="hamaya") : art;
+        const inkBall=event==="ball" && effect.s?.field?.inkRibbon;
+        const shrink=effect.collapseThread?Math.max(0,Math.min(1,effect.time/.26)):1;
+        if (publish) {
+          if (!shrink) return;
+          const diameter=width*244/256;
+          const box=inkBall ? {dx:-diameter/2,dy:-diameter/2,dw:diameter,dh:diameter,
+            u:6/art.naturalWidth,v:27/art.naturalHeight,uw:244/art.naturalWidth,vh:201/art.naturalHeight} :
+            {dx:left+width*(1-shrink)/2,dy:-height/2,dw:width*shrink,dh:height};
+          publish(image,{x,y:paintY,box,rotation,alpha});
+          return;
+        }
         ctx.save();
         ctx.translate(x,paintY);
         if (scaleY!==1) ctx.scale(1,scaleY);
         ctx.rotate(rotation);
-        ctx.globalAlpha*=(effect.time ? Math.min(1,effect.time/.17) : event==="field" ? .68 : 1)*(event==="draw" ? .76 : 1)*(surge?.48:effect.opacity??1);
-        const image=effect.awakened && (effect.id==="ice_ball" || effect.id==="hamaya") ? tintedRaster(art,effect.id==="hamaya") : art;
-        const shrink=effect.collapseThread?Math.max(0,Math.min(1,effect.time/.26)):1;
-        if (event==="ball" && effect.s?.field?.inkRibbon) {
+        ctx.globalAlpha*=alpha;
+        if (inkBall) {
           const diameter=width*244/256;
           ctx.drawImage(image,6,27,244,201,-diameter/2,-diameter/2,diameter,diameter);
         } else ctx.drawImage(image,left+width*(1-shrink)/2,-height/2,width*shrink,height);

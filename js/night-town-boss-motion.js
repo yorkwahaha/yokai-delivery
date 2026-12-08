@@ -66,23 +66,43 @@ window.createNightTownBossMotion = function(official = false) {
         atlas.decoding='async';
         atlas.onerror=()=>{ status[key]='missing'; };
         atlas.onload=()=>{
+          const accept=usable=>{
+            if(usable)atlases[key]=atlas;
+            status[key]=usable?'ready':'invalid';
+          };
+          const checking=window.HD2D_V04R?.validateBossAtlas(atlas,clip);
+          if(checking){checking.then(accept,()=>fallback());return;}
+          fallback();
+          function fallback(){
           let usable=false;
           try { usable=validRecoveryAtlas(atlas,clip); } catch { /* Keep the tested raster fallback. */ }
-          if (usable) atlases[key]=atlas;
-          status[key]=usable ? 'ready' : 'invalid';
+          accept(usable);
+          }
         };
         atlas.src=`${base}${prefix}-${clip.file}.webp`;
       }
     }
 
+    function prepareGait(){
+      if(gait)return;
+      gait=new Image();gait.decoding="async";gait.src=gaitPath;
+      window.HD2D_V04R?.decode(gait,"boss-gait");
+    }
+    function prepareMotion(){
+      if(image)return;
+      image=new Image();image.decoding="async";image.src=path;
+      window.HD2D_V04R?.decode(image,"boss-motion");
+    }
+    function prepareOpening(){prepareGait();prepareMotion();}
+    let requestedRecovery=false;
+
     function sync(e, now, version) {
       if (version !== "v2" || e.stageId !== "night-town" || !e.final || e.bossIndex !== 3 ||
           e.officialWaveBoss !== true || !window.GAME_COMBAT_MATH.isOfficialWaveBoss(e) ||
           e.trialBoss?.id !== "night-town-oni" || e.hp <= 0 || e.done) return;
-      if (!image) {
-        image = new Image();
-        image.decoding = "async";
-        image.src = path;
+      prepareMotion();
+      if (!requestedRecovery) {
+        requestedRecovery=true;
         if (recoveryStatus) loadPreview(Object.values(recoveryClips).map(clip=>[clip.state,clip]),recoveryStatus,previewAtlases,'c3b');
         if (b3) loadPreview(b3Keys.map(key=>[key,b3Clips[key]]),b3Status,b3Atlases,'c3b3');
       }
@@ -90,9 +110,7 @@ window.createNightTownBossMotion = function(official = false) {
         pursuit = new Image();
         pursuit.decoding = "async";
         pursuit.src = movesPath;
-        gait = new Image();
-        gait.decoding = "async";
-        gait.src = gaitPath;
+        prepareGait();
         sweep = new Image();
         sweep.decoding = "async";
         sweep.src = "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f03.webp";
@@ -391,7 +409,7 @@ window.createNightTownBossMotion = function(official = false) {
       c.restore();
       return {sx:f.col*size,sy:f.row*size,sw:size,sh:size,dx,dy,dw:size,dh:size};
     }
-    return {sync,advanceGait,pose,frame,draw,phaseAura,
+    return {prepareOpening,sync,advanceGait,pose,frame,draw,phaseAura,
       recoveryPreviewStatus:()=>recoveryStatus && {...recoveryStatus},
       b3PreviewStatus:()=>b3 && {...b3Status},get image(){return image;}};
 };

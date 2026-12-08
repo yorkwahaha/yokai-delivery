@@ -15,7 +15,8 @@ const createKatanaWardArt = (base, impactPath) => {
       image.fetchPriority = "low";
       image.decoding = "async";
       image.src = `${base}katana__${role}__lv05__f0${i + 1}.webp`;
-      image.decode?.().catch(() => {});
+      if(window.HD2D_V04R)window.HD2D_V04R.decode(image,"katana");
+      else image.decode?.().catch(() => {});
       return image;
     });
   }
@@ -59,7 +60,7 @@ const createKatanaWardArt = (base, impactPath) => {
         if (active.hits.length >= 2 || active.hits.some(hit => Math.hypot(hit.x - x, hit.y - y) < 48)) return;
         active.hits.push({x,y});
       },
-      paint(ctx, now, bossWarning = false) {
+      paint(ctx, now, bossWarning = false, emit) {
         if (!active || now < active.started) return;
         const age = now - active.started;
         if (age >= slashDuration) { active = null; return; }
@@ -73,12 +74,13 @@ const createKatanaWardArt = (base, impactPath) => {
         const slashAlpha = enlarged ? (bossWarning ? .42 : .90) : contactAlpha;
         const tail = Math.min(1, (slashDuration - age) / slashFade);
         const widthScale = thickNear ? nearWidthScale : 1, heightScale = thickNear ? nearHeightScale : 1;
+        const draw=emit || ((...args)=>paintAt(ctx,...args));
         if (thickNear && !bossWarning)
-          paintAt(ctx, slash[slashFrame], x, y, angle, size * innerInkScale, (enlarged ? .24 : .32) * tail, widthScale, heightScale);
-        paintAt(ctx, slash[slashFrame], x, y, angle, size, slashAlpha * tail, widthScale, heightScale);
+          draw(slash[slashFrame], x, y, angle, size * innerInkScale, (enlarged ? .24 : .32) * tail, widthScale, heightScale);
+        draw(slash[slashFrame], x, y, angle, size, slashAlpha * tail, widthScale, heightScale);
         if (age >= contactDuration || !hits.length || !contacts?.every(frameReady)) return;
         const contactFrame = firstPaint ? 0 : Math.floor(age / contactDuration * contacts.length);
-        for (const hit of hits) paintAt(ctx, contacts[contactFrame], hit.x, hit.y, angle, 96, contactOpacity[contactFrame]*contactAlpha);
+        for (const hit of hits) draw(contacts[contactFrame], hit.x, hit.y, angle, 96, contactOpacity[contactFrame]*contactAlpha);
       },
       sounds(audio) {
         let heavyUsed = false;

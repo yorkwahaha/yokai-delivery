@@ -311,6 +311,8 @@ def inventory(entries):
  selected.add('assets/img/stages/night-town/props/night-town__life-oil.webp')
  # Player approved the finisher illustration and animation in R3 on 2026-12-08.
  selected.add('assets/img/stages/night-town/scene/night-town__finisher.webp')
+ # Derived HD-2D atlases from approved player sprites (same preview dimensions).
+ selected.update(f'assets/img/player-actions/player__hd2d-{name}.webp' for name in ('idle','run','attack'))
  art_trials.update(x['path'] for x in expansion['assets'].values())
  audio=json.loads((ROOT/'assets/audio/stage58-manifest.json').read_text(encoding='utf-8'))
  art_trials.update(x['path'] for x in audio['assets'])

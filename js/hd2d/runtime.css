@@ -1,0 +1,11 @@
+#hd2d-world { position:absolute; inset:0; pointer-events:none }
+#hd2d-world[hidden] { display:none }
+#game.hd2d-ui { position:relative; z-index:1 }
+#hd2d-panel { position:fixed; z-index:19; right:max(8px,env(safe-area-inset-right));
+  top:calc(37px + env(safe-area-inset-top)); max-width:min(350px,88vw); color:#fff2da;
+  background:#212329ed; border:1px solid #a99878; border-radius:7px; font:13px system-ui }
+#hd2d-panel summary { cursor:pointer; padding:6px 9px }
+#hd2d-panel .options { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:0 9px 9px }
+#hd2d-panel select, #hd2d-panel button { font:inherit; min-height:32px; color:#fff2da;
+  background:#34383d; border:1px solid #9c8b72; border-radius:4px }
+#hd2d-status { flex-basis:100%; margin:0; line-height:1.5 }

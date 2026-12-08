@@ -527,9 +527,9 @@
     }
   ],
   "totals": {
-    "files": 1746,
+    "files": 1749,
     "by_status": {
-      "canonical": 425,
+      "canonical": 428,
       "trial_pending_review": 795,
       "legacy_unmigrated": 354,
       "legacy_review_required": 62,
@@ -5757,6 +5757,24 @@
       "status": "legacy_unmigrated",
       "bytes": 316326,
       "sha256": "d7973a9fba7a45ac4fe366565069ec0ab03ead9fb5fafee93c6b576f25feb665"
+    },
+    {
+      "path": "assets/img/player-actions/player__hd2d-attack.webp",
+      "status": "canonical",
+      "bytes": 391336,
+      "sha256": "e0bea986abefb7883f1975cf97950ce93e2c6b959dfc1b5109b0dd456fa1732c"
+    },
+    {
+      "path": "assets/img/player-actions/player__hd2d-idle.webp",
+      "status": "canonical",
+      "bytes": 276774,
+      "sha256": "e9ae70c1e8a0ee6b6d16c06b7924177c76e4278f4c9f3fa3e74104e693375084"
+    },
+    {
+      "path": "assets/img/player-actions/player__hd2d-run.webp",
+      "status": "canonical",
+      "bytes": 406978,
+      "sha256": "61fb7e6760f02518a074928e15cfa6ed2feaf856344d5e83fd41a772c093cd1f"
     },
     {
       "path": "assets/img/player-actions/run.webp",

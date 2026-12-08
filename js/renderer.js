@@ -86,14 +86,21 @@ window.RENDERER = (() => {
     ghost:[149,208], runner:[227,157], tank:[280,328], shooter:[199,199], mis:[191,331]
   };
   const PORT_MOB_FRAME = [[0, 0, 512, 472, 256]];
-  function drawFrame(c, image, key, index, x, y, height) {
+  function frameBox(image, key, index, x, y, height) {
     const frames = image.portMobHeight ? PORT_MOB_FRAME : image.stageFrame ? [image.stageFrame] : image.sakuraFrame ? [image.sakuraFrame] :
       FRAME_BOUNDS[key] || [[0,0,image.naturalWidth,image.naturalHeight,image.naturalWidth/2]];
     const r = frames[index] || frames[0], scale = height / (image.stageBaseHeight || image.sakuraBaseHeight || frames[0][3]);
     const source = FRAME_SOURCE_SIZE[key], rx = source ? image.naturalWidth/source[0] : 1, ry = source ? image.naturalHeight/source[1] : 1;
-    const box = {sx:r[0]*rx,sy:r[1]*ry,sw:r[2]*rx,sh:r[3]*ry,dx:x+(r[0]-r[4])*scale,dy:y-(r[5] ?? r[3])*scale,dw:r[2]*scale,dh:r[3]*scale};
+    return {sx:r[0]*rx,sy:r[1]*ry,sw:r[2]*rx,sh:r[3]*ry,dx:x+(r[0]-r[4])*scale,dy:y-(r[5] ?? r[3])*scale,dw:r[2]*scale,dh:r[3]*scale};
+  }
+  function drawFrame(c, image, key, index, x, y, height) {
+    const box = frameBox(image,key,index,x,y,height);
     c.drawImage(image,box.sx,box.sy,box.sw,box.sh,box.dx,box.dy,box.dw,box.dh);
     return box;
+  }
+  function spriteUV(image,box) {
+    return {...box,u:box.sx/image.naturalWidth,v:box.sy/image.naturalHeight,
+      uw:box.sw/image.naturalWidth,vh:box.sh/image.naturalHeight};
   }
   let cv, ctx, dpr;
   let lightCv, lightCtx;
@@ -318,7 +325,11 @@ window.RENDERER = (() => {
 
   function init(canvas) {
     cv = canvas;
-    ctx = cv.getContext("2d", { alpha: window.DEV_MODE?.isHd2dLab?.(window.location) === true });
+    // Context alpha is immutable after its first creation. The HD-2D world
+    // is underneath this HUD canvas, including in the public opt-in mode.
+    const transparentHUD = window.DEV_MODE?.isHd2dLab?.(window.location) === true ||
+      window.DEV_MODE?.isPublicHD2D?.(window.location) === true;
+    ctx = cv.getContext("2d", { alpha: transparentHUD });
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = W * dpr;
     cv.height = H * dpr;
@@ -1871,6 +1882,38 @@ window.RENDERER = (() => {
       }
     }
   }
+  function publishNightFloor(sink, view, groundKey, chunks) {
+    const image = window.ART?.[groundKey];
+    if (!image?.naturalWidth) return sink.unsupported("night-town floor loading");
+    const warm = sink.floorAtlas;
+    const atlas = image.naturalWidth===512 && image.naturalHeight===512 &&
+      (warm && image.src.split("?")[0]===warm.src ? warm : image);
+    const size = atlas?.naturalWidth || 512;
+    for (let z=Math.floor(view.top/size)*size; z<view.bottom; z+=size) {
+      for (let x=Math.floor(view.left/size)*size; x<view.right; x+=size) {
+        const key=`floor:${size}:${x},${z}`;
+        if (atlas) sink.sprite(null,x+size/2,z+size/2,0,atlas,{dw:size,dh:size},
+          {pass:sink.Pass.floor,key,kind:"terrain"});
+        else sink.tile(key,x,z,size,image,c=>{
+          c.fillStyle="#0e111a";c.fillRect(x,z,size,size);
+          paintTerrainRegion(c,{left:x,top:z,width:size,height:size},chunks,groundKey,image,
+            null,false,null,false,"night-town",null);
+        });
+      }
+    }
+  }
+  function paintNightHouseSign(h, height) {
+    const text=HOUSE_NAMES[h.bType] || HOUSE_NAMES.house_shop;
+    const y=h.y+71-Math.round(height*(12/174));
+    ctx.textAlign="center";
+    ctx.font=UI.readableFont(21,"400").replace(
+      "'Yokai Noto JP', 'Noto Sans JP', 'Microsoft JhengHei', sans-serif",
+      "'Yuji Syuku', 'Kaisei Decol', 'Yokai Noto JP', 'Noto Sans JP', serif");
+    ctx.fillStyle="#f4e5c5";ctx.strokeStyle="#19130f";
+    ctx.lineWidth=3;ctx.lineJoin="round";
+    ctx.strokeText(text,h.x,y,124);
+    ctx.fillText(text,h.x,y,124);
+  }
   function drawPortProp(p, viewerY = null) {
     // 雨港嚴禁石燈籠/提燈/灯籠/beacon/stone_lantern/toro 等關鍵字道具；僅保留碼頭貨堆/船錨/繫船柱/船燈
     if (/lantern|lamp|toro|beacon|stone_lantern/i.test(p.kind)) return;
@@ -2285,8 +2328,8 @@ window.RENDERER = (() => {
   function triggerShieldHit() { shieldCrackUntil = shieldClock() + 620; }
 
   // 繪製主角（高解析度 Chibi + 步伐彈跳 + 衝刺殘影）
-  function drawPlayer(P, isDashing, inv, elapsed, moveDir, shield = 0, isSlashing = false, isHurt = false, moveSpeed = 230) {
-    ctx.save();
+  function drawPlayer(P, isDashing, inv, elapsed, moveDir, shield = 0, isSlashing = false, isHurt = false, moveSpeed = 230, present = null) {
+    if (!present) ctx.save();
     const isMoving = Math.hypot(moveDir.x, moveDir.y) > 0.1;
     const motion = allowsMotion();
     if (!motion) ghostTrails = [];
@@ -2347,10 +2390,30 @@ window.RENDERER = (() => {
     }
     if (isHurt && window.ART.player_hurt_v2) { pKey = "player_hurt_v2"; pImg = window.ART[pKey]; }
     const poseHeight = pKey === "player_dash_v1" ? 80 : 114;
+    if (present) {
+      const frame = window.SPRITECOOK_DEV?.frame(atlasKind, elapsed, motion, moveSpeed);
+      const image = frame?.image || pImg;
+      if (!image?.naturalWidth) return present.unsupported("player art loading");
+      const box = frame
+        ? {sx:frame.index*640,sy:0,sw:640,sh:640,dx:-poseHeight/2,
+          dy:-poseHeight+frame.footPad*poseHeight/640,dw:poseHeight,dh:poseHeight}
+        : frameBox(image,pKey,0,0,20,poseHeight);
+      present.sprite(P,P.x,P.y-walkBob/tiltK(),P.y,image,spriteUV(image,box),{
+        kind:"player",phase:atlasKind || pKey,alpha:inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
+        scaleX:flipX*squash,scaleY:stretch,angle:leanAng
+      });
+      if (frame && atlasKind==="attack") present.drawImages("player-blade",present.Pass.actor,P.y,target=>{
+        target.setTransform(flipX*squash,0,0,stretch,P.x,P.y*tiltK()-walkBob);
+        target.rotate(leanAng);
+        target.globalAlpha=inv>0 && Math.floor(elapsed*24)%2===0?.4:1;
+        window.SPRITECOOK_DEV.drawSlash(target,frame.index);
+      });
+      return;
+    }
 
     // Foot contact shadow belongs to drawPlayerShadow(), in ground space.
     // 衝刺時加入殘影
-    if (isDashing && motion && (window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
+    if (isDashing && motion && (window.HD2D_V04R?.visualRandom || window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
       addGhostTrail(pImg, P.x, P.y - walkBob, flipX, 1.0, 0.45, pKey, poseHeight);
     }
 
@@ -2615,7 +2678,7 @@ window.RENDERER = (() => {
     ctx.restore();
   }
 
-  function drawMonster(e, P, elapsed) {
+  function drawMonster(e, P, elapsed, present = null, chargeLight = null, shakeX = 0) {
     const rosterSprite = e.trialBoss && window.BOSS_ROSTER_TRIAL?.sprite(e);
     if (e.type === "shiome" || (e.umibozu && !rosterSprite)) {
       drawStage2Actor(e, P, elapsed);
@@ -2623,7 +2686,7 @@ window.RENDERER = (() => {
       if (e.umibozu && !e.dying) drawBossSeal(e, elapsed);
       return;
     }
-    ctx.save();
+    if (!present) ctx.save();
     const isBoss = e.type === "boss";
     const isMis = e.type === "mis";
     const pilot = isBoss && window.NIGHT_TOWN_BOSS_MOTION;
@@ -2687,9 +2750,11 @@ window.RENDERER = (() => {
     // Visual-only recoil without moving collisions or world-space sort points.
     const recoilPhase = motion ? Math.max(0, Math.min(1, (e.hitReactT || 0) / 0.14)) : 0;
     const recoilX = isBoss ? 0 : (e.hitReactDir || 1) * 9 * Math.sin(Math.PI * recoilPhase);
-    ctx.translate(e.x + recoilX, e.y + (motionFrame ? 0 : bob));
-    ctx.scale(scaleX * (motionFrame ? 1 : sX), motionFrame ? 1 : sY);
-    if (tilt !== 0) ctx.rotate(tilt);
+    if (!present) {
+      ctx.translate(e.x + recoilX, e.y + (motionFrame ? 0 : bob));
+      ctx.scale(scaleX * (motionFrame ? 1 : sX), motionFrame ? 1 : sY);
+      if (tilt !== 0) ctx.rotate(tilt);
+    }
 
     const phaseInk = pilot && pilot.phaseAura(e,elapsed);
     if (phaseInk > 0) {
@@ -2753,13 +2818,19 @@ window.RENDERER = (() => {
         ctx.save();
         ctx.globalAlpha *= charging ? .86 : .54;
         ctx.globalCompositeOperation = "lighter";
-        ctx.drawImage(aura, -110*pulse, -194*pulse, 220*pulse, 224*pulse);
+        const stamp=(x,y)=>{
+          if(chargeLight)chargeLight(aura,{dx:x,dy:y,dw:220*pulse,dh:224*pulse},{
+            alpha:ctx.globalAlpha,angle:tilt,scaleX:scaleX*(motionFrame?1:sX),scaleY:motionFrame?1:sY,
+            bob:motionFrame?0:bob
+          });
+          else ctx.drawImage(aura,x,y,220*pulse,224*pulse);
+        };
+        stamp(-110*pulse,-194*pulse);
         if (charging && motion) {
           const a = e.hazard.angle || 0;
           for (let i=1;i<=3;i++) {
             ctx.globalAlpha *= .52;
-            ctx.drawImage(aura,-110*pulse-Math.cos(a)*i*23,
-              -194*pulse-Math.sin(a)*i*23,220*pulse,224*pulse);
+            stamp(-110*pulse-Math.cos(a)*i*23,-194*pulse-Math.sin(a)*i*23);
           }
         }
         ctx.restore();
@@ -2791,6 +2862,27 @@ window.RENDERER = (() => {
       // 腳底對齊深度排序與接地陰影基準點 (Boss 44, Mis 27, 一般怪 19)，消除素材懸空與遮擋穿透
       const footY = monsterFootOffset(e);
       if (motionFrame) artIndex = motionFrame.row*8+motionFrame.col;
+      if (present) {
+        if (!sprite.naturalWidth) return present.unsupported("enemy art loading");
+        const box = frameBox(sprite,artKey,artIndex,0,footY,actualH);
+        if (isBoss && rosterSprite) {
+          present.sprite(e,e.x,e.y+bob/tiltK(),e.y+footY,sprite,spriteUV(sprite,box),{
+            kind:"boss",phase:e.hazard?.phase||"idle",alpha:e.vanish??1,
+            scaleX:scaleX*sX,scaleY:sY,angle:tilt,white:e.flash>0?.7:0
+          });
+          return;
+        }
+        // The formal painter places the visible sole below its entity origin.
+        // Anchor the GPU plane there before applying the pose about that origin.
+        present.sprite(e,e.x+shakeX+recoilX-Math.sin(tilt)*footY*scaleX*sX,
+          e.y+(bob+Math.cos(tilt)*footY*sY)/tiltK(),e.y+footY,sprite,
+          spriteUV(sprite,{...box,dy:box.dy-footY}),{
+          kind:"enemy",phase:useAttack?"attack":e.walking?"walk":"idle",
+          alpha:e.vanish==null?1:clamp(e.vanish,0,1),scaleX:scaleX*sX,scaleY:sY,angle:tilt,
+          white:e.flash>0?.7:0
+        });
+        return;
+      }
       const raster = window.HD2D_A2?.sink;
       if (raster) raster.kind = 2;
       const box = motionFrame ? pilot.draw(ctx,e,motionFrame,footY,scaleX,tiltK(),elapsed,motion) :
@@ -2814,6 +2906,7 @@ window.RENDERER = (() => {
       }
       if (raster) raster.kind = 0;
     } else {
+      if (present) return present.unsupported("enemy art loading");
       ctx.fillStyle = e.flash > 0 ? "#ffffff" : isBoss ? "#8a2434" : isMis ? "#68399e" : "#80c4ff";
       ctx.beginPath();
       ctx.arc(0, -sw * 0.4, sw * 0.4, 0, 6.28);
@@ -2958,6 +3051,19 @@ window.RENDERER = (() => {
       ctx.globalAlpha = alpha;
     }
     return true;
+  }
+  function publishSpiritGems(sink,gems,elapsed,nearView) {
+    const small=gemTile(false), large=gemTile(true), motion=allowsMotion();
+    for (const g of gems) {
+      if (!nearView(g.x,g.y,40)) continue;
+      const tile=g.v>2?large:small;
+      const rise=motion?Math.sin(elapsed*4+g.x*.07)*1.7:0;
+      const gleam=motion?.78+.22*Math.sin(elapsed*3.5+g.x*.035):.9;
+      sink.sprite(g,g.x,g.y,0,tile.shadow,{u:.25,v:14/96,uw:.5,vh:26/96,dx:-12,dy:2,dw:24,dh:13},
+        {pass:sink.Pass.shadow,kind:"gem-shadow"});
+      sink.sprite(g,g.x,g.y,g.y,tile.body,{u:10/96,v:14/96,uw:76/96,vh:68/96,dx:-19,dy:-17-rise,dw:38,dh:34},
+        {pass:sink.Pass.gem,kind:"gem",alpha:.92+.08*gleam});
+    }
   }
 
   // 繪製立體多光源動態光影（柔和三次樣條光暈 + 街燈光暈池）
@@ -3234,7 +3340,7 @@ window.RENDERER = (() => {
     return true;
   }
 
-  function drawSlashArcs() {
+  function drawSlashArcs(present) {
     ctx.save();
     for (const s of slashArcs) {
       const paintSlash = () => {
@@ -3333,8 +3439,12 @@ window.RENDERER = (() => {
 
       ctx.restore();
       };
-      if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx, s.x, s.y, paintSlash);
-      else paintSlash();
+      const paint=()=>{
+        if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx,s.x,s.y,paintSlash);
+        else paintSlash();
+      };
+      if (present) present(s,paint,!!katanaVfxArt(Math.min(5,Math.max(1,s.tier||3))));
+      else paint();
     }
     ctx.restore();
   }
@@ -4268,33 +4378,37 @@ window.RENDERER = (() => {
       c.restore();
     });
   }
-  function drawNightBossImage(c,h,elapsed) {
+  function nightSlamVisual(h) {
+    const r=h.r||150,phase=h.phase||"telegraph", warning=phase==="telegraph";
+    const trial = releasedNightBossArt() ? nightBossSpellImage(warning?"slam_earth_warning":"slam_earth_impact") : null;
+    const raster = releasedNightBossArt() ? trial : nightBossSpellImage("slam");
+    const age=phase==="active"?(h.t||0):.15+(h.t||0);
+    const popScale=warning||!allowsMotion()?1:.86+.18*Math.sin(Math.min(1,age/.24)*Math.PI/2);
+    const fade=phase==="recovery"?Math.max(0,1-(h.t||0)/Math.max(.01,Math.min(.70,h.duration||1))):1;
+    const size=r*2.32*popScale;
+    // Keep the visible brushwork aligned to the warning ring's foot baseline.
+    const groundBottom = h.y + r * 1.16;
+    const impactLift=warning?0:r*.15;
+    const top=groundBottom-impactLift-size*.92-h.y;
+    return {r,warning,trial,image:raster,age,fade,size,top};
+  }
+  function publishNightSlam(sink,h,owner) {
+    const p=nightSlamVisual(h);
+    if (!p.image) return false;
+    sink.sprite(owner,h.x,h.y,h.y,p.image,{dx:-p.size/2,dy:p.top,dw:p.size,dh:p.size},
+      {pass:sink.Pass.warning,kind:"slam-floor",phase:h.phase,alpha:p.fade});
+    return true;
+  }
+  function drawNightBossImage(c,h,elapsed,pass) {
     const kind = h.kind || "";
     if (kind === "slam") {
-      const r = h.r || 150;
-      // Real ComfyUI images, separate tell/impact art for local visual review.
-      const trial = releasedNightBossArt() ? nightBossSpellImage(
-        h.phase === "telegraph" ? "slam_earth_warning" : "slam_earth_impact") : null;
-      // Released first-stage slam never falls back to the superseded painting while loading.
-      const raster = releasedNightBossArt() ? trial : nightBossSpellImage("slam");
+      const {r,warning,trial,image:raster,age,fade,size,top}=nightSlamVisual(h);
       if (raster) {
         c.save();
-        const phase = h.phase || "telegraph";
-        const warning = phase === "telegraph";
-        // The hand-painted impact has more ink mass near its lower edge.
-        // Lift that art slightly so its VISIBLE bottom lands on the warning
-        // ring bottom; pin scaling to the same foot baseline (no y drift).
-        const groundBottom = h.y + r * 1.16;
-        const impactLift = warning ? 0 : r * 0.15;
-        const age = phase === "active" ? (h.t || 0) : 0.15 + (h.t || 0);
-        const burst = Math.min(1, age / 0.46);
-        const popScale = warning || !allowsMotion() ? 1 : .86 + .18 * Math.sin(Math.min(1, age / .24) * Math.PI / 2);
-        const fade = phase === "recovery" ? Math.max(0, 1 - (h.t || 0) / Math.max(.01, Math.min(.70, h.duration || 1))) : 1;
-        const imgW = r * 2.32 * popScale, imgH = r * 2.32 * popScale;
         c.globalAlpha *= fade;
-        c.drawImage(raster, h.x - imgW * .5,
-          groundBottom - impactLift - imgH * .92, imgW, imgH);
-        if (!warning && trial && allowsMotion() && age < .72) {
+        if (pass!=="spatial-debris")
+          c.drawImage(raster,h.x-size*.5,h.y+top,size,size);
+        if (pass!=="spatial-ground" && !warning && trial && allowsMotion() && age < .72) {
           // Supporting physical rock fragments, never procedural substitute
           // for the actual painted impact image.
           const t = Math.min(1, age / .72);
@@ -4319,7 +4433,7 @@ window.RENDERER = (() => {
         return true;
       }
       // Only while the raster is loading: keep the area visible for safety.
-      return drawBossOwnHazard(c, h, elapsed);
+      return pass==="spatial-debris" || drawBossOwnHazard(c,h,elapsed);
     }
     const art = nightBossSpellImage(kind);
     if (!art) {
@@ -4621,7 +4735,7 @@ window.RENDERER = (() => {
     // 舊版 slam/charge/ring 重用了玩家狐火、火球及妖刀素材。
     // 第一關改走 Boss 專屬紫黑鬼瘴特效，其餘關保留既有候選圖審核流程。
     if (currentStageId() === "night-town" && (kind === "slam" || kind === "charge" || kind === "ring")) {
-      return drawNightBossImage(c,h,elapsed);
+      return drawNightBossImage(c,h,elapsed,pass);
     }
 
     if (currentStageId() === "rain-port" && kind === "slam") {
@@ -6522,6 +6636,15 @@ window.RENDERER = (() => {
     setCam(x, y) { camX = x; camY = y; },
     getDpr: () => dpr,
     getCtx: () => ctx,
+    withPresentationContext(target, paint) {
+      const previous=ctx;
+      ctx=target;
+      try {return paint();} finally {ctx=previous;}
+    },
+    publishNightFloor,
+    paintNightHouseSign,
+    publishSpiritGems,
+    spatialPlayerNeedsSheet: (dash,shield) => dash || !!shield || shieldClock()<shieldCrackUntil || ghostTrails.length>0,
     getCanvas: () => cv,
     triggerHitStop,
     triggerShake,
@@ -6551,7 +6674,7 @@ window.RENDERER = (() => {
     drawHouseShadow, drawRouteProp, routePropImage, drawStageLabHazard,
     drawLampShadow,
     drawPlayerShadow,
-    drawMonsterShadow,
+    drawBossSeal, drawMonsterShadow,
     drawDecorActor,
     sakuraForestActors,
     drawSakuraProp,
@@ -6566,6 +6689,7 @@ window.RENDERER = (() => {
     drawStage2Actor,
     drawUmibozuWaterBase,
     drawBossHazard: drawPortBossHazard,
+    publishNightSlam,
     drawNightTownRushWarning,
     drawNightTownLeapImpact,
     drawPortBossTelegraphOverlay,

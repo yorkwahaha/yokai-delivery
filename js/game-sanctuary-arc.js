@@ -3,7 +3,7 @@
 // character visually stands INSIDE the dome; never affects collisions.
 (() => {
   const root=typeof window!=="undefined"?window:globalThis;
-  const draw=(ctx,field,elapsed=0,tilt=0.6)=>{
+  const draw=(ctx,field,elapsed=0,tilt=0.6,layer=null)=>{
     if(!field||field.life<=0||!field.maxLife||field.level!==5)return false;
     const fraction=Math.max(0,Math.min(1,field.life/field.maxLife));
     const fade=Math.min(1,(1-fraction)*7, fraction*3);
@@ -32,7 +32,7 @@
     ctx.ellipse(0,0,radius,groundY,0,0,Math.PI,false);
     ctx.closePath();
     ctx.fillStyle=shell;
-    ctx.fill();
+    if(layer===null || layer===0)ctx.fill();
     // A single hand-painted-feeling arc with a soft rim. Avoid extra rings
     // or grid lines: those already exist in the underlying approved PNG.
     ctx.beginPath();
@@ -52,7 +52,7 @@
     ctx.lineWidth=4.2;
     ctx.shadowColor="rgba(129,254,241,.68)";
     ctx.shadowBlur=17;
-    ctx.stroke();
+    if(layer===null || layer===1)ctx.stroke();
     ctx.shadowBlur=0;
     // Faint rim connects the vertical arc to the existing floor seal.
     ctx.beginPath();
@@ -64,10 +64,37 @@
     groundRim.addColorStop(.7,"rgba(248,216,133,.28)");
     groundRim.addColorStop(1,"rgba(248,216,133,0)");
     ctx.strokeStyle=groundRim;
-    ctx.stroke();
+    if(layer===null || layer===2)ctx.stroke();
     ctx.restore();
     return true;
   };
-  root.YOKAI_SANCTUARY_ARC={draw};
+  // Cache the original three paint operations separately. Each keeps its original
+  // alpha at overlaps when the canopy fades. A generous margin includes the glow.
+  const shells=new Map();
+  function paintLayers(ctx,field,elapsed) {
+    if(field.level!==5 || field.life<=0 || !field.maxLife)return;
+    const fraction=Math.max(0,Math.min(1,field.life/field.maxLife));
+    const fade=Math.min(1,(1-fraction)*7,fraction*3);
+    if(fade<=0)return;
+    const radius=field.r*.92, pad=44;
+    const left=Math.ceil(radius+pad),top=Math.ceil(radius+pad);
+    let layers=shells.get(field.r);
+    if(!layers){
+      layers=Array.from({length:3},(_,i)=>{
+        const c=document.createElement("canvas");
+        c.width=2*left;c.height=top+Math.ceil(radius*.25+pad);
+        draw(c.getContext("2d"),{x:left,y:top,r:field.r,level:5,life:1,maxLife:2},0,.6,i);
+        root.HD2D_V04R?.notePaint("sanctuary-canopy",c.width*c.height);
+        return c;
+      });
+      if(shells.size>=4)shells.delete(shells.keys().next().value);
+      shells.set(field.r,layers);
+    }
+    const pulse=1+Math.sin(elapsed*2.5)*.025;
+    ctx.save();ctx.translate(field.x,field.y);ctx.scale(pulse,pulse);ctx.globalAlpha*=fade;
+    for(const layer of layers)ctx.drawImage(layer,-left,-top);
+    ctx.restore();
+  }
+  root.YOKAI_SANCTUARY_ARC={draw,paintLayers};
   if(typeof module!=="undefined"&&module.exports)module.exports={draw};
 })();

@@ -542,6 +542,24 @@ window.FX = (() => {
   function drawGround(ctx, cam, view) {
     if (ps.length) drawLayer(ctx, cam, view, true);
   }
+  function publishLayer(sink, near, ground) {
+    const k=window.VIEWPORT?.tiltScale?.() || 1;
+    for (const p of ps) {
+      if (p.ground!==ground || p.delay>0) continue;
+      const t=1-p.life/p.max, progress=p.ease?1-(1-t)*(1-t):t;
+      const size=p.s0+(p.s1-p.s0)*progress;
+      const alpha=p.a*Math.min(1,t*9)*(1-t*t);
+      if (alpha<.02 || size<1 || !near(p.x,p.y,size*Math.max(Math.abs(p.sx),Math.abs(p.sy)))) continue;
+      const image=originalSource(p.sprite);
+      if (!image) continue;
+      if (p.foot) sink.shadow(p.x,p.y,size*.32,size*.09,.25*alpha);
+      const layer=ground&&!p.foot?sink.Pass.decal:sink.Pass.air;
+      const height=size*(ground&&p.sy!==1?p.sy/k:p.sy);
+      sink.sprite(p,p.x,p.y,p.y,image,{
+        dx:-size*p.sx/2,dy:p.foot?-size*.96:-height/2,dw:size*p.sx,dh:p.foot?size:height
+      },{pass:layer,kind:p.kind,alpha,angle:p.rot,blend:p.blend});
+    }
+  }
 
   function draw(ctx, cam, view, showParticles = true) {
     if (!ps.length && !bolts.length) return;
@@ -598,7 +616,7 @@ window.FX = (() => {
   return {
     // 通用原語：給技能特效檔（skillfx.js）組裝用
     emit: add, count, rnd, bolt, allowsMotion: () => !calm,
-    burst, death, gem, levelUp, deliver, dashTrail, flash, update, draw, drawGround, drawFlash, glow, reset,
+    burst, death, gem, levelUp, deliver, dashTrail, flash, update, draw, drawGround, drawFlash, glow, reset,publishLayer,
     stats: () => ({particles:ps.length, budget, bolts:bolts.length, spriteCache:sprites.size,
       bitmapSprites, bitmapPending, bitmapFailures, atlasPages:atlasPages.length,
       atlasBackings:atlasPages.map(page => Object.fromEntries(Object.entries(page.snapshots)

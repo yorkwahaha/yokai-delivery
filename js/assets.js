@@ -2253,6 +2253,7 @@ function loadSkillImage(key, file, version) {
   const stop = () => { if (timer !== null && typeof clearTimeout === "function") clearTimeout(timer); };
   img.onload = () => {
     stop(); ART[key] = img; skillLevelLoads.set(key, "ready");
+    window.HD2D_V04R?.decode(img,key,/fire|dragon/.test(key));
     failedArt.delete(key); artRetryAfter.delete(key);
     if (settledArt.has(key)) updateReadiness(); else markSettled(key);
   };
@@ -2305,7 +2306,7 @@ function requestBarrierRaster(key) {
       const rgba = ctx.getImageData(0, 0, 16, 16).data;
       if ([0,15,240,255].every(i => rgba[i*4+3] >= 250))
         throw Error("corners are opaque; transparency required");
-      ART[key] = img;
+      ART[key] = img;window.HD2D_V04R?.decode(img,"barrier");
     } catch (error) {
       console.warn("[Assets] Barrier image not accepted; retaining fallback:", key, error.message);
     }
@@ -2377,7 +2378,11 @@ window.thunderRasterArt=kind=>{
  if(thunderRequests.has(kind))return null;
  thunderRequests.add(kind);
  const img=new Image();img.decoding="async";img.fetchPriority="low";
- img.onload=()=>{
+ const accept=()=>{
+  ART[key]=img;
+  window.HD2D_V04R?.decode(img,"thunder/"+kind);
+ };
+ const checkOnMain=()=>{
   try{
    if(!img.naturalWidth||!img.naturalHeight)throw Error("invalid dimensions");
    const c=document.createElement("canvas");c.width=c.height=32;
@@ -2393,8 +2398,16 @@ window.thunderRasterArt=kind=>{
    }
    // Reject pasted poster/checkerboard backgrounds; never show opaque squares.
    if(corners>18||border>total*.55)throw Error("opaque or noisy image margins");
-   ART[key]=img;
+   accept();
   }catch(e){console.warn("[Assets] Thunder raster rejected; fallback:",kind,e.message);}
+ };
+ img.onload=()=>{
+  const check=window.HD2D_V04R?.validateThunder(img);
+  if (!check) return checkOnMain();
+  check.then(accepted=>{
+   if(accepted) accept();
+   else console.warn("[Assets] Thunder raster rejected; fallback:",kind,"opaque or noisy image margins");
+  },checkOnMain);
  };
  img.onerror=()=>console.warn("[Assets] Thunder raster missing; fallback:",kind);
  img.src=(window.sharedSkillRuntimePath("thunder", kind) || "assets/img/vfx/"+file)+"?v=20261027-unified-skill1";

@@ -1,5 +1,21 @@
 # Yokai Delivery｜現行進度與最近收據
 
+## 2026-12-08｜V0.6 第一關 HD-2D 正式發布門檻通過
+
+玩家確認 PC 修後約四分鐘正常（59.93 FPS、1% low 52.89、16436 worldFrames、0 loss／異常回退、兩次手動切換），iPad 完整局接實體手把亦正常（末段 53.99 FPS）。玩家明確授權先發布第一關蒐集回饋，不等八關。普通入口第一關預設 HD-2D；第二至八關仍 Canvas；`?renderer=canvas` 完全不載入 Three、不建 GL，仍可用畫面模式手動切換及故障回退。正式存檔不變，DEV 不外洩，素材與玩法不改。發布前現行 1759 PASS／0 FAIL／1 TODO、1745 檔清冊、非 loopback 靜態短測 6/6（預設、明確 HD、純 Canvas、雨港、模擬不支援 GL、觸控），合成像素約 99.6%，0 pageerror/404；故障與恢復及正式存檔相容通過。部署是否已生效以 GitHub Pages 查核為準。後續 V0.7 雨夜港町；iPad 長局 Boss 紋理重傳與短暫預算超出列共用渲染器後續改善，不阻擋本次發布。
+
+## 2026-12-08｜V0.6-C2 HUD alpha 黑畫面修正
+
+玩家 PC 截圖證實 HD-2D 世界全黑、HUD 正常，切 Canvas 恢復。RTX4090 Chrome ANGLE/D3D11 重現（1600×945 中央區可見像素0–0.16%），隱藏HUD後世界可見99.7%，HUD context alpha=false 是根因；先前 B 只驗繪圖計數未驗合成像素，不能證明畫面。正式 opt-in 與初始化共用 DEV_MODE.isPublicHD2D 精確門禁，HUD首次建立 alpha=true；一般Canvas仍false、DEV隔離不變；runtime拒絕不透明HUD並保留Canvas，hidden CSS明確隱藏世界。更新3個入口script版本。靜態5/5、實際8856 RTX4090 PC及模擬觸控中央可見99.72%/99.71%、各211 HD幀、0loss/回退；現行1759 PASS/0 FAIL/1 TODO，diff check通過。iPad C1回報流暢、v06-b won、末7200幀53.99FPS、68654 worldFrames、0loss/異常回退；舊收據未含合成像素，須短看修後畫面確認，無須重跑整局除非異常。C2真人複驗及手把仍待，未提交推送部署。
+
+## 2026-12-08｜V0.6-A2／B 本機工程完成，待 C 真機驗收
+
+Grok A 後 GPT 接手。A2 完整石柱在原撞擊／落石1.1秒後以17個光暈相位重用 actor raster，保留原取樣格、原圖、字、震動與破柱；halo最大0.525px blur誤差。144組原始／快取 premultiplied 像素比較109完全同、最大平均0.127/255、最大單通道3.095/255、>8/255為0。固定30+180幀同 layout late 上傳69.26→16.729MiB（石柱58.01→5.479、餘燼11.25不改），觸控紋理68.55→73.70/96MiB，0淘汰／重傳／意外回退／loss；compound仍15.82，PC/觸控各60FPS，Boss特殊40幀總33.18→20.61MiB（身體14.91未改）。A2通過本機工程門檻，真iPad長局LRU未重現。B 把11個共用overlay接點落到正式JS，js/hd2d-entry.mjs 僅精確 ?renderer=hd2d 載入 js/hd2d runtime，Canvas預設且0 GL，第一關才建立GL；其他七關Canvas，取消選用/回地圖釋放GL及CPU raster。Three 0.187.0固定package/lock、MIT vendor scoped visual RNG、可重製 tools/build-hd2d-runtime.cjs，三張核准衍生atlas與SW清冊。獨立Pages子路徑靜態測試僅允許tracked/新正式檔，5/5無missing/pageerror，WASD 1350→1476.5，觸控進關、雨港0 GL、WebGL不支援/手動切換/loss復原、舊存檔best/unlock相容；loss事件曾逾時一次，定向重測通過。3個舊繪圖字面斷言初失敗，保留原oracle修程式等價路徑，現行1759/0/1、A2契約21/21、素材1745檔、git diff --check通過。遷移後8855隔離R3尾刀113/119幀約1.96s、學生sentinel未動。8856無overlay正式驗收入口 ?renderer=hd2d（預設首頁Canvas），有畫面模式與JSON診斷，8855留固定Lab，舊patch留還原基準。C待真人iPad/PC/手把長局與最終發布授權；不提交推送部署。
+
+## 2026-12-08｜V0.6-A 紋理重傳短測（Grok 初輪未過門檻）
+
+學生版仍是 Canvas。HD-2D 仍只在 8855 的 scratch overlay。iPad 自然通關末 7200 幀的 56.27 FPS 只有 roadmap／交接摘要，樹內沒有那份原始 JSON，不與本輪 Chrome 短測混算。本輪同 seed、同畫面、DPR 1：compound 6 敵／512 玉 layout `7f1038b`，late 97 敵／512 玉 layout `e60f4e6e`，觸控預算 96MiB。180 幀內淘汰與重傳都是 0，常駐 27／68.6MiB，沒有重現 LRU 來回。late 上傳 69.26MiB 裡石柱 actor-detail 58.01、灼地餘燼 11.25，修後相同。衝刺充能的身體沒有動作圖格，仍每幀 373KiB。綜合場景把靜止的砸地碎石與答題圓墊改為同內容不重傳，上傳 71.19→15.82MiB，剩下貨物每幀重畫。收窄石柱會改到畫面，已撤回。A 未過「主要瓶頸實質改善」，不進 B、不發布。iPad 仍待玩家後驗。
+
 ## 2026-12-08｜V0.5-E R3 學生版發布
 
 玩家 R3 核准速度線與封印釘，九項追加玩法全部通過，授權提交推送部署。學生版仍為 Canvas 2D，正式共用玩法、去除淡區名、第一關尾刀圖與音效納入，HD-2D overlay/實驗素材仍留本機。尾刀素材轉 canonical，更新八個已修改 JS 的 URL 版本與媒體快取。發布前完整回歸與正式入口驗證為門禁。

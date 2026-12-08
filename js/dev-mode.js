@@ -4,7 +4,7 @@
 const OFFICIAL_KEY = "yokai-delivery-v1";
 const DEV_KEY = "yokai-delivery-dev-v1";
 const NOTE = "開發測試，不寫入正式進度";
-const BUILD_ID = "20261207-final1-canvas";
+const BUILD_ID = "20261208-v06-classroom";
 
 function hostnameOf(loc) {
   return String(loc && loc.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -23,6 +23,14 @@ function searchParams(loc) {
 function isDevMode(loc) {
   return (isLoopback(loc) || isHd2dLab(loc) || isSakuraPlaytest(loc) || isNightTownOniB4Lan(loc) || !!nightTownOniTest(loc)) &&
     searchParams(loc).get("dev") === "1";
+}
+
+// Public rendering preference only; never grants DEV permissions.
+function isPublicHD2D(loc) {
+  const p=searchParams(loc);
+  // First public HD-2D release: ordinary entry defaults to HD-2D.
+  // Explicit Canvas, malformed/DEV queries and lab URLs retain Canvas.
+  return !isDevMode(loc) && (p.size===0 || (p.size===1 && p.get('renderer')==='hd2d'));
 }
 
 function isDeliveryTrial(loc) {
@@ -174,11 +182,16 @@ function isPrivateIPv4(loc) {
     (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31));
 }
 
-function isHd2dLab(loc) {
-  if (String(loc?.port) !== '8854' || (!isLoopback(loc) && !isPrivateIPv4(loc))) return false;
+function hd2dLabVersion(loc) {
+  if (!isLoopback(loc) && !isPrivateIPv4(loc)) return null;
   const params = searchParams(loc);
-  return params.size === 2 && params.get('dev') === '1' && params.get('hd2d') === 'a2';
+  if (params.size !== 2 || params.get('dev') !== '1') return null;
+  const mode = params.get('hd2d'), port = String(loc?.port);
+  if (mode === 'a2' && port === '8854') return mode;
+  if (mode === 'v04r' && port === '8855') return mode;
+  return null;
 }
+function isHd2dLab(loc) { return hd2dLabVersion(loc) !== null; }
 
 // The preview server separately gates the assets used by this exact LAN review.
 function isNightTownOniB4Lan(loc) {
@@ -206,6 +219,7 @@ function isShikigamiEnabled(loc) {
 }
 
 function sessionKey(loc) {
+  if (hd2dLabVersion(loc) === 'v04r') return loc.pathname==='/fixed-lab.html'?(/^#profile(?:\/|$)/.test(loc.hash)?'yokai-hd2d-profile-v1':/^#stress(?:\/[ABCD])?$/.test(loc.hash)?'yokai-hd2d-stress-v1':'yokai-hd2d-fixed-v1'):'yokai-hd2d-v04r-v1';
   if (isHd2dLab(loc)) return 'yokai-hd2d-a2-v1';
   if (c3aFullRunVersion(loc)) return "yokai-delivery-dev-c3a-full-v1";
   if (isMetaTrial(loc)) return "yokai-delivery-dev-meta-v1";
@@ -419,7 +433,9 @@ const api = {
   BUILD_ID,
   isLoopback,
   isDevMode,
+  isPublicHD2D,
   isHd2dLab,
+  hd2dLabVersion,
   isDeliveryTrial,
   usesStandardRules,
   usesStandardSkillPool,

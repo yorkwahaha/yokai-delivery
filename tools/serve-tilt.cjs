@@ -57,7 +57,7 @@ const isOniB4LanReferrer=(referer,requestHost)=>{
 const reviewPath='/docs/first-four-stages-phase-e-20261125/';
 const audioReview='/stage-audio-review/';
 const repairReview='/a6-b3/';
-const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
+const types={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8',
   '.webp':'image/webp','.png':'image/png','.jpeg':'image/jpeg','.jpg':'image/jpeg',
   '.svg':'image/svg+xml','.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg',

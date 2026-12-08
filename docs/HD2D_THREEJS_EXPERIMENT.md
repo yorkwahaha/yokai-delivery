@@ -1,4 +1,42 @@
-# 《妖怪快遞社》水墨 HD-2D Three.js 實驗（V0.1–V0.5）
+# 《妖怪快遞社》水墨 HD-2D Three.js 實驗及正式化（V0.1–V0.6）
+
+<a id="v06-release"></a>
+
+## V0.6 第一關正式發布
+
+2026-12-08 玩家確認 C2 黑畫面修正後 PC 約四分鐘正常，C1 iPad 完整跑關使用實體手把亦正常，授權第一關獨立正式發布。普通網址第一關預設 HD-2D；`?renderer=canvas` 為不載入 Three 的純 Canvas 入口，`?renderer=hd2d` 保留；第 2–8 關仍 Canvas，WebGL 不支援／失去時自動回退。正式存檔鍵與學習內容不變，實驗/DEV 門禁保留。發布門檻：1759 PASS／0 FAIL／1 既有 TODO、1745 素材清冊、非 loopback 靜態 6/6（純 Canvas、預設 HD、明確 HD、雨港、GL 不支援、模擬觸控），合成畫面中央非黑比例約 99.6%、切換與故障恢復、存檔相容通過。未宣稱第二至八關已 HD-2D 化，亦未重跑整局。iPad Boss 貼圖重傳與預算峰值列後續共用優化。部署以 GitHub Pages 實際查核為準。
+
+## V0.6-C2 黑畫面定向修正
+
+PC RTX4090 ANGLE D3D11 真實8856重現：正常draw calls但中央幾乎全黑；隱藏HUD後99.7%可見，2D context alpha=false。正式opt-in漏接原DEV專用透明HUD初始化，是合成缺失而非GPU材質或場景。新增共用 `DEV_MODE.isPublicHD2D`，初次建HUD透明、普通Canvas不透明；runtime拒絕不透明HUD、world hidden CSS與入口script版本修正。靜態smoke加入context alpha及中央合成像素>65%檢驗，5/5通過；實際8856 1600×945桌機/模擬touch中央99.72%/99.71%非黑，211幀各0loss及回退。現行1759/0/1，未提交部署。iPad C1原收據won/53.99FPS/68654 worldFrames/0loss與回退，玩家感受流暢；舊收據不證明合成，修後短看確認，PC手把待實機。
+
+<a id="v06-b"></a>
+
+## 2026-12-08｜V0.6-A2/B：正式架構候選，GO C 真人驗收／NO-GO 發布
+
+A2 只改穩定完整石柱光暈：原 `sin(now*4)` 振幅量化成17相位並依柱owner、hit、相位、素材／字型修訂重用原完整 raster，保留1.1s撞擊碎屑窗口、破柱、原取樣格、原圖與原文字。blur偏差≤0.525px；Chrome 144組同原生painter的premultiplied像素比對109完全同、最大平均0.127085/255、最大通道3.09412/255、>8/255比例0。`scratch/hd2d-v04r/v06a-a2-pillar.json`：同原30+180幀、DPR1、layout 7f1038b/e60f4e6e、6/97敵與512玉，compound 15.82MiB不變，late 69.26→16.729MiB，石柱58.01→5.479，餘燼11.25未改，PC與touch均60 FPS，late觸控常駐73.70/96MiB；兩場景0淘汰/重傳/loss/回退。特殊40幀33.18→20.61MiB，Boss body仍14.91MiB。原iPad自然LRU未重現，不等同真機改善。契約＋壓測21/21。
+
+B 正式11共用接點進JS原檔（非server patch），`js/hd2d-entry.mjs` 嚴格單參數 ?renderer=hd2d，不授DEV權限、共用正式save key；Canvas預設僅小loader、不下載Three/不建GL；選用也只於night-town/tilt .60實際繪製才建GL，選Canvas或離開關卡釋放GL及CPU raster，失敗/丟失Canvas備援。`js/hd2d/{runtime,contract,world,environment,batches,random}.mjs`、CSS/alpha-worker及vendor相對路徑，Three 0.187.0/MIT exact package/lock，vendor獨立visual RNG，`npm run build:hd2d`可由固定node_modules重製（此次以既有scratch同版本來源建立），三張 player__hd2d-* WebP與原核准preview生成相同衍生尺寸，正式清冊/SW加入。無fixed fixture/實驗預設UI，保留畫面切換與效能JSON。`tools/lab/hd2d-static-smoke.cjs` 在非loopback Pages子路徑只供應git tracked及新非忽略正式檔，5組0 pageerror/404：預設Canvas 0 GL/0 HD模組；opt-in夜行町WASD x1350→1476.5、切Canvas、context loss、手動復原；雨港0 GL；模擬GL不支援Canvas；觸控tap進關。保留save key與best1234、rain-port解鎖；一次context loss等待逾時，定向重測過。3個舊字面繪圖oracle初失敗，修正實際等價呼叫不改斷言。新增4契約，現行1759 PASS/0 FAIL/1 TODO，資產1745檔、diff check通過。8855遷移後R3尾刀HD-2D113幀/1960ms、Canvas119幀/1959ms、0loss/fallback、正式sentinel不變。
+
+正式結構預覽：[PC](http://127.0.0.1:8856/?renderer=hd2d) / [iPad LAN](http://192.168.50.107:8856/?renderer=hd2d)，Canvas用8856無query；8855保留原隔離Lab（legacy runtime-source偵測正式接點後不重複套patch；舊patch與Git 30b56b7為原還原基準）。只完成本機工程門檻，C需真人iPad平均≥45 FPS、自然通關、PC及實體手把、尾刀及相容性確認；未自跑長局、未提交推送部署，學生版仍R3 Canvas。
+
+<a id="v06-a"></a>
+
+## 2026-12-08｜V0.6-A 紋理生命週期（A 未過門檻，B 未開始）
+
+iPad 自然通關末 7200 幀「56.27 FPS、1% low 約 22.39、P99 約 27ms」只見於交接摘要。樹內沒有該次原始 JSON，本輪不把它和 Chrome 短測相加。學生版仍是 Canvas。預覽與還原基準仍是 `scratch/hd2d-v04r`，8855 以 runtime.patch／r4.patch 供應。沒有提高 96MiB 預算，沒有降低畫質或怪量。
+
+同一套腳本 `scratch/hd2d-v04r/check-v06-a.cjs`，Chrome、DPR 1、30 幀預熱＋180 幀。觸控頁 844×390 並強制 `any-pointer: coarse`（預算 96MiB）；PC 頁 1280×800（預算 160MiB）。compound layout `7f1038b`（6 敵、512 玉）。late layout `e60f4e6e`（97 敵、512 玉）。兩段都是世界幀 180、Canvas 0、context loss 0、淘汰 0、淘汰後重傳 0。
+
+| 短測 | 修前上傳 | 修後上傳 | 修後仍在重畫 |
+| --- | ---: | ---: | --- |
+| compound 觸控 | 71.19 MiB | 15.82 MiB | 貨物 15.82（bob 畫進圖裡） |
+| late 觸控 | 69.26 MiB | 69.26 MiB | 石柱 58.01、灼地餘燼 11.25 |
+| 衝刺充能地面，40 幀 | 8.03 MiB | 0.20 MiB | 身體仍 14.91 MiB（每幀 373KiB） |
+
+late 常駐 68.55MiB。另把衝刺充能連畫 150 幀再切回待機：常駐 72.64MiB，仍低於 96，動作圖 16MiB／39–48ms 只在第一次上傳，回來沒有重傳。所以這組固定畫面重現的是「每幀重畫動態圖」，不是 LRU 來回。完整石柱的光暈跟 `sin(now)` 走，框一收窄畫面就變，已撤回。`pose()` 對 kind `charge` 直接沒有動作格，身體不能改走 atlas。貨物上下 3px 寫在同一張圖裡，時鐘在走時不能靠「內容相同」省掉。
+
+修的是靜止內容：砸地碎石以 hazard 時間為修訂、答題圓墊各自一張快取、active 衝刺充能地面在角度與長寬不變時不重傳。late 的主要上傳沒有減少，A 門檻不成立，不進 B，不發布。iPad 實機仍待玩家。回退這輪只須還原 `scratch/hd2d-v04r/runtime.patch` 與 `r4.patch` 裡 centered 那兩行，並重啟 8855。
 
 <a id="v05-e"></a>
 

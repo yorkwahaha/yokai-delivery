@@ -14,7 +14,8 @@
     "lab:balance": "node tools/lab/balance.cjs",
     "lab:assets": "node tools/lab/assets.cjs",
     "lab:fonts": "python -X utf8 tools/check-ui-font-coverage.py",
-    "lab:cli": "playwright cli"
+    "lab:cli": "playwright cli",
+    "build:hd2d": "node tools/build-hd2d-runtime.cjs"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",
@@ -23,5 +24,8 @@
     "knip": "6.49.0",
     "playwright": "1.64.1",
     "sharp": "0.35.5"
+  },
+  "dependencies": {
+    "three": "0.187.0"
   }
 }

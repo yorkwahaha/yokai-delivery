@@ -99,10 +99,15 @@
       const canonical = window.__RUNTIME_MANIFEST?.shared_actors?.player?.actions?.[kind + "_atlas"]?.path;
       img.src = (canonical || dir + spec.name) + "?v=20261027-atlas-retry1";
     }
+    prepareSlash();
+  }
+  function prepareSlash(){
     if (!slashImage) {
       slashImage = new Image();
+      slashImage.decoding="async";
       slashImage.src = "assets/img/vfx/raster/katana_l1.webp";
     }
+    return slashImage;
   }
-  window.SPRITECOOK_DEV = {enabled, frames, status, frame, drawSlash, runFps, ready, load, restartAttack};
+  window.SPRITECOOK_DEV = {enabled, frames, status, frame, drawSlash, prepareSlash, runFps, ready, load, restartAttack};
 })();

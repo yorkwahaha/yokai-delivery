@@ -128,8 +128,9 @@ window.SKILLFX = (() => {
     if (max && age > 0.30 && motion()) {
       const tailAge = Math.min(1, (age - 0.30) / 0.10);
       const amp = (1 - tailAge) * 6;
-      jitterX = (Math.random() - 0.5) * 2 * amp;
-      jitterY = (Math.random() - 0.5) * 2 * amp;
+      const visualRandom=window.HD2D_V04R?.visualRandom || Math.random;
+      jitterX = (visualRandom() - 0.5) * 2 * amp;
+      jitterY = (visualRandom() - 0.5) * 2 * amp;
     }
     const alphaEmerge = max ? 0.7 + 0.3 * Math.min(1, age / 0.04) : Math.min(1, age / 0.065);
     let ang = 0;
@@ -155,17 +156,18 @@ window.SKILLFX = (() => {
     else paint();
     return true;
   }
-  function drawThunderRaster(ctx,p){
+  function drawThunderRaster(ctx,p,emit){
     const img=window.thunderRasterArt?.(p.thunderRaster);
     if(!img)return false;
     const kind=p.thunderRaster,age=Math.max(0,p.max-p.life),max=p.rank===5;
     const fade=Math.min(1,p.life/(kind==='cloud'?.14:.08));
     const appear=Math.min(1,age/(kind==='mark'?.06:.04));
     const alpha=fade*appear;
+    const draw=data=>emit ? emit(img,data) : drawImageArt(ctx,img,data);
     if(kind==='mark'){
       // World-ground camera matrix applies pitch exactly once.
       const w=(max?162:115)*(.7+.3*(1-Math.pow(1-appear,3)));
-      return drawImageArt(ctx,img,{x:p.x,y:p.y,w,a:alpha*.88,ang:motion()?age*.08:0});
+      return draw({x:p.x,y:p.y,w,a:alpha*.88,ang:motion()?age*.08:0});
     }
     const paint=()=>{
       if(kind==='cloud'){
@@ -174,51 +176,61 @@ window.SKILLFX = (() => {
         const hh=w*img.naturalHeight/Math.max(1,img.naturalWidth);
         // thunder_cloud_vfx.webp ink starts at row 141/764. Sit that body over the bolt's hard top.
         const lift=boltH+12-hh*(0.5-141/764);
-        return drawImageArt(ctx,img,{x:p.x,y:p.y-lift+(motion()?Math.sin(age*4)*2:0),w,a:alpha*(max?.92:.86)});
+        return draw({x:p.x,y:p.y-lift+(motion()?Math.sin(age*4)*2:0),w,a:alpha*(max?.92:.86)});
       }
       // The upright bolt's bottom edge is anchored at the ground strike origin.
       const h=max?222:194,w=max?150:124;
-      return drawImageArt(ctx,img,{x:p.x,y:p.y-h/2,w:w*(.94+.06*appear),
+      return draw({x:p.x,y:p.y-h/2,w:w*(.94+.06*appear),
         h:h*(.97+.03*appear),a:alpha});
     };
-    if(window.VIEWPORT?.upright)window.VIEWPORT.upright(ctx,p.x,p.y,paint);
+    if(!emit && window.VIEWPORT?.upright)window.VIEWPORT.upright(ctx,p.x,p.y,paint);
     else paint();
     return true;
   }
-  function drawArtFx(ctx,ground=false,experiment=null,mergePulse=false){
+  function drawArtFx(ctx,ground=false,experiment=null,mergePulse=false,present=null){
     if(!artFx.length) return;
-    const drawEntry=p=>{
+    const drawEntry=(p,target=ctx)=>{
       if(!!p.ground!==ground || p.delay>0)return;
       if (mergePulse && p.rank === 5 && p.barrierRaster) return;
       if (p.rank === 5 && (p.barrierRaster || p.onmyo === "seal" || p.barrierFallback) &&
           experiment && (!experiment.array || !experiment.accents || experiment.rank)) return;
       if (experiment?.rank && p.barrierRaster) return;
       const fade=Math.min(1,p.life/Math.max(.001,p.max)*1.45);
-      if(p.barrierRaster && drawBarrierRaster(ctx,p,fade)) return;
-      if(p.ofudaImpact && drawOfudaImpact(ctx,p)) return;
-      if(p.thunderRaster && drawThunderRaster(ctx,p)) return;
+      if(p.barrierRaster && drawBarrierRaster(target,p,fade)) return;
+      if(p.ofudaImpact && drawOfudaImpact(target,p)) return;
+      if(p.thunderRaster && drawThunderRaster(target,p)) return;
       const onmyo=window.ONMYO_VFX;
       if(onmyo && p.onmyo){
         const age=Math.max(0,p.max-p.life);
         const paint=()=>{
-          if(p.onmyo==='seal') onmyo.seal(ctx,p.x,p.y,p.r,age,p.rank,fade);
-          if(p.onmyo==='mark') onmyo.lightningMark(ctx,p.x,p.y,p.r,age,fade);
-          if(p.onmyo==='cloud') onmyo.cloud(ctx,p.x,p.y-146,age,p.rank,fade);
-          if(p.onmyo==='strike') onmyo.strike(ctx,p.x,p.y,age,p.rank,fade);
+          if(p.onmyo==='seal') onmyo.seal(target,p.x,p.y,p.r,age,p.rank,fade);
+          if(p.onmyo==='mark') onmyo.lightningMark(target,p.x,p.y,p.r,age,fade);
+          if(p.onmyo==='cloud') onmyo.cloud(target,p.x,p.y-146,age,p.rank,fade);
+          if(p.onmyo==='strike') onmyo.strike(target,p.x,p.y,age,p.rank,fade);
         };
         if(ground)paint();
-        else if(window.VIEWPORT?.upright)window.VIEWPORT.upright(ctx,p.x,p.y,paint);
+        else if(window.VIEWPORT?.upright)window.VIEWPORT.upright(target,p.x,p.y,paint);
         else paint();
         return;
       }
-      drawArt(ctx,p.key,{...p,a:(p.a??1)*fade});
+      drawArt(target,p.key,{...p,a:(p.a??1)*fade});
+    };
+    const show=p=>{
+      if (!present) return drawEntry(p);
+      if (!!p.ground!==ground || p.delay>0) return;
+      const radius=Math.max(64,p.r||0,(p.w||p.scale||0)*.5);
+      if (p.thunderRaster && drawThunderRaster(null,p,(image,data)=>{present.thunder(p,image,data);return true;})) return;
+      if(p.barrierRaster && (window.barrierCoreArt?.(p.rank) || art(p.key))) {
+        present.images(p,target=>drawEntry(p,target));return;
+      }
+      present.raster(p,radius,target=>drawEntry(p,target));
     };
     const cover=[];
     for(const p of artFx){
       if(!ground && p.thunderRaster==='cloud'){cover.push(p);continue;}
-      drawEntry(p);
+      show(p);
     }
-    for(const p of cover) drawEntry(p);
+    for(const p of cover) show(p);
   }
 
   // 符咒真圖保留美術主體，但讓每個階級的命中都真正向外炸開。
@@ -250,6 +262,7 @@ window.SKILLFX = (() => {
   function define(id,events) { skills[id] = events; }
   function play(id,event,level,params={}) {
     const rank=tierOf(level),fn=skills[id]?.[event];if(!fn)return;
+    if (event==="cast" || event==="hit" || event==="strike" || event==="swing") window.HD2D_V04R?.skill(id,event,rank);
     window.PORT_PERF?.skill?.(id);
     if(id==='boom'&&event==='trail'&&window.ofudaRasterArt?.('main')){
       if(Math.random()<.4) emit('spark','#dfbba1',{x:params.x,y:params.y,
