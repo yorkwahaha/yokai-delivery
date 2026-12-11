@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "clips": [
+    {
+      "move": "death",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 2,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__death__agy.mp4",
+      "sha256": "55fc08354690b6f4916c3c7573640d6dc1f6a0457649fb29b2aede2e5907deb9",
+      "sourceAtlasSha256": "28a93a80a447c0aadfec2a4a93991ba1010ee3d38ce9d1cfb4c8fe92fb75ff71",
+      "file": "ikari-umibozu__motion__death.webp"
+    },
+    {
+      "move": "emerge",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 3,
+      "recoveryFrame": 5,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__emerge__agy.mp4",
+      "sha256": "69d6bad28dc6735c32cb1f18d94a0d1b772c8ee03d4848238e02fccb9644933b",
+      "sourceAtlasSha256": "4eac0ee2c664ee9a4da50f6500d113579c23ad63dea155ab1ea6e658a1944a52",
+      "file": "ikari-umibozu__motion__emerge.webp"
+    },
+    {
+      "move": "exhausted",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 6,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__exhausted__agy.mp4",
+      "sha256": "40ba20ffef14e375cd792377b812bf425e7fe997bac0fd6f94eb59f8497c2745",
+      "sourceAtlasSha256": "01499a2f9a793044a65d9f8261f2365d4be12a29bd4c05284e671a58f8a64653",
+      "file": "ikari-umibozu__motion__exhausted.webp"
+    },
+    {
+      "move": "hurt",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 12,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 2,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__hurt__agy.mp4",
+      "sha256": "6a4e8f2dc4ad4d1ef9bcbcba1837e3c2302f3d755d27c25b6c2485d3b8ed30e8",
+      "sourceAtlasSha256": "084d6f0c153919356005a99496f50cca3d44b50dc6e431d195451035796ffbfb",
+      "file": "ikari-umibozu__motion__hurt.webp"
+    },
+    {
+      "move": "idle",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 7,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__idle__agy.mp4",
+      "sha256": "c5f3ce5dfc8263f73ef020684414787fc4da13472b4ea32aa3ceb1043c3c1f0c",
+      "sourceAtlasSha256": "4f2474b6c0f6dc8cfdbf561d9b861ae7498a50e48fa353fa5deb938d82b4ccef",
+      "file": "ikari-umibozu__motion__idle.webp"
+    },
+    {
+      "move": "stalk",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 10,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__stalk__agy.mp4",
+      "sha256": "7e8995fef0d6cbe8bb6d9ce9f346cee6798b2f5e1a3f390a929f942c7cfbb65a",
+      "sourceAtlasSha256": "d414a9f62730648957c0091901e60009bca207ea2642350955b04f609090d748",
+      "file": "ikari-umibozu__motion__stalk.webp"
+    },
+    {
+      "move": "submerge",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 10,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 5,
+      "recoveryFrame": 7,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__submerge__agy.mp4",
+      "sha256": "1e86aae8b5c54f374981d50702aa1fdbfb04855722469815cbd6cceb5e84caca",
+      "sourceAtlasSha256": "17ff8dca4a36cc2b125ee2799d4d336688888587e88d85157a18441d4e94c2d5",
+      "file": "ikari-umibozu__motion__submerge.webp"
+    },
+    {
+      "move": "walk",
+      "agent": "agy",
+      "frames": 8,
+      "fps": 10,
+      "anchor": [
+        256,
+        453
+      ],
+      "size": 280,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/agy/ikari-umibozu__walk__agy.mp4",
+      "sha256": "ac14b6b2e15554e06441a7b866c869e2838030d4f83b090fff3d50430b8a033e",
+      "sourceAtlasSha256": "31e347f1b214053f43e1b832bc8eecbd4fff8c66280044dd7a4590153924223b",
+      "file": "ikari-umibozu__motion__walk.webp"
+    },
+    {
+      "move": "chase",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        301.85,
+        368.04
+      ],
+      "size": 311,
+      "impactFrame": 2,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__chase__grok.mp4",
+      "sha256": "9d0de354f186feebb09e0a9e50ebb71e85ec3ec8f988f1f9cb30282476e240d7",
+      "sourceAtlasSha256": "6eba4bee05432eb7b6b2ad363e9453a652ec06a33bc880148d7c204687451491",
+      "file": "ikari-umibozu__motion__chase.webp"
+    },
+    {
+      "move": "pillars",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        171.3,
+        492.91
+      ],
+      "size": 300,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__pillars__grok.mp4",
+      "sha256": "4086022cfa32a42caa169ab18426b0de2c716e8ca3b69feaafdf45c6eb23cd0f",
+      "sourceAtlasSha256": "3208013370ca0462c3450a0ea30330fc56d7949895a86377c2bf2df0ba4373f3",
+      "file": "ikari-umibozu__motion__pillars.webp"
+    },
+    {
+      "move": "slam",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        229.23,
+        426.03
+      ],
+      "size": 343,
+      "impactFrame": 4,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__slam__grok.mp4",
+      "sha256": "74e235b749ecf4d85d062820c04b46294d136bfda4210092a026b7b810a6c857",
+      "sourceAtlasSha256": "c999991cef7af701830b3012a8aed6ec77459c229baeb34fb9b55b6213f73076",
+      "file": "ikari-umibozu__motion__slam.webp"
+    },
+    {
+      "move": "sweep",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        268.06,
+        461.91
+      ],
+      "size": 295,
+      "impactFrame": 4,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__sweep__grok.mp4",
+      "sha256": "1947464d86f90be6337a282098cbbdf1cd11438785f9a12cddc86257e11e3357",
+      "sourceAtlasSha256": "9a475772b68998494fd653d0bdc5f90d6f9e90d882520f40c12c1d663a9a3369",
+      "file": "ikari-umibozu__motion__sweep.webp"
+    },
+    {
+      "move": "tidal-fan",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        278.8,
+        446.25
+      ],
+      "size": 314,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__tidal-fan__grok.mp4",
+      "sha256": "d3a9a355b430869adab79dbd6398975f225fed08c8abbc172ce7f02d36b2280e",
+      "sourceAtlasSha256": "01be44280baf864be9af9487c9e42d5a6263c1979b32e886da6bbfd9c73db5d8",
+      "file": "ikari-umibozu__motion__tidal-fan.webp"
+    },
+    {
+      "move": "tide",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        227,
+        389.23
+      ],
+      "size": 308,
+      "impactFrame": 3,
+      "recoveryFrame": 6,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__tide__grok.mp4",
+      "sha256": "f4f303257f1e3f6cdbcedfff995c9ad09f5d8d680afec726199dc5026408d19a",
+      "sourceAtlasSha256": "0e025efaab30aa28694765e1fed20134f8f3013c13d5786bbf79ac8bb49862a8",
+      "file": "ikari-umibozu__motion__tide.webp"
+    },
+    {
+      "move": "tsunami",
+      "agent": "grok",
+      "frames": 8,
+      "fps": 8,
+      "anchor": [
+        199.35,
+        489.19
+      ],
+      "size": 332,
+      "impactFrame": 5,
+      "recoveryFrame": 7,
+      "source": "art/stage2-rain-port/characters/vfx/boss-motion/grok/ikari-umibozu__tsunami__grok.mp4",
+      "sha256": "fd1ec02d7bfc4438f4e047679fa3d700cfb18fc2d280827555ed1b0d9621dc69",
+      "sourceAtlasSha256": "bcef7966ee6874002c0b9d57e0309b62967fc68c310d5908f68dd3b4b3b7968c",
+      "file": "ikari-umibozu__motion__tsunami.webp"
+    }
+  ],
+  "status": "APPROVED_PUBLIC_RUNTIME"
+}

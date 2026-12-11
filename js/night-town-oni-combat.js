@@ -35,7 +35,7 @@
     e.stageId === "night-town" && e.final && e.bossIndex === 3 && e.officialWaveBoss === true &&
     e.trialBoss?.id === "night-town-oni" && !e.isClone && !e.clone && !e.isSummon && !e.summon;
   const eligible = e => supports(e) && e.hp > 0 && !e.dying && !e.shield && !e.revealT;
-  const crowdTypes = new Set(["ghost","runner","tank","shooter"]);
+  const crowdTypes = new Set(["ghost","runner","tank","shooter","shiome"]);
   const ordinary = e => crowdTypes.has(e.type) &&
     e.hp > 0 && !e.dying && !e.done && !e.clone && !e.isClone && !e.summon && !e.isSummon;
 

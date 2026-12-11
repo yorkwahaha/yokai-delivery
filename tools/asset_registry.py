@@ -51,6 +51,20 @@ RETIRED_ALIAS_SOURCES={
  'assets/img/scenery/prop_sakura.webp',
  'assets/img/scenery/prop_torii.webp',
 }
+# Stage 1 retired duplicate ink sprites remain compatible aliases (same bytes).
+RETIRED_ALIAS_SOURCES.update(
+ f'assets/img/yokai/{name}{suffix}.webp'
+ for name in ('ghost','runner','tank','shooter','mis') for suffix in ('','_motion_v1')
+)
+# Retired rain-port duplicates have one canonical live copy and a hash receipt.
+RETIRED_ALIAS_SOURCES.update(
+ 'assets/img/rain-port/s2-production/'+name+'.webp'
+ for name in ('environment/cliff_north_rock','environment/surface_sea_canonical','g_stone_01','g_stone_02','g_stone_03','g_stone_04','g_wood_01','g_wood_02','g_wood_03','props/prop_anchor_gear','props/prop_cargo_crates','props/prop_mooring_post','props/prop_port_boat','props/prop_port_lighthouse','t_stone_wood_v01')
+)
+RETIRED_ALIAS_SOURCES.update(
+ 'assets/img/rain-port/enemies/'+name+'_'+state+'.webp'
+ for name in ('boss_ikari_umibozu','minion_shiome') for state in ('idle','attack')
+)
 # These byte-identical copies remain provenance records only. No old URL is routed.
 RETIRED_COPY_SOURCES={
  'assets/img/ui/upgrade/illustrations/mut_fan.webp',
@@ -73,6 +87,38 @@ OPTIONAL_LOCAL_ONLY={
  'assets/img/vfx/shield/ofuda_ward_crack.svg',
  'assets/img/vfx/shield/ofuda_ward_full.svg',
 }
+# Explicit local runtime bundle: never promote these paths into public aliases.
+# Clean/public checkouts may omit the entire Git-ignored bundle; a partial
+# local bundle is an error, not an optional missing asset.
+HARBOR_DEV_ROOT='art/dev-runtime/img/enemies/ikari-umibozu'
+HARBOR_DEV_MOVES={
+ 'agy': ('death','emerge','exhausted','hurt','idle','stalk','submerge','walk'),
+ 'grok': ('chase','pillars','slam','sweep','tidal-fan','tide','tsunami'),
+}
+HARBOR_DEV_PATHS={
+ f'{HARBOR_DEV_ROOT}/ikari-umibozu__{move}__{agent}.webp'
+ for agent,moves in HARBOR_DEV_MOVES.items() for move in moves
+}
+def harbor_dev_inventory(root=ROOT):
+ base=root/HARBOR_DEV_ROOT
+ if not base.exists():return []
+ manifest=json.loads((base/'motion-manifest.json').read_text(encoding='utf8'))
+ clips={}
+ for row in manifest['clips']:
+  path=f"{HARBOR_DEV_ROOT}/ikari-umibozu__{row['move']}__{row['agent']}.webp"
+  assert path in HARBOR_DEV_PATHS and path not in clips,('invalid harbor DEV clip',path)
+  clips[path]=row['sha256']
+ assert set(clips)==HARBOR_DEV_PATHS,('incomplete harbor DEV manifest',sorted(HARBOR_DEV_PATHS-set(clips)))
+ actual={p.relative_to(root).as_posix() for p in base.rglob('*') if p.is_file() and p.suffix.lower() in MEDIA}
+ assert actual==HARBOR_DEV_PATHS,('harbor DEV bundle mismatch',sorted(HARBOR_DEV_PATHS-actual),sorted(actual-HARBOR_DEV_PATHS))
+ items=[]
+ for path,sha in sorted(clips.items()):
+  f=root/path
+  assert digest(f)==sha,('harbor DEV manifest hash mismatch',path)
+  items.append(dict(path=path,status='trial_pending_review',bytes=f.stat().st_size,sha256=sha))
+ return items
+def optional_local_paths():
+ return OPTIONAL_LOCAL_ONLY | (HARBOR_DEV_PATHS if not (ROOT/HARBOR_DEV_ROOT).exists() else set())
 def digest(p):
  data=p.read_bytes()
  # Tracked SVG source blobs are LF; Windows autocrlf worktrees may hold CRLF.
@@ -101,8 +147,8 @@ def stage2_approved_sources():
   if isinstance(obj,dict):
    if obj.get('runtime_status') in ('APPROVED_RUNTIME','USER_SELECTED_RUNTIME') and obj.get('path'):
     source=obj.get('legacy_source_path',obj['path'])
-    assert source.startswith('assets/img/rain-port/s2-production/'),source
-    f=ROOT/source
+    assert source.startswith(('assets/img/rain-port/s2-production/','assets/img/stages/rain-port/')),source
+    f=ROOT/obj['path']
     assert f.is_file() and digest(f)==obj['sha256'],source
     selected[source]=obj['sha256']
    for value in obj.values():scan(value)
@@ -110,13 +156,13 @@ def stage2_approved_sources():
    for value in obj:scan(value)
  scan(stage)
  assert len(selected)==20,('Unexpected S2 runtime approval count',len(selected))
- enemy=json.loads((ROOT/'assets/img/rain-port/enemies/runtime-manifest-20261014.json').read_text(encoding='utf8'))
+ enemy=json.loads((ROOT/'docs/assets/rain-port/runtime-manifest-20261014.json').read_text(encoding='utf8'))
  assert enemy['status']=='USER_APPROVED_FOR_RUNTIME'
  assert len(enemy['runtime_sprites'])==4
  for record in enemy['runtime_sprites'].values():
   source=record.get('legacy_runtime_path',record['runtime_path'])
   assert source.startswith('assets/img/rain-port/enemies/')
-  assert digest(ROOT/source)==record['sha256'],source
+  assert digest(ROOT/record['runtime_path'])==record['sha256'],source
   selected[source]=record['sha256']
  assert len(selected)==24
  return selected
@@ -157,23 +203,23 @@ def plan():
  'warning-pulse':('system','system__warning-pulse')}
  for name,(folder,stem) in sfx.items():add('assets/audio/sfx/'+name+'.mp3','assets/audio/sfx/'+folder+'/'+stem+'.mp3','sfx')
  for name,kind,role in [('ground','tiles','ground'),('ground_dirt','tiles','ground-dirt'),
-   ('house_shop','scene','house-shop'),('house_shrine','scene','house-shrine'),
-   ('house_tavern','scene','house-tavern'),('prop_torii','props','torii'),
+   ('house_shop','objects','house-shop'),('house_shrine','objects','house-shrine'),
+   ('house_tavern','objects','house-tavern'),('prop_torii','props','torii'),
    ('prop_lantern','props','lantern'),('prop_sakura','props','sakura')]:
   add(f'assets/img/scenery/{name}.webp',f'assets/img/stages/night-town/{kind}/night-town__{role}.webp','stage')
  for name in ('hud_lantern_oil','hud_radar_frame','hud_omamori_hint_listen','hud_skill_fan'):
   add(f'assets/img/ui/{name}.webp',
       'assets/img/ui/hud/ui__'+name[4:].replace('_','-')+'.webp','ui')
  base=ROOT/'assets/img/rain-port/s2-production'
- for f in sorted(base.rglob('*.webp')):
+ for f in sorted(set(base.rglob('*.webp')) | {ROOT/p for p in RETIRED_ALIAS_SOURCES if p.startswith('assets/img/rain-port/s2-production/')}):
   # B17: user-selected irregular dark stone slabs, distinct from archived pebble ground.
   a=f.relative_to(base).parts
   kind='objects' if a[0]=='buildings' else 'props' if a[0]=='props' else 'scene' if a[0]=='environment' else 'tiles'
   add(f.relative_to(ROOT).as_posix(),
-      f'assets/img/stages/rain-port/{kind}/rain-port__'+re.sub(r'_v[0-9]+$','',f.stem).replace('_','-')+'.webp','stage',False)
+      f'assets/img/stages/rain-port/{kind}/rain-port__'+re.sub(r'_v[0-9]+$','',f.stem).replace('_','-')+'.webp','stage',f.relative_to(ROOT).as_posix() in approved_s2)
  # Currently selected baseline yokai art, migrated with exactly matching bytes.
  # Existing motion sheets stay sheets; do NOT split them into invented frames.
- for f in sorted((ROOT/'assets/img/yokai').glob('*.webp')):
+ for f in sorted(set((ROOT/'assets/img/yokai').glob('*.webp')) | {ROOT/p for p in RETIRED_ALIAS_SOURCES if p.startswith('assets/img/yokai/')}):
   key=f.stem
   monster=key.removesuffix('_motion_v1')
   name='night-town-boss' if monster=='boss' else monster.replace('_','-')
@@ -201,12 +247,12 @@ def plan():
   add(RETIRED_BARRIER,'assets/img/vfx/skills/barrier/barrier__ground-45.webp','skill_vfx',True)
  # Stage2 enemy sprites: copy, but let existing boss/minion image loader use
  # its original URLs until independent renderer QA.
- for f in sorted((ROOT/'assets/img/rain-port/enemies').glob('*.webp')):
+ for f in sorted(set((ROOT/'assets/img/rain-port/enemies').glob('*.webp')) | {ROOT/p for p in RETIRED_ALIAS_SOURCES if p.startswith('assets/img/rain-port/enemies/')}):
   name=f.stem
   role='attack' if name.endswith('_attack') else 'idle'
   base=name.rsplit('_',1)[0].replace('_','-')
   add(f.relative_to(ROOT).as_posix(),
-      f'assets/img/enemies/{base}/{base}__sprite__{role}.webp','enemy',False)
+      f'assets/img/enemies/{base}/{base}__sprite__{role}.webp','enemy',True)
  # Distinct Boss effect packs. Original version names are removed from the
  # canonical name but not from the original bytes or manifest.
  for base,boss in [('boss-night-town','night-town-boss'),('boss-water-r8','ikari-umibozu')]:
@@ -257,7 +303,7 @@ def registry(entries):
               'skill_refinements':SKILL_REFINEMENTS,
               'stage_scene':{'sakura-pass':'assets/img/stages/sakura-pass/manifest.json'},
               'stage_enemy':{'rain-port':'assets/img/stages/rain-port/enemies-manifest.json'},
-              'stage_2_existing_bundle':'assets/img/rain-port/s2-production/'},
+              'stage_2_existing_bundle':'assets/img/stages/rain-port/'},
    trials={'delivery_img':[],'delivery_audio':['rain-port','sakura-pass','bamboo-maze'],
            'stage4_art_manifest':'assets/img/stages/bamboo-maze/manifest.json',
            'shikigami_art_manifest':'assets/img/characters/shikigami/manifest.json',
@@ -282,6 +328,8 @@ def inventory(entries):
  skills=json.loads((ROOT/'assets/img/skills/skill-art-trial-manifest.json').read_text(encoding='utf-8'))
  bosses=json.loads((ROOT/'assets/img/enemies/boss-roster-trial-manifest.json').read_text(encoding='utf-8'))
  selected={x['path'] for slot in rain['slots'].values() for x in slot['sprites']}
+ # Approved replacements need no duplicate legacy WebP in the shipped tree.
+ selected.update(x['path'] for x in json.loads((ROOT/'assets/img/runtime-art-manifest.json').read_text(encoding='utf8'))['stages']['rain-port']['buildings'])
  refinements=json.loads((ROOT/SKILL_REFINEMENTS).read_text(encoding='utf-8'))
  for asset in refinements['assets']+refinements['reused']:
   path=asset['path']
@@ -311,6 +359,14 @@ def inventory(entries):
  selected.add('assets/img/stages/night-town/props/night-town__life-oil.webp')
  # Player approved the finisher illustration and animation in R3 on 2026-12-08.
  selected.add('assets/img/stages/night-town/scene/night-town__finisher.webp')
+ # Rain-port released artwork, selected animation atlas hashes verified against manifest.
+ selected.update(p.relative_to(ROOT).as_posix() for p in (ROOT/'assets/img/stages/rain-port/scene').glob('rain-port__reef-*.webp'))
+ selected.update(('assets/img/stages/rain-port/scene/rain-port__finisher.webp','assets/img/stages/rain-port/scene/rain-port__shore-wave.webp','assets/audio/sfx/stages/rain-port/rain-port__shore-impact.mp3','assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp','assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp'))
+ harbor_public=ROOT/'assets/img/enemies/ikari-umibozu'
+ for clip in json.loads((harbor_public/'motion-manifest.json').read_text(encoding='utf8'))['clips']:
+  f=harbor_public/clip['file']
+  assert digest(f)==clip['sha256'],f
+  selected.add(f.relative_to(ROOT).as_posix())
  # Derived HD-2D atlases from approved player sprites (same preview dimensions).
  selected.update(f'assets/img/player-actions/player__hd2d-{name}.webp' for name in ('idle','run','attack'))
  art_trials.update(x['path'] for x in expansion['assets'].values())
@@ -350,6 +406,7 @@ def inventory(entries):
    elif BAD.search(path):status='legacy_review_required'
    else:status='legacy_unmigrated'
    items.append(dict(path=path,status=status,bytes=f.stat().st_size,sha256=digest(f)))
+ items.extend(harbor_dev_inventory())
  retired=json.loads(INV.read_text(encoding='utf-8')).get('retired',[]) if INV.is_file() else []
  return dict(schema=1,updated='2026-10-31',notes='Unmigrated paths are inventoried, not approved for new usage; never delete without reference audit.',
              retired=retired,
@@ -374,7 +431,7 @@ def build(entries):
  # rebuilding on a checkout that does not contain them.
  old=json.loads(INV.read_text(encoding='utf8')) if INV.is_file() else {}
  present={row['path'] for row in doc['files']}
- doc['files'].extend(row for row in old.get('files',[]) if row['path'] in OPTIONAL_LOCAL_ONLY and row['path'] not in present)
+ doc['files'].extend(row for row in old.get('files',[]) if row['path'] in optional_local_paths() and row['path'] not in present)
  doc['files'].sort(key=lambda row:row['path'])
  doc['totals']=dict(files=len(doc['files']),by_status=dict(Counter(row['status'] for row in doc['files'])))
  INV.write_text(dump(doc),encoding='utf8')
@@ -388,9 +445,11 @@ def check():
  old={e['path']:e['sha256'] for e in json.loads(INV.read_text(encoding='utf8'))['files']}
  now={e['path']:e['sha256'] for e in inventory(entries)['files']}
  absent=old.keys()-now.keys()
- assert absent <= OPTIONAL_LOCAL_ONLY,('disappeared',list(absent-OPTIONAL_LOCAL_ONLY)[:12])
- assert not (OPTIONAL_LOCAL_ONLY & {e['source'] for e in entries}), 'local candidates must not be approved aliases'
- assert not (OPTIONAL_LOCAL_ONLY & {e['canonical'] for e in entries}), 'local candidates must not be approved targets'
+ optional=optional_local_paths()
+ assert absent <= optional,('disappeared',sorted(absent-optional)[:12])
+ local_only=OPTIONAL_LOCAL_ONLY | HARBOR_DEV_PATHS
+ assert not (local_only & {e['source'] for e in entries}), 'local candidates must not be approved aliases'
+ assert not (local_only & {e['canonical'] for e in entries}), 'local candidates must not be approved targets'
  assert not now.keys()-old.keys(),('new files not inventoried',list(now.keys()-old.keys())[:12])
  modified=[f for f in old if f in now and old[f]!=now[f]]
  assert not modified,('asset bytes changed without review: run --build only after approved change',modified[:12])

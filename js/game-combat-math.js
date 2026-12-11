@@ -217,10 +217,14 @@ window.GAME_COMBAT_MATH = (() => {
   // Phase25: preserve thunder's exact filter, native stable-sort comparator
   // and slice semantics. Damage, crit rolls and effect order remain in game.js.
   const ringRank = (a,b) => Number(!!a.oniSpectator)-Number(!!b?.oniSpectator);
+  // Submerged harbor boss: selectors must not lock or spend a hit on it.
+  function cannotStrike(e) {
+    return !!(e && (e.invulnerable || e.untargetable));
+  }
   function thunderTargetSelection(enemies, player, spec) {
     const radius = spec.radius;
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const candidates = enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && dist(player, e) <= radius);
+    const candidates = enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) && dist(player, e) <= radius);
     if (candidates.length) {
       const threat = e => spec.hasFocus
         ? (e.type === "boss" ? 0 : e.type === "tank" ? 1 : 2)
@@ -236,7 +240,7 @@ window.GAME_COMBAT_MATH = (() => {
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     let branchTarget = null;
     for (const pt of primaryTargets) {
-      const subCandidates = enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && !struck.has(e) && dist(pt, e) <= branchRadius);
+      const subCandidates = enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) && !struck.has(e) && dist(pt, e) <= branchRadius);
       if (subCandidates.length > 0) {
         subCandidates.sort((a, b) => dist(pt, a) - dist(pt, b));
         branchTarget = subCandidates[0];
@@ -250,7 +254,7 @@ window.GAME_COMBAT_MATH = (() => {
   function unsortedAreaTargets(enemies, area) {
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     return enemies
-      .filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && dist(area, e) <= area.radius)
+      .filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) && dist(area, e) <= area.radius)
       .slice(0, 3);
   }
   // Phase28: preserve cinder's cooldown, living dragon-ground exclusion,
@@ -258,7 +262,7 @@ window.GAME_COMBAT_MATH = (() => {
   function cinderScorchTargets(enemies, scorch, dragonScorches, elapsed) {
     return enemies
       .filter(e => {
-        if (e.hp <= 0 || e.shield || e.vanish || e.done) return false;
+        if (e.hp <= 0 || e.shield || e.vanish || e.done || cannotStrike(e)) return false;
         if (e.scorchReady > elapsed) return false;
         const coveredByDragon = dragonScorches.some(s => !s.isCinder && s.life > 0 && Math.hypot(e.x - s.x, e.y - s.y) <= s.r);
         if (coveredByDragon) return false;
@@ -272,7 +276,7 @@ window.GAME_COMBAT_MATH = (() => {
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const face = player.faceAng || 0;
     const ahead = enemies.filter(e => {
-      if (e.hp <= 0 || e.shield || e.vanish || e.done) return false;
+      if (e.hp <= 0 || e.shield || e.vanish || e.done || cannotStrike(e)) return false;
       const d = dist(player, e);
       if (d < 90 || d > 560) return false;
       let diff = Math.abs(Math.atan2(e.y - player.y, e.x - player.x) - face);
@@ -280,7 +284,7 @@ window.GAME_COMBAT_MATH = (() => {
       while (diff > Math.PI) diff = Math.abs(diff - 2 * Math.PI);
       return diff <= 1.15;
     });
-    const pool = ahead.length ? ahead : enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && dist(player, e) > 90 && dist(player, e) < 560);
+    const pool = ahead.length ? ahead : enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) && dist(player, e) > 90 && dist(player, e) < 560);
     let target = null, bestN = -1;
     for (const e of pool) {
       let n = 0;
@@ -298,7 +302,7 @@ window.GAME_COMBAT_MATH = (() => {
     let nearest = range;
     let chosen = null;
     for (const e of enemies) {
-      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !needle.hits?.has(e)) {
+      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) && !needle.hits?.has(e)) {
         const d = Math.hypot(needle.x - e.x, needle.y - e.y);
         if (d < range && (!chosen || ringRank(e,chosen)<0 || (ringRank(e,chosen)===0 && d<nearest))) {
           nearest = d;
@@ -341,7 +345,7 @@ window.GAME_COMBAT_MATH = (() => {
   // in existing source order, not the closest. The caller applies all state.
   function boomStickTarget(enemies, projectile) {
     for (const e of enemies) {
-      if (e.hp > 0 && !e.shield && !e.vanish && !e.done &&
+      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) &&
           Math.hypot(e.x - projectile.x, e.y - projectile.y) < (e.type === "boss" ? 54 : 32)) return e;
     }
     return null;
@@ -349,11 +353,11 @@ window.GAME_COMBAT_MATH = (() => {
   // Phase34: foxfire orbital contact and Lv4 detachment eligibility only.
   // Cooldown, contact damage, burn/slow flags, RNG and movement remain in game.
   function foxfireOrbitContact(enemy, x, y, elapsed) {
-    return enemy.hp > 0 && !(enemy.ifr > elapsed)
+    return enemy.hp > 0 && !cannotStrike(enemy) && !(enemy.ifr > elapsed)
       && Math.hypot(enemy.x - x, enemy.y - y) < (enemy.type === "boss" ? 54 : 30);
   }
   function foxfireLaunchTargets(enemies, player) {
-    return enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done
+    return enemies.filter(e => e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e)
       && Math.hypot(player.x - e.x, player.y - e.y) < 520);
   }
   // Phase35: source-order nearest target for needle's idle auto-aim and
@@ -363,7 +367,7 @@ window.GAME_COMBAT_MATH = (() => {
     let nearest = maxRange, chosen = null;
     for (const e of enemies) {
       const d = Math.hypot(player.x - e.x, player.y - e.y);
-      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && d < maxRange &&
+      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e) && d < maxRange &&
           (!chosen || ringRank(e,chosen)<0 || (ringRank(e,chosen)===0 && d<nearest))) {
         chosen = e;
         nearest = d;
@@ -376,7 +380,7 @@ window.GAME_COMBAT_MATH = (() => {
   function boomHomingTarget(enemies, projectile) {
     let nearest = projectile.seekRange, chosen = null;
     for (const e of enemies) {
-      if (e.hp > 0 && !e.shield && !e.vanish && !e.done) {
+      if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !cannotStrike(e)) {
         const d = Math.hypot(projectile.x - e.x, projectile.y - e.y);
         if (d <= projectile.seekRange && (!chosen || ringRank(e,chosen)<0 || (ringRank(e,chosen)===0 && d<=nearest))) {
           nearest = d;
@@ -386,5 +390,5 @@ window.GAME_COMBAT_MATH = (() => {
     }
     return chosen;
   }
-  return Object.freeze({ bossBlueprint, shouldForceFinalBoss, isOfficialWaveBoss, createBossSchedule, critChance, bladeArcContains, thunderTargetSelection, thunderBranchTarget, unsortedAreaTargets, cinderScorchTargets, dragonFireTarget, needleSeekTarget, katanaWaveContains, crosscutContains, boomStickTarget, foxfireOrbitContact, foxfireLaunchTargets, nearestLaunchTarget, boomHomingTarget });
+  return Object.freeze({ bossBlueprint, shouldForceFinalBoss, isOfficialWaveBoss, createBossSchedule, critChance, bladeArcContains, cannotStrike, thunderTargetSelection, thunderBranchTarget, unsortedAreaTargets, cinderScorchTargets, dragonFireTarget, needleSeekTarget, katanaWaveContains, crosscutContains, boomStickTarget, foxfireOrbitContact, foxfireLaunchTargets, nearestLaunchTarget, boomHomingTarget });
 })();

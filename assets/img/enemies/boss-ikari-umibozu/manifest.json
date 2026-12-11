@@ -4,7 +4,7 @@
   "stage": "rain-port",
   "status": "USER_APPROVED_FOR_RUNTIME",
   "count": 2,
-  "original_manifest": "assets/img/rain-port/enemies/runtime-manifest-20261014.json",
+  "original_manifest": "docs/assets/rain-port/runtime-manifest-20261014.json",
   "sprites": [
     {
       "slot": "boss_ikari_umibozu_idle",

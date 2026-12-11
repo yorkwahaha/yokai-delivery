@@ -4,6 +4,60 @@
   "notes": "Unmigrated paths are inventoried, not approved for new usage; never delete without reference audit.",
   "retired": [
     {
+      "path": "assets/img/words/fune.webp",
+      "sha256": "b6190a775e00e2c21d84854526fb34aa632a4c30def5184d82c8508d01ed81c1",
+      "bytes": 4500,
+      "archive": ".cleanup-archive/images/assets/img/words/fune.webp"
+    },
+    {
+      "path": "assets/img/words/hon.webp",
+      "sha256": "8cfffd6431fa7a01a1ddc21cf4b4024ae69d5244f97c242b11a78d9af35ee384",
+      "bytes": 1772,
+      "archive": ".cleanup-archive/images/assets/img/words/hon.webp"
+    },
+    {
+      "path": "assets/img/words/kasa.webp",
+      "sha256": "4061659d31589a7a4c12e02ee4984c893d4f8ef0b22bdf6ee6ffca11289ca2ca",
+      "bytes": 4088,
+      "archive": ".cleanup-archive/images/assets/img/words/kasa.webp"
+    },
+    {
+      "path": "assets/img/words/ocha.webp",
+      "sha256": "6d73407dbc114a24fc8fb7f0bfed88c927575db339a46a822f7c345eee47dbe5",
+      "bytes": 2768,
+      "archive": ".cleanup-archive/images/assets/img/words/ocha.webp"
+    },
+    {
+      "path": "assets/img/words/onigiri.webp",
+      "sha256": "46da0689c3ce4298120ce299afd225fc6dc2e763d2753799d8a4bbe6146513ce",
+      "bytes": 2972,
+      "archive": ".cleanup-archive/images/assets/img/words/onigiri.webp"
+    },
+    {
+      "path": "assets/img/words/ringo.webp",
+      "sha256": "7feaf100c14903d01b1395d6a6271ca2da17963602ee54c4c85b92744f6e6a1a",
+      "bytes": 4194,
+      "archive": ".cleanup-archive/images/assets/img/words/ringo.webp"
+    },
+    {
+      "path": "assets/img/words/sakana.webp",
+      "sha256": "1efbd64d8e7ff4394c666cbd10872c077402df00db6e8cb053a60aa3cfb7e00a",
+      "bytes": 8588,
+      "archive": ".cleanup-archive/images/assets/img/words/sakana.webp"
+    },
+    {
+      "path": "assets/img/words/sakura.webp",
+      "sha256": "4bae3ef9173fd4ff58f96a3b83cc8ba4dc9ec01a636f8985e676d50f1f8f178d",
+      "bytes": 1758,
+      "archive": ".cleanup-archive/images/assets/img/words/sakura.webp"
+    },
+    {
+      "path": "assets/img/words/tako.webp",
+      "sha256": "020e2e58a27df227aaf42dff9b0043b73e1d4c7e59e885a5d96f0956f15dd00a",
+      "bytes": 7688,
+      "archive": ".cleanup-archive/images/assets/img/words/tako.webp"
+    },
+    {
       "path": "assets/audio/sfx/barrier-lv5.mp3",
       "sha256": "f27e68a3f33a018fca657337f0923306e8f923ef5093e2c040a21cc0c338deff",
       "bytes": 29301
@@ -524,20 +578,1172 @@
       "path": "assets/img/words/yuki.webp",
       "sha256": "17586d51115c76b0f32eb3512ed615a7bdccc290ca9ae8e122a28f6222bb8b13",
       "bytes": 5040
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b10/omamori_cadence.webp",
+      "sha256": "395c403a39a4c60aa812db547fc6fec86d228ef9d025efe8ca37f8fc63ecae41",
+      "bytes": 45448,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b10/omamori_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b10/omamori_gather.webp",
+      "sha256": "a9d20339ef3cfda5155343ec9576d05ee419703b58fd59b2df58d52e22b508cc",
+      "bytes": 46186,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b10/omamori_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b10/omamori_guard.webp",
+      "sha256": "a4c3b0147c6d5949aad03c9847771d662fbeb2196a9e9edc80fe7bfcfaa7c988",
+      "bytes": 45718,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b10/omamori_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b10/omamori_power.webp",
+      "sha256": "b5b745cde6b6427168b4bb2ecf3b696181a9d96348fdfe95be16379c57265e34",
+      "bytes": 47132,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b10/omamori_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b10/omamori_reach.webp",
+      "sha256": "b32aba026a89938866a67a8124e8c24b93a6cea47d6206c369ce8b7e39353588",
+      "bytes": 45250,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b10/omamori_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b10/omamori_step.webp",
+      "sha256": "e33d3f6ad0722d449bfa0c9af2ecde3319904ab50ec1b32240ca7ac35efee902",
+      "bytes": 47594,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b10/omamori_step.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/charm_card_cadence.webp",
+      "sha256": "e89877ec039fd59067abf1279efe4cad3ea5add032a1fe24f9d7dbe8fc2c446c",
+      "bytes": 84462,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/charm_card_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/charm_card_gather.webp",
+      "sha256": "d3d036677d22f596af924f971be0c60e763b391b13cf39c4c70f4d740b756915",
+      "bytes": 73526,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/charm_card_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/charm_card_guard.webp",
+      "sha256": "07b90f69e930669260de68de2db82860ea28b6a85d9d68e0232961e10fc11f0a",
+      "bytes": 82414,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/charm_card_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/charm_card_power.webp",
+      "sha256": "c9484ddc06880f3332aa301f16b160d3352300b9071a93526928bec8c54f2735",
+      "bytes": 82124,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/charm_card_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/charm_card_reach.webp",
+      "sha256": "1203693fd024c38e4f71c44e2aa506b4a6aa6548877646fbecea521467444485",
+      "bytes": 87586,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/charm_card_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/charm_card_step.webp",
+      "sha256": "d820d5501c1f6baf317a66c4eb7fbaf55bacaa55b85e3a28cf5d067b2486e332",
+      "bytes": 80780,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/charm_card_step.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/omamori_cadence.webp",
+      "sha256": "d01225f495b57b24f1b53f7c35efacc4b7937e2d5ea6b93638adb8656e0d1f8f",
+      "bytes": 87886,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/omamori_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/omamori_gather.webp",
+      "sha256": "dfbda8d7616b0187a75e98cbcd955999149077c40e6a88aa7b1fec23732dc179",
+      "bytes": 51558,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/omamori_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/omamori_guard.webp",
+      "sha256": "cc378c8e14277d3bd3ee8b578fd724a51fb1efb00bdca1c0f10fd0404fb48aef",
+      "bytes": 87068,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/omamori_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/omamori_power.webp",
+      "sha256": "66daf25bbed8cb6deb6569036ea41b70110f74cc42caccf335c17b259dc132c2",
+      "bytes": 90520,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/omamori_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/omamori_reach.webp",
+      "sha256": "9dc360d04c11473b5a00d6fbf7904353d787438dc268b35b5fb22e7ec18aaa8b",
+      "bytes": 94906,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/omamori_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b7/omamori_step.webp",
+      "sha256": "031d2482b949d3a46b45ac168ab8128e26a0a61fc62ae6501d44a695f99eaff3",
+      "bytes": 81300,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b7/omamori_step.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/charm_card_cadence.webp",
+      "sha256": "9b5f8ea8ee2dd76268192fe2c62b88bed0611bf2d9406cec5b97635deeaa0032",
+      "bytes": 55012,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/charm_card_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/charm_card_gather.webp",
+      "sha256": "efd66c0a5dbda4981dc6fd164791d5683fe9582fb65e5568feccfdb9f8bbddab",
+      "bytes": 57782,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/charm_card_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/charm_card_guard.webp",
+      "sha256": "a2bab1402dac8edf799585fcec8e2453b522ba678fadd2814aa33c95c9a49cac",
+      "bytes": 56100,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/charm_card_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/charm_card_power.webp",
+      "sha256": "3e6cdce717690bc24c8e15ee386d7426b291c5876c798f29b066c41f6d9132e9",
+      "bytes": 56254,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/charm_card_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/charm_card_reach.webp",
+      "sha256": "6b94274e57d817c404107616c5bcd856e88514b603137e99589fb30ce293cd11",
+      "bytes": 56266,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/charm_card_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/charm_card_step.webp",
+      "sha256": "710b2419409cc56f4a2f761c1712ffc9b9fd0ccea1267846e400568845df24fb",
+      "bytes": 57372,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/charm_card_step.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/omamori_cadence.webp",
+      "sha256": "04bb77811c902df00854d8e607ab23329c010fc4a04e0198a80f5d4d73908460",
+      "bytes": 30708,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/omamori_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/omamori_gather.webp",
+      "sha256": "cf726b5957498b0e1bc90f02de56b2674768a9ffdea39951ded7e18bc2f1b1af",
+      "bytes": 29904,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/omamori_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/omamori_guard.webp",
+      "sha256": "1e48c4d518e700626f448b6a4436bcde24b9499431a6c0c7a47fdc85812769ef",
+      "bytes": 31158,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/omamori_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/omamori_power.webp",
+      "sha256": "d1b7134b25abd259106cb61b73716303e7b12197a88953c423bde2f3c576f183",
+      "bytes": 30992,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/omamori_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/omamori_reach.webp",
+      "sha256": "218641e8237cf91bace9c8f14486570771683132012b5439706c5fbd086f9205",
+      "bytes": 31198,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/omamori_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/b9/omamori_step.webp",
+      "sha256": "a2122cbae3b39d69141e207410d6d12d2c24e16cee938a78375473d640a60986",
+      "bytes": 30792,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/b9/omamori_step.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/clean/hud_omamori_cadence.webp",
+      "sha256": "3a51592744d31d005aced63d7bce38face7d047463e787e205a163d8277b458f",
+      "bytes": 112632,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/clean/hud_omamori_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/clean/hud_omamori_gather.webp",
+      "sha256": "b4becdf37762a0d77024a5d5fca8e4a3cafe45b6366c81bcf2828ef7e60c9b9a",
+      "bytes": 171512,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/clean/hud_omamori_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/clean/hud_omamori_guard.webp",
+      "sha256": "1f4f130efb47dcc48a9cd7a7f5eb7fce3292f680df676105e39b0ae910920867",
+      "bytes": 289790,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/clean/hud_omamori_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/clean/hud_omamori_power.webp",
+      "sha256": "a6b7cffccd168326db8a1bf5d8fc075cc397c203b0be99882435415c35d4ed62",
+      "bytes": 179568,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/clean/hud_omamori_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/clean/hud_omamori_reach.webp",
+      "sha256": "67a54906a0431d35f219d8bca3f5aefe3bfb0445fceb689651386be9b0b509d6",
+      "bytes": 201876,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/clean/hud_omamori_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/clean/hud_omamori_step.webp",
+      "sha256": "1a120a47de3e24cc0e67780601b340560f8852cd55df098ff232eb17c5f26ebc",
+      "bytes": 200144,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/clean/hud_omamori_step.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/hud_omamori_cadence.webp",
+      "sha256": "01c60044549cf63aa28205af6d32991569587897358271c7da9fb6d3eac678a3",
+      "bytes": 50572,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/hud_omamori_cadence.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/hud_omamori_gather.webp",
+      "sha256": "4a14d872ae2665ac2b9cf795cda68947a19ca4c2b63521028eddf34d9c77e69d",
+      "bytes": 55966,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/hud_omamori_gather.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/hud_omamori_guard.webp",
+      "sha256": "f25927cbf07244cae79007eef75cc4f12bdeb93c7ede7c95a27eda9e638884c9",
+      "bytes": 88598,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/hud_omamori_guard.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/hud_omamori_power.webp",
+      "sha256": "c186e05d4f4c3b4602453daf2a11c1dc49743c7ad2941be3133a02f5bd8cc4da",
+      "bytes": 81462,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/hud_omamori_power.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/hud_omamori_reach.webp",
+      "sha256": "fbd28129166dcd8de15eb5ec1e309a88829292fca8c9b0f26fead5ea66c2af2a",
+      "bytes": 93692,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/hud_omamori_reach.webp"
+    },
+    {
+      "path": "assets/img/ui/charm-passive/hud_omamori_step.webp",
+      "sha256": "fc3423616103a365a67438eae6537334a451355558f63b134cfc276699cc748f",
+      "bytes": 81530,
+      "archive": ".cleanup-archive/images/assets/img/ui/charm-passive/hud_omamori_step.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_crit.webp",
+      "sha256": "f14bc793e5826b47a4a83e7053d5548329fef6bddfbe0de03000db73b87fc26b",
+      "bytes": 26242,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_crit.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_dash.webp",
+      "sha256": "3ed41b9066ccc5ca9ca1067950b6cd90638ae28babe48e5ce0f15eee11fb7a03",
+      "bytes": 20460,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_dash.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_dmg.webp",
+      "sha256": "9e605e2d55e22a33a61f4da204fbc9406015e102bc7cacb2550062e82517006a",
+      "bytes": 14706,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_dmg.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_mag.webp",
+      "sha256": "c0ee62f537385f143eec02ed83225b6414d207adf1d9f9cdfa9664ea025a539b",
+      "bytes": 26066,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_mag.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_oil_heal.webp",
+      "sha256": "f2400be6c46e7b372e05458152aea51e6e160b904bb88b2e8661ccfc3bbfcc1a",
+      "bytes": 23452,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_oil_heal.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_oil_max.webp",
+      "sha256": "7f2f78c861a05b103f3ab1e3ff9a2c79c5fa7c348477c9e7d89570bd8aed1c28",
+      "bytes": 23020,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_oil_max.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_rate.webp",
+      "sha256": "9102b3d35c92398d7f90a22203dee6d0bd31c796a1e171bb6e5b2afda26f493b",
+      "bytes": 18744,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_rate.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_shield.webp",
+      "sha256": "380cc69796eb2dbaf602ab88b319dd91a115e452e5d3cac49cd49d65b830b09f",
+      "bytes": 24618,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_shield.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/b9/hud_passive_spd.webp",
+      "sha256": "6e2b4d2a906e872eb4b0d7d01fcbaff8140865890810e4ba83ba3a0735541fcc",
+      "bytes": 33542,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/b9/hud_passive_spd.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_crit.webp",
+      "sha256": "c0d4012a2aa5c177cc9babcf8f05e184cb1ff17267e86093b749558cc75f2c15",
+      "bytes": 51980,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_crit.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_dash.webp",
+      "sha256": "686592b1ef5023e34533753427939869bf5b85bed62c7c831d555f38267f20bf",
+      "bytes": 93932,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_dash.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_dmg.webp",
+      "sha256": "2201806162a463981a902f8068a80f4fb9b338b6a45ca0427a8481809a68abac",
+      "bytes": 48184,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_dmg.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_mag.webp",
+      "sha256": "0d0806dac59d021ce640880e04817bfe0cf56a317586e7332e45ea2d913cf17f",
+      "bytes": 35358,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_mag.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_oil_max.webp",
+      "sha256": "58e0eb9bbf54bec4ea81ef0152508127bfc483e812dfeaf75e3628c9e8123c37",
+      "bytes": 65876,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_oil_max.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_rate.webp",
+      "sha256": "ebd498ba5846cf8e6868d0a41e1daa3b274c39c81162cb2de2f850965c54d2f1",
+      "bytes": 80184,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_rate.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_shield.webp",
+      "sha256": "04e6dae778f292f453ce128b2542936258bcf712b6f57416ffb43d8bf5d0b149",
+      "bytes": 118332,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_shield.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/hud_passive_spd.webp",
+      "sha256": "1844b414090d000858a57e6e8cdf540f6786ce831ac44dea1c2f219f52045469",
+      "bytes": 131062,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/hud_passive_spd.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_crit.webp",
+      "sha256": "020027baa2b5e19008633ae0eeedfdb9187b223f0d80134d8b6e29c83f7802e3",
+      "bytes": 4112,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_crit.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_dash.webp",
+      "sha256": "742f4e1ce055646bedcda0904e8d6f6a50974631bd80858fb19ce239cd003417",
+      "bytes": 6166,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_dash.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_dmg.webp",
+      "sha256": "96da2036819343babceb902c06f1d24823e558a08170abd40d9e939ce2233589",
+      "bytes": 2274,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_dmg.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_mag.webp",
+      "sha256": "32329783f92fc17a32127ead7da93f2738793dadd4ace54439baee4d7fc107bf",
+      "bytes": 2450,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_mag.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_oil_max.webp",
+      "sha256": "8b3a53f0c9246fb04950779434966c9b505b88afe8ac006357288d14fcf9c6fd",
+      "bytes": 3374,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_oil_max.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_rate.webp",
+      "sha256": "2476b5e08f69cec7d3fe76675558427b962b15576a3698073fb571ac28bffdc3",
+      "bytes": 3282,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_rate.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_shield.webp",
+      "sha256": "ef7ffeb2c7ddfbc71264856e6a7a79ff05e30aad09d20aea4f5f9bb2c37bd7ce",
+      "bytes": 6474,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_shield.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/normalized/hud_passive_spd.webp",
+      "sha256": "8afd005b9f7a1ecf41441df865d8f267ed79069b62b52b95523e5ab776eda86c",
+      "bytes": 6494,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/normalized/hud_passive_spd.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_crit.webp",
+      "sha256": "41f1057d5b7870b20f7fe4dfb94510effffa1dd0579344ee96b35241280a59d0",
+      "bytes": 10610,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_crit.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_dash.webp",
+      "sha256": "41f09eb165bc392aa45840c1ae9bbc140b77ce038a6b2b72f3506c9046d1aef0",
+      "bytes": 16742,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_dash.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_dmg.webp",
+      "sha256": "3be50acfbb2dc20dc4b9c671fc4662ff8b6de253546c8ee4d58d6dac945201c2",
+      "bytes": 5894,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_dmg.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_mag.webp",
+      "sha256": "bcf088a84f99ca266a6552d7ba898ec6f0887147b6152cf92b15f65c4750954f",
+      "bytes": 8392,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_mag.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_oil_max.webp",
+      "sha256": "ecd3540cf255613e4bb1b8512f86e80f1a576662b116472a03a834c62d121fb9",
+      "bytes": 10470,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_oil_max.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_rate.webp",
+      "sha256": "455b9a8c303dcf2fe15114e8e4b82593e7be4e3a9f66b4e515c5730eff34f1be",
+      "bytes": 10418,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_rate.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_shield.webp",
+      "sha256": "ca03818eb028457ce5242265924a4962b286d3184576b90e30e9b6c283c0f448",
+      "bytes": 21728,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_shield.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/warm/hud_passive_spd.webp",
+      "sha256": "4a49a8fdfe6f6d4d6ed818e89620600fc1d33e819408e6381ec6c1adffa7677f",
+      "bytes": 19456,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/warm/hud_passive_spd.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_crit.webp",
+      "sha256": "26b0bff1a4a474d8bafd77aeda54ea37a729d5064e08de3adbf4f5f31569cf32",
+      "bytes": 117068,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_crit.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_dash.webp",
+      "sha256": "c999437e913dc5ec19882b84c44855adaea60b672286a3f5c78c4d95019b234d",
+      "bytes": 78656,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_dash.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_dmg.webp",
+      "sha256": "f92f939dce349a6883711914c7e50886fdd921e61f99529ccbd79b6a3582184f",
+      "bytes": 120992,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_dmg.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_mag.webp",
+      "sha256": "03e2c0dd645897c4eba188777c165872141ea728a8728fa2e15c4faeb306e413",
+      "bytes": 121406,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_mag.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_oil_max.webp",
+      "sha256": "1a837beec057b5f63fc37495289adc7f68e86699f9fb442d8327fd621938ba6e",
+      "bytes": 96688,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_oil_max.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_rate.webp",
+      "sha256": "26984a69aec74112bcc16c6531007fdc2442e084241afb6ce6972c94f754601a",
+      "bytes": 103970,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_rate.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_shield.webp",
+      "sha256": "c9d4cc10aada9da18617bbf01b09af9eb0dda6c23ce095034a64e1b31b2bf4d2",
+      "bytes": 116612,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_shield.webp"
+    },
+    {
+      "path": "assets/img/ui/passive/washi-v2/hud_passive_spd.webp",
+      "sha256": "2a23b732bdb42ce6b7f8fa156a25352501892eeab9f327c7544c6d26f0aa75aa",
+      "bytes": 104928,
+      "archive": ".cleanup-archive/images/assets/img/ui/passive/washi-v2/hud_passive_spd.webp"
+    },
+    {
+      "path": "assets/img/ghost.png",
+      "bytes": 48404,
+      "sha256": "3a70cb8ee729d36eda8da32b3db94c6a3ebdfceb171b52a396df56f7f8ab8255",
+      "archive": ".cleanup-archive/images/assets/img/ghost.png"
+    },
+    {
+      "path": "assets/img/ghost.webp",
+      "bytes": 33078,
+      "sha256": "23e2929d592079d61580b34be3b733896527ccd8d69e46cdc434310e085cda14",
+      "archive": ".cleanup-archive/images/assets/img/ghost.webp"
+    },
+    {
+      "path": "assets/img/ghost_motion_v1.png",
+      "bytes": 918162,
+      "sha256": "2776ac942e2b784aecd76eb06c82dfeb03fb4233f64bb1201a6240b273f4633e",
+      "archive": ".cleanup-archive/images/assets/img/ghost_motion_v1.png"
+    },
+    {
+      "path": "assets/img/ghost_motion_v1.webp",
+      "bytes": 158630,
+      "sha256": "99d7ebe1484e4e807a25f6d9989d2fab4df53df19140bc4366c69deb8a25777e",
+      "archive": ".cleanup-archive/images/assets/img/ghost_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/runner.png",
+      "bytes": 59293,
+      "sha256": "0ae5a5964645a3d9940811e3b8daa87a59664c6ec0e86a4f8ee48caa40529cb6",
+      "archive": ".cleanup-archive/images/assets/img/runner.png"
+    },
+    {
+      "path": "assets/img/runner.webp",
+      "bytes": 40344,
+      "sha256": "020fcd9323f75a59f7f064fed142b90975294e553203925e52ba57c9c0268960",
+      "archive": ".cleanup-archive/images/assets/img/runner.webp"
+    },
+    {
+      "path": "assets/img/runner_motion_v1.png",
+      "bytes": 792999,
+      "sha256": "3e97f8291320610199812166fc6d99271827b5bb22828d7c24560cf0b34f5733",
+      "archive": ".cleanup-archive/images/assets/img/runner_motion_v1.png"
+    },
+    {
+      "path": "assets/img/runner_motion_v1.webp",
+      "bytes": 158100,
+      "sha256": "ef83e70b99321550fbb24c57f69afcec8be6dd76ad625888f558779eb3683a03",
+      "archive": ".cleanup-archive/images/assets/img/runner_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/tank.png",
+      "bytes": 156507,
+      "sha256": "4fb22ef9a959c64851a0b724c83606027483320f287a11d4e72295cd39e5a484",
+      "archive": ".cleanup-archive/images/assets/img/tank.png"
+    },
+    {
+      "path": "assets/img/tank.webp",
+      "bytes": 100592,
+      "sha256": "fad88f4ddeae620e16d3220d4a9815a2a0def28b55901af1b335ee9de59c1840",
+      "archive": ".cleanup-archive/images/assets/img/tank.webp"
+    },
+    {
+      "path": "assets/img/tank_motion_v1.png",
+      "bytes": 1655066,
+      "sha256": "d7aadc6932d1d2f4bf64bacd0a3a3ea9ad50985c2ba6419c402443d051b15c51",
+      "archive": ".cleanup-archive/images/assets/img/tank_motion_v1.png"
+    },
+    {
+      "path": "assets/img/tank_motion_v1.webp",
+      "bytes": 288996,
+      "sha256": "c5491157893ccf8286f1abc758a343d4d4a0decf473466cdc37603675e5536ff",
+      "archive": ".cleanup-archive/images/assets/img/tank_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/shooter.png",
+      "bytes": 68957,
+      "sha256": "8b03766736d4020a81eab32dc5a9b62d1ed28d0df5ac1baf1bba168841aed2cf",
+      "archive": ".cleanup-archive/images/assets/img/shooter.png"
+    },
+    {
+      "path": "assets/img/shooter.webp",
+      "bytes": 47980,
+      "sha256": "ebed7c0b3ae502f0e50c73d862e9a849178b95b842b22a2b6595dc6d832df5ba",
+      "archive": ".cleanup-archive/images/assets/img/shooter.webp"
+    },
+    {
+      "path": "assets/img/shooter_motion_v1.png",
+      "bytes": 877730,
+      "sha256": "377ec5e16657cee5cfbedb54006b25cad33c14a6063f51e1056090e07d337525",
+      "archive": ".cleanup-archive/images/assets/img/shooter_motion_v1.png"
+    },
+    {
+      "path": "assets/img/shooter_motion_v1.webp",
+      "bytes": 142534,
+      "sha256": "1fb630e40036235b84eb2193a55097480dbd97214959a3d74a195e52f165ef5e",
+      "archive": ".cleanup-archive/images/assets/img/shooter_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/mis.png",
+      "bytes": 111846,
+      "sha256": "10fe3f9e3857ceffd383ec86917d8439250006c3356507dc835b533968bc8a82",
+      "archive": ".cleanup-archive/images/assets/img/mis.png"
+    },
+    {
+      "path": "assets/img/mis.webp",
+      "bytes": 75414,
+      "sha256": "c394297a978b3beb14fbe267837c0c978d6295433864520d59626e91d4292971",
+      "archive": ".cleanup-archive/images/assets/img/mis.webp"
+    },
+    {
+      "path": "assets/img/mis_motion_v1.png",
+      "bytes": 1123283,
+      "sha256": "f5d7c7cbf60bb3a289c13e35cc60b0fb3f8613c5cacd4113cf296e7434c2039a",
+      "archive": ".cleanup-archive/images/assets/img/mis_motion_v1.png"
+    },
+    {
+      "path": "assets/img/mis_motion_v1.webp",
+      "bytes": 208582,
+      "sha256": "43e0c637d27f7fa228ca375b758dd535450b502728a52fdfc8fcaa6636ca3431",
+      "archive": ".cleanup-archive/images/assets/img/mis_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/yokai/ghost.webp",
+      "bytes": 8516,
+      "sha256": "49d30a9aa837b6d3335221ea3fb1e8e81f33e0d063eaafec567aa3a7e8d12235",
+      "archive": ".cleanup-archive/images/assets/img/yokai/ghost.webp"
+    },
+    {
+      "path": "assets/img/yokai/ghost_motion_v1.webp",
+      "bytes": 45124,
+      "sha256": "5fde819a21b89a073dc845efeb84a3ff51a7420be2efcf010dd9e51435535c50",
+      "archive": ".cleanup-archive/images/assets/img/yokai/ghost_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/yokai/runner.webp",
+      "bytes": 9072,
+      "sha256": "8e47a64c084f1888efb68f8e34bcd6cbdf42016afcdf0df736e58d13db47a90f",
+      "archive": ".cleanup-archive/images/assets/img/yokai/runner.webp"
+    },
+    {
+      "path": "assets/img/yokai/runner_motion_v1.webp",
+      "bytes": 51882,
+      "sha256": "ea46f2ede417a6c8de6802ba446d979a3e019e2e04bbec16af8fead1c53b2e39",
+      "archive": ".cleanup-archive/images/assets/img/yokai/runner_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/yokai/tank.webp",
+      "bytes": 28602,
+      "sha256": "f5ffe33776f3131d61bb4f2ac2deb412a8c204ef86f0204be40a9442ad996ddb",
+      "archive": ".cleanup-archive/images/assets/img/yokai/tank.webp"
+    },
+    {
+      "path": "assets/img/yokai/tank_motion_v1.webp",
+      "bytes": 98396,
+      "sha256": "24aeaba98e685e4619487a2c29c0eb45c9907d9c5c11f95c768550660705ecf6",
+      "archive": ".cleanup-archive/images/assets/img/yokai/tank_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/yokai/shooter.webp",
+      "bytes": 10916,
+      "sha256": "21015debd37b7e11a42b47c3c53bc5f1a55d17412a5bff5a763be1ad7c920c58",
+      "archive": ".cleanup-archive/images/assets/img/yokai/shooter.webp"
+    },
+    {
+      "path": "assets/img/yokai/shooter_motion_v1.webp",
+      "bytes": 38660,
+      "sha256": "5d69f8be15c9192459b6d2babfe7131c043c7999e304b9350fd1bee01dab5327",
+      "archive": ".cleanup-archive/images/assets/img/yokai/shooter_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/yokai/mis.webp",
+      "bytes": 30940,
+      "sha256": "0941497239d28e03955d60ad5a6c85a9a58b8e422177601b30e0537e562e9248",
+      "archive": ".cleanup-archive/images/assets/img/yokai/mis.webp"
+    },
+    {
+      "path": "assets/img/yokai/mis_motion_v1.webp",
+      "bytes": 66554,
+      "sha256": "1626818c4719020895c78ee9e7f0a9d7f663f4f4f4034b2563b134535d42f8a5",
+      "archive": ".cleanup-archive/images/assets/img/yokai/mis_motion_v1.webp"
+    },
+    {
+      "path": "assets/img/house_shop.png",
+      "bytes": 319257,
+      "sha256": "97cb9e88437d6bd4e49c1df7949ae26eb55110a1ef35457f0b65ab06ebf04958",
+      "archive": ".cleanup-archive/images/assets/img/house_shop.png"
+    },
+    {
+      "path": "assets/img/house_shrine.png",
+      "bytes": 287201,
+      "sha256": "3cd31360ca3654e36dcb062cfe1d1e9a6ec9017396cacfcc150d3ebe35a95d86",
+      "archive": ".cleanup-archive/images/assets/img/house_shrine.png"
+    },
+    {
+      "path": "assets/img/house_tavern.png",
+      "bytes": 261645,
+      "sha256": "4b14eac031a3f4715623bbef89b1688001212ecd63d7e47d0884f24b19911a1d",
+      "archive": ".cleanup-archive/images/assets/img/house_tavern.png"
+    },
+    {
+      "path": "assets/img/rain-port/port_warehouse.webp",
+      "bytes": 72236,
+      "sha256": "d64d8a678af0af6c42d953c01d0ff2081b1d754b84b7ef3cef9d82bfc02b3609",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/port_warehouse.webp"
+    },
+    {
+      "path": "assets/img/rain-port/port_fishmonger.webp",
+      "bytes": 80522,
+      "sha256": "acf2f337a628680fa77cfd3084db9529ce196e47d69472e7d126bd6527efd734",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/port_fishmonger.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp",
+      "bytes": 38898,
+      "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp",
+      "bytes": 42076,
+      "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp",
+      "bytes": 40000,
+      "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_tavern.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp",
+      "bytes": 65544,
+      "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp",
+      "bytes": 38376,
+      "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp"
+    },
+    {
+      "path": "assets/img/rain-port/ground_stone_wood_transition_v2.webp",
+      "bytes": 90730,
+      "sha256": "8ba771c198b48fb601cfc3893d702c8e9540c11b3bf3b11e02def9ea91648215",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/ground_stone_wood_transition_v2.webp"
+    },
+    {
+      "path": "assets/img/rain-port/ground_trans_stone_wood_h.webp",
+      "bytes": 110642,
+      "sha256": "3e39e84e7c0bbca67c177bedf5ef5851029c4a4e7db2ca11d17b31152ded287a",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/ground_trans_stone_wood_h.webp"
+    },
+    {
+      "path": "assets/img/rain-port/ground_trans_stone_wood_v.webp",
+      "bytes": 111424,
+      "sha256": "f1a1b0092d16fed934d9b6a5ef37d230d9284991ad51f4ba677a1be77a43f7d0",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/ground_trans_stone_wood_v.webp"
+    },
+    {
+      "path": "assets/img/rain-port/ground_wood_dock.webp",
+      "bytes": 105826,
+      "sha256": "6652519e84da76f749e6f5b359ff71cbef7e70cad60dcd336498a82e0ffc265e",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/ground_wood_dock.webp"
+    },
+    {
+      "path": "assets/img/rain-port/ground_wood_dock_var1.webp",
+      "bytes": 111162,
+      "sha256": "e10eecc70ed155f1b1bc10cdcf61ae5c7c644201cbd99aa67928e092d68fb444",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/ground_wood_dock_var1.webp"
+    },
+    {
+      "path": "assets/img/rain-port/ground_wood_dock_var2.webp",
+      "bytes": 109692,
+      "sha256": "7c0794d1f23179ce3ad5ef83c278a339be90f2333a3a6398d939e312ea8bc004",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/ground_wood_dock_var2.webp"
+    },
+    {
+      "path": "assets/img/rain-port/prop_anchor_gear.webp",
+      "bytes": 14980,
+      "sha256": "e25ea7fe745ff83f902e03278b8b65067bf8760357939c5765a3743f75f54ee0",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/prop_anchor_gear.webp"
+    },
+    {
+      "path": "assets/img/rain-port/prop_cargo_crates.webp",
+      "bytes": 23912,
+      "sha256": "8abe4f889c609cddaa375e26dd44266c68e2bfb5ea113af4901848eb1b889649",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/prop_cargo_crates.webp"
+    },
+    {
+      "path": "assets/img/rain-port/prop_mooring_post.webp",
+      "bytes": 15196,
+      "sha256": "4dcca1518d8f8ee66d433b7e9ae76f60a2b80e5b60fad5d1d961c0b830da57e9",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/prop_mooring_post.webp"
+    },
+    {
+      "path": "assets/img/rain-port/prop_port_boat.webp",
+      "bytes": 25660,
+      "sha256": "2179366d582403143c1943264073c8fb2139cf73218a4ec746e9a02e1d752418",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/prop_port_boat.webp"
+    },
+    {
+      "path": "assets/img/rain-port/prop_port_lighthouse.webp",
+      "bytes": 23646,
+      "sha256": "70ba1b54f4102edd3edd7729db6146c66ec5036223d75018166146848cb23e88",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/prop_port_lighthouse.webp"
+    },
+    {
+      "path": "assets/img/rain-port/enemies/boss_ikari_umibozu_attack.webp",
+      "bytes": 119126,
+      "sha256": "6abeef6cbd3c6cb1585b193375b9159d2b1888b5e270007cc0f83b3fde8e162c",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/enemies/boss_ikari_umibozu_attack.webp"
+    },
+    {
+      "path": "assets/img/rain-port/enemies/boss_ikari_umibozu_idle.webp",
+      "bytes": 123806,
+      "sha256": "5a90500d7b5528ec19d08726ca6e67b1f432e1ef9a5f8573e57d453e6c651d29",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/enemies/boss_ikari_umibozu_idle.webp"
+    },
+    {
+      "path": "assets/img/rain-port/enemies/minion_shiome_attack.webp",
+      "bytes": 58596,
+      "sha256": "e7a5d9d6980f6851ea78d66ba49ce68efca59ac7cfc862f7f42718c6f6cc6551",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/enemies/minion_shiome_attack.webp"
+    },
+    {
+      "path": "assets/img/rain-port/enemies/minion_shiome_idle.webp",
+      "bytes": 37608,
+      "sha256": "ff9442bcd0850b79848d20b426d5be2a70f2cbd29ae64d13d76cf74a3b357bbe",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/enemies/minion_shiome_idle.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/ground_mud_slab.webp",
+      "bytes": 131198,
+      "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/ground_mud_slab.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_stone_01.webp",
+      "bytes": 511976,
+      "sha256": "2baa4406b6331754d99938a0896e2fbe230a222bb05896ee658589f5cc980c7e",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_stone_01.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_stone_02.webp",
+      "bytes": 492192,
+      "sha256": "e9df01a0974d5b96f1dbe7f827ac540e371b27e0655941c0c6491e6440912557",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_stone_02.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_stone_03.webp",
+      "bytes": 529378,
+      "sha256": "0b587a3d25a405f31d62ccf9c438d6c02717795224fa4a55e75631ad1873aad6",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_stone_03.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_stone_04.webp",
+      "bytes": 490756,
+      "sha256": "3ae81461a455831dcb123baa46891952a1265c07f5be1a8a8fb78e7361eee37b",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_stone_04.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_wood_01.webp",
+      "bytes": 464156,
+      "sha256": "05b9ff8a48fd4b747338a69a5fba5900406457d034ef269d6b2857b380535929",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_wood_01.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_wood_02.webp",
+      "bytes": 477160,
+      "sha256": "1153d849555f5e73b85f03e37d9acdf33d53e44a5e6ae9ec301846ea7c56978b",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_wood_02.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/g_wood_03.webp",
+      "bytes": 482280,
+      "sha256": "b79e3d29141af77f71cbf9695bdba5bc63291bdb68168146da0cd5e71ed34948",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/g_wood_03.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/t_stone_wood_v01.webp",
+      "bytes": 572832,
+      "sha256": "e615a98837b3da05824231529ba9198038bdbcc54dd11bcd4275bf1ecaf2c041",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/t_stone_wood_v01.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/environment/cliff_north_rock.webp",
+      "bytes": 86146,
+      "sha256": "22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/environment/cliff_north_rock.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/environment/surface_sea_canonical.webp",
+      "bytes": 107660,
+      "sha256": "0bd211fd1ffecce020fc2683f452faae358d2dbf5fb3ba67b33caef2134cba98",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/environment/surface_sea_canonical.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/props/prop_anchor_gear.webp",
+      "bytes": 8776,
+      "sha256": "08e9c1f476a9842a32cf8c13875ec9e86b830bf5c6d6b4397c0056a3f30f0644",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/props/prop_anchor_gear.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/props/prop_cargo_crates.webp",
+      "bytes": 14942,
+      "sha256": "756a67c6a1cfe2058ccc47e868d45ec363fb3b7138b2c36ce0aa45ae53116974",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/props/prop_cargo_crates.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/props/prop_mooring_post.webp",
+      "bytes": 7382,
+      "sha256": "086ef5b1a93e463046993141e24c6b966fd7335c841565300b6b7c5b77f96d53",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/props/prop_mooring_post.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/props/prop_port_boat.webp",
+      "bytes": 13212,
+      "sha256": "9796f43b2eacb6a0ebbc434aa792fc4199a72e6f20ee980ea3f6ddfb32ef996b",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/props/prop_port_boat.webp"
+    },
+    {
+      "path": "assets/img/rain-port/s2-production/props/prop_port_lighthouse.webp",
+      "bytes": 19636,
+      "sha256": "43f976b353456a7801425474b7bf76a50a79d9ff02250f0ff633c3fba7a7b151",
+      "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/props/prop_port_lighthouse.webp"
+    },
+    {
+      "path": "assets/img/stages/rain-port/tiles/rain-port__ground-mud-slab.webp",
+      "bytes": 131198,
+      "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea",
+      "archive": ".cleanup-archive/images/assets/img/stages/rain-port/tiles/rain-port__ground-mud-slab.webp"
+    },
+    {
+      "path": "assets/img/player.png",
+      "sha256": "0b0cb44d08245a7743ca8470f16a8c54f7332a38f3c755e12cb6bc3e9fd5979f",
+      "bytes": 92225,
+      "archive": ".cleanup-archive/images/assets/img/player.png"
+    },
+    {
+      "path": "assets/img/player.webp",
+      "sha256": "3a1385a0baf403b70f7cf9cdc2b83faf26a39e0bf0f2bde7445e81403fd53951",
+      "bytes": 65606,
+      "archive": ".cleanup-archive/images/assets/img/player.webp"
+    },
+    {
+      "path": "assets/img/player_walk1.png",
+      "sha256": "b4872ef678abef338507b7e4a488e592acddd5ae5ee41c3745e08ddecc8d076c",
+      "bytes": 97881,
+      "archive": ".cleanup-archive/images/assets/img/player_walk1.png"
+    },
+    {
+      "path": "assets/img/player_walk1.webp",
+      "sha256": "37ee07bd7dfc0ac51cd940cb44f044659fbd5dc1ac8df744b562e30f0665f114",
+      "bytes": 69830,
+      "archive": ".cleanup-archive/images/assets/img/player_walk1.webp"
+    },
+    {
+      "path": "assets/img/player_walk2.png",
+      "sha256": "e9d63322d87e45be8c1cc7400a0953af6f87d25a85af87755901c754fd402935",
+      "bytes": 100949,
+      "archive": ".cleanup-archive/images/assets/img/player_walk2.png"
+    },
+    {
+      "path": "assets/img/player_walk2.webp",
+      "sha256": "f7ba693f109aa4e7c4e97952f706634a81ab1afe7a6794a1514b1012a4bae8ac",
+      "bytes": 71558,
+      "archive": ".cleanup-archive/images/assets/img/player_walk2.webp"
+    },
+    {
+      "path": "assets/img/player_dash_v1.png",
+      "sha256": "29cea003e9ebb4ef45705e9c99de8f4c96304fa97c64fe8d38535395665fd59e",
+      "bytes": 1820969,
+      "archive": ".cleanup-archive/images/assets/img/player_dash_v1.png"
+    },
+    {
+      "path": "assets/img/player_dash_v1.webp",
+      "sha256": "5f76d599bb225aae89adad65d8c859c24c41b02e0ff40db041bb5a3148785971",
+      "bytes": 62388,
+      "archive": ".cleanup-archive/images/assets/img/player_dash_v1.webp"
+    },
+    {
+      "path": "assets/img/overworld_night_v2.png",
+      "sha256": "f29d6c7547970846a0f82e31ab56b48eb697a07ed8fd052ecbc43eeced4fd092",
+      "bytes": 3104388,
+      "archive": ".cleanup-archive/images/assets/img/overworld_night_v2.png"
+    },
+    {
+      "path": "assets/img/overworld_night_v2.webp",
+      "sha256": "fa7d326067e4ac838093a159e7a96863b56eb8d58fc6de2b5d487e8676132f27",
+      "bytes": 206850,
+      "archive": ".cleanup-archive/images/assets/img/overworld_night_v2.webp"
+    },
+    {
+      "path": "assets/img/overworld_ukiyoe_v3.png",
+      "sha256": "c444109c5b53b526c93db366cd480e093e8f9de7318d42d07bc6e626352c4984",
+      "bytes": 2230749,
+      "archive": ".cleanup-archive/images/assets/img/overworld_ukiyoe_v3.png"
+    },
+    {
+      "path": "assets/img/overworld_ukiyoe_v3.webp",
+      "sha256": "a66b8ca404fde8e055e647c06489d504fc899f5fe57dc14ce91cf87d099daf56",
+      "bytes": 374780,
+      "archive": ".cleanup-archive/images/assets/img/overworld_ukiyoe_v3.webp"
+    },
+    {
+      "path": "assets/img/player_walk_spritesheet_raw.jpg",
+      "sha256": "cf9a2968e339b77d0bc5b0f4524b47bc4dd7541d22de1fe8577c8860b80d2482",
+      "bytes": 538842,
+      "archive": ".cleanup-archive/images/assets/img/player_walk_spritesheet_raw.jpg"
+    },
+    {
+      "path": "assets/img/ground.png",
+      "sha256": "cc44be8c0516da4b934278bfdb00fd6668a2b7815f7a2731569a11c3a335f213",
+      "bytes": 487676,
+      "archive": ".cleanup-archive/images/assets/img/ground.png"
+    },
+    {
+      "path": "assets/img/ground_dirt.png",
+      "sha256": "48a440240d3d056388f3f0a616f0d0a18a1781eac3f6edced82bcf335b357f70",
+      "bytes": 428344,
+      "archive": ".cleanup-archive/images/assets/img/ground_dirt.png"
+    },
+    {
+      "path": "assets/img/prop_lantern.png",
+      "sha256": "cc8e150c388dae7e3f6423f2104586065d65f339de5ae2f198d6e0f3b156a526",
+      "bytes": 65783,
+      "archive": ".cleanup-archive/images/assets/img/prop_lantern.png"
+    },
+    {
+      "path": "assets/img/prop_sakura.png",
+      "sha256": "8a899065caa70ddabb99cefb0807236b77559d391ebd2bd9fc76f75d3d62c77b",
+      "bytes": 309917,
+      "archive": ".cleanup-archive/images/assets/img/prop_sakura.png"
+    },
+    {
+      "path": "assets/img/prop_torii.png",
+      "sha256": "e687601985c07824b19817b5a59d54e860144014d9cab959b3a79a9dbc62eaec",
+      "bytes": 170135,
+      "archive": ".cleanup-archive/images/assets/img/prop_torii.png"
+    },
+    {
+      "path": "assets/img/player_win_v1.png",
+      "sha256": "64327415cdbcc0efcee3a10374ac690cda9bf8b2efecab94a2edc6ec77d6035d",
+      "bytes": 1770668,
+      "archive": ".cleanup-archive/images/assets/img/player_win_v1.png"
+    },
+    {
+      "path": "assets/img/player_kneel_v1.png",
+      "sha256": "64895afc389f1eabe489fae925499593f3267b4474cd2df63cad8f65f2c4d127",
+      "bytes": 1225625,
+      "archive": ".cleanup-archive/images/assets/img/player_kneel_v1.png"
+    },
+    {
+      "path": "assets/img/map_night_town_v1.png",
+      "sha256": "68238618784cd5f32c1750cf29527accc4481dd793a1589e2457a16ea29c53a7",
+      "bytes": 1766822,
+      "archive": ".cleanup-archive/images/assets/img/map_night_town_v1.png"
+    },
+    {
+      "path": "assets/img/map_rain_port_v1.png",
+      "sha256": "11e188bb6305503e4fd9043c7e2687089fbeb379481b9dd1e1750df5615693e0",
+      "bytes": 2052491,
+      "archive": ".cleanup-archive/images/assets/img/map_rain_port_v1.png"
     }
   ],
   "totals": {
-    "files": 1749,
+    "files": 1601,
     "by_status": {
-      "canonical": 428,
-      "trial_pending_review": 795,
-      "legacy_unmigrated": 354,
-      "legacy_review_required": 62,
-      "legacy_alias_active": 62,
-      "legacy_source_pending_renderer": 48
+      "trial_pending_review": 763,
+      "canonical": 436,
+      "legacy_unmigrated": 286,
+      "legacy_review_required": 41,
+      "legacy_source_pending_renderer": 47,
+      "legacy_alias_active": 28
     }
   },
   "files": [
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__chase__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 519184,
+      "sha256": "9d0de354f186feebb09e0a9e50ebb71e85ec3ec8f988f1f9cb30282476e240d7"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__death__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 490986,
+      "sha256": "55fc08354690b6f4916c3c7573640d6dc1f6a0457649fb29b2aede2e5907deb9"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__emerge__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 497620,
+      "sha256": "69d6bad28dc6735c32cb1f18d94a0d1b772c8ee03d4848238e02fccb9644933b"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__exhausted__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 534154,
+      "sha256": "40ba20ffef14e375cd792377b812bf425e7fe997bac0fd6f94eb59f8497c2745"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__hurt__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 658796,
+      "sha256": "6a4e8f2dc4ad4d1ef9bcbcba1837e3c2302f3d755d27c25b6c2485d3b8ed30e8"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__idle__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 593452,
+      "sha256": "c5f3ce5dfc8263f73ef020684414787fc4da13472b4ea32aa3ceb1043c3c1f0c"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__pillars__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 562354,
+      "sha256": "4086022cfa32a42caa169ab18426b0de2c716e8ca3b69feaafdf45c6eb23cd0f"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__slam__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 503872,
+      "sha256": "74e235b749ecf4d85d062820c04b46294d136bfda4210092a026b7b810a6c857"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__stalk__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 190628,
+      "sha256": "7e8995fef0d6cbe8bb6d9ce9f346cee6798b2f5e1a3f390a929f942c7cfbb65a"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__submerge__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 379006,
+      "sha256": "1e86aae8b5c54f374981d50702aa1fdbfb04855722469815cbd6cceb5e84caca"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__sweep__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 571658,
+      "sha256": "1947464d86f90be6337a282098cbbdf1cd11438785f9a12cddc86257e11e3357"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__tidal-fan__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 493508,
+      "sha256": "d3a9a355b430869adab79dbd6398975f225fed08c8abbc172ce7f02d36b2280e"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__tide__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 546998,
+      "sha256": "f4f303257f1e3f6cdbcedfff995c9ad09f5d8d680afec726199dc5026408d19a"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__tsunami__grok.webp",
+      "status": "trial_pending_review",
+      "bytes": 465232,
+      "sha256": "fd1ec02d7bfc4438f4e047679fa3d700cfb18fc2d280827555ed1b0d9621dc69"
+    },
+    {
+      "path": "art/dev-runtime/img/enemies/ikari-umibozu/ikari-umibozu__walk__agy.webp",
+      "status": "trial_pending_review",
+      "bytes": 591912,
+      "sha256": "ac14b6b2e15554e06441a7b866c869e2838030d4f83b090fff3d50430b8a033e"
+    },
     {
       "path": "assets/audio/bgm/boss/boss__encounter.mp3",
       "status": "canonical",
@@ -2217,6 +3423,12 @@
       "status": "legacy_unmigrated",
       "bytes": 16541,
       "sha256": "8d6811ac98e861cd189f01892a11dfc97354724695a4b9925c06778bcbc372bb"
+    },
+    {
+      "path": "assets/audio/sfx/stages/rain-port/rain-port__shore-impact.mp3",
+      "status": "canonical",
+      "bytes": 6716,
+      "sha256": "2d53269c23e5047c3b9fb84135ffa01ebdc46305411099f61950348cc85ec71c"
     },
     {
       "path": "assets/audio/sfx/system/system__fanfare.mp3",
@@ -4865,6 +6077,96 @@
       "sha256": "2818a4c2dd38a1fd9258aa733736edf327755a20e06bf140372ed21e4f88e77a"
     },
     {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__chase.webp",
+      "status": "canonical",
+      "bytes": 519184,
+      "sha256": "9d0de354f186feebb09e0a9e50ebb71e85ec3ec8f988f1f9cb30282476e240d7"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__death.webp",
+      "status": "canonical",
+      "bytes": 490986,
+      "sha256": "55fc08354690b6f4916c3c7573640d6dc1f6a0457649fb29b2aede2e5907deb9"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__emerge.webp",
+      "status": "canonical",
+      "bytes": 497620,
+      "sha256": "69d6bad28dc6735c32cb1f18d94a0d1b772c8ee03d4848238e02fccb9644933b"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__exhausted.webp",
+      "status": "canonical",
+      "bytes": 534154,
+      "sha256": "40ba20ffef14e375cd792377b812bf425e7fe997bac0fd6f94eb59f8497c2745"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__hurt.webp",
+      "status": "canonical",
+      "bytes": 658796,
+      "sha256": "6a4e8f2dc4ad4d1ef9bcbcba1837e3c2302f3d755d27c25b6c2485d3b8ed30e8"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__idle.webp",
+      "status": "canonical",
+      "bytes": 593452,
+      "sha256": "c5f3ce5dfc8263f73ef020684414787fc4da13472b4ea32aa3ceb1043c3c1f0c"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__pillars.webp",
+      "status": "canonical",
+      "bytes": 562354,
+      "sha256": "4086022cfa32a42caa169ab18426b0de2c716e8ca3b69feaafdf45c6eb23cd0f"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__slam.webp",
+      "status": "canonical",
+      "bytes": 503872,
+      "sha256": "74e235b749ecf4d85d062820c04b46294d136bfda4210092a026b7b810a6c857"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__stalk.webp",
+      "status": "canonical",
+      "bytes": 190628,
+      "sha256": "7e8995fef0d6cbe8bb6d9ce9f346cee6798b2f5e1a3f390a929f942c7cfbb65a"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__submerge.webp",
+      "status": "canonical",
+      "bytes": 379006,
+      "sha256": "1e86aae8b5c54f374981d50702aa1fdbfb04855722469815cbd6cceb5e84caca"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__sweep.webp",
+      "status": "canonical",
+      "bytes": 571658,
+      "sha256": "1947464d86f90be6337a282098cbbdf1cd11438785f9a12cddc86257e11e3357"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__tidal-fan.webp",
+      "status": "canonical",
+      "bytes": 493508,
+      "sha256": "d3a9a355b430869adab79dbd6398975f225fed08c8abbc172ce7f02d36b2280e"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__tide.webp",
+      "status": "canonical",
+      "bytes": 546998,
+      "sha256": "f4f303257f1e3f6cdbcedfff995c9ad09f5d8d680afec726199dc5026408d19a"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__tsunami.webp",
+      "status": "canonical",
+      "bytes": 465232,
+      "sha256": "fd1ec02d7bfc4438f4e047679fa3d700cfb18fc2d280827555ed1b0d9621dc69"
+    },
+    {
+      "path": "assets/img/enemies/ikari-umibozu/ikari-umibozu__motion__walk.webp",
+      "status": "canonical",
+      "bytes": 591912,
+      "sha256": "ac14b6b2e15554e06441a7b866c869e2838030d4f83b090fff3d50430b8a033e"
+    },
+    {
       "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__sprite__attack.webp",
       "status": "trial_pending_review",
       "bytes": 47450,
@@ -5615,76 +6917,10 @@
       "sha256": "169e00c36e05db360f5f3c752289b047affb20b8acd845fb359a47d0812bbca3"
     },
     {
-      "path": "assets/img/ghost.png",
-      "status": "legacy_unmigrated",
-      "bytes": 48404,
-      "sha256": "3a70cb8ee729d36eda8da32b3db94c6a3ebdfceb171b52a396df56f7f8ab8255"
-    },
-    {
-      "path": "assets/img/ghost.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 33078,
-      "sha256": "23e2929d592079d61580b34be3b733896527ccd8d69e46cdc434310e085cda14"
-    },
-    {
-      "path": "assets/img/ghost_motion_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 918162,
-      "sha256": "2776ac942e2b784aecd76eb06c82dfeb03fb4233f64bb1201a6240b273f4633e"
-    },
-    {
-      "path": "assets/img/ghost_motion_v1.webp",
-      "status": "legacy_review_required",
-      "bytes": 158630,
-      "sha256": "99d7ebe1484e4e807a25f6d9989d2fab4df53df19140bc4366c69deb8a25777e"
-    },
-    {
-      "path": "assets/img/ground.png",
-      "status": "legacy_unmigrated",
-      "bytes": 487676,
-      "sha256": "cc44be8c0516da4b934278bfdb00fd6668a2b7815f7a2731569a11c3a335f213"
-    },
-    {
-      "path": "assets/img/ground_dirt.png",
-      "status": "legacy_unmigrated",
-      "bytes": 428344,
-      "sha256": "48a440240d3d056388f3f0a616f0d0a18a1781eac3f6edced82bcf335b357f70"
-    },
-    {
-      "path": "assets/img/house_shop.png",
-      "status": "legacy_unmigrated",
-      "bytes": 319257,
-      "sha256": "97cb9e88437d6bd4e49c1df7949ae26eb55110a1ef35457f0b65ab06ebf04958"
-    },
-    {
-      "path": "assets/img/house_shrine.png",
-      "status": "legacy_unmigrated",
-      "bytes": 287201,
-      "sha256": "3cd31360ca3654e36dcb062cfe1d1e9a6ec9017396cacfcc150d3ebe35a95d86"
-    },
-    {
-      "path": "assets/img/house_tavern.png",
-      "status": "legacy_unmigrated",
-      "bytes": 261645,
-      "sha256": "4b14eac031a3f4715623bbef89b1688001212ecd63d7e47d0884f24b19911a1d"
-    },
-    {
-      "path": "assets/img/map_night_town_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 1766822,
-      "sha256": "68238618784cd5f32c1750cf29527accc4481dd793a1589e2457a16ea29c53a7"
-    },
-    {
       "path": "assets/img/map_night_town_v1.webp",
       "status": "legacy_review_required",
       "bytes": 49530,
       "sha256": "a1d05bd1e3086bc886660f4f1da3af2edfebf8a2d3b0c82e2bfe052c2d408eef"
-    },
-    {
-      "path": "assets/img/map_rain_port_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 2052491,
-      "sha256": "11e188bb6305503e4fd9043c7e2687089fbeb379481b9dd1e1750df5615693e0"
     },
     {
       "path": "assets/img/map_rain_port_v1.webp",
@@ -5693,58 +6929,10 @@
       "sha256": "ee81233a188b443d54ebfd4d313c50e3c091edd97439fe727aaf55eac8f499e2"
     },
     {
-      "path": "assets/img/mis.png",
-      "status": "legacy_unmigrated",
-      "bytes": 111846,
-      "sha256": "10fe3f9e3857ceffd383ec86917d8439250006c3356507dc835b533968bc8a82"
-    },
-    {
-      "path": "assets/img/mis.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 75414,
-      "sha256": "c394297a978b3beb14fbe267837c0c978d6295433864520d59626e91d4292971"
-    },
-    {
-      "path": "assets/img/mis_motion_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 1123283,
-      "sha256": "f5d7c7cbf60bb3a289c13e35cc60b0fb3f8613c5cacd4113cf296e7434c2039a"
-    },
-    {
-      "path": "assets/img/mis_motion_v1.webp",
-      "status": "legacy_review_required",
-      "bytes": 208582,
-      "sha256": "43e0c637d27f7fa228ca375b758dd535450b502728a52fdfc8fcaa6636ca3431"
-    },
-    {
       "path": "assets/img/overworld_approved_v2.webp",
       "status": "legacy_review_required",
       "bytes": 975814,
       "sha256": "4da08a1e08c353628c36516263ae8dddbbb58e442f0d2a6685a7b58af994b82f"
-    },
-    {
-      "path": "assets/img/overworld_night_v2.png",
-      "status": "legacy_review_required",
-      "bytes": 3104388,
-      "sha256": "f29d6c7547970846a0f82e31ab56b48eb697a07ed8fd052ecbc43eeced4fd092"
-    },
-    {
-      "path": "assets/img/overworld_night_v2.webp",
-      "status": "legacy_review_required",
-      "bytes": 206850,
-      "sha256": "fa7d326067e4ac838093a159e7a96863b56eb8d58fc6de2b5d487e8676132f27"
-    },
-    {
-      "path": "assets/img/overworld_ukiyoe_v3.png",
-      "status": "legacy_review_required",
-      "bytes": 2230749,
-      "sha256": "c444109c5b53b526c93db366cd480e093e8f9de7318d42d07bc6e626352c4984"
-    },
-    {
-      "path": "assets/img/overworld_ukiyoe_v3.webp",
-      "status": "legacy_review_required",
-      "bytes": 374780,
-      "sha256": "a66b8ca404fde8e055e647c06489d504fc899f5fe57dc14ce91cf87d099daf56"
     },
     {
       "path": "assets/img/player-actions/attack.webp",
@@ -5789,34 +6977,10 @@
       "sha256": "2e0308cefd9315aeffe835d53695cb2d07202942bfc8e431acc38c52f5e3b854"
     },
     {
-      "path": "assets/img/player.png",
-      "status": "legacy_unmigrated",
-      "bytes": 92225,
-      "sha256": "0b0cb44d08245a7743ca8470f16a8c54f7332a38f3c755e12cb6bc3e9fd5979f"
-    },
-    {
-      "path": "assets/img/player.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 65606,
-      "sha256": "3a1385a0baf403b70f7cf9cdc2b83faf26a39e0bf0f2bde7445e81403fd53951"
-    },
-    {
       "path": "assets/img/player_attack_v2.webp",
       "status": "legacy_review_required",
       "bytes": 158356,
       "sha256": "804a0b570fb9d03c7dab8d266392222d8f378c714081fdc8f106879b91b874bd"
-    },
-    {
-      "path": "assets/img/player_dash_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 1820969,
-      "sha256": "29cea003e9ebb4ef45705e9c99de8f4c96304fa97c64fe8d38535395665fd59e"
-    },
-    {
-      "path": "assets/img/player_dash_v1.webp",
-      "status": "legacy_review_required",
-      "bytes": 62388,
-      "sha256": "5f76d599bb225aae89adad65d8c859c24c41b02e0ff40db041bb5a3148785971"
     },
     {
       "path": "assets/img/player_dash_v2.webp",
@@ -5837,12 +7001,6 @@
       "sha256": "9d48b4b0325c6692cf85ca579e23220d365a3101042a152647a4f1c479147b05"
     },
     {
-      "path": "assets/img/player_kneel_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 1225625,
-      "sha256": "64895afc389f1eabe489fae925499593f3267b4474cd2df63cad8f65f2c4d127"
-    },
-    {
       "path": "assets/img/player_kneel_v1.webp",
       "status": "legacy_review_required",
       "bytes": 221572,
@@ -5853,30 +7011,6 @@
       "status": "legacy_review_required",
       "bytes": 229076,
       "sha256": "2dcec0c2c5c8f8f4f35eea46e6463d5dc19c0dc9fa047f54ae05ace8fdeca9c5"
-    },
-    {
-      "path": "assets/img/player_walk1.png",
-      "status": "legacy_unmigrated",
-      "bytes": 97881,
-      "sha256": "b4872ef678abef338507b7e4a488e592acddd5ae5ee41c3745e08ddecc8d076c"
-    },
-    {
-      "path": "assets/img/player_walk1.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 69830,
-      "sha256": "37ee07bd7dfc0ac51cd940cb44f044659fbd5dc1ac8df744b562e30f0665f114"
-    },
-    {
-      "path": "assets/img/player_walk2.png",
-      "status": "legacy_unmigrated",
-      "bytes": 100949,
-      "sha256": "e9d63322d87e45be8c1cc7400a0953af6f87d25a85af87755901c754fd402935"
-    },
-    {
-      "path": "assets/img/player_walk2.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 71558,
-      "sha256": "f7ba693f109aa4e7c4e97952f706634a81ab1afe7a6794a1514b1012a4bae8ac"
     },
     {
       "path": "assets/img/player_walk_left_v2.webp",
@@ -5891,322 +7025,10 @@
       "sha256": "a83bc66c1e86a3cdfd5b6c423b220c2438220d1da800c8a7bb89fef477d89202"
     },
     {
-      "path": "assets/img/player_walk_spritesheet_raw.jpg",
-      "status": "legacy_unmigrated",
-      "bytes": 538842,
-      "sha256": "cf9a2968e339b77d0bc5b0f4524b47bc4dd7541d22de1fe8577c8860b80d2482"
-    },
-    {
-      "path": "assets/img/player_win_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 1770668,
-      "sha256": "64327415cdbcc0efcee3a10374ac690cda9bf8b2efecab94a2edc6ec77d6035d"
-    },
-    {
       "path": "assets/img/player_win_v1.webp",
       "status": "legacy_review_required",
       "bytes": 204736,
       "sha256": "61b3e33373004750fcbe1a2d0b1049ea5e4eb967be3f2b996fbc157a8432cca9"
-    },
-    {
-      "path": "assets/img/prop_lantern.png",
-      "status": "legacy_unmigrated",
-      "bytes": 65783,
-      "sha256": "cc8e150c388dae7e3f6423f2104586065d65f339de5ae2f198d6e0f3b156a526"
-    },
-    {
-      "path": "assets/img/prop_sakura.png",
-      "status": "legacy_unmigrated",
-      "bytes": 309917,
-      "sha256": "8a899065caa70ddabb99cefb0807236b77559d391ebd2bd9fc76f75d3d62c77b"
-    },
-    {
-      "path": "assets/img/prop_torii.png",
-      "status": "legacy_unmigrated",
-      "bytes": 170135,
-      "sha256": "e687601985c07824b19817b5a59d54e860144014d9cab959b3a79a9dbc62eaec"
-    },
-    {
-      "path": "assets/img/rain-port/enemies/boss_ikari_umibozu_attack.webp",
-      "status": "legacy_alias_active",
-      "bytes": 119126,
-      "sha256": "6abeef6cbd3c6cb1585b193375b9159d2b1888b5e270007cc0f83b3fde8e162c"
-    },
-    {
-      "path": "assets/img/rain-port/enemies/boss_ikari_umibozu_idle.webp",
-      "status": "legacy_alias_active",
-      "bytes": 123806,
-      "sha256": "5a90500d7b5528ec19d08726ca6e67b1f432e1ef9a5f8573e57d453e6c651d29"
-    },
-    {
-      "path": "assets/img/rain-port/enemies/minion_shiome_attack.webp",
-      "status": "legacy_alias_active",
-      "bytes": 58596,
-      "sha256": "e7a5d9d6980f6851ea78d66ba49ce68efca59ac7cfc862f7f42718c6f6cc6551"
-    },
-    {
-      "path": "assets/img/rain-port/enemies/minion_shiome_idle.webp",
-      "status": "legacy_alias_active",
-      "bytes": 37608,
-      "sha256": "ff9442bcd0850b79848d20b426d5be2a70f2cbd29ae64d13d76cf74a3b357bbe"
-    },
-    {
-      "path": "assets/img/rain-port/ground_stone_wood_transition_v2.webp",
-      "status": "legacy_review_required",
-      "bytes": 90730,
-      "sha256": "8ba771c198b48fb601cfc3893d702c8e9540c11b3bf3b11e02def9ea91648215"
-    },
-    {
-      "path": "assets/img/rain-port/ground_trans_stone_wood_h.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 110642,
-      "sha256": "3e39e84e7c0bbca67c177bedf5ef5851029c4a4e7db2ca11d17b31152ded287a"
-    },
-    {
-      "path": "assets/img/rain-port/ground_trans_stone_wood_v.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 111424,
-      "sha256": "f1a1b0092d16fed934d9b6a5ef37d230d9284991ad51f4ba677a1be77a43f7d0"
-    },
-    {
-      "path": "assets/img/rain-port/ground_wood_dock.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 105826,
-      "sha256": "6652519e84da76f749e6f5b359ff71cbef7e70cad60dcd336498a82e0ffc265e"
-    },
-    {
-      "path": "assets/img/rain-port/ground_wood_dock_var1.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 111162,
-      "sha256": "e10eecc70ed155f1b1bc10cdcf61ae5c7c644201cbd99aa67928e092d68fb444"
-    },
-    {
-      "path": "assets/img/rain-port/ground_wood_dock_var2.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 109692,
-      "sha256": "7c0794d1f23179ce3ad5ef83c278a339be90f2333a3a6398d939e312ea8bc004"
-    },
-    {
-      "path": "assets/img/rain-port/port_fishmonger.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 80522,
-      "sha256": "acf2f337a628680fa77cfd3084db9529ce196e47d69472e7d126bd6527efd734"
-    },
-    {
-      "path": "assets/img/rain-port/port_warehouse.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 72236,
-      "sha256": "d64d8a678af0af6c42d953c01d0ff2081b1d754b84b7ef3cef9d82bfc02b3609"
-    },
-    {
-      "path": "assets/img/rain-port/prop_anchor_gear.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 14980,
-      "sha256": "e25ea7fe745ff83f902e03278b8b65067bf8760357939c5765a3743f75f54ee0"
-    },
-    {
-      "path": "assets/img/rain-port/prop_cargo_crates.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 23912,
-      "sha256": "8abe4f889c609cddaa375e26dd44266c68e2bfb5ea113af4901848eb1b889649"
-    },
-    {
-      "path": "assets/img/rain-port/prop_mooring_post.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 15196,
-      "sha256": "4dcca1518d8f8ee66d433b7e9ae76f60a2b80e5b60fad5d1d961c0b830da57e9"
-    },
-    {
-      "path": "assets/img/rain-port/prop_port_boat.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 25660,
-      "sha256": "2179366d582403143c1943264073c8fb2139cf73218a4ec746e9a02e1d752418"
-    },
-    {
-      "path": "assets/img/rain-port/prop_port_lighthouse.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 23646,
-      "sha256": "70ba1b54f4102edd3edd7729db6146c66ec5036223d75018166146848cb23e88"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp",
-      "status": "legacy_alias_active",
-      "bytes": 42076,
-      "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp",
-      "status": "legacy_alias_active",
-      "bytes": 40000,
-      "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp",
-      "status": "legacy_alias_active",
-      "bytes": 38376,
-      "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp",
-      "status": "legacy_alias_active",
-      "bytes": 38898,
-      "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp",
-      "status": "legacy_alias_active",
-      "bytes": 65544,
-      "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/environment/cliff_north_rock.webp",
-      "status": "legacy_alias_active",
-      "bytes": 86146,
-      "sha256": "22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/environment/surface_sea_canonical.webp",
-      "status": "legacy_alias_active",
-      "bytes": 107660,
-      "sha256": "0bd211fd1ffecce020fc2683f452faae358d2dbf5fb3ba67b33caef2134cba98"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_stone_01.webp",
-      "status": "legacy_alias_active",
-      "bytes": 511976,
-      "sha256": "2baa4406b6331754d99938a0896e2fbe230a222bb05896ee658589f5cc980c7e"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_stone_02.webp",
-      "status": "legacy_alias_active",
-      "bytes": 492192,
-      "sha256": "e9df01a0974d5b96f1dbe7f827ac540e371b27e0655941c0c6491e6440912557"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_stone_03.webp",
-      "status": "legacy_alias_active",
-      "bytes": 529378,
-      "sha256": "0b587a3d25a405f31d62ccf9c438d6c02717795224fa4a55e75631ad1873aad6"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_stone_04.webp",
-      "status": "legacy_alias_active",
-      "bytes": 490756,
-      "sha256": "3ae81461a455831dcb123baa46891952a1265c07f5be1a8a8fb78e7361eee37b"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_wood_01.webp",
-      "status": "legacy_alias_active",
-      "bytes": 464156,
-      "sha256": "05b9ff8a48fd4b747338a69a5fba5900406457d034ef269d6b2857b380535929"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_wood_02.webp",
-      "status": "legacy_alias_active",
-      "bytes": 477160,
-      "sha256": "1153d849555f5e73b85f03e37d9acdf33d53e44a5e6ae9ec301846ea7c56978b"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/g_wood_03.webp",
-      "status": "legacy_alias_active",
-      "bytes": 482280,
-      "sha256": "b79e3d29141af77f71cbf9695bdba5bc63291bdb68168146da0cd5e71ed34948"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/ground_mud_slab.webp",
-      "status": "legacy_source_pending_renderer",
-      "bytes": 131198,
-      "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/props/prop_anchor_gear.webp",
-      "status": "legacy_alias_active",
-      "bytes": 8776,
-      "sha256": "08e9c1f476a9842a32cf8c13875ec9e86b830bf5c6d6b4397c0056a3f30f0644"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/props/prop_cargo_crates.webp",
-      "status": "legacy_alias_active",
-      "bytes": 14942,
-      "sha256": "756a67c6a1cfe2058ccc47e868d45ec363fb3b7138b2c36ce0aa45ae53116974"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/props/prop_mooring_post.webp",
-      "status": "legacy_alias_active",
-      "bytes": 7382,
-      "sha256": "086ef5b1a93e463046993141e24c6b966fd7335c841565300b6b7c5b77f96d53"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/props/prop_port_boat.webp",
-      "status": "legacy_alias_active",
-      "bytes": 13212,
-      "sha256": "9796f43b2eacb6a0ebbc434aa792fc4199a72e6f20ee980ea3f6ddfb32ef996b"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/props/prop_port_lighthouse.webp",
-      "status": "legacy_alias_active",
-      "bytes": 19636,
-      "sha256": "43f976b353456a7801425474b7bf76a50a79d9ff02250f0ff633c3fba7a7b151"
-    },
-    {
-      "path": "assets/img/rain-port/s2-production/t_stone_wood_v01.webp",
-      "status": "legacy_alias_active",
-      "bytes": 572832,
-      "sha256": "e615a98837b3da05824231529ba9198038bdbcc54dd11bcd4275bf1ecaf2c041"
-    },
-    {
-      "path": "assets/img/rain-port/vfx_rain_splash_ripple.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1372,
-      "sha256": "b0b22495f7cf62dc4a75f2930e428642ba2b73ae7d0d0bbaad18788cf88231ae"
-    },
-    {
-      "path": "assets/img/runner.png",
-      "status": "legacy_unmigrated",
-      "bytes": 59293,
-      "sha256": "0ae5a5964645a3d9940811e3b8daa87a59664c6ec0e86a4f8ee48caa40529cb6"
-    },
-    {
-      "path": "assets/img/runner.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 40344,
-      "sha256": "020fcd9323f75a59f7f064fed142b90975294e553203925e52ba57c9c0268960"
-    },
-    {
-      "path": "assets/img/runner_motion_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 792999,
-      "sha256": "3e97f8291320610199812166fc6d99271827b5bb22828d7c24560cf0b34f5733"
-    },
-    {
-      "path": "assets/img/runner_motion_v1.webp",
-      "status": "legacy_review_required",
-      "bytes": 158100,
-      "sha256": "ef83e70b99321550fbb24c57f69afcec8be6dd76ad625888f558779eb3683a03"
-    },
-    {
-      "path": "assets/img/shooter.png",
-      "status": "legacy_unmigrated",
-      "bytes": 68957,
-      "sha256": "8b03766736d4020a81eab32dc5a9b62d1ed28d0df5ac1baf1bba168841aed2cf"
-    },
-    {
-      "path": "assets/img/shooter.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 47980,
-      "sha256": "ebed7c0b3ae502f0e50c73d862e9a849178b95b842b22a2b6595dc6d832df5ba"
-    },
-    {
-      "path": "assets/img/shooter_motion_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 877730,
-      "sha256": "377ec5e16657cee5cfbedb54006b25cad33c14a6063f51e1056090e07d337525"
-    },
-    {
-      "path": "assets/img/shooter_motion_v1.webp",
-      "status": "legacy_review_required",
-      "bytes": 142534,
-      "sha256": "1fb630e40036235b84eb2193a55097480dbd97214959a3d74a195e52f165ef5e"
     },
     {
       "path": "assets/img/skills/barrier/cards/barrier__art.webp",
@@ -7217,6 +8039,24 @@
       "sha256": "d70ed989e81e5cac785446b7e3149eb70c09843b66919b3153d4b24581d45d62"
     },
     {
+      "path": "assets/img/stages/night-town/objects/night-town__house-shop.webp",
+      "status": "canonical",
+      "bytes": 60570,
+      "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e"
+    },
+    {
+      "path": "assets/img/stages/night-town/objects/night-town__house-shrine.webp",
+      "status": "canonical",
+      "bytes": 58326,
+      "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f"
+    },
+    {
+      "path": "assets/img/stages/night-town/objects/night-town__house-tavern.webp",
+      "status": "canonical",
+      "bytes": 68148,
+      "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259"
+    },
+    {
       "path": "assets/img/stages/night-town/props/night-town__lantern.webp",
       "status": "canonical",
       "bytes": 32570,
@@ -7249,26 +8089,8 @@
     {
       "path": "assets/img/stages/night-town/scene/night-town__finisher.webp",
       "status": "canonical",
-      "bytes": 456610,
-      "sha256": "6f05b449593f5805dc6bd74cb9abf15f3d677e53d748a6f2fccfd7090d2d6680"
-    },
-    {
-      "path": "assets/img/stages/night-town/scene/night-town__house-shop.webp",
-      "status": "canonical",
-      "bytes": 60570,
-      "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e"
-    },
-    {
-      "path": "assets/img/stages/night-town/scene/night-town__house-shrine.webp",
-      "status": "canonical",
-      "bytes": 58326,
-      "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f"
-    },
-    {
-      "path": "assets/img/stages/night-town/scene/night-town__house-tavern.webp",
-      "status": "canonical",
-      "bytes": 68148,
-      "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259"
+      "bytes": 833648,
+      "sha256": "87c4de1a33a989e7521dac06e71db9d5d0f6303e16af5c76976e6c2172024110"
     },
     {
       "path": "assets/img/stages/night-town/tiles/night-town__ground-dirt.webp",
@@ -7285,32 +8107,32 @@
     {
       "path": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
       "status": "canonical",
-      "bytes": 42076,
-      "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7"
+      "bytes": 225922,
+      "sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511"
     },
     {
       "path": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
       "status": "canonical",
-      "bytes": 40000,
-      "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad"
+      "bytes": 226992,
+      "sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab"
     },
     {
       "path": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
       "status": "canonical",
-      "bytes": 38376,
-      "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755"
+      "bytes": 206060,
+      "sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae"
     },
     {
       "path": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
       "status": "canonical",
-      "bytes": 38898,
-      "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a"
+      "bytes": 196186,
+      "sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234"
     },
     {
       "path": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
       "status": "canonical",
-      "bytes": 65544,
-      "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0"
+      "bytes": 210900,
+      "sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49"
     },
     {
       "path": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
@@ -7347,6 +8169,42 @@
       "status": "canonical",
       "bytes": 86146,
       "sha256": "22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff"
+    },
+    {
+      "path": "assets/img/stages/rain-port/scene/rain-port__finisher.webp",
+      "status": "canonical",
+      "bytes": 909574,
+      "sha256": "8b9e8dd5fa51531b07030962da986125cc4ce1c266b8e9d804b4fdab9eeb6082"
+    },
+    {
+      "path": "assets/img/stages/rain-port/scene/rain-port__rain-splash-ripple.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 1372,
+      "sha256": "b0b22495f7cf62dc4a75f2930e428642ba2b73ae7d0d0bbaad18788cf88231ae"
+    },
+    {
+      "path": "assets/img/stages/rain-port/scene/rain-port__reef-fault.webp",
+      "status": "canonical",
+      "bytes": 91200,
+      "sha256": "492e13508d16808e403e68256e20482f4f6c2c4a957ad3d67e5a62367ef497d0"
+    },
+    {
+      "path": "assets/img/stages/rain-port/scene/rain-port__reef-islets.webp",
+      "status": "canonical",
+      "bytes": 88232,
+      "sha256": "6c1bb16f816bc81ea5654777febac2c5ee6ff7ef6f2bc03aee059bc19135d106"
+    },
+    {
+      "path": "assets/img/stages/rain-port/scene/rain-port__reef-shelf.webp",
+      "status": "canonical",
+      "bytes": 45334,
+      "sha256": "6d9bcd2a46e5a5d6801b0ab763f18d032ee60e5334555b2bce96d5a5c0581a3c"
+    },
+    {
+      "path": "assets/img/stages/rain-port/scene/rain-port__shore-wave.webp",
+      "status": "canonical",
+      "bytes": 73398,
+      "sha256": "96cbd0a2811baf71935b078173052981d8f7f4f2d209675a0a332e15544c143e"
     },
     {
       "path": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
@@ -7395,12 +8253,6 @@
       "status": "canonical",
       "bytes": 482280,
       "sha256": "b79e3d29141af77f71cbf9695bdba5bc63291bdb68168146da0cd5e71ed34948"
-    },
-    {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__ground-mud-slab.webp",
-      "status": "canonical",
-      "bytes": 131198,
-      "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea"
     },
     {
       "path": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
@@ -7991,30 +8843,6 @@
       "sha256": "245980da8ef7ab037e4b899f5acd258690127a0c98e96de65c6e38a8e611e0a1"
     },
     {
-      "path": "assets/img/tank.png",
-      "status": "legacy_unmigrated",
-      "bytes": 156507,
-      "sha256": "4fb22ef9a959c64851a0b724c83606027483320f287a11d4e72295cd39e5a484"
-    },
-    {
-      "path": "assets/img/tank.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 100592,
-      "sha256": "fad88f4ddeae620e16d3220d4a9815a2a0def28b55901af1b335ee9de59c1840"
-    },
-    {
-      "path": "assets/img/tank_motion_v1.png",
-      "status": "legacy_review_required",
-      "bytes": 1655066,
-      "sha256": "d7aadc6932d1d2f4bf64bacd0a3a3ea9ad50985c2ba6419c402443d051b15c51"
-    },
-    {
-      "path": "assets/img/tank_motion_v1.webp",
-      "status": "legacy_review_required",
-      "bytes": 288996,
-      "sha256": "c5491157893ccf8286f1abc758a343d4d4a0decf473466cdc37603675e5536ff"
-    },
-    {
       "path": "assets/img/ui/b12/camera_medallion.webp",
       "status": "trial_pending_review",
       "bytes": 15558,
@@ -8183,42 +9011,6 @@
       "sha256": "eb393e72dd8854392417ef57e136dfa1e908cc58f7b468d4368c4ef513e9bff2"
     },
     {
-      "path": "assets/img/ui/charm-passive/b10/omamori_cadence.webp",
-      "status": "trial_pending_review",
-      "bytes": 45448,
-      "sha256": "395c403a39a4c60aa812db547fc6fec86d228ef9d025efe8ca37f8fc63ecae41"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b10/omamori_gather.webp",
-      "status": "trial_pending_review",
-      "bytes": 46186,
-      "sha256": "a9d20339ef3cfda5155343ec9576d05ee419703b58fd59b2df58d52e22b508cc"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b10/omamori_guard.webp",
-      "status": "trial_pending_review",
-      "bytes": 45718,
-      "sha256": "a4c3b0147c6d5949aad03c9847771d662fbeb2196a9e9edc80fe7bfcfaa7c988"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b10/omamori_power.webp",
-      "status": "trial_pending_review",
-      "bytes": 47132,
-      "sha256": "b5b745cde6b6427168b4bb2ecf3b696181a9d96348fdfe95be16379c57265e34"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b10/omamori_reach.webp",
-      "status": "trial_pending_review",
-      "bytes": 45250,
-      "sha256": "b32aba026a89938866a67a8124e8c24b93a6cea47d6206c369ce8b7e39353588"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b10/omamori_step.webp",
-      "status": "trial_pending_review",
-      "bytes": 47594,
-      "sha256": "e33d3f6ad0722d449bfa0c9af2ecde3319904ab50ec1b32240ca7ac35efee902"
-    },
-    {
       "path": "assets/img/ui/charm-passive/b11/card_cadence.webp",
       "status": "trial_pending_review",
       "bytes": 100274,
@@ -8301,222 +9093,6 @@
       "status": "trial_pending_review",
       "bytes": 51956,
       "sha256": "9d04d379fdd34a30994a1969237a3fc07b70752a7f3cee752d84397514dd19d0"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/charm_card_cadence.webp",
-      "status": "trial_pending_review",
-      "bytes": 84462,
-      "sha256": "e89877ec039fd59067abf1279efe4cad3ea5add032a1fe24f9d7dbe8fc2c446c"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/charm_card_gather.webp",
-      "status": "trial_pending_review",
-      "bytes": 73526,
-      "sha256": "d3d036677d22f596af924f971be0c60e763b391b13cf39c4c70f4d740b756915"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/charm_card_guard.webp",
-      "status": "trial_pending_review",
-      "bytes": 82414,
-      "sha256": "07b90f69e930669260de68de2db82860ea28b6a85d9d68e0232961e10fc11f0a"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/charm_card_power.webp",
-      "status": "trial_pending_review",
-      "bytes": 82124,
-      "sha256": "c9484ddc06880f3332aa301f16b160d3352300b9071a93526928bec8c54f2735"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/charm_card_reach.webp",
-      "status": "trial_pending_review",
-      "bytes": 87586,
-      "sha256": "1203693fd024c38e4f71c44e2aa506b4a6aa6548877646fbecea521467444485"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/charm_card_step.webp",
-      "status": "trial_pending_review",
-      "bytes": 80780,
-      "sha256": "d820d5501c1f6baf317a66c4eb7fbaf55bacaa55b85e3a28cf5d067b2486e332"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/omamori_cadence.webp",
-      "status": "trial_pending_review",
-      "bytes": 87886,
-      "sha256": "d01225f495b57b24f1b53f7c35efacc4b7937e2d5ea6b93638adb8656e0d1f8f"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/omamori_gather.webp",
-      "status": "trial_pending_review",
-      "bytes": 51558,
-      "sha256": "dfbda8d7616b0187a75e98cbcd955999149077c40e6a88aa7b1fec23732dc179"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/omamori_guard.webp",
-      "status": "trial_pending_review",
-      "bytes": 87068,
-      "sha256": "cc378c8e14277d3bd3ee8b578fd724a51fb1efb00bdca1c0f10fd0404fb48aef"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/omamori_power.webp",
-      "status": "trial_pending_review",
-      "bytes": 90520,
-      "sha256": "66daf25bbed8cb6deb6569036ea41b70110f74cc42caccf335c17b259dc132c2"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/omamori_reach.webp",
-      "status": "trial_pending_review",
-      "bytes": 94906,
-      "sha256": "9dc360d04c11473b5a00d6fbf7904353d787438dc268b35b5fb22e7ec18aaa8b"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b7/omamori_step.webp",
-      "status": "trial_pending_review",
-      "bytes": 81300,
-      "sha256": "031d2482b949d3a46b45ac168ab8128e26a0a61fc62ae6501d44a695f99eaff3"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/charm_card_cadence.webp",
-      "status": "trial_pending_review",
-      "bytes": 55012,
-      "sha256": "9b5f8ea8ee2dd76268192fe2c62b88bed0611bf2d9406cec5b97635deeaa0032"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/charm_card_gather.webp",
-      "status": "trial_pending_review",
-      "bytes": 57782,
-      "sha256": "efd66c0a5dbda4981dc6fd164791d5683fe9582fb65e5568feccfdb9f8bbddab"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/charm_card_guard.webp",
-      "status": "trial_pending_review",
-      "bytes": 56100,
-      "sha256": "a2bab1402dac8edf799585fcec8e2453b522ba678fadd2814aa33c95c9a49cac"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/charm_card_power.webp",
-      "status": "trial_pending_review",
-      "bytes": 56254,
-      "sha256": "3e6cdce717690bc24c8e15ee386d7426b291c5876c798f29b066c41f6d9132e9"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/charm_card_reach.webp",
-      "status": "trial_pending_review",
-      "bytes": 56266,
-      "sha256": "6b94274e57d817c404107616c5bcd856e88514b603137e99589fb30ce293cd11"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/charm_card_step.webp",
-      "status": "trial_pending_review",
-      "bytes": 57372,
-      "sha256": "710b2419409cc56f4a2f761c1712ffc9b9fd0ccea1267846e400568845df24fb"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/omamori_cadence.webp",
-      "status": "trial_pending_review",
-      "bytes": 30708,
-      "sha256": "04bb77811c902df00854d8e607ab23329c010fc4a04e0198a80f5d4d73908460"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/omamori_gather.webp",
-      "status": "trial_pending_review",
-      "bytes": 29904,
-      "sha256": "cf726b5957498b0e1bc90f02de56b2674768a9ffdea39951ded7e18bc2f1b1af"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/omamori_guard.webp",
-      "status": "trial_pending_review",
-      "bytes": 31158,
-      "sha256": "1e48c4d518e700626f448b6a4436bcde24b9499431a6c0c7a47fdc85812769ef"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/omamori_power.webp",
-      "status": "trial_pending_review",
-      "bytes": 30992,
-      "sha256": "d1b7134b25abd259106cb61b73716303e7b12197a88953c423bde2f3c576f183"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/omamori_reach.webp",
-      "status": "trial_pending_review",
-      "bytes": 31198,
-      "sha256": "218641e8237cf91bace9c8f14486570771683132012b5439706c5fbd086f9205"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/b9/omamori_step.webp",
-      "status": "trial_pending_review",
-      "bytes": 30792,
-      "sha256": "a2122cbae3b39d69141e207410d6d12d2c24e16cee938a78375473d640a60986"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/clean/hud_omamori_cadence.webp",
-      "status": "canonical",
-      "bytes": 112632,
-      "sha256": "3a51592744d31d005aced63d7bce38face7d047463e787e205a163d8277b458f"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/clean/hud_omamori_gather.webp",
-      "status": "canonical",
-      "bytes": 171512,
-      "sha256": "b4becdf37762a0d77024a5d5fca8e4a3cafe45b6366c81bcf2828ef7e60c9b9a"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/clean/hud_omamori_guard.webp",
-      "status": "canonical",
-      "bytes": 289790,
-      "sha256": "1f4f130efb47dcc48a9cd7a7f5eb7fce3292f680df676105e39b0ae910920867"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/clean/hud_omamori_power.webp",
-      "status": "canonical",
-      "bytes": 179568,
-      "sha256": "a6b7cffccd168326db8a1bf5d8fc075cc397c203b0be99882435415c35d4ed62"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/clean/hud_omamori_reach.webp",
-      "status": "canonical",
-      "bytes": 201876,
-      "sha256": "67a54906a0431d35f219d8bca3f5aefe3bfb0445fceb689651386be9b0b509d6"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/clean/hud_omamori_step.webp",
-      "status": "canonical",
-      "bytes": 200144,
-      "sha256": "1a120a47de3e24cc0e67780601b340560f8852cd55df098ff232eb17c5f26ebc"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/hud_omamori_cadence.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 50572,
-      "sha256": "01c60044549cf63aa28205af6d32991569587897358271c7da9fb6d3eac678a3"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/hud_omamori_gather.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 55966,
-      "sha256": "4a14d872ae2665ac2b9cf795cda68947a19ca4c2b63521028eddf34d9c77e69d"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/hud_omamori_guard.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 88598,
-      "sha256": "f25927cbf07244cae79007eef75cc4f12bdeb93c7ede7c95a27eda9e638884c9"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/hud_omamori_power.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 81462,
-      "sha256": "c186e05d4f4c3b4602453daf2a11c1dc49743c7ad2941be3133a02f5bd8cc4da"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/hud_omamori_reach.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 93692,
-      "sha256": "fbd28129166dcd8de15eb5ec1e309a88829292fca8c9b0f26fead5ea66c2af2a"
-    },
-    {
-      "path": "assets/img/ui/charm-passive/hud_omamori_step.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 81530,
-      "sha256": "fc3423616103a365a67438eae6537334a451355558f63b134cfc276699cc748f"
     },
     {
       "path": "assets/img/ui/choice-art/barrier.webp",
@@ -8771,256 +9347,10 @@
       "sha256": "1166d291aca6eccc39e8b0eafbecba95e5594486e0f597daac0740d5a2648b3f"
     },
     {
-      "path": "assets/img/ui/passive/b9/hud_passive_crit.webp",
-      "status": "trial_pending_review",
-      "bytes": 26242,
-      "sha256": "f14bc793e5826b47a4a83e7053d5548329fef6bddfbe0de03000db73b87fc26b"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_dash.webp",
-      "status": "trial_pending_review",
-      "bytes": 20460,
-      "sha256": "3ed41b9066ccc5ca9ca1067950b6cd90638ae28babe48e5ce0f15eee11fb7a03"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_dmg.webp",
-      "status": "trial_pending_review",
-      "bytes": 14706,
-      "sha256": "9e605e2d55e22a33a61f4da204fbc9406015e102bc7cacb2550062e82517006a"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_mag.webp",
-      "status": "trial_pending_review",
-      "bytes": 26066,
-      "sha256": "c0ee62f537385f143eec02ed83225b6414d207adf1d9f9cdfa9664ea025a539b"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_oil_heal.webp",
-      "status": "trial_pending_review",
-      "bytes": 23452,
-      "sha256": "f2400be6c46e7b372e05458152aea51e6e160b904bb88b2e8661ccfc3bbfcc1a"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_oil_max.webp",
-      "status": "trial_pending_review",
-      "bytes": 23020,
-      "sha256": "7f2f78c861a05b103f3ab1e3ff9a2c79c5fa7c348477c9e7d89570bd8aed1c28"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_rate.webp",
-      "status": "trial_pending_review",
-      "bytes": 18744,
-      "sha256": "9102b3d35c92398d7f90a22203dee6d0bd31c796a1e171bb6e5b2afda26f493b"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_shield.webp",
-      "status": "trial_pending_review",
-      "bytes": 24618,
-      "sha256": "380cc69796eb2dbaf602ab88b319dd91a115e452e5d3cac49cd49d65b830b09f"
-    },
-    {
-      "path": "assets/img/ui/passive/b9/hud_passive_spd.webp",
-      "status": "trial_pending_review",
-      "bytes": 33542,
-      "sha256": "6e2b4d2a906e872eb4b0d7d01fcbaff8140865890810e4ba83ba3a0735541fcc"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_crit.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 51980,
-      "sha256": "c0d4012a2aa5c177cc9babcf8f05e184cb1ff17267e86093b749558cc75f2c15"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_dash.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 93932,
-      "sha256": "686592b1ef5023e34533753427939869bf5b85bed62c7c831d555f38267f20bf"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_dmg.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 48184,
-      "sha256": "2201806162a463981a902f8068a80f4fb9b338b6a45ca0427a8481809a68abac"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_mag.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 35358,
-      "sha256": "0d0806dac59d021ce640880e04817bfe0cf56a317586e7332e45ea2d913cf17f"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_oil_max.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 65876,
-      "sha256": "58e0eb9bbf54bec4ea81ef0152508127bfc483e812dfeaf75e3628c9e8123c37"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_rate.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 80184,
-      "sha256": "ebd498ba5846cf8e6868d0a41e1daa3b274c39c81162cb2de2f850965c54d2f1"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_shield.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 118332,
-      "sha256": "04e6dae778f292f453ce128b2542936258bcf712b6f57416ffb43d8bf5d0b149"
-    },
-    {
-      "path": "assets/img/ui/passive/hud_passive_spd.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 131062,
-      "sha256": "1844b414090d000858a57e6e8cdf540f6786ce831ac44dea1c2f219f52045469"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_crit.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4112,
-      "sha256": "020027baa2b5e19008633ae0eeedfdb9187b223f0d80134d8b6e29c83f7802e3"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_dash.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 6166,
-      "sha256": "742f4e1ce055646bedcda0904e8d6f6a50974631bd80858fb19ce239cd003417"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_dmg.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2274,
-      "sha256": "96da2036819343babceb902c06f1d24823e558a08170abd40d9e939ce2233589"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_mag.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2450,
-      "sha256": "32329783f92fc17a32127ead7da93f2738793dadd4ace54439baee4d7fc107bf"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_oil_max.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3374,
-      "sha256": "8b3a53f0c9246fb04950779434966c9b505b88afe8ac006357288d14fcf9c6fd"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_rate.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 3282,
-      "sha256": "2476b5e08f69cec7d3fe76675558427b962b15576a3698073fb571ac28bffdc3"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_shield.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 6474,
-      "sha256": "ef7ffeb2c7ddfbc71264856e6a7a79ff05e30aad09d20aea4f5f9bb2c37bd7ce"
-    },
-    {
-      "path": "assets/img/ui/passive/normalized/hud_passive_spd.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 6494,
-      "sha256": "8afd005b9f7a1ecf41441df865d8f267ed79069b62b52b95523e5ab776eda86c"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_crit.webp",
-      "status": "canonical",
-      "bytes": 10610,
-      "sha256": "41f1057d5b7870b20f7fe4dfb94510effffa1dd0579344ee96b35241280a59d0"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_dash.webp",
-      "status": "canonical",
-      "bytes": 16742,
-      "sha256": "41f09eb165bc392aa45840c1ae9bbc140b77ce038a6b2b72f3506c9046d1aef0"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_dmg.webp",
-      "status": "canonical",
-      "bytes": 5894,
-      "sha256": "3be50acfbb2dc20dc4b9c671fc4662ff8b6de253546c8ee4d58d6dac945201c2"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_mag.webp",
-      "status": "canonical",
-      "bytes": 8392,
-      "sha256": "bcf088a84f99ca266a6552d7ba898ec6f0887147b6152cf92b15f65c4750954f"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_oil_max.webp",
-      "status": "canonical",
-      "bytes": 10470,
-      "sha256": "ecd3540cf255613e4bb1b8512f86e80f1a576662b116472a03a834c62d121fb9"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_rate.webp",
-      "status": "canonical",
-      "bytes": 10418,
-      "sha256": "455b9a8c303dcf2fe15114e8e4b82593e7be4e3a9f66b4e515c5730eff34f1be"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_shield.webp",
-      "status": "canonical",
-      "bytes": 21728,
-      "sha256": "ca03818eb028457ce5242265924a4962b286d3184576b90e30e9b6c283c0f448"
-    },
-    {
-      "path": "assets/img/ui/passive/warm/hud_passive_spd.webp",
-      "status": "canonical",
-      "bytes": 19456,
-      "sha256": "4a49a8fdfe6f6d4d6ed818e89620600fc1d33e819408e6381ec6c1adffa7677f"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_crit.webp",
-      "status": "trial_pending_review",
-      "bytes": 117068,
-      "sha256": "26b0bff1a4a474d8bafd77aeda54ea37a729d5064e08de3adbf4f5f31569cf32"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_dash.webp",
-      "status": "trial_pending_review",
-      "bytes": 78656,
-      "sha256": "c999437e913dc5ec19882b84c44855adaea60b672286a3f5c78c4d95019b234d"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_dmg.webp",
-      "status": "trial_pending_review",
-      "bytes": 120992,
-      "sha256": "f92f939dce349a6883711914c7e50886fdd921e61f99529ccbd79b6a3582184f"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_mag.webp",
-      "status": "trial_pending_review",
-      "bytes": 121406,
-      "sha256": "03e2c0dd645897c4eba188777c165872141ea728a8728fa2e15c4faeb306e413"
-    },
-    {
       "path": "assets/img/ui/passive/washi-v2/hud_passive_oil_heal.webp",
       "status": "trial_pending_review",
       "bytes": 107374,
       "sha256": "b1873ac76b2c94eb8d08d4af853434cc61d49ba63c112186e3d13ca423b98966"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_oil_max.webp",
-      "status": "trial_pending_review",
-      "bytes": 96688,
-      "sha256": "1a837beec057b5f63fc37495289adc7f68e86699f9fb442d8327fd621938ba6e"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_rate.webp",
-      "status": "trial_pending_review",
-      "bytes": 103970,
-      "sha256": "26984a69aec74112bcc16c6531007fdc2442e084241afb6ce6972c94f754601a"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_shield.webp",
-      "status": "trial_pending_review",
-      "bytes": 116612,
-      "sha256": "c9d4cc10aada9da18617bbf01b09af9eb0dda6c23ce095034a64e1b31b2bf4d2"
-    },
-    {
-      "path": "assets/img/ui/passive/washi-v2/hud_passive_spd.webp",
-      "status": "trial_pending_review",
-      "bytes": 104928,
-      "sha256": "2a23b732bdb42ce6b7f8fa156a25352501892eeab9f327c7544c6d26f0aa75aa"
     },
     {
       "path": "assets/img/ui/phase42/button_danger.webp",
@@ -9449,6 +9779,12 @@
       "sha256": "6a86bf47bccfb1e61716f5a1e710d98db5f14d31f2aeb39abe1093fc1d9a32bc"
     },
     {
+      "path": "assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp",
+      "status": "canonical",
+      "bytes": 601110,
+      "sha256": "c9bd227599ed13391def704a9b5164aeaeac536fbed6a054dc4dd97f507ad81e"
+    },
+    {
       "path": "assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__rain-vortex.webp",
       "status": "canonical",
       "bytes": 1476550,
@@ -9465,6 +9801,12 @@
       "status": "canonical",
       "bytes": 713252,
       "sha256": "db54ef1e0896d7a60cbec43239ac7ef910dc2d1f11c7dbd4200d5742489a899b"
+    },
+    {
+      "path": "assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp",
+      "status": "canonical",
+      "bytes": 1191164,
+      "sha256": "594d01883c1320a703c52f67f96947e6deb21e7063d80824d1eaaa66e465abdd"
     },
     {
       "path": "assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__warning-rail.webp",
@@ -10907,60 +11249,6 @@
       "sha256": "8ad3e633b2c11d9f073b41879cdfa2a584fd30e05d4d8c71c8d091bf6c1eda9a"
     },
     {
-      "path": "assets/img/words/fune.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4500,
-      "sha256": "b6190a775e00e2c21d84854526fb34aa632a4c30def5184d82c8508d01ed81c1"
-    },
-    {
-      "path": "assets/img/words/hon.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1772,
-      "sha256": "8cfffd6431fa7a01a1ddc21cf4b4024ae69d5244f97c242b11a78d9af35ee384"
-    },
-    {
-      "path": "assets/img/words/kasa.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4088,
-      "sha256": "4061659d31589a7a4c12e02ee4984c893d4f8ef0b22bdf6ee6ffca11289ca2ca"
-    },
-    {
-      "path": "assets/img/words/ocha.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2768,
-      "sha256": "6d73407dbc114a24fc8fb7f0bfed88c927575db339a46a822f7c345eee47dbe5"
-    },
-    {
-      "path": "assets/img/words/onigiri.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 2972,
-      "sha256": "46da0689c3ce4298120ce299afd225fc6dc2e763d2753799d8a4bbe6146513ce"
-    },
-    {
-      "path": "assets/img/words/ringo.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 4194,
-      "sha256": "7feaf100c14903d01b1395d6a6271ca2da17963602ee54c4c85b92744f6e6a1a"
-    },
-    {
-      "path": "assets/img/words/sakana.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 8588,
-      "sha256": "1efbd64d8e7ff4394c666cbd10872c077402df00db6e8cb053a60aa3cfb7e00a"
-    },
-    {
-      "path": "assets/img/words/sakura.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 1758,
-      "sha256": "4bae3ef9173fd4ff58f96a3b83cc8ba4dc9ec01a636f8985e676d50f1f8f178d"
-    },
-    {
-      "path": "assets/img/words/tako.webp",
-      "status": "legacy_unmigrated",
-      "bytes": 7688,
-      "sha256": "020e2e58a27df227aaf42dff9b0043b73e1d4c7e59e885a5d96f0956f15dd00a"
-    },
-    {
       "path": "assets/img/yokai/boss.webp",
       "status": "legacy_alias_active",
       "bytes": 21754,
@@ -10971,66 +11259,6 @@
       "status": "legacy_alias_active",
       "bytes": 85644,
       "sha256": "3c1b6df7dfa25e714e33410f98fac5b8ca5c157a6a99f050a9355d40e7a9bbef"
-    },
-    {
-      "path": "assets/img/yokai/ghost.webp",
-      "status": "legacy_alias_active",
-      "bytes": 8516,
-      "sha256": "49d30a9aa837b6d3335221ea3fb1e8e81f33e0d063eaafec567aa3a7e8d12235"
-    },
-    {
-      "path": "assets/img/yokai/ghost_motion_v1.webp",
-      "status": "legacy_alias_active",
-      "bytes": 45124,
-      "sha256": "5fde819a21b89a073dc845efeb84a3ff51a7420be2efcf010dd9e51435535c50"
-    },
-    {
-      "path": "assets/img/yokai/mis.webp",
-      "status": "legacy_alias_active",
-      "bytes": 30940,
-      "sha256": "0941497239d28e03955d60ad5a6c85a9a58b8e422177601b30e0537e562e9248"
-    },
-    {
-      "path": "assets/img/yokai/mis_motion_v1.webp",
-      "status": "legacy_alias_active",
-      "bytes": 66554,
-      "sha256": "1626818c4719020895c78ee9e7f0a9d7f663f4f4f4034b2563b134535d42f8a5"
-    },
-    {
-      "path": "assets/img/yokai/runner.webp",
-      "status": "legacy_alias_active",
-      "bytes": 9072,
-      "sha256": "8e47a64c084f1888efb68f8e34bcd6cbdf42016afcdf0df736e58d13db47a90f"
-    },
-    {
-      "path": "assets/img/yokai/runner_motion_v1.webp",
-      "status": "legacy_alias_active",
-      "bytes": 51882,
-      "sha256": "ea46f2ede417a6c8de6802ba446d979a3e019e2e04bbec16af8fead1c53b2e39"
-    },
-    {
-      "path": "assets/img/yokai/shooter.webp",
-      "status": "legacy_alias_active",
-      "bytes": 10916,
-      "sha256": "21015debd37b7e11a42b47c3c53bc5f1a55d17412a5bff5a763be1ad7c920c58"
-    },
-    {
-      "path": "assets/img/yokai/shooter_motion_v1.webp",
-      "status": "legacy_alias_active",
-      "bytes": 38660,
-      "sha256": "5d69f8be15c9192459b6d2babfe7131c043c7999e304b9350fd1bee01dab5327"
-    },
-    {
-      "path": "assets/img/yokai/tank.webp",
-      "status": "legacy_alias_active",
-      "bytes": 28602,
-      "sha256": "f5ffe33776f3131d61bb4f2ac2deb412a8c204ef86f0204be40a9442ad996ddb"
-    },
-    {
-      "path": "assets/img/yokai/tank_motion_v1.webp",
-      "status": "legacy_alias_active",
-      "bytes": 98396,
-      "sha256": "24aeaba98e685e4619487a2c29c0eb45c9907d9c5c11f95c768550660705ecf6"
     }
   ]
 }

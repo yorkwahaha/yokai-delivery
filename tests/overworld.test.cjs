@@ -40,7 +40,7 @@ test('map background is baked once while distant landmarks are not submitted',()
   assert.ok(!labels.includes(env.OVERWORLD.NODES.find(n=>n.id==='yomi').label));
 });
 
-test('overworld draws approved environment map ahead of the legacy fallbacks',()=>{
+test('overworld draws only the approved environment map, never legacy backgrounds',()=>{
   const layout=require("../js/overworld-layout.js").background;
   const approved={naturalWidth:3840,naturalHeight:2161},painted={naturalWidth:1289,naturalHeight:752},old={naturalWidth:1024};
   const calls=[],g={addColorStop(){}};
@@ -54,10 +54,7 @@ test('overworld draws approved environment map ahead of the legacy fallbacks',()
     assert.ok(calls.every(args=>args[0]!==approved || args.length===5),'landscape view culls the unseen portrait extension');
     delete global.ART.overworld_approved_v2;calls.length=0;
     OVERWORLD.draw(ctx,state,0);
-    assert.equal(calls[0][0],painted,'previous painted map is the first fallback');
-    delete global.ART.overworld_ukiyoe_v3;calls.length=0;
-    OVERWORLD.draw(ctx,state,0);
-    assert.equal(calls[0][0],old,'legacy bitmap remains a final fallback');
+    assert.ok(!calls.some(args=>args[0]===painted||args[0]===old),'retired bitmap must never reappear');
   }finally{delete global.ART;}
 });
 
@@ -67,7 +64,7 @@ test('map courier is twice as tall and mist freezes under reduced motion',()=>{
     const positions=[],images=[],gradient={addColorStop(){}};
     const ctx=new Proxy({translate:(...p)=>positions.push(p),drawImage:(...p)=>images.push(p),createLinearGradient:()=>gradient,createRadialGradient:()=>gradient},{get:(o,k)=>o[k]||(()=>{})});
     const player={complete:true,naturalWidth:216,naturalHeight:352};
-    const env={ART:{player,overworld_night_v2:{naturalWidth:1641}},matchMedia:()=>({matches:reduce})};env.window=env;
+    const env={ART:{player_idle_v2:player,overworld_approved_v2:{naturalWidth:3840,naturalHeight:2166}},matchMedia:()=>({matches:reduce})};env.window=env;
     vm.runInNewContext(fs.readFileSync('js/overworld.js','utf8'),env);
     const state=env.OVERWORLD.createState('gate');
     env.OVERWORLD.draw(ctx,state,0);const first=JSON.stringify(positions);positions.length=0;
@@ -234,7 +231,7 @@ test('journey map reuses approved paper labels and controls, with the new courie
    createLinearGradient:()=>g,createRadialGradient:()=>g
  },{get:(obj,key)=>key in obj?obj[key]:(()=>{})});
  const walk={complete:true,naturalWidth:832,naturalHeight:1024};
- global.ART={player_walk_left_v2:walk,overworld_night_v2:{naturalWidth:1641}};
+ global.ART={player_walk_left_v2:walk,overworld_approved_v2:{naturalWidth:3840,naturalHeight:2166}};
  global.STORE={isStageCompleted:()=>false,isStageUnlocked:()=>true};
  global.CONTENT={getStage:id=>({id,implemented:true,mapReleased:true,unlockedByDefault:true})};
  global.loadMapPlayerArt=()=>{calls.preload++};
@@ -254,10 +251,10 @@ test('journey map reuses approved paper labels and controls, with the new courie
    assert.deepEqual(calls.buttons.map(c=>c[2]),['← 首頁','出發'],
      'the approved freely draggable journey map keeps only Home and Enter; no obsolete browse arrows');
    delete global.ART.player_walk_left_v2;
-   global.ART.player={complete:true,naturalWidth:216,naturalHeight:352};
+   global.ART.player_idle_v2={complete:true,naturalWidth:832,naturalHeight:1024};
    calls.images.length=0;
    OVERWORLD.draw(ctx,state,0,0);
-   assert.ok(calls.images.some(args=>args[0]===global.ART.player),'legacy miniature survives missing new art');
+   assert.ok(calls.images.some(args=>args[0]===global.ART.player_idle_v2),'current idle survives missing walk art');
  } finally {
    for (const name of ['ART','STORE','CONTENT','UI','loadMapPlayerArt']) delete global[name];
  }

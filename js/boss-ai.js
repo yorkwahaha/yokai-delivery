@@ -36,7 +36,7 @@
   // Small preannounced circular tracking motion shared by warning art, water
   // columns and the real hitbox; never chase the player after cast begins.
   function advanceVortexOrbit(h, dt) {
-    if (h.kind !== 'rainVortex' || !['telegraph','active'].includes(h.phase)) return;
+    if (h.kind !== 'rainVortex' || h.harborPillars || !['telegraph','active'].includes(h.phase)) return;
     h.orbitClock = (h.orbitClock || 0) + dt;
     for (let i=0;i<(h.vortexes||[]).length;i++) {
       const v=h.vortexes[i];
@@ -255,7 +255,7 @@
     if (root.SNOW_TEMPLE_COMBAT?.isSnowTemple(e, options)) return root.SNOW_TEMPLE_COMBAT.start(e, player, options);
     if (root.LATE_STAGE_COMBAT?.supports(e, options)) return root.LATE_STAGE_COMBAT.start(e, player, options);
 
-    const kind = nextAttackKind(e);
+    const kind = options.harborMove === 'pillars' ? 'rainVortex' : nextAttackKind(e);
     const p = player || { x: 0, y: 0 };
     const rainPort = options.stageId === 'rain-port' || e.stageId === 'rain-port';
     const town = (options.c3aCandidate === true || options.nightTownC3a === true) &&
@@ -372,8 +372,18 @@
         e.attackCd = 1.25;
         return false;
       }
+      const dense = !portV2 && options.harborFinale && e.final
+        ? root.HARBOR_TSUNAMI?.planPillars(p, e, options, options.random || Math.random) : undefined;
+      if (dense === null) {
+        e.harborPillarSkips = (e.harborPillarSkips || 0) + 1;
+        e.harborPillarLastSkip = 'insufficient-legal-spots';
+        e.attackCd = 1.25;
+        return false;
+      }
       if (portV2) {
         e.hazard = portV2;
+      } else if (dense) {
+        e.hazard = dense;
       } else {
         // 渦流會鎖定施法當刻的玩家與側邊退路，而非隨機落在王身邊。
         const vortexCount = e.final ? 5 : 3;
@@ -481,7 +491,8 @@
     let finished = false;
     const previousT = h.t;
     h.t += dt;
-    advanceVortexOrbit(h, dt);
+    if(h.harborPillars)root.HARBOR_TSUNAMI?.advancePillars(h,options.escapeBlocked,p);
+    else advanceVortexOrbit(h, dt);
 
     if (h.phase === 'telegraph') {
       e.slamT = Math.max(0, h.duration - h.t);
@@ -738,7 +749,7 @@
         }
         delete e.hazard;
         e.attackCd = isRainPort
-          ? (e._harborFollowup ? .35 : e.final ? 1.25 : 1.85) : 3.5;
+          ? (e._harborFollowup ? .35 : options.harborFinale ? (root.HARBOR_TSUNAMI?.cadence(e).attackCd ?? 1.25) : e.final ? 1.25 : 1.85) : 3.5;
         e.slamT = 0;
         e.slamRecoverT = 0;
         finished = true;

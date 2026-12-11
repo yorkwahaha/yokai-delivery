@@ -27,22 +27,23 @@ test('bamboo maze does not request or alias an unused chapter map on entry or re
   assert.ok(!env.STAGE_ART_STATUS['bamboo-maze'].fallback.some(item=>item.key==='map_bamboo_maze_v1'));
 });
 
-test('a failed core WebP and PNG can be explicitly requested again after cooldown', () => {
+test('a failed canonical core sprite can be explicitly requested again after cooldown, without retired art', () => {
   let clock = 1000;
   const { env, images } = loadAssets({ now: () => clock });
   env.loadGameArt();
-  const ghost = images.find(i => i.src.includes('/ghost.webp'));
+  const isGhost=i=>i.src.includes('/ghost/ghost__sprite__idle.webp');
+  const ghost = images.find(isGhost);
   assert.ok(ghost);
   ghost.onerror();
-  assert.ok(ghost.src.includes('/ghost.png'));
-  ghost.onerror();
+  assert.ok(isGhost(ghost));
+  assert.ok(!images.some(i=>i.src.endsWith('/ghost.png')));
   assert.ok(env.ART_PROGRESS.failed >= 1);
-  const before = images.filter(i => i.src.includes('/ghost.webp')).length;
+  const before = images.filter(isGhost).length;
   env.loadGameArt();
-  assert.equal(images.filter(i => i.src.includes('/ghost.webp')).length, before, 'no retry storm');
+  assert.equal(images.filter(isGhost).length, before, 'no retry storm');
   clock += 6000;
   env.loadGameArt();
-  const tries = images.filter(i => i.src.includes('/ghost.webp'));
+  const tries = images.filter(isGhost);
   assert.equal(tries.length, before + 1);
   tries.at(-1).onload();
   assert.ok(env.ART.ghost, 'retry recovers the missing sprite');
@@ -115,20 +116,21 @@ test('core readiness excludes optional animation and result portraits, and keeps
   assert.ok(!images.some(i=>/motion_v1|player_win_v1|player_kneel_v1/.test(i.src)));
   for(const image of [...images]) image.onload();
   assert.equal(env.ART_READY,true,'all actual scene art and HUD are ready');
-  const optional=images.find(i=>/player_walk1/.test(i.src));assert.ok(optional);
+  const optional=images.find(i=>/player_walk_left_v2/.test(i.src));assert.ok(optional);
   assert.equal(optional.fetchPriority,'low');
   assert.equal(env.ART_PROGRESS.settled,env.ART_PROGRESS.total,'optional download does not keep loading overlay');
   assert.ok(env.ART.ghost&&env.ART.boss&&env.ART.ground&&env.ART.hud_skill_fan);
   const count=images.length;env.loadGameArt();assert.equal(images.length,count,'pending background download is not duplicated');
-  optional.onerror();assert.equal(images.length,count,'fallback finishes before next background image');
   optional.onerror();assert.equal(env.ART_READY,true);assert.equal(images.length,count+1);
+  assert.ok(optional.src.includes('player_walk_left_v2.webp'),'no obsolete PNG retry');
   assert.equal(env.ART_PROGRESS.failed,0,'background failure does not affect scene readiness');
 });
 
-test('idle and five action sprites request light background WebP and do not delay gameplay readiness',()=>{
+test('V2 idle gates readiness; five other action sprites load in background',()=>{
   const {env,images}=loadAssets();
   env.loadGameArt();
-  assert.ok(!images.some(i=>/player_.*_v2\.webp/.test(i.src)),'new art does not compete with core images');
+  assert.ok(images.some(i=>/player_idle_v2\.webp/.test(i.src)&&i.fetchPriority==='high'));
+  assert.ok(!images.some(i=>/player_(?!idle).*_v2\.webp/.test(i.src)),'optional actions do not compete with core images');
   for(const img of [...images]) img.onload();
   assert.equal(env.ART_READY,true,'the game becomes ready before new action art');
   // 背景管線一次只允許一張圖；模擬非同步逐張完成後繼續下載下一張。
@@ -136,7 +138,7 @@ test('idle and five action sprites request light background WebP and do not dela
   const names=['player_idle_v2','player_walk_left_v2','player_walk_right_v2','player_dash_v2','player_hurt_v2','player_attack_v2'];
   const actionImages=images.filter(i=>names.some(n=>i.src.includes(n+'.webp')));
   assert.equal(actionImages.length,6,'idle and all five optional poses are requested once');
-  assert.ok(actionImages.every(i=>i.fetchPriority==='low' && i.src.includes('20261011-character-v3')));
+  assert.ok(actionImages.every(i=>i.fetchPriority===(i.src.includes('player_idle_v2')?'high':'low') && i.src.includes('20261011-character-v3')));
   assert.equal(env.ART_READY,true,'poses do not gate the game');
   env.loadGameArt();
   assert.equal(images.filter(i=>names.some(n=>i.src.includes(n+'.webp'))).length,6,'sprites do not redownload');
@@ -167,7 +169,7 @@ test('cover completion begins route preparation before the user clicks start',()
   assert.equal(env.MAP_ART_READY,false);
 });
 
-test('approved pure environment map is a small WebP; old map loads only if it fails',()=>{
+test('approved map is the sole journey bitmap; failed load keeps safe fallback and retries',()=>{
   const {env,images}=loadAssets();env.loadMapArt();
   const map=images.find(i=>i.src.includes('/overworld_approved_v2.webp'));
   assert.ok(map,'approved image must be a required map request');
@@ -181,11 +183,11 @@ test('approved pure environment map is a small WebP; old map loads only if it fa
   assert.equal(fs.readFileSync('assets/img/overworld_approved_v2.webp').toString('ascii',0,4),'RIFF');
   assert.ok(!images.some(i=>i.src.includes('/overworld_ukiyoe_v3.webp')),'no duplicate background download');
   map.onerror();
-  const old=images.find(i=>i.src.includes('/overworld_ukiyoe_v3.webp'));
-  assert.ok(old,'older painted map is a failure-only fallback');
+  assert.ok(!images.some(i=>/overworld_(ukiyoe_v3|night_v2)/.test(i.src)));
   assert.equal(env.MAP_ART_READY,false,'remaining map assets still gate initial map readiness');
-  old.onerror();assert.equal(old.src,'assets/img/overworld_ukiyoe_v3.png');
-  old.onload();assert.equal(env.ART.overworld_ukiyoe_v3,old);
+  for(const image of images.filter(i=>i!==map))image.onload();
+  assert.equal(env.MAP_ART_READY,true,'map remains accessible without a retired raster');
+  map.onload();assert.equal(env.ART.overworld_approved_v2,map,'late canonical image restores the approved background');
 });
 
 test('blocking scene images have high fetch priority instead of competing below music',()=>{
@@ -233,8 +235,8 @@ test('title prioritizes only the cover and leaves music downloads until playback
   env.loadGameArt();
   assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 23);
   for (const image of images) image.onload();
-  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 40,
-    'six optional courier poses including idle are appended to the existing background asset queue');
+  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 36,
+    'five optional V2 poses; obsolete walking and dash images no longer load');
   assert.equal(images.filter(image => image.src.includes('/vfx/raster/katana.webp')).length, 0);
   assert.equal(env.ART_READY, true);
   assert.ok(env.ART.hud_lantern_oil);
@@ -280,13 +282,15 @@ test('WebP failures retry preserved originals once and settle even when both are
   images[0].onload();
   const approvedMap = images.find(i=>i.src.includes('/overworld_approved_v2.webp'));
   approvedMap.onerror();
-  assert.ok(images.some(i=>i.src.includes('/overworld_ukiyoe_v3.webp')),'failed approved map queues old-map fallback while on the map');
+  assert.ok(!images.some(i=>/overworld_(ukiyoe_v3|night_v2)/.test(i.src)),'failed map must not request retired raster');
   env.loadGameArt();
   for (const image of images) {
     if (image === images[0] || image === approvedMap) continue;
     image.onerror();
     if (image.src.includes('/vfx/')) {
       assert.ok(image.src.split('?')[0].endsWith(/\/vfx\/raster\/(?:dragon_|katana_l1)/.test(image.src) ? '.webp' : '.svg'));
+    } else if(/assets\/img\/(?:enemies\/(?:ghost|runner|tank|shooter|mis)\/|stages\/night-town\/(?:objects|tiles|props)\/|scenery\/|player_|map_)/.test(image.src)){
+      assert.ok(image.src.split('?')[0].endsWith('.webp')); // no retired fallback
     } else {
       assert.ok(image.src.split('?')[0].endsWith('.png'));
       image.onload();
@@ -345,29 +349,35 @@ test('foxfire exposes separate orbit, attack and Lv5 dragon asset slots',()=>{
   assert.equal(images.length,before+1);assert.ok(images.at(-1).src.includes('/vfx/raster/fire_orbit_l4.webp'));
 });
 
-test('legacy movement, posture and landmark images still ship WebP and PNG fallback files',()=>{
+test('current result and landmark images ship WebP without retired PNG fallback',()=>{
   const {env,images}=loadAssets();env.loadGameArt();
   for(const image of images) image.onload();
   const extra=images.filter(i=>/_v[123]/.test(i.src) && !/player_(idle|walk_left|walk_right|dash|hurt|attack)_v2/.test(i.src) && !/overworld_approved_v2/.test(i.src));
-  assert.equal(extra.length,11,'old overworld image is not downloaded without an approved-map failure');
-  for(const i of extra){assert.ok(fs.existsSync(i.src.split('?')[0]),i.src);i.onerror();assert.ok(fs.existsSync(i.src.split('?')[0]),i.src);i.onload();}
+  assert.equal(extra.length,5,'retired dash and map backgrounds are not downloaded');
+  for(const i of extra){const original=i.src;assert.ok(fs.existsSync(original.split('?')[0]),original);i.onerror();if(/player_|map_/.test(original))assert.equal(i.src,original);assert.ok(fs.existsSync(i.src.split('?')[0]),i.src);i.onload();}
   assert.ok(env.ART.player_kneel_v1);assert.ok(env.ART.boss_motion_v1);assert.ok(env.ART.map_rain_port_v1);
 });
 
-test('all six woodblock yokai and their motion atlases load with original fallback',()=>{
+test('five common woodblock mobs use only canonical static and motion assets; retired fallback never loads',()=>{
   const {env,images}=loadAssets();env.loadGameArt();
   for(const image of images) image.onload();
-  for(const kind of ['ghost','runner','tank','shooter','mis','boss']){
-    for(const name of [kind,kind+'_motion_v1']){
-      const path='assets/img/yokai/'+name+'.webp';
+  for(const kind of ['ghost','runner','tank','shooter','mis']){
+    for(const role of ['sprite__idle','motion-sheet']){
+      const path='assets/img/enemies/'+kind+'/'+kind+'__'+role+'.webp';
       const image=images.find(img=>img.src.split('?')[0]===path);
-      assert.ok(image,name+' must load from the ink collection');
+      assert.ok(image,path);
       const bytes=fs.readFileSync(path);
       assert.equal(bytes.toString('ascii',0,4),'RIFF');
       assert.equal(bytes.toString('ascii',8,12),'WEBP');
       image.onerror();
-      assert.equal(image.src,'assets/img/'+name+'.png');
+      assert.equal(image.src,path);
+      assert.ok(!fs.existsSync('assets/img/yokai/'+kind+(role==='motion-sheet'?'_motion_v1':'')+'.webp'));
     }
+  }
+  for(const name of ['boss','boss_motion_v1']){
+    const image=images.find(img=>img.src.split('?')[0]==='assets/img/yokai/'+name+'.webp');
+    assert.ok(image,name);
+    image.onerror();assert.equal(image.src,'assets/img/'+name+'.png');
   }
 });
 

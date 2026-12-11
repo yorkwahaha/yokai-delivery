@@ -375,6 +375,6 @@
   const root = typeof window === "object" ? window : null;
   if (typeof module === "object" && module.exports) module.exports = {createDiagnostics,allowedHost,monitorResources,mountPanel,registerParticleSource};
   if (!root || !allowedHost(root.location?.hostname) ||
-      new URLSearchParams(root.location.search).get("perf") !== "1") return;
+      (new URLSearchParams(root.location.search).get("perf") !== "1" && root.DEV_MODE?.hd2dLabVersion?.(root.location)!=="v07")) return;
   root.PORT_PERF = {createDiagnostics, monitorResources:()=>monitorResources(root), clock, mountPanel, registerParticleSource};
 })();

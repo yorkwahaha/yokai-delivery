@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
 
-const URL = 'assets/img/rain-port/ground_stone_wood_transition_v2.webp';
+const RETIRED_URL = 'assets/img/rain-port/ground_stone_wood_transition_v2.webp';
+const URL = 'assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp';
 const SOURCE = 'art/stage2-rain-port/scene/G_stone_wood_transition_v2.webp';
 const SHA = '8ba771c198b48fb601cfc3893d702c8e9540c11b3bf3b11e02def9ea91648215';
 const SY = 253;
@@ -81,7 +82,13 @@ function transitionDraws(r, transition) {
 }
 
 test('runtime bytes match the approved v2 and the service worker revision', () => {
-  assert.equal(sha(URL), SHA);
+  const inventory=JSON.parse(fs.readFileSync('docs/ASSET_INVENTORY.json','utf8'));
+  const retired=inventory.retired.find(x=>x.path===RETIRED_URL);
+  assert.equal(retired?.sha256,SHA);
+  assert.ok(!fs.existsSync(RETIRED_URL));
+  if(fs.existsSync(retired.archive))assert.equal(sha(retired.archive),SHA);
+  const canonical=inventory.files.find(x=>x.path===URL);
+  assert.equal(sha(URL),canonical.sha256);
   // SOURCE is an optional ignored review master, not a required checkout
   // asset. The shipping runtime byte hash is the canonical contract.
   const productionStatements=fs.readFileSync('js/assets.js','utf8')
@@ -89,7 +96,7 @@ test('runtime bytes match the approved v2 and the service worker revision', () =
   assert.ok(!productionStatements.includes(SOURCE),
     'release loader must never fetch ignored authoring masters');
   const sw = fs.readFileSync('service-worker.js', 'utf8');
-  assert.match(sw, new RegExp('"' + URL + '"\\s*:\\s*"' + SHA.slice(0, 24) + '"'));
+  assert.match(sw, new RegExp('"' + URL + '"\\s*:\\s*"' + canonical.sha256.slice(0, 24) + '"'));
 });
 
 test('both horizontal seams crop the blend band and keep the world x phase', () => {

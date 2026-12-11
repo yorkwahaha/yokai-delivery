@@ -466,7 +466,7 @@ window.AUDIO = (() => {
         gain.disconnect?.();
         options.onended?.(source);
       };
-      options.onstart?.(source);source.start();
+      options.onstart?.(source,gain);source.start();
     }).catch(()=>{ if (current()) options.onerror?.(); });
     return true;
   }
@@ -569,6 +569,7 @@ window.AUDIO = (() => {
   }
 
   function beginWordSpeech(duck = true) {
+    if(portShoreVoice)api.stopPortShoreWave();
     stopWord(!duck);
     const nonce = ++wordSpeechNonce;
     if (duck) setWordDucking(true);
@@ -1094,10 +1095,33 @@ window.AUDIO = (() => {
 
   // One cached contact-noise buffer; no extra media files or network requests.
   let impactNoise = null, lastImpactAudioAt = -10;
+  let portShoreVoice=null,portShoreUnavailable=false;
+  function portShoreCanStart() {
+    return !portShoreUnavailable && !muted && !suspended && !wordDucking && !pauseDucking && !modalDucking &&
+      !wordSource && !wordClip && !window.speechSynthesis?.speaking &&
+      ctx?.state==="running" && ctx.currentTime-lastImpactAudioAt>=.32;
+  }
   const legacyStageCueLast = new Map();
   const stageCuePitch = { "hyakki-kyoto": 650, "snow-temple": 1000, "spirit-ferry": 415, yomi: 315 };
   // 5. 戰鬥打擊音效
   const api = {
+    playPortShoreWave(volume,canPlay) {
+      if(!portShoreCanStart()||portShoreVoice)return false;
+      return playBuffer('assets/audio/sfx/stages/rain-port/rain-port__shore-impact.mp3',volume,{
+        isCurrent:()=>portShoreCanStart()&&canPlay(),
+        onstart:(source,gain)=>{portShoreVoice={source,gain};},
+        onended:source=>{if(portShoreVoice?.source===source)portShoreVoice=null;},
+        onerror:()=>{portShoreUnavailable=true;}
+      });
+    },
+    stopPortShoreWave() {
+      if(!portShoreVoice)return;
+      const {source,gain}=portShoreVoice;
+      portShoreVoice=null;
+      const now=ctx.currentTime;
+      gain.gain.setTargetAtTime(0,now,.012);
+      try {source.stop(now+.06);} catch {}
+    },
     stageEncounterCue(stageId, event, actor) {
       const pitch = stageCuePitch[stageId];
       if (!pitch) return;
@@ -1968,6 +1992,18 @@ window.AUDIO = (() => {
     };
   });
 
+  // Single short UI warning, called by the simulation clock (no wall-clock timers).
+  api.harborTsunamiBeep = (index=0) => {
+    if(muted||suspended)return;
+    const ac=getCtx();if(!ac||ac.state==="suspended")return;
+    const now=ac.currentTime,osc=ac.createOscillator(),gain=ac.createGain();
+    osc.type="triangle";osc.frequency.setValueAtTime(index===2?1175:880,now);
+    gain.gain.setValueAtTime(.001,now);
+    gain.gain.exponentialRampToValueAtTime(.19,now+.012);
+    gain.gain.exponentialRampToValueAtTime(.001,now+.19);
+    osc.connect(gain);gain.connect(output(ac));osc.start(now);osc.stop(now+.2);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  };
   const needleBurstPath = "assets/audio/sfx/skills/needle/needle__burst__lv05.mp3";
   let lastNeedleBurst = -Infinity;
   let needleBurstUnavailable = false;

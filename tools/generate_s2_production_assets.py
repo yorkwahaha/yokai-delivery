@@ -616,7 +616,7 @@ def build_buildings():
             "id": "building_port_tavern",
             "name": "港町海潮酒肆",
             "desc": "港埠水手酒館居酒屋，和風雙層木造，杉玉草球與暖色紅燈籠",
-            "src": "assets/img/house_tavern.png",
+            "src": ".cleanup-archive/images/assets/img/house_tavern.png",
             "target_size": (447, 421),
             "foot_anchor": (223, 413),
             "display_size": (447, 421),
@@ -627,7 +627,7 @@ def build_buildings():
             "id": "building_wharf_shop",
             "name": "碼頭乾貨雜糧商屋",
             "desc": "港市老字號町屋商號，掛和紙暖簾，屋簷深沉瓦當",
-            "src": "assets/img/house_shop.png",
+            "src": ".cleanup-archive/images/assets/img/house_shop.png",
             "target_size": (471, 425),
             "foot_anchor": (235, 425),
             "display_size": (471, 425),
@@ -759,7 +759,7 @@ def build_props():
         {
             "id": "prop_port_lantern",
             "name": "港町木柱紙燈籠",
-            "src": "assets/img/prop_lantern.png",
+            "src": ".cleanup-archive/images/assets/img/prop_lantern.png",
             "size": (162, 274),
             "foot_anchor": (81, 270),
             "display_size": (162, 274),
@@ -767,7 +767,7 @@ def build_props():
         {
             "id": "prop_rain_splash_ripple",
             "name": "雨滴漣漪水花波紋",
-            "src": "assets/img/rain-port/vfx_rain_splash_ripple.webp",
+            "src": "assets/img/stages/rain-port/scene/rain-port__rain-splash-ripple.webp",
             "size": (128, 128),
             "foot_anchor": (64, 128),
             "display_size": (128, 128),
@@ -978,7 +978,7 @@ def build_qa_mosaics_and_metrics(tiles_manifest, buildings_manifest, props_manif
         entities.append({"type": "prop", "img": p_img, "foot_x": px, "foot_y": py, "anchor_x": ax, "anchor_y": ay, "label": p_entry["name"]})
 
     shiome_path = ROOT / "art/stage2-rain-port/characters/E_shiome_idle.png"
-    ikari_path  = ROOT / "art/stage2-rain-port/characters/B_ikari_idle.png"
+    ikari_path  = ROOT / "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__idle.png"
     if shiome_path.exists():
         s_img = Image.open(shiome_path).convert("RGBA")
         entities.append({"type": "enemy", "img": s_img, "foot_x": 920, "foot_y": 740, "anchor_x": 125, "anchor_y": 205, "label": "潮目小僧 (Shiome)"})

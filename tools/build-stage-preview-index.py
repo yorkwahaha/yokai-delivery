@@ -277,7 +277,7 @@ def build_scale_comparison_image():
     start_x = (canvas_w - (5 * col_w + 4 * col_gap)) // 2
 
     # Preload Player
-    player_src = "assets/img/player.png"
+    player_src = "assets/img/player_idle_v2.webp"
     player_img = None
     if os.path.exists(player_src):
         player_img = Image.open(player_src).convert("RGBA")
@@ -288,7 +288,7 @@ def build_scale_comparison_image():
         {
             "num": 2, "name": "雨夜港町", "id": "stage2-rain-port",
             "minion": {"path": "art/stage2-rain-port/characters/E_shiome_idle.png", "name": "潮目小僧 (Shiome)", "status": "APPROVED", "scale_note": "原高 193px (主角的 57%)"},
-            "boss": {"path": "art/stage2-rain-port/characters/B_ikari_idle.png", "name": "碇海坊主 (Ikari)", "status": "APPROVED", "scale_note": "原高 318px (寬 350px 威壓感足)"},
+            "boss": {"path": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__idle.png", "name": "碇海坊主 (Ikari)", "status": "APPROVED", "scale_note": "原高 318px (寬 350px 威壓感足)"},
             "building": {"path": "art/stage2-rain-port/scene/H_port_warehouse.png", "name": "港口倉庫 (H_port_warehouse)", "status": "CANDIDATE", "scale_note": "尺寸 474×420, 雙扉大門寬度足以容納快遞通行"},
             "prop": None
         },

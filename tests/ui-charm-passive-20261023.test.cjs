@@ -10,13 +10,13 @@ const vm = require('node:vm');
 
 const ROOT = path.join(__dirname, '..');
 const CHARM_IDS = ['power','step','gather','cadence','reach','guard'];
-const PASSIVE_IDS = ['shield','dmg','rate','crit','spd','dash','oil_max','mag'];
+const PASSIVE_IDS = ['shield','dmg','rate','crit','spd','dash','oil_max','mag','oil_heal'];
 const ART = [
-  ...CHARM_IDS.map(id => 'assets/img/ui/charm-passive/hud_omamori_' + id + '.webp'),
-  ...PASSIVE_IDS.map(id => 'assets/img/ui/passive/hud_passive_' + id + '.webp')
+  ...CHARM_IDS.map(id => 'assets/img/ui/charm-passive/b11/omamori_' + id + '.webp'),
+  ...PASSIVE_IDS.map(id => 'assets/img/ui/b13/passive_' + id + '.webp')
 ];
 
-test('14 款不同圖示均為真正 RIFF/WEBP，不接受 JPEG 換副檔名', () => {
+test('現役 B11/B13 共15款不同圖示均為真正 RIFF/WEBP，不接受 JPEG 換副檔名', () => {
   const hashes = [];
   for (const rel of ART) {
     const data = fs.readFileSync(path.join(ROOT, rel));

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { makeBatch, flushBatch } from './batches.mjs';
-import { K, C, Pass, FLOOR_CLEARANCE, placeSprite, coldTextureCandidates, hintSpriteBatches, visualProfile, visualStyleId, Visual, visualMask, Candidate, candidateMask, sceneDepthCue, lanternPulse, depthProfile, depthProtection } from './contract.mjs';
+import { K, C, Pass, FLOOR_CLEARANCE, placeSprite, coldTextureCandidates, hintSpriteBatches, visualProfile, visualStyleId, Visual, visualMask, Candidate, candidateMask, sceneDepthCue, lanternPulse, depthProfile, depthProtection, rainPortReefMist } from './contract.mjs';
 import { environment } from './environment.mjs';
 
 const SLOTS = 8, CAPACITY = 2048;
@@ -9,7 +9,8 @@ const MiB = 1024 * 1024;
 const order = (a,b) => a.pass-b.pass || a.depth-b.depth || a.order-b.order;
 const isSolid = row => row.key && (row.pass===Pass.floor || row.kind==='building' || row.kind==='shop' || row.kind==='shrine' || row.kind==='scenery');
 const characterKinds = new Set(['player','enemy','boss','actor-detail','player-detail','shikigami']);
-const paintedActors = new Set(['boss','cargo','player-detail','actor-detail']);
+const paintedActors = new Set(['boss','cargo','player-detail','actor-detail','port-house-art']);
+const fightProtection=(point)=>`min(smoothstep(165.,300.,distance(${point},drPlayer)),smoothstep(195.,340.,distance(${point},drBoss)))`;
 
 // The same world-position wash is applied to floor and scenery only.
 function atmosphereMaterial(shader,air){
@@ -20,7 +21,7 @@ function atmosphereMaterial(shader,air){
     if(drStrength.x>0.){
       vec2 p=drWorld.xz;
       vec2 protectedPoint=mix(p,drAnchor.xy,drAnchor.z);
-      float protect=min(smoothstep(165.,300.,distance(protectedPoint,drPlayer)),smoothstep(195.,340.,distance(protectedPoint,drBoss)));
+      float protect=${fightProtection('protectedPoint')};
       float depth=(p.y-drCamera.y)*.60/max(1.,drCamera.w);
       float far=smoothstep(drBand.x,drBand.y,-depth);
       float near=smoothstep(.24,.54,depth);
@@ -31,7 +32,7 @@ function atmosphereMaterial(shader,air){
     }
     #include <opaque_fragment>`);
 }
-function terrainMaterial(material,strength,air){
+function terrainMaterial(material,strength,air,wet=null){
   material.onBeforeCompile=shader=>{
     shader.uniforms.reliefStrength=strength;
     shader.fragmentShader='uniform float reliefStrength;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -42,9 +43,72 @@ function terrainMaterial(material,strength,air){
         float slope=dot(a-b,vec3(.2126,.7152,.0722));
         diffuseColor.rgb*=1.+clamp(slope*2.3,-.27,.32)*reliefStrength;
       }`);
+    if(wet){
+      Object.assign(shader.uniforms,{portWet:wet.strength,portBank:wet.bank,portLamp:wet.lamp,portWater:wet.water,portTime:wet.time,portNight:wet.night,
+        portMist:wet.mist,portMistTime:wet.mistTime,portMistTint:wet.mistTint});
+      // Larger rolling swells in world coordinates; the 12px gutter
+      // covers all samples. Keep all walkable land stationary.
+      shader.fragmentShader='uniform float portWater; uniform float portTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        #ifdef USE_MAP
+          if(portWater>0.){
+            float distanceToBank=max(portBank.x-drWorld.z,drWorld.z-portBank.y);
+            float moving=smoothstep(8.,42.,distanceToBank);
+            vec2 p=drWorld.xz;
+            vec2 offset=vec2(sin(p.y*.017+portTime*1.85+sin(p.x*.006)*.6)*7.5,sin(p.x*.012-p.y*.007-portTime*1.55)*5.5);
+            diffuseColor*=texture2D(map,vMapUv+offset*vec2(1.,-1.)*moving/vec2(textureSize(map,0)));
+          }else{
+            #include <map_fragment>
+          }
+        #endif`);
+      // Keep the entire walkable surface untouched. The underwater side of
+      // the quay receives a soft contact shade, while distant sea recedes.
+      // Use the existing illustrated texture as the wetness mask. No extra
+      // surface, reflection target, synthetic puddle shapes or texture uploads.
+      shader.fragmentShader='uniform float portWet; uniform vec3 portBank; uniform float portLamp; uniform float portNight; uniform float portMist; uniform float portMistTime; uniform vec3 portMistTint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        if(portWater>0.){
+          float distanceToBank=max(portBank.x-drWorld.z,drWorld.z-portBank.y);
+          float sea=smoothstep(0.,5.,distanceToBank);
+          float shore=1.-smoothstep(0.,44.,distanceToBank);
+          float farWater=smoothstep(90.,470.,distanceToBank);
+          outgoingLight*=1.-sea*(.20*shore+.12*farWater);
+          outgoingLight+=sea*(1.-shore)*smoothstep(.08,.38,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)))*vec3(.004,.012,.022);
+        }
+        if(portWet>0.){
+          float z=drWorld.z;
+          float land=smoothstep(portBank.x,portBank.x+14.,z)*(1.-smoothstep(portBank.y-12.,portBank.y,z));
+          float wood=smoothstep(portBank.z-18.,portBank.z+18.,z);
+          float value=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+          float glaze=smoothstep(.035,.32,value);
+          vec2 delta=(drWorld.xz-drPlayer)/vec2(135.,210.);
+          float lamp=exp(-dot(delta,delta)*1.8)*portLamp;
+          float amount=land*portWet;
+          outgoingLight*=1.-amount*(.15+.07*wood)*(1.-glaze);
+          outgoingLight+=amount*glaze*(vec3(.034,.050,.070)*(1.-.35*wood)+vec3(.115,.066,.023)*lamp*(1.-.42*portNight));
+          if(portNight>0.){
+            outgoingLight*=1.-amount*(.11-.07*glaze);
+            outgoingLight+=amount*glaze*glaze*vec3(.004,.014,.023);
+          }
+        }
+        if(portNight>0.){
+          float landEdge=min(drWorld.z-portBank.x,portBank.y-drWorld.z);
+          if(landEdge>=0.)outgoingLight*=1.-.13*(1.-smoothstep(0.,35.,landEdge));
+        }
+        if(portMist>0.){
+          vec2 p=drWorld.xz;
+          float offshore=max(portBank.x-p.y,p.y-portBank.y);
+          if(offshore>14.){
+            float edge=smoothstep(14.,105.,offshore);
+            float far=smoothstep(60.,430.,offshore);
+            float wisps=.77+.15*sin(p.x*.005+p.y*.021-portMistTime*.30)+.08*sin(p.x*.011-p.y*.008+portMistTime*.14);
+            float veil=edge*(.08+.23*far)*wisps*${fightProtection('p')};
+            outgoingLight=mix(outgoingLight,portMistTint,veil);
+          }
+        }
+        #include <opaque_fragment>`);
+    }
     atmosphereMaterial(shader,{...air,anchor:{value:new T.Vector3()}});
   };
-  material.customProgramCacheKey=()=> 'v05dr-terrain';return material;
+  material.customProgramCacheKey=()=>wet?'v07-port-water-mist':'v05dr-terrain';return material;
 }
 function sceneryMaterial(material,air){
   const haze={value:0},anchor={value:new T.Vector3(0,0,1)};
@@ -57,7 +121,7 @@ function sceneryMaterial(material,air){
   };
   material.customProgramCacheKey=()=> 'v05dr-scenery';return material;
 }
-function spriteMaterial(empty, lighting) {
+function spriteMaterial(empty, lighting, port) {
   const material = new T.MeshBasicMaterial({map:empty,transparent:true,alphaTest:.025,
     depthWrite:false,side:T.FrontSide});
   const maps = Array.from({length:SLOTS},()=>({value:empty}));
@@ -65,24 +129,61 @@ function spriteMaterial(empty, lighting) {
     maps.forEach((map,i)=>{shader.uniforms['spriteMap'+i]=map;});
     shader.uniforms.inkBase=lighting.base;
     shader.uniforms.inkGain=lighting.gain;
+    if(port)shader.uniforms.portMistTint=port.mistTint;
     shader.vertexShader =
       'attribute vec4 atlasRect; attribute vec4 spriteUV; attribute vec3 spriteStyle; flat varying float slot; varying vec3 style;\n'+
       shader.vertexShader.replace('#include <uv_vertex>',
         '#include <uv_vertex>\nslot=atlasRect.x; style=spriteStyle; vMapUv=spriteUV.xy+vMapUv*spriteUV.zw;');
     const declarations = maps.map((_,i)=>'uniform sampler2D spriteMap'+i+';').join('\n');
     const sample = maps.map((_,i)=>(i?'else ':'')+'if(slot<'+(i+.5)+') diffuseColor*=textureGrad(spriteMap'+i+',vMapUv,dx,dy);').join('\n');
-    shader.fragmentShader = 'flat varying float slot; varying vec3 style; uniform vec3 inkBase; uniform vec3 inkGain;\n'+declarations+'\n'+
+    shader.fragmentShader = 'flat varying float slot; varying vec3 style; uniform vec3 inkBase; uniform vec3 inkGain;\n'+
+      (port?'uniform vec3 portMistTint;\n':'')+declarations+'\n'+
       shader.fragmentShader.replace('#include <map_fragment>',
         'vec2 dx=dFdx(vMapUv),dy=dFdy(vMapUv);\n'+sample+
         '\ndiffuseColor.a*=style.x; '+
         'if(style.z>=0.) diffuseColor.rgb*=inkBase+style.z*inkGain; ' +
+        (port?`if(style.z < -1.5) {
+          if(style.z > -3.5) diffuseColor.rgb*=style.z < -2.5 ? vec3(.78,.87,.95) : vec3(.86,.93,.99);
+          diffuseColor.rgb=mix(diffuseColor.rgb,portMistTint,style.y);
+        }else `:'')+
         'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),style.y);');
   };
-  material.customProgramCacheKey = () => 'v05c-sprites-8';
+  material.customProgramCacheKey = () => port?'v07-port-sprites-8-mist':'v05c-sprites-8';
   return {material,maps};
 }
 
-export function createWorld(canvas) {
+// B2.5R1 only: shade the original painted pixels, never the separate sign.
+function portHouseMaterial(material,port){
+  const tone={value:new T.Vector3()};
+  material.userData.portHouseTone=tone;
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.portHouseTone=tone;
+    shader.uniforms.portMistTint=port.mistTint;
+    shader.fragmentShader='uniform vec3 portHouseTone; uniform vec3 portMistTint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      vec3 ink=diffuseColor.rgb;
+      float luma=dot(ink,vec3(.2126,.7152,.0722));
+      vec2 texel=1./vec2(textureSize(map,0));
+      vec4 adj=texture2D(map,clamp(vMapUv+texel,vec2(0.),vec2(1.)));
+      float paper=clamp(luma-dot(adj.rgb,vec3(.2126,.7152,.0722)),-.055,.055)*adj.a;
+      // Retain the raster's own grain and ink, without synthetic noise or blur.
+      ink+=paper*.20;
+      float dark=1.-smoothstep(.025,.30,luma);
+      ink*=mix(vec3(.83,.89,1.01),vec3(.94,.97,1.02),1.-dark);
+      float baseShade=(1.-smoothstep(.015,.22,vMapUv.y))*.19;
+      ink*=1.-baseShade;
+      float warm=portHouseTone.x;
+      float warmPigment=smoothstep(.015,.19,ink.r-ink.b)*smoothstep(.08,.48,luma);
+      ink+=vec3(.115,.063,.018)*warmPigment*(.40+.60*warm);
+      ink+=vec3(.055,.031,.010)*warm*smoothstep(.08,.65,luma);
+      ink=mix(ink,vec3(.20,.28,.36),portHouseTone.y*.12);
+      ink=mix(ink,portMistTint,portHouseTone.z*smoothstep(.30,.75,vMapUv.y)*(1.-warmPigment));
+      diffuseColor.rgb=clamp(ink,0.,1.);`);
+  };
+  material.customProgramCacheKey=()=> 'v07-port-house-mist';
+  return material;
+}
+
+export function createWorld(canvas,{portReview=false}={}) {
   const renderer = new T.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:'high-performance'});
   const gl = renderer.getContext();
   renderer.shadowMap.enabled = true;
@@ -106,6 +207,8 @@ export function createWorld(canvas) {
   let styleId='original',palette=visualProfile(styleId);
   const lighting={base:{value:new T.Vector3(...palette.actorBase)},gain:{value:new T.Vector3(...palette.actorGain)}};
   const terrainRelief={value:0};
+  const wet=portReview?{strength:{value:0},bank:{value:new T.Vector3()},lamp:{value:0},water:{value:0},time:{value:0},night:{value:0},
+    mist:{value:0},mistTime:{value:0},mistTint:{value:new T.Vector3(.105,.154,.213)}}:null;
   const air={strength:{value:new T.Vector3()},tint:{value:new T.Vector3()},band:{value:new T.Vector2()},camera:{value:new T.Vector4()},player:{value:new T.Vector2()},boss:{value:new T.Vector2()}};
   function setStyle(id) {
     const next=visualStyleId(id);
@@ -201,7 +304,7 @@ export function createWorld(canvas) {
     batch.mesh.visible=true;
     for(const [alphaTest,transparent] of [[0,false],[.12,true]]) {
       const material=new T.MeshLambertMaterial({map:empty,alphaTest,transparent,side:T.DoubleSide});
-      if(!transparent)terrainMaterial(material,terrainRelief,air);else sceneryMaterial(material,air);
+      if(!transparent)terrainMaterial(material,terrainRelief,air,wet);else sceneryMaterial(material,air);
       material.forceSinglePass=true;
       const mesh=new T.Mesh(plane,material);
       mesh.castShadow=transparent;mesh.receiveShadow=true;scene.add(mesh);warmMeshes.push(mesh);
@@ -254,7 +357,10 @@ export function createWorld(canvas) {
         mesh.castShadow = row.kind !== 'terrain';
         scene.add(mesh);
         if (row.kind === 'terrain') {
-          terrainMaterial(mesh.material,terrainRelief,air);
+          // Crop the real neighboring texels in the gutter, not the geometry.
+          // Linear filtering now samples across the shared world edge.
+          if(row.box.u!=null){map.offset.set(row.box.u,1-row.box.v-row.box.vh);map.repeat.set(row.box.uw,row.box.vh);}
+          terrainMaterial(mesh.material,terrainRelief,air,wet);
           mesh.rotation.x = -Math.PI/2;
           mesh.position.set(row.x,0,row.z);
         } else {
@@ -324,9 +430,12 @@ export function createWorld(canvas) {
     const p=placementFor(row);
     batch.mesh.setMatrixAt(i,matrix);
     batch.uv.setXYZW(i,p.u,p.v,p.uw,p.vh);
-    const warmth=lit?lightAt(row,meta):-1;
+    const reef=wet&&row.kind==='port-coast-rock';
+    const reefMist=reef&&wet.mist.value?rainPortReefMist(row.x,row.z,meta.portBank,
+      meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ):0;
+    const warmth=reef?(wet.night.value?(row.portHighReef?-3:-2):-4):(lit?lightAt(row,meta):-1);
     const alpha=row.kind==='lantern-glow'&&(meta.candidateMask&Candidate.motion)?row.alpha*lanternPulse(meta.ambientTime,row.x,row.z):row.alpha;
-    batch.style.setXYZ(i,alpha,row.white||0,warmth);
+    batch.style.setXYZ(i,alpha,reef?reefMist:row.white||0,warmth);
     batch.mesh.geometry.attributes.atlasRect.setX(i,slot);
   }
   function putPortrait(row,meta,sequence) {
@@ -334,6 +443,7 @@ export function createWorld(canvas) {
     let entry=portraits.get(key);
     if(!entry) {
       const material=new T.MeshBasicMaterial({map:empty,transparent:true,depthWrite:false,alphaTest:.025});
+      if(wet&&row.kind==='port-house-art')portHouseMaterial(material,wet);
       const mesh=new T.Mesh(plane,material);
       mesh.matrixAutoUpdate=false;
       scene.add(mesh);
@@ -348,6 +458,13 @@ export function createWorld(canvas) {
     mesh.material.opacity=row.alpha;
     const w=lightAt(row,meta);
     if(characterKinds.has(row.kind))mesh.material.color.setRGB(palette.actorBase[0]+palette.actorGain[0]*w,palette.actorBase[1]+palette.actorGain[1]*w,palette.actorBase[2]+palette.actorGain[2]*w);
+    const houseTone=mesh.material.userData.portHouseTone;
+    if(houseTone){
+      const warm=Math.min(1,w*(1-meta.lampOut)*2.2);
+      const far=Math.max(0,Math.min(1,(meta.camera.z-row.z-110)/380));
+      const guard=depthProtection(row.x,row.z,meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ);
+      houseTone.value.set(warm,far*guard,wet.mist.value*far*guard*.16);
+    }
     mesh.renderOrder=sequence;
     mesh.visible=true;
   }
@@ -355,7 +472,7 @@ export function createWorld(canvas) {
     let batch = batches[index];
     if (!batch || needed > batch.capacity) {
       const capacity = Math.min(CAPACITY, 2 ** Math.ceil(Math.log2(Math.max(32, needed))));
-      const {material,maps} = batch ? {material:batch.mesh.material,maps:batch.maps} : spriteMaterial(empty,lighting);
+      const {material,maps} = batch ? {material:batch.mesh.material,maps:batch.maps} : spriteMaterial(empty,lighting,wet);
       if (batch) {
         batch.mesh.removeFromParent();
         batch.mesh.geometry.dispose();
@@ -413,6 +530,17 @@ export function createWorld(canvas) {
     meta.spaceStats={atmospheric:0,protected:0};
     meta.candidateMask=candidate;meta.ambientTime=performance.now()/1000;
     terrainRelief.value=candidate&Candidate.terrain?1:0;
+    if(wet){
+      const bank=meta.portBank;
+      wet.strength.value=meta.stage==='rain-port'&&bank&&meta.portWet===true?1:0;
+      if(bank)wet.bank.value.set(bank.minY,bank.maxY,bank.maxY-Math.min(220,Math.max(120,Math.round((bank.maxY-bank.minY)*.30))));
+      wet.lamp.value=Math.max(0,Math.min(1,meta.oil))*(1-meta.lampOut);
+      wet.water.value=meta.stage==='rain-port'&&bank&&meta.portWater===true?1:0;
+      wet.night.value=meta.stage==='rain-port'&&bank&&meta.portNight===true?1:0;
+      wet.time.value=meta.portSeaTime??meta.time??0;
+      wet.mist.value=meta.stage==='rain-port'&&bank&&meta.portMist===true?1:0;
+      wet.mistTime.value=meta.portMistMotion===false?0:wet.time.value;
+    }
     const profile=depthProfile(meta.depthProfile);meta.depthProfile=profile.id;
     air.strength.value.set(profile.far,profile.near,profile.edge);air.tint.value.set(...profile.tint);air.band.value.set(profile.start,profile.end);
     air.camera.value.set(cam.x,cam.z,cam.width,cam.height);air.player.value.set(meta.playerX,meta.playerZ);air.boss.value.set(meta.bossX??meta.playerX,meta.bossZ??meta.playerZ);
@@ -535,7 +663,7 @@ export function createWorld(canvas) {
     return {prepareMs:ready-start,submitMs:performance.now()-ready,calls:renderer.info.render.calls,
       triangles:renderer.info.render.triangles,batches:index,instances:instanceCount,bufferBytes,allocatedSlots,uploaded,uploadBytes,uploadByKind,
       textureCount:textures.size,textureBytes,textureBudget,textureEvictions,reuploads,reuploadBytes,
-      solids:solids.size,shadowMap:!!sun.shadow.map,placement,visualStyle:styleId,visualMask:mask,candidateMask:candidate,spaceMask:0,depthProfile:profile.id,spaceStats:meta.spaceStats};
+      solids:solids.size,shadowMap:!!sun.shadow.map,placement,visualStyle:styleId,visualMask:mask,candidateMask:candidate,spaceMask:0,depthProfile:profile.id,spaceStats:meta.spaceStats,...(wet&&{portWet:wet.strength.value,portWater:wet.water.value,portNight:wet.night.value,portMist:wet.mist.value,portSeaTime:wet.time.value,portBank:wet.bank.value.toArray()})};
   }
   function trimTextures() {
     const retained=new Set([...replacements.values(),...[...solids.values()].map(row=>row.image)]

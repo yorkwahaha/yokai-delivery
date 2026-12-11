@@ -36,7 +36,7 @@ test('ASSET-REGISTRY 全遊戲正式類別與關卡 ID 已鎖定，禁止候選�
  assert.ok(registry.templates.enemy_sfx);
  assert.ok(registry.templates.voice);
  assert.equal(registry.stage_ids.length,8);
- assert.equal(registry.aliases.length,151);
+ assert.equal(registry.aliases.length,145); // unused mud alias retired
  assert.equal(inventory.totals.files,inventory.files.length);
  const paths=new Set();
  for(const item of registry.aliases){
@@ -46,9 +46,9 @@ test('ASSET-REGISTRY 全遊戲正式類別與關卡 ID 已鎖定，禁止候選�
   assert.match(item.sha256,/^[0-9a-f]{64}$/);
  }
 });
-test('ASSET-REGISTRY 151 份來源與正式檔雜湊相同，99 筆經審核路由作 live alias',()=>{
+test('ASSET-REGISTRY 145 份來源與正式檔雜湊相同，94 筆經審核路由作 live alias',()=>{
  const refs=Object.entries(routes.aliases);
- assert.equal(refs.length,99);
+ assert.equal(refs.length,94);
  const retiredAliases=new Set(['assets/img/vfx/raster/barrier_ground_45.webp','assets/audio/BGM.mp3',
   'assets/audio/BOSS.mp3','assets/audio/MAP.mp3',
   'assets/audio/sfx/barrier-lv5.mp3',
@@ -85,6 +85,8 @@ test('ASSET-REGISTRY 151 份來源與正式檔雜湊相同，99 筆經審核路�
   'assets/img/scenery/prop_sakura.webp',
   'assets/img/scenery/prop_torii.webp',
  ]);
+ for(const kind of ['ghost','runner','tank','shooter','mis'])for(const suffix of ['','_motion_v1'])retiredAliases.add('assets/img/yokai/'+kind+suffix+'.webp');
+ for(const item of registry.aliases.filter(x=>x.route&&x.source.startsWith('assets/img/rain-port/')))retiredAliases.add(item.source);
  const retiredCopies=new Set(['assets/img/ui/upgrade/illustrations/mut_fan.webp',
   'assets/img/vfx/boss-night-town/charge.webp','assets/img/vfx/boss-night-town/charge_aligned.webp',
   'assets/img/vfx/boss-night-town/slam.webp']);

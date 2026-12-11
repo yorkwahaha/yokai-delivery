@@ -61,10 +61,9 @@ window.RENDERER = (() => {
   }
   // Alpha 邊界只在素材製作時讀取；[sx,sy,w,h,腳底水平錨點]，不在每幀掃描像素。
   const FRAME_BOUNDS = {
-    player:[[6,4,197,340,103.5]],player_walk1:[[3,4,197,340,103.5]],player_walk2:[[2,4,199,340,103.5]],
     ghost:[[8,11,133,189,74.5]],runner:[[10,11,207,136,113.5]],boss:[[10,10,232,310,126.5]],
     mis:[[10,9,171,311,95.5]],tank:[[11,11,259,307,140]],shooter:[[9,11,182,178,99.5]],
-    player_dash_v1:[[101,22,1412,963,768]],player_win_v1:[[111,32,910,1462,512]],player_kneel_v1:[[159,87,953,1161,612]],
+    // Result portraits are now complete WebP images; use their actual dimensions.
     ghost_motion_v1:[[247,50,550,742,443.5],[1032,148,690,660,1330.5]],
     runner_motion_v1:[[26,198,820,492,443.5],[904,239,848,442,1330.5]],
     boss_motion_v1:[[16,42,871,778,443.5],[800,36,969,781,1330.5]],
@@ -76,7 +75,6 @@ window.RENDERER = (() => {
   };
   // 裁切座標以原稿為基準，發佈版 atlas 可縮圖，PNG 備援仍使用原尺寸。
   const FRAME_SOURCE_SIZE = {
-    player_dash_v1:[1536,1024],
     ...Object.fromEntries(['ghost','runner','boss','mis','tank','shooter'].map(k=>[k+'_motion_v1',[1774,887]])),
     map_night_town_v1:[1774,887],map_rain_port_v1:[1774,887]
   };
@@ -592,7 +590,7 @@ window.RENDERER = (() => {
 
   // Scenery uses one continuous actor path at EVERY angle (including 2D).
   // Contact shadows are painted on the floor before the upright sprites.
-  function drawDecorActor(actor, viewerY = null) {
+  function drawDecorActor(actor, viewerY = null, answerPads = null) {
     const chunk = actor.torii, tree = actor.tree;
     const tilt = tiltK() || 1;
     const tiltFactor = clamp((1 - tilt) / 0.4, 0, 1);
@@ -603,6 +601,7 @@ window.RENDERER = (() => {
       if (!img?.naturalWidth) return;
       const rect = img.sakuraSourceRect;
       const w = tree.width, h = w * (rect ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth);
+      if(coversAnswerPads(answerPads,tree.x,tree.y,w+Math.abs(Math.sin(tree.lean||0))*h*2,h,0))return;
       window.VIEWPORT.upright(ctx, tree.x, tree.y, () => {
         ctx.save();ctx.translate(tree.x, tree.y);
         if (tree.flip) ctx.scale(-1, 1);
@@ -616,6 +615,7 @@ window.RENDERER = (() => {
       const cx=chunk.x+chunk.w/2,cy=chunk.y+chunk.h/2,tw=150;
       // 神社鳥居屬直立硬體，不因距離或 2.5D tilt 拉高／壓扁。
       const th=Math.round(tw*(img.naturalHeight/img.naturalWidth));
+      if(coversAnswerPads(answerPads,cx,cy+36,tw,th,0))return;
       // Gate feet touch at cx±50, cy+36: use restrained contact shadows,
       // not the old huge 90×24 oval (which looked detached in overhead view).
       ctx.save();
@@ -635,6 +635,7 @@ window.RENDERER = (() => {
       const sw=114*factor;
       const depthFactor = viewerY == null ? 1 : (1 + tiltFactor * (0.08 - clamp((viewerY - tree.y) / 700, -0.3, 0.6) * 0.18));
       const sh=Math.round(sw*(img.naturalHeight/img.naturalWidth)*depthFactor);
+      if(coversAnswerPads(answerPads,tree.x,tree.y,sw,sh,0))return;
       ctx.save();ctx.fillStyle="rgba(0,0,0,0.28)";
       ctx.beginPath();ctx.ellipse(tree.x,tree.y-4,28,10,0,0,6.28);ctx.fill();
       ctx.restore();
@@ -658,6 +659,7 @@ window.RENDERER = (() => {
       const rect = img.sakuraSourceRect;
       const dh = dw * (rect ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth);
       const scaledTop = tree.y - dh;
+      if(coversAnswerPads(answerPads,tree.x,tree.y,dw,dh,0))return;
       window.VIEWPORT.upright(ctx, tree.x, tree.y, () => {
         drawStyledSceneryImage(ctx, img, tree.x - dw / 2, scaledTop, dw, dh, 1, "ancient-sakura",
           depth.blur, img.sakuraSourceRect);
@@ -1007,7 +1009,98 @@ window.RENDERER = (() => {
     };
   }
 
-  function paintPortBoundedTerrain(c, region, chunks, stoneTile, portBounds) {
+  // The approved port tiles are painted, not truly periodic. Keep the original
+  // image untouched and cache a world-periodic copy ONLY for HD-2D. The paired
+  // edge pixels converge to the same color; the interior is never resampled.
+  const portSeamTiles=new WeakMap();
+  function portSeamTile(image, horizontalOnly=false, edgeFraction=.085) {
+    if(!image?.naturalWidth || !image.naturalHeight)return image;
+    let variants=portSeamTiles.get(image);
+    if(!variants){variants=new Map();portSeamTiles.set(image,variants);}
+    const key=horizontalOnly+':'+edgeFraction;
+    if(variants.has(key))return variants.get(key);
+    const w=image.naturalWidth,h=image.naturalHeight,canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    const c=canvas.getContext('2d',{willReadFrequently:true});
+    if(!c?.getImageData||!c?.putImageData)return image;
+    c.drawImage(image,0,0);
+    const pixels=c.getImageData(0,0,w,h),data=pixels.data;
+    const blend=(a,b,t)=>{
+      t=t*t*(3-2*t)*.5;
+      for(let k=0;k<3;k++){
+        const av=data[a+k],bv=data[b+k];
+        data[a+k]=Math.round(av+(bv-av)*t);
+        data[b+k]=Math.round(bv+(av-bv)*t);
+      }
+    };
+    const fx=Math.max(1,Math.min(Math.round(w*edgeFraction),128,Math.floor(w/2)));
+    const fy=Math.max(1,Math.min(Math.round(h*edgeFraction),128,Math.floor(h/2)));
+    for(let y=0;y<h;y++)for(let x=0;x<fx;x++)blend((y*w+x)*4,(y*w+w-1-x)*4,1-x/fx);
+    if(!horizontalOnly)for(let x=0;x<w;x++)for(let y=0;y<fy;y++)blend((y*w+x)*4,((h-1-y)*w+x)*4,1-y/fy);
+    c.putImageData(pixels,0,0);variants.set(key,canvas);return canvas;
+  }
+  function forPortCliffs(left,right,minY,cliff,draw) {
+    if(!cliff?.naturalWidth)return;
+    const stride=520,cw=330,ch=Math.round(cw*cliff.naturalHeight/cliff.naturalWidth);
+    for(let slot=Math.floor((left-cw)/stride);slot<=Math.ceil((right+cw)/stride);slot++){
+      const hsh=((slot*2654435761)>>>0)%7;
+      if(hsh===3)continue;
+      draw(cliff,slot*stride+90+hsh*37,minY+8,cw,ch,slot);
+    }
+  }
+  // B2.6R1: align real reef silhouettes to the source sea tile grid, not the camera.
+  // One irregular near-shore band and a sparse offshore band interrupt the joins.
+  function forPortSeamReefs(view,minY,sea,art,draw) {
+    const tw=sea?.naturalWidth,th=sea?.naturalHeight;
+    if(!tw||!th||art?.length!==3||art.some(i=>!i?.naturalWidth||!i?.naturalHeight))return false;
+    const hash=(slot,salt)=>(((Math.imul(slot,2654435761)^Math.imul(salt,2246822519))>>>0)%997);
+    const offshoreY=Math.floor((minY-140)/th)*th;
+    for(let slot=Math.floor((view.left-380)/tw);slot<=Math.ceil((view.right+380)/tw);slot++){
+      const seamX=slot*tw;
+      for(let band=0;band<2;band++){
+        const n=hash(slot,band+13);
+        // Break up the row: skip a few shore seams and most offshore seams.
+        if(band===0?n%7===3:n%3!==0)continue;
+        const variant=((slot+band+hash(slot,5)%2)%3+3)%3;
+        const img=art[variant],w=(band===0?300:260)+(n%55);
+        const worldH=w*img.naturalHeight/img.naturalWidth;
+        const x=seamX+(n%49)-24;
+        // Offshore rocks straddle the horizontal join; near-shore feet stay in water.
+        const foot=band===0?minY-12-(n%39):Math.min(minY-12,offshoreY+worldH*.48);
+        if(x+w/2<view.left||x-w/2>view.right||foot<view.top||foot-worldH>view.bottom)continue;
+        draw(img,x,foot,w,worldH*(tiltK()||.60));
+      }
+    }
+    return true;
+  }
+  function forPortMixedReefs(view,minY,sea,cliff,art,draw) {
+    const tw=sea?.naturalWidth,th=sea?.naturalHeight;
+    if(!tw||!th||!cliff?.naturalWidth||!cliff.naturalHeight||
+        art?.length!==3||art.some(img=>!img?.naturalWidth||!img.naturalHeight))return false;
+    const offshoreY=Math.floor((minY-140)/th)*th;
+    const tilt=tiltK()||.60;
+    for(let slot=Math.floor((view.left-430)/tw);slot<=Math.ceil((view.right+430)/tw);slot++){
+      for(let band=0;band<2;band++){
+        const n=((Math.imul(slot,2654435761)^Math.imul(band+13,2246822519))>>>0)%997;
+        if(band===0?n%7===3:n%3!==0)continue;
+        const high=band===0?n%5<3:n%5===0;
+        const img=high?cliff:art[(n+band)%3];
+        const w=(high?224:153)+n%85;
+        const h=w*img.naturalHeight/img.naturalWidth;
+        const side=n%2===0?-1:1;
+        const offset=high?side*(4+n%43):side*(band===0?22+n%46:Math.round(tw*(.30+(n%13)*.009)));
+        const x=slot*tw+offset;
+        // The high silhouettes cross the main joins. Some low reefs sit
+        // well between grid lines, at different distances from shore.
+        const foot=band===0?minY-14-n%81:high?Math.min(minY-14,offshoreY+h*.57):
+          n%2===0?minY-36-n%81:offshoreY+24-n%138;
+        if(x+w/2<view.left||x-w/2>view.right||foot<view.top||foot-h>view.bottom)continue;
+        draw(img,x,foot,w,h*tilt,high);
+      }
+    }
+    return true;
+  }
+  function paintPortBoundedTerrain(c, region, chunks, stoneTile, portBounds, seamless=false, separateCliff=false) {
     const { minY, maxY } = portBounds;
     const { left, top, width, height } = region;
     const woodTile = portGroundPick("wood")();
@@ -1196,8 +1289,9 @@ window.RENDERER = (() => {
       tileImage(c, tile, groundLeft, y0, groundRight, y1, scale);
       c.restore();
     };
-    paintWholeBand(kitStonePick || stoneTile, minY, dockSeamY, stoneScale);
-    paintWholeBand(kitWoodPick || woodTile, dockSeamY, maxY);
+    const floorSource=tile=>seamless&&tile&&typeof tile!=='function'?portSeamTile(tile):tile;
+    paintWholeBand(floorSource(kitStonePick || stoneTile), minY, dockSeamY, stoneScale);
+    paintWholeBand(floorSource(kitWoodPick || woodTile), dockSeamY, maxY);
     // Draw the north edge only once as well; never once per chunk.
     if ((kitStonePick || stoneTile) && minY < top + height && minY + 28 > top) {
       c.save();
@@ -1229,23 +1323,16 @@ window.RENDERER = (() => {
         // 北側也是海：同一張真海面、同一世界格線連續鋪滿，崖岩作為獨立物件稀疏立在岸線，不平鋪成怪異色帶。
         const northEnd = Math.min(top + height, minY);
         c.save(); c.beginPath(); c.rect(left, top, width, northEnd - top); c.clip();
-        tileImage(c, sea, left, top, left + width, northEnd);
+        tileImage(c, seamless?portSeamTile(sea,false,.006):sea, left, top, left + width, northEnd);
         c.restore();
       }
-      if (cliff?.naturalWidth && top < minY + 40) {
-        const stride = 520, cw = 330, ch = Math.round(cw * cliff.naturalHeight / cliff.naturalWidth);
-        const s0 = Math.floor((left - cw) / stride), s1 = Math.ceil((left + width + cw) / stride);
-        for (let slot = s0; slot <= s1; slot++) {
-          const hsh = ((slot * 2654435761) >>> 0) % 7;
-          if (hsh === 3) continue; // 稀疏：約 1/7 空位
-          const cx = slot * stride + 90 + hsh * 37;
-          c.drawImage(cliff, cx - cw / 2, minY + 8 - ch, cw, ch);
-        }
+      if (!separateCliff && cliff?.naturalWidth && top < minY + 40) {
+        forPortCliffs(left,left+width,minY,cliff,(img,cx,foot,cw,ch)=>c.drawImage(img,cx-cw/2,foot-ch,cw,ch));
       }
       if (sea?.naturalWidth && top + height > maxY) {
         const southStart = Math.max(top, maxY);
         c.save(); c.beginPath(); c.rect(left, southStart, width, top + height - southStart); c.clip();
-        tileImage(c, sea, left, southStart, left + width, top + height);
+        tileImage(c, seamless?portSeamTile(sea,false,.006):sea, left, southStart, left + width, top + height);
         c.restore();
       }
     }
@@ -1276,8 +1363,9 @@ window.RENDERER = (() => {
           const twW = tw * tScale;
           const x0b = Math.floor((left - 120) / twW), x1b = Math.ceil((left + width + 240) / twW);
           for (let tx = x0b; tx < x1b; tx++) {
-            const img = s2TransHPick(tx, 0);
-            if (!img?.naturalWidth) continue;
+            const source = s2TransHPick(tx, 0);
+            if (!source?.naturalWidth) continue;
+            const img=seamless?portSeamTile(source,true):source;
             const dx0 = Math.round(tx * twW * (xf?.a || 1) + (xf?.e || 0)), dx1 = Math.round((tx + 1) * twW * (xf?.a || 1) + (xf?.e || 0));
             for (let off = 0; off < bandH; off += slice) {
               const edge = Math.min(off + slice, bandH - off);
@@ -1287,7 +1375,7 @@ window.RENDERER = (() => {
               const dy1 = Math.round((wy0 + slice) * (xf?.d || 1) + (xf?.f || 0));
               if (dx1 > dx0 && dy1 > dy0) {
                 c.globalAlpha = alpha;
-                c.drawImage(img, 0, syBase + (off / slice) * srcSlice, img.naturalWidth, srcSlice, dx0, dy0, dx1 - dx0, dy1 - dy0);
+                c.drawImage(img, 0, syBase + (off / slice) * srcSlice, img.naturalWidth||img.width, srcSlice, dx0, dy0, dx1 - dx0, dy1 - dy0);
                 if (img && img.__s2KitId) kitNoteDraw(img.__s2KitId);   // counted only on a REAL paint
               }
             }
@@ -1306,7 +1394,7 @@ window.RENDERER = (() => {
   // buildings: [{ id, path_webp, width, height, footAnchor: {x, y}, displaySize, status, x: null, y: null, _img, _loaded }]
   // props: [{ id, path_webp, width, height, footAnchor: {x, y}, displaySize, status, x: null, y: null, _img, _loaded }]
   // environment: [{ id, path_webp, width, height, footAnchor?, _img, _loaded }]
-  function drawS2BuildingsAndProps(c, chunks, viewLeft, viewRight, minY, maxY, elapsed, motion, world) {
+  function drawS2BuildingsAndProps(c, chunks, viewLeft, viewRight, minY, maxY, elapsed, motion, world, spatial = null) {
     const buildings = window.getS2Buildings?.() || [];
     const props = window.getS2Props?.() || [];
     const environment = window.getS2Environment?.() || [];
@@ -1355,7 +1443,28 @@ window.RENDERER = (() => {
 
     // Render props (south side, near maxY and beyond) - distribute along dock/sea edge
     // 過濾掉石燈籠/提燈/灯籠/beacon/stone_lantern/toro/lighthouse 等關鍵字；僅保留碼頭貨堆/船錨/繫船柱/船燈
-    const validProps = props.filter(p => !/lantern|lamp|toro|beacon|stone_lantern|lighthouse/i.test(p.id || ""));
+    const validProps = props.filter(p => !/lantern|lamp|toro|beacon|stone_lantern|lighthouse/i.test(p.id || "") && (!spatial || !/boat/.test(p.id||"")));
+    const pads=portAnswerPads(chunks);
+    if(spatial){
+      // Boats are not part of the cyclic land-prop slots. Keep the whole
+      // upright artwork, including its highest point and bob, below the quay.
+      const boat=props.find(p=>/boat/.test(p.id||"")&&p._loaded&&p._img?.naturalWidth);
+      if(boat){
+        const img=boat._img,stride=420;
+        for(let slot=Math.floor((viewLeft-150)/stride);slot<=Math.ceil((viewRight+150)/stride);slot++){
+          const hash=((slot*2654435761)>>>0)%11;
+          const px=slot*stride+110+(hash-5)*9;
+          const pw=116+hash%3*6,ph=pw*img.naturalHeight/img.naturalWidth;
+          const bob=spatial.portWater&&motion?Math.sin(elapsed*1.65+slot*1.37)*2.8:0;
+          const py=maxY+(ph+14)/tilt+hash%3*10;
+          if(world&&(px+pw/2<world.left||px-pw/2>world.right||
+              py+10<world.top||py+(-ph+bob)/tilt>world.bottom))continue;
+          if(coversAnswerPads(pads,px,py,pw,ph,bob,tilt))continue;
+          spatial.shadow(px,py+3,pw*.37,7,.24);
+          spatial.sprite(null,px,py,py,img,{dx:-pw/2,dy:-ph+bob,dw:pw,dh:ph},{kind:'port-water-boat',scaleX:hash%2?-1:1});
+        }
+      }
+    }
     if (validProps.length > 0) {
       const stride = 285;
       const first = Math.floor((viewLeft - 170) / stride);
@@ -1370,11 +1479,17 @@ window.RENDERER = (() => {
         const pw = isBoat ? 124 : Math.min(76, Math.max(42, prop.displaySize?.width ?? prop.width ?? 50));
         const img = prop._img;
         const ph = pw * img.naturalHeight / img.naturalWidth;
+        if(coversAnswerPads(pads,px,py,pw,ph))continue;
         // Upright image rises by ph/tilt in world coordinates. Include the
         // ground shadow below the sprite and leave room for edge smoothing.
         if (world && (px+pw/2 < world.left || px-pw/2 > world.right ||
             py+Math.max(7,4/tilt) < world.top || Math.min(py-3,py+(4-ph)/tilt) > world.bottom)) continue;
 
+        if (spatial) {
+          spatial.shadow(px, py+2, pw*.4, 5, .45);
+          spatial.sprite(null,px,py,py,img,{dx:-pw/2,dy:-ph+4,dw:pw,dh:ph},{kind:'port-dock-prop'});
+          continue;
+        }
         // Contact shadow
         c.save();
         c.fillStyle = "rgba(10, 14, 18, 0.45)";
@@ -1408,6 +1523,7 @@ window.RENDERER = (() => {
       return;
     }
 
+    const pads=portAnswerPads(chunks);
     // DEV kit gate (dev=1 & stage=rain-port & s2ground=kit): a real RGBA cliff rock with wave
     // foam stands on the north shoreline. Sparse (one per chunk), drawn behind the north props,
     // never a repeating floor and never inside the walkable belt (minY <= y <= maxY).
@@ -1524,6 +1640,7 @@ window.RENDERER = (() => {
         const px = chunk.x + sp.offset;
         if (px < left - 40 || px > right + 40) continue;
         const img = window.PORT_ART?.[sp.kind];
+        if(img?.naturalWidth && coversAnswerPads(pads,px,sp.y,sp.w,sp.w*img.naturalHeight/img.naturalWidth))continue;
 
         ctx.save();
         ctx.fillStyle = "rgba(10, 14, 18, 0.45)";
@@ -1630,7 +1747,7 @@ window.RENDERER = (() => {
     c.restore();
   }
 
-  function paintTerrainRegion(c,region,chunks,groundKey,groundImg,toriiImg,toriiReady,sakuraImg,sakuraReady,stageId,bambooPath){
+  function paintTerrainRegion(c,region,chunks,groundKey,groundImg,toriiImg,toriiReady,sakuraImg,sakuraReady,stageId,bambooPath,portSeamless=false,portCliffsSeparate=false){
     const {left,top,width,height}=region;
     c.save();c.beginPath();c.rect(left,top,width,height);c.clip();
     // 1024 原稿仍建對齊用 atlas（驗收讀 putImageData）。畫面上只貼原圖，不抽 512 變體。
@@ -1670,7 +1787,7 @@ window.RENDERER = (() => {
       const stoneTile = portGroundPick("stone")();
       const portBounds = getPortBounds(chunks);
       if (portBounds) {
-        paintPortBoundedTerrain(c, region, chunks, stoneTile, portBounds);
+        paintPortBoundedTerrain(c, region, chunks, stoneTile, portBounds, portSeamless,portCliffsSeparate);
       } else {
         c.fillStyle = "#080c1a";
         c.fillRect(left, top, width, height);
@@ -1902,17 +2019,144 @@ window.RENDERER = (() => {
       }
     }
   }
-  function paintNightHouseSign(h, height) {
-    const text=HOUSE_NAMES[h.bType] || HOUSE_NAMES.house_shop;
-    const y=h.y+71-Math.round(height*(12/174));
-    ctx.textAlign="center";
-    ctx.font=UI.readableFont(21,"400").replace(
+  function portBuildingAt(h,list) {
+    const slot=Math.round(h.x/390)+Math.round((h.y-185)/400);
+    return list[((slot%list.length)+list.length)%list.length];
+  }
+  // Project each painted doorway/window/lantern onto the ground in front of it.
+  const portLightOffsets={
+    building_fish_workshop:-.29,building_port_tavern:-.16,building_port_teahouse:-.21,
+    building_port_warehouse:-.06,building_wharf_shop:-.30
+  };
+  function paintPortHouseLight(c,region,bounds,lights) {
+    c.save();
+    c.beginPath();
+    c.rect(region.left,bounds.minY,region.width,bounds.maxY-bounds.minY);
+    c.clip();
+    const pool=(x,z,rx,rz,rgb,opacity)=>{
+      c.save();c.translate(x,z);c.scale(rx,rz);
+      const fade=c.createRadialGradient(0,0,0,0,0,1);
+      fade.addColorStop(0,`rgba(${rgb},${opacity})`);
+      fade.addColorStop(.43,`rgba(${rgb},${opacity*.27})`);
+      fade.addColorStop(1,'transparent');
+      c.fillStyle=fade;c.fillRect(-1,-1,2,2);c.restore();
+    };
+    for(const {x,foot,width,sourceX} of lights){
+      pool(x,foot,width*.62,28,'7,16,27',.26);
+      c.globalCompositeOperation='screen';
+      pool(sourceX,foot+11,48,31,'175,85,32',.17);
+      pool(sourceX-4,foot+35,28,52,'187,99,43',.14);
+      c.globalCompositeOperation='source-over';
+    }
+    c.restore();
+  }
+  const portShoreFrameEnds=[.14,.29,.43,.60,.78,1];
+  function publishPortShoreSplash(sink,view,shore,elapsed) {
+    const atlas=sink.portShoreArt;
+    const stride=440,period=8.4,maxHalfWidth=271,aspect=72/512,tilt=tiltK()||.60;
+    if(!atlas||view.bottom<shore-43-2*maxHalfWidth*aspect/tilt||view.top>shore+23)return;
+    for(let slot=Math.ceil((view.left-182-maxHalfWidth)/stride);slot<=Math.floor((view.right-82+maxHalfWidth)/stride);slot++){
+      const seed=(Math.imul(slot,2654435761)>>>0)%997;
+      const x=slot*stride+132+seed%101-50;
+      const start=.8+((slot%4+4)%4)*1.65+(seed%19)*.04;
+      if(elapsed<start)continue;
+      const age=(elapsed-start)%period;
+      if(age>=1)continue;
+      const width=(246+seed%26)*2,height=width*aspect;
+      if(x+width/2<view.left||x-width/2>view.right)continue;
+      const frame=portShoreFrameEnds.findIndex(end=>age<end);
+      const z=shore-43+65*smooth01(age/.68)-10*smooth01((age-.78)/.22);
+      if(z<view.top||z-height/tilt>view.bottom)continue;
+      const alpha=.84*smooth01(age/.11)*(1-smooth01((age-.77)/.23));
+      sink.sprite(null,x,z,shore-18,atlas,{dx:-width/2,dy:-height,dw:width,dh:height,
+        u:(frame%3)/3,v:Math.floor(frame/3)/2,uw:1/3,vh:1/2},
+        {pass:sink.Pass.actor,kind:'port-shore-splash',alpha,scaleX:seed%2?-1:1});
+      if(age>=.22&&age<.36)sink.portShoreImpact?.(slot+':'+Math.floor((elapsed-start)/period),x,shore);
+    }
+  }
+  // V0.7 uses the existing bounded terrain painter, not night-town's single atlas.
+  function publishPortFloor(sink, view, groundKey, chunks, elapsed, world) {
+    const bounds=getPortBounds(chunks), cache=window.S2_ART_PROD_CACHE;
+    if(!bounds || !cache?.finished || !cache.loaded || cache.loadError) return sink.unsupported('rain-port art loading/error');
+    const tiles=cache.tiles;
+    const images=[...tiles.stoneVariants,...tiles.woodVariants,...tiles.transitions.h,...tiles.transitions.v,...(cache.environment||[])];
+    const stamp=[bounds.minY,bounds.maxY,...images.map(t=>`${t.id}:${t._img?.currentSrc||t._img?.src}:${t._img?.naturalWidth||0}`),
+      ...['harborSea','northCliff','stone','dock'].map(key=>`${window.PORT_ART?.[key]?.src}:${window.PORT_ART?.[key]?.naturalWidth||0}`)].join('|');
+    const size=512,pad=12,water=sink.portWater===true;
+    const night=sink.portNight===true;
+    const buildings=night?(window.getS2Buildings?.()||[]):[];
+    const lights=night?chunks.flatMap(chunk=>(chunk.houses||[]).map(h=>{
+      const building=buildings.length?portBuildingAt(h,buildings):null;
+      const width=clamp(building?.displaySize?.width??160,145,165);
+      const approved=(sink.portHouseArt?.[building?.id]||building?._img)?.naturalWidth;
+      const offset=approved?(portLightOffsets[building.id]??-.12):-.12;
+      return {x:h.x,foot:h.y+48,width,sourceX:h.x+offset*width};
+    })):[];
+    for(let z=Math.floor(view.top/size)*size;z<view.bottom;z+=size)for(let x=Math.floor(view.left/size)*size;x<view.right;x+=size){
+      const localChunks=chunks.filter(c=>c.x<x+size+pad&&c.x+c.w>x-pad&&c.y<z+size+pad&&c.y+c.h>z-pad);
+      const region={left:x-pad,top:z-pad,width:size+2*pad,height:size+2*pad};
+      const localLights=lights.filter(l=>l.x+103>region.left&&l.x-103<x+size+pad&&
+        l.foot+87>region.top&&l.foot-28<z+size+pad&&z+size+pad>bounds.minY&&z-pad<bounds.maxY);
+      const revision='seam-v4|'+(water?'water|':'static|')+stamp+'|'+localChunks.map(c=>`${c.x},${c.y}`).join(';')+
+        localLights.map(({x,foot,width,sourceX})=>`|light:${x},${foot},${width},${sourceX}`).join('');
+      sink.tile(`port-floor:${x},${z}`,x,z,size,revision,c=>{
+        paintTerrainRegion(c,region,chunks,groundKey,null,null,false,null,false,'rain-port',null,true,water);
+        if(localLights.length)paintPortHouseLight(c,region,bounds,localLights);
+      },pad);
+    }
+    if(water && view.top<bounds.minY+40){
+      const environment=window.getS2Environment?.()||[];
+      const cliff=environment.find(e=>e.id==='cliff_north_rock')?._img;
+      const sea=environment.find(e=>e.id==='surface_sea_canonical')?._img;
+      const drawReef=(img,x,foot,w,h,high,scaleX=1)=>{
+        sink.sprite(null,x,foot,foot,img,{dx:-w/2,dy:-h,dw:w,dh:h},{
+          pass:sink.Pass.actor,kind:'port-coast-rock',scaleX,portHighReef:high
+        });
+      };
+      const mixed=sink.portReefMixed&&forPortMixedReefs(view,bounds.minY,sea,cliff,sink.portReefArt,drawReef);
+      const seamReefs=sink.portReefSeams&&forPortSeamReefs(view,bounds.minY,sea,sink.portReefArt,(img,x,foot,w,h)=>drawReef(img,x,foot,w,h,false));
+      if(!mixed&&!seamReefs)forPortCliffs(view.left,view.right,bounds.minY,cliff,(img,x,foot,w,h,slot)=>{
+        const variant=((slot%3)+3)%3,scale=[.86,1,.94][variant];
+        const candidate=!sink.portReefMixed&&sink.portReefArt?.[variant];
+        const art=candidate?.naturalWidth&&candidate.naturalHeight?candidate:img;
+        // Keep B2R1 world slots and foot anchors. New silhouettes use their own aspect ratio.
+        const width=w*scale,height=(candidate?.naturalWidth?w*art.naturalHeight/art.naturalWidth:h)*(tiltK()||.60)*scale;
+        const anchor=foot-[12,0,20][variant];
+        if(x+width/2<view.left||x-width/2>view.right||anchor-height/(tiltK()||.60)>view.bottom)return;
+        drawReef(art,x,anchor,width,height,!candidate,candidate?1:variant===1?-1:1);
+      });
+    }
+    if(water&&sink.portShoreSplash&&allowsMotion())publishPortShoreSplash(sink,view,bounds.minY,elapsed);
+    drawS2BuildingsAndProps(ctx,chunks,view.left-240,view.right+240,bounds.minY,bounds.maxY,elapsed,allowsMotion(),world,sink);
+  }
+  // Identical outlined sign typography in Canvas and the HD-2D raster bridge.
+  function paintHouseSign(text,x,y,maxWidth=124) {
+    ctx.save();ctx.textAlign="center";
+    ctx.font=(window.UI?.readableFont?.(21,"400") || "21px serif").replace(
       "'Yokai Noto JP', 'Noto Sans JP', 'Microsoft JhengHei', sans-serif",
       "'Yuji Syuku', 'Kaisei Decol', 'Yokai Noto JP', 'Noto Sans JP', serif");
     ctx.fillStyle="#f4e5c5";ctx.strokeStyle="#19130f";
     ctx.lineWidth=3;ctx.lineJoin="round";
-    ctx.strokeText(text,h.x,y,124);
-    ctx.fillText(text,h.x,y,124);
+    ctx.strokeText(text,x,y,maxWidth);
+    ctx.fillText(text,x,y,maxWidth);ctx.restore();
+  }
+  function paintNightHouseSign(h, height) {
+    paintHouseSign(HOUSE_NAMES[h.bType] || HOUSE_NAMES.house_shop,h.x,h.y+71-Math.round(height*(12/174)));
+  }
+  // Project upright sprite bounds into the same units as the upright answer
+  // faces (max text width 190). Do not change any collision or pad coordinates.
+  function coversAnswerPads(pads,x,y,w,h,bottom=4,k=tiltK()) {
+    return !!pads?.some(p=>Math.abs(x-p.x)<w/2+100 &&
+      (y-p.y)*k+bottom>-48 && (y-p.y)*k+bottom-h<26);
+  }
+  function portAnswerPads(chunks) {
+    return (chunks||[]).flatMap(chunk=>(chunk.houses||[]).flatMap(h=>window.WORLD?.answerPositions?.(h)||[]));
+  }
+  function portPropCoversAnswer(p,pads) {
+    const img=window.PORT_ART?.[p.kind];
+    const w=p.kind==='boat'?118:p.kind==='warehouse'||p.kind==='fishmonger'?210:70;
+    const h=img?.naturalWidth?w*img.naturalHeight/img.naturalWidth:0;
+    return h>0 && coversAnswerPads(pads,p.x,p.y,w,h,0);
   }
   function drawPortProp(p, viewerY = null) {
     // 雨港嚴禁石燈籠/提燈/灯籠/beacon/stone_lantern/toro 等關鍵字道具；僅保留碼頭貨堆/船錨/繫船柱/船燈
@@ -1999,6 +2243,7 @@ window.RENDERER = (() => {
     return e.type === "boss" ? 44 : e.type === "mis" ? 27 : 19;
   }
   function drawMonsterShadow(e) {
+    if(e.harborHidden)return;
     const radius=e.type==="boss"?52:e.type==="mis"?32:22;
     // Sprites stand upright, so their foot offset is not flattened by tilt.
     // Convert that offset back to floor space; the ellipse itself stays flat.
@@ -2011,7 +2256,7 @@ window.RENDERER = (() => {
   }
 
   // Third-stage optional illustrated props are depth-sorted like actors.
-  function drawSakuraProp(prop, viewerY = null) {
+  function drawSakuraProp(prop, viewerY = null, answerPads = null) {
     const img = window.SAKURA_ART?.[prop.kind];
     if (!img?.naturalWidth) return;
     const widths = {stoneLantern: 55, torii: 142, fence: 118, marker: 60, mossRocks: 98};
@@ -2020,6 +2265,7 @@ window.RENDERER = (() => {
     const w = bw * depth.scale;
     const rect = img.sakuraSourceRect;
     const h = w * (rect ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth);
+    if(coversAnswerPads(answerPads,prop.x,prop.y,w,h,0))return;
     ctx.save();
     ctx.fillStyle = "rgba(25,21,18,0.24)";
     ctx.beginPath();ctx.ellipse(prop.x, prop.y, w * 0.24, 9, 0, 0, 6.28);ctx.fill();
@@ -2084,7 +2330,7 @@ window.RENDERER = (() => {
     return window.BAMBOO_ART?.image(kind);
   }
 
-  function drawRouteProp(prop, viewer, bosses, opacity = 1) {
+  function drawRouteProp(prop, viewer, bosses, opacity = 1, answerPads = null) {
     if (opacity <= 0) return;
     const image = routePropImage(prop.kind);
     if (!image) return;
@@ -2097,7 +2343,8 @@ window.RENDERER = (() => {
     const obscures = tall && (behind(viewer) || bosses?.some(behind));
     ctx.save();
     if (prop.kind === "yomi-moon") ctx.globalAlpha *= .48 * opacity;
-    if (obscures) ctx.globalAlpha *= .36;
+    if (coversAnswerPads(answerPads,prop.x,prop.y,prop.width,projectedHeight*tiltK(),projectedHeight*tiltK()*.04)) ctx.globalAlpha *= .16;
+    else if (obscures) ctx.globalAlpha *= .36;
     window.VIEWPORT.upright(ctx, prop.x, prop.y, () => drawRouteRaster(image, prop.x, prop.y, prop.width));
     ctx.restore();
   }
@@ -2107,34 +2354,47 @@ window.RENDERER = (() => {
     kyoto_noodle_house: ["noodle-house", 105], kyoto_tea_house: ["tea-house", 153]
   };
   const SNOW_HOUSE_ART = { snow_shrine: ["shrine", 130], snow_temple: ["temple", 145] };
+  const ROUTE_HOUSE_NAMES=Object.freeze({
+    bamboo_tea_house:'竹林茶屋',bamboo_produce_house:'山菜屋',
+    kyoto_grocery:'京町雜貨屋',kyoto_sweets_house:'和菓子屋',kyoto_noodle_house:'麵屋',kyoto_tea_house:'京町茶屋',
+    snow_shrine:'雪燈神社',snow_temple:'山寺',
+    ferry_ticket:'渡船券亭',ferry_mail:'渡口郵便屋',ferry_shelter:'河畔神社',ferry_boathouse:'船屋',ferry_inn:'渡口旅籠',
+    yomi_pavilion:'黃泉亭',yomi_palace:'黃泉御殿'
+  });
+  function drawNamedRouteHouse(image,h,width) {
+    const foot=h.footY??h.y+48,height=width*image.naturalHeight/image.naturalWidth;
+    drawRouteRaster(image,h.x,foot,width);
+    const label=ROUTE_HOUSE_NAMES[h.bType];
+    if(label)paintHouseSign(label,h.x,foot+23-Math.round(height*(12/174)));
+  }
 
   // 繪製配送屋，依腳底對齊真圖與門口。
   const sampledPortHouses = new Set();
-  function drawHouse(h, viewerY = null, viewerX = null, recoveryBoss = null) {
+  function drawHouse(h, viewerY = null, viewerX = null, recoveryBoss = null, portHouseArt = null, portPresentation = null) {
     const lateArt = window.LATE_STAGE_ART?.forStage(currentStageId());
     const lateStyle = lateArt?.house(h.bType);
     const lateHouse = lateStyle && lateArt.image(lateStyle[0]);
     if (lateHouse) {
-      drawRouteRaster(lateHouse, h.x, h.footY ?? h.y + 48, lateStyle[1]);
+      drawNamedRouteHouse(lateHouse,h,lateStyle[1]);
       return;
     }
     const kyotoStyle = KYOTO_HOUSE_ART[h.bType];
     const kyotoHouse = kyotoStyle && window.KYOTO_SCENE_ART?.image(kyotoStyle[0]);
     if (kyotoHouse) {
-      drawRouteRaster(kyotoHouse, h.x, h.footY ?? h.y + 48, kyotoStyle[1]);
+      drawNamedRouteHouse(kyotoHouse,h,kyotoStyle[1]);
       return;
     }
     const snowStyle = SNOW_HOUSE_ART[h.bType];
     const snowHouse = snowStyle && window.SNOW_TEMPLE_ART?.image(snowStyle[0]);
     if (snowHouse) {
-      drawRouteRaster(snowHouse, h.x, h.footY ?? h.y + 48, snowStyle[1]);
+      drawNamedRouteHouse(snowHouse,h,snowStyle[1]);
       return;
     }
     const bambooRole = h.bType === "bamboo_tea_house" ? "tea-house" :
       h.bType === "bamboo_produce_house" ? "produce-house" : null;
     const bambooHouse = bambooRole && window.BAMBOO_ART?.image(bambooRole);
     if (bambooHouse) {
-      drawRouteRaster(bambooHouse, h.x, h.footY ?? h.y + 48, bambooRole === "tea-house" ? 178 : 170);
+      drawNamedRouteHouse(bambooHouse,h,bambooRole === "tea-house" ? 178 : 170);
       return;
     }
     ctx.save();
@@ -2150,11 +2410,6 @@ window.RENDERER = (() => {
       const img = window.SAKURA_ART?.[role]?.naturalWidth
         ? window.SAKURA_ART[role] : window.SAKURA_ART?.pavilion;
       const signY = h.y + 36;
-      ctx.textAlign = "center";
-      ctx.font = UI.readableFont(21, "400").replace(
-        "'Yokai Noto JP', 'Noto Sans JP', 'Microsoft JhengHei', sans-serif",
-        "'Yuji Syuku', 'Kaisei Decol', 'Yokai Noto JP', 'Noto Sans JP', serif"
-      );
       if (img?.naturalWidth) {
         const depth = sceneryDepth(h.y, viewerY);
         const rect = img.sakuraSourceRect;
@@ -2168,14 +2423,9 @@ window.RENDERER = (() => {
         const bh = bh0 * depth.scale;
         const top = (h.y + 48) - bh;
         drawStyledSceneryImage(ctx, img, h.x - bw / 2, top, bw, bh, 1, h.bType, depth.blur, img.sakuraSourceRect);
-        ctx.fillStyle = "#e3d0a8";
-        ctx.strokeStyle = "#e3d0a8";
-        ctx.lineWidth = 0.7;
-        ctx.strokeText(title, h.x, signY + 23, 124);
-        ctx.fillText(title, h.x, signY + 23, 124);
+        paintHouseSign(title,h.x,signY+23);
       } else {
-        ctx.fillStyle = "#e3d0a8";
-        ctx.fillText(title + "（候選圖待匯入）", h.x, signY + 23, 180);
+        paintHouseSign(title + "（候選圖待匯入）",h.x,signY+23,180);
       }
       ctx.restore();
       return;
@@ -2214,10 +2464,9 @@ window.RENDERER = (() => {
       if (list.length) {
         // Deterministic world-house assignment; cover all five real Nano buildings
         // during horizontal travel instead of collapsing to only two variants.
-        const houseSlot = Math.round(h.x / 390) + Math.round((h.y - 185) / 400);
-        const idx = ((houseSlot % list.length) + list.length) % list.length;
-        s2Building = list[idx];
-        houseSprite = s2Building._img;
+        s2Building = portBuildingAt(h,list);
+        const candidate=portHouseArt?.[s2Building.id];
+        houseSprite = candidate?.naturalWidth?candidate:s2Building._img;
         if (window.PORT_PERF?.config?.detail && sampledPortHouses.size < 256) {
           const key = Math.round(h.x)+","+Math.round(h.y);
           if (!sampledPortHouses.has(key)) {
@@ -2230,7 +2479,8 @@ window.RENDERER = (() => {
     // 第一關店寬 166、玩家立繪高 114。港倉 220／魚舖 236 約比町屋寬三成，候選再收 15%。
     const bw = s2Building ? Math.min(165, Math.max(145, s2Building.displaySize?.width ?? 160))
       : h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" ? 175 : h.bType === "house_shrine" ? 158 : 166;
-    const candidateSourceRect = s2Building ? null : (houseSprite === window.PORT_ART?.weatheredWarehouse)
+    const canonicalPortHouse=houseSprite?.src?.includes("/stages/rain-port/objects/rain-port__building-");
+    const candidateSourceRect = s2Building || canonicalPortHouse ? null : (houseSprite === window.PORT_ART?.weatheredWarehouse)
       ? { sx: 13, sy: 130, sw: 1227, sh: 1019 }
       : (houseSprite === window.PORT_ART?.fishWorkshop)
       ? { sx: 17, sy: 181, sw: 1221, sh: 923 }
@@ -2246,6 +2496,9 @@ window.RENDERER = (() => {
     const depthFactor = 1 + tiltFactor * 0.06;
     const bh = Math.round(bw * aspect * depthFactor);
 
+    // DEV spatial body and label share exactly the legacy layout and roof alpha.
+    // Missing canonical art must use the original raster path, not a partial split.
+    if(portPresentation && (!s2Building || !houseSprite?.naturalWidth)){ctx.restore();return false;}
     if (houseSprite && houseSprite.naturalWidth) {
       // Camera looks north: only buildings far above the courier are distant.
       const distance = viewerY == null ? 0 : Math.max(0,viewerY-h.y);
@@ -2262,10 +2515,16 @@ window.RENDERER = (() => {
       }
       if (s2Building && houseSprite?.naturalWidth) {
         // 透明 RGBA 建築原圖直貼：不走遠景模糊／風格暗化，避免整棟發暗。
-        const alpha = ctx.globalAlpha;
-        ctx.globalAlpha *= roofAlpha;
-        ctx.drawImage(houseSprite, h.x - bw / 2, top, bw, bh);
-        ctx.globalAlpha = alpha;
+        if(typeof portPresentation==='function'){
+          portPresentation(houseSprite,bw,bh,roofAlpha);
+          ctx.restore();return true;
+        }
+        if(portPresentation!=='sign'){
+          const alpha = ctx.globalAlpha;
+          ctx.globalAlpha *= roofAlpha;
+          ctx.drawImage(houseSprite, h.x - bw / 2, top, bw, bh);
+          ctx.globalAlpha = alpha;
+        }
       } else {
         drawStyledSceneryImage(ctx,houseSprite,h.x-bw/2,top,bw,bh,roofAlpha,h.bType,
           focus*2.25, candidateSourceRect);
@@ -2277,29 +2536,18 @@ window.RENDERER = (() => {
     ctx.save();
     const signW = 132;
     const signY = (h.y + 48) - Math.round(bh * (12 / 174));
-    ctx.textAlign = "center";
-    // 町屋招牌用和風筆文字體；保留厚實暗底與暖色字，避免 20px 時過細。
-    const uiReadableFont = (typeof UI !== "undefined" ? UI : window.UI)?.readableFont;
-    ctx.font = (uiReadableFont ? uiReadableFont(21, "400") : "21px serif").replace(
-      "'Yokai Noto JP', 'Noto Sans JP', 'Microsoft JhengHei', sans-serif",
-      "'Yuji Syuku', 'Kaisei Decol', 'Yokai Noto JP', 'Noto Sans JP', serif"
-    );
-    const townSign = currentStageId() === "night-town";
-    ctx.strokeStyle = townSign ? "#19130f" : "#e3d0a8";
-    ctx.lineWidth = townSign ? 3 : 0.7;
-    ctx.lineJoin = "round";
+    // The common painter owns font, stroke and fill for every stage.
+
     const S2_SIGNS = { building_port_warehouse: "港町倉庫", building_fish_workshop: "魚市工坊", building_port_tavern: "海潮酒肆", building_wharf_shop: "碼頭商屋", building_port_teahouse: "番所茶屋" };
     const signLabel = s2Building ? (S2_SIGNS[s2Building.id] || "港町商屋")
       : isFishWorkshop ? "魚市工坊"
       : h.bType === "port_fishmonger" ? "魚舖"
       : h.bType === "port_warehouse" ? "港町倉庫"
-      : (HOUSE_NAMES[h.bType] || HOUSE_NAMES.house_shop);
-    ctx.fillStyle = townSign ? "#f4e5c5" : "#e3d0a8";
+      : (ROUTE_HOUSE_NAMES[h.bType] || HOUSE_NAMES[h.bType] || HOUSE_NAMES.house_shop);
     if (portRole && !houseSprite) {
-      ctx.fillText(window.PORT_ART_STATUS?.[portRole] === "error" ? "港圖載入失敗" : "港圖載入中", h.x, signY + 23, signW - 8);
+      paintHouseSign(window.PORT_ART_STATUS?.[portRole] === "error" ? "港圖載入失敗" : "港圖載入中",h.x,signY+23,signW-8);
     } else {
-      ctx.strokeText(signLabel, h.x, signY + 23, signW - 8);
-      ctx.fillText(signLabel, h.x, signY + 23, signW - 8);
+      paintHouseSign(signLabel,h.x,signY+23,signW-8);
     }
     ctx.restore();
 
@@ -2366,8 +2614,8 @@ window.RENDERER = (() => {
     else if (moveDir.x > 0.05) P.faceX = 1;
     const flipX = P.faceX < 0 ? -1 : 1;
 
-    // 兩幀步伐切換：移動時左右腳邁步 (walk1 <-> walk2)，靜止時站立 (player)
-    let pKey = window.ART.player_idle_v2 ? "player_idle_v2" : window.ART.player_walk_left_v2 ? "player_walk_left_v2" : "player";
+    // 只採用核准 V2 主角；動作尚未載入時使用同角色待機／步行圖。
+    let pKey = window.ART.player_idle_v2 ? "player_idle_v2" : window.ART.player_walk_left_v2 ? "player_walk_left_v2" : "player_walk_right_v2";
     let pImg = window.ART[pKey];
     if (isMoving && motion) {
       const stepIdx = Math.floor(elapsed * 6) % 2;
@@ -2375,21 +2623,15 @@ window.RENDERER = (() => {
       if (window.ART[newKey]) {
         pImg = window.ART[newKey];
         pKey = newKey;
-      } else if (stepIdx === 0 && window.ART.player_walk1) {
-        pImg = window.ART.player_walk1;
-        pKey = "player_walk1";
-      } else if (stepIdx === 1 && window.ART.player_walk2) {
-        pImg = window.ART.player_walk2;
-        pKey = "player_walk2";
       }
     }
     if (isSlashing && window.ART.player_attack_v2) { pKey = "player_attack_v2"; pImg = window.ART[pKey]; }
-    if (isDashing && (window.ART.player_dash_v2 || window.ART.player_dash_v1)) {
-      pKey = window.ART.player_dash_v2 ? "player_dash_v2" : "player_dash_v1";
+    if (isDashing && window.ART.player_dash_v2) {
+      pKey = "player_dash_v2";
       pImg = window.ART[pKey];
     }
     if (isHurt && window.ART.player_hurt_v2) { pKey = "player_hurt_v2"; pImg = window.ART[pKey]; }
-    const poseHeight = pKey === "player_dash_v1" ? 80 : 114;
+    const poseHeight = 114;
     if (present) {
       const frame = window.SPRITECOOK_DEV?.frame(atlasKind, elapsed, motion, moveSpeed);
       const image = frame?.image || pImg;
@@ -2569,6 +2811,11 @@ window.RENDERER = (() => {
 
     ctx.save();
     ctx.translate(e.x, e.y);
+    if (e.harborHidden) { ctx.restore(); return; }
+    if (e.harborSink > 0) {
+      ctx.globalAlpha *= Math.max(0, 1 - e.harborSink);
+      ctx.translate(0, 22 * Math.min(1, e.harborSink));
+    }
 
     // 海坊主足底湧浪與潮波基座（依 motion 緩慢擴散的湧浪漣漪）
     if (e.type !== "shiome" && motion) {
@@ -2679,6 +2926,18 @@ window.RENDERER = (() => {
   }
 
   function drawMonster(e, P, elapsed, present = null, chargeLight = null, shakeX = 0) {
+    // The final harbor boss also has roster trial art. Real B6 motion takes
+    // precedence over both legacy branches in Canvas and spatial fallback.
+    const harborPose=window.HARBOR_BOSS_MOTION?.frame(e,elapsed);
+    if(harborPose){
+      const {img,col,row,size,ax,ay}=harborPose;
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      const foot=harborPose.move==="stalk"?0:monsterFootOffset(e);
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?-1:1,1);
+      ctx.drawImage(img,col*512,row*512,512,512,-ax,-ay,size,size);
+      ctx.restore();return;
+    }
+    if(e.harborHidden)return;
     const rosterSprite = e.trialBoss && window.BOSS_ROSTER_TRIAL?.sprite(e);
     if (e.type === "shiome" || (e.umibozu && !rosterSprite)) {
       drawStage2Actor(e, P, elapsed);
@@ -3802,7 +4061,7 @@ window.RENDERER = (() => {
   function paintTide(c, art, h) {
     const angle = Number.isFinite(h.angle) ? h.angle : 0;
     const cos = Math.cos(angle), sin = Math.sin(angle);
-    const lateral = bossVisibleLateral(c, h, cos, sin);
+    const lateral = h.presentationLateral || bossVisibleLateral(c, h, cos, sin);
     const progress = Number.isFinite(h.progress) ? h.progress : -280;
     const offset = Number.isFinite(h.safeOffset) ? h.safeOffset : 0;
     const half = (h.safeWidth > 0 ? h.safeWidth : 130) / 2; // 65
@@ -4206,12 +4465,14 @@ window.RENDERER = (() => {
       if (GROUND_SH > 0) {
         c.save();
         c.beginPath();
-        c.arc(0, 0, hitR, 0, Math.PI * 2);
+        const ellipse=v.groundEllipse;
+        if (ellipse) c.ellipse(0,0,ellipse[0],ellipse[1],0,0,Math.PI*2);
+        else c.arc(0, 0, hitR, 0, Math.PI * 2);
         c.clip();
         c.globalAlpha = alpha;
         const scale = hitR * 2 / sw;
-        const drawW = sw * scale;
-        const drawH = GROUND_SH * scale;
+        const drawW = ellipse ? ellipse[0]*2 : sw*scale;
+        const drawH = ellipse ? ellipse[1]*2 : GROUND_SH*scale;
         c.drawImage(img, bbox[0], bbox[1] + GROUND_SY, sw, GROUND_SH, -drawW/2, -drawH/2, drawW, drawH);
         c.restore();
         n++;
@@ -4265,7 +4526,8 @@ window.RENDERER = (() => {
       c.strokeStyle = erupting ? "rgba(210, 244, 255, 0.95)" : "rgba(140, 220, 255, 0.7)";
       c.lineWidth = erupting ? 2.5 : 1.5;
       c.beginPath();
-      c.arc(0, 0, hitR, 0, Math.PI * 2);
+      if (v.groundEllipse) c.ellipse(0,0,v.groundEllipse[0],v.groundEllipse[1],0,0,Math.PI*2);
+      else c.arc(0, 0, hitR, 0, Math.PI * 2);
       c.stroke();
       c.restore();
       
@@ -6642,7 +6904,9 @@ window.RENDERER = (() => {
       try {return paint();} finally {ctx=previous;}
     },
     publishNightFloor,
+    publishPortFloor,
     paintNightHouseSign,
+    coversAnswerPads,portAnswerPads,portPropCoversAnswer,
     publishSpiritGems,
     spatialPlayerNeedsSheet: (dash,shield) => dash || !!shield || shieldClock()<shieldCrackUntil || ghostTrails.length>0,
     getCanvas: () => cv,

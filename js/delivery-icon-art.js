@@ -1,11 +1,6 @@
 // 宅配貨物共通圖片路由：正式核准圖優先；本機 dev 可預覽未核准的水墨候選。
 (() => {
   const root = typeof window !== "undefined" ? window : globalThis;
-  const DEFAULT_WORD_ART = Object.freeze({
-    "ほん":"hon","さかな":"sakana","たこ":"tako","おにぎり":"onigiri",
-    "さくら":"sakura","はな":"sakura","かさ":"kasa",
-    "おちゃ":"ocha","ふね":"fune","りんご":"ringo"
-  });
   const imageCache = new Map();
   const MAX_CACHED_IMAGES = 32;
   const REPAINTED_NIGHT = new Set(["しんぶん","えんぴつ","けしゴム","じょうぎ","かみ","はブラシ","せっけん"]);
@@ -43,8 +38,8 @@
           String(entry.index).padStart(2,"0")+"_"+encodeURIComponent(word.jp)+"_candidate.webp";
       }
     }
-    const filename = DEFAULT_WORD_ART[word.jp];
-    return filename ? "assets/img/words/"+filename+".webp" : null;
+    // Retired legacy illustrations are not runtime assets.
+    return null;
   }
   function imageFor(word) {
     const path = pathFor(word);

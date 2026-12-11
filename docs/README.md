@@ -6,7 +6,7 @@
 | --- | --- |
 | 遊戲及玩法 | [GAME_DESIGN_MASTER.md](GAME_DESIGN_MASTER.md)、[PRODUCTION_PLAN.md](PRODUCTION_PLAN.md) |
 | 當前交接及待辦 | [agent-handoff.md](agent-handoff.md)、[roadmap.md](../roadmap.md) |
-| 現行 HD-2D／V0.6 | [HD2D_THREEJS_EXPERIMENT.md](HD2D_THREEJS_EXPERIMENT.md#v06-release)、正式 `js/hd2d/` 與 `js/hd2d-entry.mjs`；scratch overlay 僅為歷史比較 Lab。 |
+| 現行 HD-2D／V0.7-B2.5 | [建築投影試作](HD2D_THREEJS_EXPERIMENT.md#v07-b25)、[小船與海浪修正](HD2D_THREEJS_EXPERIMENT.md#v07-b2r1)、[水域與碼頭深度](HD2D_THREEJS_EXPERIMENT.md#v07-b2)、[局部亮暗矩形修復](HD2D_THREEJS_EXPERIMENT.md#v07-b1r2)、[地板接縫修正](HD2D_THREEJS_EXPERIMENT.md#v07-b1r1)、[濕地材質與港王短測](HD2D_THREEJS_EXPERIMENT.md#v07-b1)、[雨港技術基準](HD2D_THREEJS_EXPERIMENT.md#v07-b0)、[第二關盤點](HD2D_THREEJS_EXPERIMENT.md#v07-a)、[第一關正式 V0.6](HD2D_THREEJS_EXPERIMENT.md#v06-release)、正式 `js/hd2d/` 與 `js/hd2d-entry.mjs`；scratch overlay 僅為歷史比較 Lab。 |
 | 八關及素材路徑 | [PROJECT_FILE_MAP.md](PROJECT_FILE_MAP.md)、[STAGE_PATHS.json](STAGE_PATHS.json)、[ASSET_CONVENTIONS.md](ASSET_CONVENTIONS.md)、ASSET_REGISTRY.json、ASSET_INVENTORY.json |
 | 美術 | [ART_STYLE.md](ART_STYLE.md)、[ART_STAGES.md](ART_STAGES.md)、[ART_PROMPTS.md](ART_PROMPTS.md)；有衝突以當前母風格、核准清冊及 AGENTS 為準 |
 | 詞庫及配送語音 | [DELIVERY_MEDIA_PATHS.md](DELIVERY_MEDIA_PATHS.md)、js/delivery-lexicon.js |

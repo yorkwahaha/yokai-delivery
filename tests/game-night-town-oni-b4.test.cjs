@@ -82,6 +82,16 @@ test("a player-width opening stays closed to a wider body", () => {
   assert.equal(clear({x:-50,y:0},{x:180,y:0},22,solids,bounds),false);
 });
 
+test("pursuit uses the bounded shoreline axis and can cross unbounded world X", () => {
+  const coast={minY:-210,maxY:210};
+  const from={x:-120,y:0}, target={x:360,y:0};
+  const {clear}=api();
+  assert.equal(clear(from,{x:-100,y:0},16,[wall],coast),true);
+  assert.equal(clear(from,{x:-100,y:200},16,[wall],coast),false);
+  const result=simulate(from,target,{...options,bounds:coast},8);
+  assert.ok(Math.hypot(result.last.x-target.x,result.last.y-target.y)<=79);
+});
+
 test("the route updates when the player rounds successive corners", () => {
   const target = i => {
     const t = i/60;

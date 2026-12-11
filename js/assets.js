@@ -6,7 +6,7 @@ window.ART_PROGRESS = { settled: 0, total: 1, failed: 0 };
 // Share only identical requested URLs. Each loader owns its own status and
 // fallback sequence, so an alias never changes another role's settings.
 const sharedSceneImages = new Map();
-const PORT_ART_REVISION = "20261101-s2-stone1";
+const PORT_ART_REVISION = "20261211-canonical-port";
 function loadSharedSceneImage(url, priority = "auto", share = true) {
   const cached = share && sharedSceneImages.get(url);
   if (cached) return cached;
@@ -37,14 +37,13 @@ function loadSharedSceneImage(url, priority = "auto", share = true) {
 window.audioAsset = path => `${window.ASSET_PATHS?.resolve(path) || path}?v=${path.endsWith("/hamaya__draw__lv05.mp3") ? "20261128-charge-v2" : "20261125-sfx-pack3"}`;
 
 const GAME_ASSET_NAMES = [
-  "player", "player_walk1", "player_walk2",
   "player_idle_v2", "player_walk_left_v2", "player_walk_right_v2", "player_dash_v2", "player_hurt_v2", "player_attack_v2",
   "ghost", "mis", "boss", "runner", "tank", "shooter",
   "house_shop", "house_shrine", "house_tavern", "prop_torii", "prop_lantern", "prop_sakura", "ground", "ground_dirt",
   "ghost_motion_v1", "runner_motion_v1", "boss_motion_v1", "mis_motion_v1", "tank_motion_v1", "shooter_motion_v1",
-  "player_dash_v1", "player_win_v1", "player_kneel_v1", "map_night_town_v1", "map_rain_port_v1"
+  "player_win_v1", "player_kneel_v1", "map_night_town_v1", "map_rain_port_v1"
 ];
-// 新版主角動作圖皆為非關卡必要資產：進入遊戲後背景預載，舊版 Sprite 可即時備援。
+// V2 待機圖為核心；其他動作背景下載，缺圖時僅以現役待機圖備援。
 const PLAYER_ACTION_ART = Object.freeze([
   "player_idle_v2", "player_walk_left_v2", "player_walk_right_v2", "player_dash_v2",
   "player_hurt_v2", "player_attack_v2"
@@ -62,10 +61,10 @@ const YOKAI_ASSET_KEYS = new Set([
 ]);
 // A4 選定純地景版優先下載；舊版只在失敗時啟動備援，避免平板手機同時下載兩張大地圖。
 // 僅旅路地圖所需資產：overworld 地圖 + 玩家 + 共用道具。關卡地圖在 start() 時再載。
-const OVERWORLD_MAP_ASSET_NAMES = ["player", "overworld_approved_v2", "prop_sakura", "prop_torii", "map_night_town_v1", "map_rain_port_v1", "house_tavern"];
+const OVERWORLD_MAP_ASSET_NAMES = ["player_idle_v2", "overworld_approved_v2", "prop_sakura", "prop_torii", "map_night_town_v1", "map_rain_port_v1", "house_tavern"];
 const STAGE_MAP_ASSET_NAMES = ["map_night_town_v1", "map_rain_port_v1"];
 const MAP_ASSET_NAMES = [...OVERWORLD_MAP_ASSET_NAMES, ...STAGE_MAP_ASSET_NAMES];
-const CORE_ASSET_NAMES = ["player", "ghost", "mis", "boss", "runner", "tank", "shooter",
+const CORE_ASSET_NAMES = ["player_idle_v2", "ghost", "mis", "boss", "runner", "tank", "shooter",
   "house_shop", "house_shrine", "house_tavern", "prop_torii", "prop_lantern", "prop_sakura", "ground", "ground_dirt"];
 const HUD_ASSET_NAMES = ["hud_lantern_oil", "hud_radar_frame", "hud_omamori_hint_listen", "hud_skill_fan"];
 
@@ -323,12 +322,12 @@ async function loadS2ArtProdAssets() {
         return;
       }
 
-      // Canonical selected WebP first; immutable approved legacy WebP is the
-      // first fallback. PNG is last resort. Never route an unapproved variant.
-      const loadImage = async (urlWebp, urlPng, legacyWebp) => {
+      // Only the approved canonical WebP is shipped. Legacy copies are provenance,
+      // not fallback downloads; renderer handles a missing image safely.
+      const loadImage = async (urlWebp) => {
         const canonicalUrl = window.ASSET_PATHS?.resolve(urlWebp) || urlWebp;
         const primary = portSharedPaths.has(canonicalUrl) ? `${canonicalUrl}?v=${PORT_ART_REVISION}` : canonicalUrl;
-        for (const url of new Set([primary, legacyWebp, urlPng].filter(Boolean))) {
+        for (const url of [primary].filter(Boolean)) {
           const img = await loadSharedSceneImage(url,"auto",url === primary && primary !== canonicalUrl);
           if (generation !== s2ArtProdGeneration) throw new Error('S2_LOAD_CANCELLED');
           if (img) return {img,ok:true};
@@ -664,10 +663,10 @@ const S2_GROUND_KIT_PLACEMENT = Object.freeze({
 
 // Source reference: art/stage2-rain-port/manifest-dev-runtime.json
 // const S2_GROUND_KIT_BASE = 'art/stage2-rain-port/scene/';
-const S2_GROUND_KIT_BASE = 'assets/img/rain-port/s2-production/';
+const S2_GROUND_KIT_BASE = 'assets/img/stages/rain-port/tiles/';
 // A/B-only source of the same ten slots in WebP. Still a candidate set: nothing here
 // promotes it to a production asset and no production path may read it.
-const S2_GROUND_KIT_WEBP_BASE = 'assets/img/rain-port/s2-production/';
+const S2_GROUND_KIT_WEBP_BASE = 'assets/img/stages/rain-port/tiles/';
 const S2_GROUND_KIT_CACHE = {
   enabled: false, webp: false, started: false, loaded: false, loadError: null,
   items: [], stone: [], wood: [],
@@ -687,10 +686,9 @@ async function loadS2GroundKit() {
   cache.webp = webp;
   const base = webp ? S2_GROUND_KIT_WEBP_BASE : S2_GROUND_KIT_BASE;
   for (const spec of S2_GROUND_KIT_SPECS) {
-    const requestedFile = webp ? spec.file.replace(/\.png$/, '.webp') : spec.file;
+    const requestedFile = "rain-port__"+(spec.group==="transition"?"t-stone-wood":spec.id.replaceAll("_","-"))+".webp";
     const legacyUrl = base + requestedFile;
-    // Only user-selected Stage2 media are routed; unapproved variants remain legacy/dev.
-    const url = window.ASSET_PATHS?.resolve(legacyUrl) || legacyUrl;
+    const url = legacyUrl;
     cache.requests.push(url);
     const item = { ...spec, requestedFile, url, legacyUrl, _img: null, _loaded: false, _error: null, naturalWidth: 0, naturalHeight: 0 };
     cache.items.push(item);
@@ -699,11 +697,6 @@ async function loadS2GroundKit() {
     const ok = await new Promise((resolve) => {
       img.onload = () => resolve(true);
       img.onerror = () => {
-        if (url !== legacyUrl && !img.__stage2LegacyAttempted) {
-          img.__stage2LegacyAttempted = true;
-          img.src = legacyUrl;
-          return;
-        }
         resolve(false);
       };
       img.src = url;
@@ -1650,7 +1643,7 @@ const STAGE_ART_RESOLVER = Object.freeze({
         stageId: "rain-port",
         status: "APPROVED",
         requiresDevFlags: false,
-        source: isLegacy ? "assets/img/rain-port/" : "assets/img/stages/rain-port/",
+        source: "assets/img/stages/rain-port/",
         artStatus: isLegacy ? "LEGACY_FALLBACK" : "APPROVED",
         s2ArtProdEnabled: isS2ArtProdEnabled(),
         s2GroundKitEnabled: isS2GroundKitEnabled(),
@@ -1745,7 +1738,7 @@ const STAGE_ART_RESOLVER = Object.freeze({
           stageId: "rain-port",
           key,
           category: category || "legacy",
-          path: `assets/img/rain-port/${key}.webp?v=20261013-rain-port2`,
+          path: canonicalPortPath(key) || this._findInManifest("rain-port", key)?.path || null,
           status: "LEGACY_FALLBACK",
           isFallback: true
         });
@@ -2039,7 +2032,7 @@ const artRetryAfter = new Map();
 const ART_RETRY_DELAY_MS = 5000;
 let gameArtStarted = false, mapArtStarted = false, coreArtStarted = false;
 let keepJourneyBackground = true, keepRunCover = true;
-const journeyBackgrounds = ["overworld_approved_v2","overworld_ukiyoe_v3"];
+const journeyBackgrounds = ["overworld_approved_v2"];
 const wantsFrontArt = key => key === "cover" ? keepRunCover : !journeyBackgrounds.includes(key) || keepJourneyBackground;
 function releaseFrontArt(key) {
   delete ART[key];
@@ -2099,6 +2092,28 @@ const markFailedForRetry = key => {
   requestedArt.delete(key);
 };
 
+// Old port layout keys resolve to the latest selected raster.
+function canonicalPortPath(key) {
+  const base="assets/img/stages/rain-port/";
+  const tile={ground_wood_dock:"g-wood-01",ground_wood_dock_var1:"g-wood-02",ground_wood_dock_var2:"g-wood-03",ground_stone_wood_transition_v2:"t-stone-wood",ground_trans_stone_wood_h:"t-stone-wood",ground_trans_stone_wood_v:"t-stone-wood"};
+  if(tile[key])return base+"tiles/rain-port__"+tile[key]+".webp";
+  if(["prop_anchor_gear","prop_cargo_crates","prop_mooring_post","prop_port_boat","prop_port_lighthouse"].includes(key))return base+"props/rain-port__"+key.replaceAll("_","-")+".webp";
+  if(key==="vfx_rain_splash_ripple")return base+"scene/rain-port__rain-splash-ripple.webp";
+  if(key==="port_warehouse"||key==="port_fishmonger")return base+"objects/rain-port__building-"+(key==="port_warehouse"?"port-warehouse":"fish-workshop")+".webp";
+  return null;
+}
+// Both renderers share one canonical house/mob source; no old raster path.
+function canonicalHouseOrMob(key) {
+  if (["house_shop","house_shrine","house_tavern"].includes(key))
+    return "assets/img/stages/night-town/objects/night-town__"+key.replace("_","-")+".webp?v=20261211-unified-buildings";
+  if (/^(ghost|runner|tank|shooter|mis)(?:_motion_v1)?$/.test(key)) {
+    const id=key.replace(/_motion_v1$/,"");
+    return "assets/img/enemies/"+id+"/"+id+"__"+(id===key?"sprite__idle":"motion-sheet")+".webp";
+  }
+  if(key==="port_warehouse"||key==="port_fishmonger")
+    return "assets/img/stages/rain-port/objects/rain-port__building-"+(key==="port_warehouse"?"port-warehouse":"fish-workshop")+".webp?v="+PORT_ART_REVISION;
+  return null;
+}
 function loadArt(n, priority = "high") {
   if (!requestArt(n)) return;
   const img = new Image();
@@ -2127,17 +2142,18 @@ function loadArt(n, priority = "high") {
   };
   img.onerror = () => {
     if (n === "overworld_approved_v2") {
-      console.warn("[Assets] 新旅路地圖無法下載，使用舊版地圖備援。");
-      stopTimeout();
-      markFailedForRetry(n);
-      if (keepJourneyBackground) loadArt("overworld_ukiyoe_v3", "low");
-      return;
+      console.warn("[Assets] 旅路圖載入失敗，保留可互動地圖並等待重試。");
+      stopTimeout(); markFailedForRetry(n); return;
     }
     img.onerror = () => {
       console.warn(`[Assets] 圖片 ${n} 載入失敗，將使用程式繪製備援。`);
       stopTimeout();
       markFailedForRetry(n);
     };
+    if (YOKAI_ASSET_KEYS.has(n) && !n.startsWith("boss") || SCENERY_ASSET_KEYS.has(n) || n.startsWith("player_") || n.startsWith("map_")) {
+      // Retired first-generation raster must never flash on a failed load.
+      stopTimeout(); markFailedForRetry(n); return;
+    }
     img.src = `assets/img/${n}.${n === "cover" ? "jpg" : "png"}`;
   };
   if (essential && typeof setTimeout === "function") {
@@ -2149,11 +2165,11 @@ function loadArt(n, priority = "high") {
       }
     }, 10000);
   }
-  const originalArtPath = SCENERY_ASSET_KEYS.has(n)
+  const originalArtPath = canonicalHouseOrMob(n) || (SCENERY_ASSET_KEYS.has(n)
     ? `assets/img/scenery/${n}.webp?v=20261010-loading3`
     : YOKAI_ASSET_KEYS.has(n)
     ? `assets/img/yokai/${n}.webp?v=20261010-loading2`
-    : `assets/img/${n}.webp?v=${PLAYER_ACTION_ART.includes(n)?"20261011-character-v3":["cover","player_win_v1","player_kneel_v1"].includes(n)?"20261010-character-set1":n==="overworld_approved_v2"?"20261012-approved-v2-4k":n==="overworld_ukiyoe_v3"?"20261011-ukiyoe-v3":n.startsWith('map_')?"20261010-loading3":"20261010-loading2"}`;
+    : `assets/img/${n}.webp?v=${PLAYER_ACTION_ART.includes(n)?"20261011-character-v3":["cover","player_win_v1","player_kneel_v1"].includes(n)?"20261010-character-set1":n==="overworld_approved_v2"?"20261012-approved-v2-4k":n.startsWith('map_')?"20261010-loading3":"20261010-loading2"}`);
   img.src = window.ASSET_PATHS?.resolve(originalArtPath) || originalArtPath;
 }
 
@@ -2560,23 +2576,23 @@ window.PORT_ART = {};
 window.PORT_ART_STATUS = {};
 const RAIN_PORT_ASSETS = Object.freeze({
   stone: "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
-  dock: "assets/img/rain-port/ground_wood_dock.webp",
-  warehouse: "assets/img/rain-port/port_warehouse.webp",
-  mooring: "assets/img/rain-port/prop_mooring_post.webp",
-  beacon: "assets/img/rain-port/prop_port_lighthouse.webp",
-  crate: "assets/img/rain-port/prop_cargo_crates.webp",
-  boat: "assets/img/rain-port/prop_port_boat.webp",
-  anchor: "assets/img/rain-port/prop_anchor_gear.webp",
-  ripple: "assets/img/rain-port/vfx_rain_splash_ripple.webp"
+  dock: canonicalPortPath("ground_wood_dock"),
+  warehouse: "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
+  mooring: canonicalPortPath("prop_mooring_post"),
+  beacon: canonicalPortPath("prop_port_lighthouse"),
+  crate: canonicalPortPath("prop_cargo_crates"),
+  boat: canonicalPortPath("prop_port_boat"),
+  anchor: canonicalPortPath("prop_anchor_gear"),
+  ripple: canonicalPortPath("vfx_rain_splash_ripple")
 });
 const RAIN_PORT_FISH = Object.freeze({
-  fishmonger: "assets/img/rain-port/port_fishmonger.webp"
+  fishmonger: "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp"
 });
 const RAIN_PORT_GROUND = Object.freeze({
   stoneVar1: "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
   stoneVar2: "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
-  woodVar1: "assets/img/rain-port/ground_wood_dock_var1.webp",
-  woodVar2: "assets/img/rain-port/ground_wood_dock_var2.webp",
+  woodVar1: canonicalPortPath("ground_wood_dock_var1"),
+  woodVar2: canonicalPortPath("ground_wood_dock_var2"),
   transH: "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
   transV: "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
   stoneWoodV2: "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp"
@@ -2600,12 +2616,14 @@ const RAIN_PORT_SURFACE_CANDIDATE_ASSETS = Object.freeze({
 // north cliff silhouette) stays exclusive to that older gate, so the kit never downloads
 // three images it does not paint.
 const RAIN_PORT_COAST_KIT_ASSETS = Object.freeze({
-  coastSea: "assets/img/rain-port/s2-production/environment/surface_sea_canonical.webp",
-  coastCliff: "assets/img/rain-port/s2-production/environment/cliff_north_rock.webp"
+  coastSea: "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+  coastCliff: "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp"
 });
 const COAST_KIT_ROLES = new Set(Object.keys(RAIN_PORT_COAST_KIT_ASSETS));
 const portSharedPaths = new Set(Object.values({...RAIN_PORT_ASSETS,...RAIN_PORT_FISH,...RAIN_PORT_GROUND,
   ...RAIN_PORT_COAST_KIT_ASSETS}).map(url => window.ASSET_PATHS?.resolve(url) || url));
+for(const id of ["fish-workshop","port-tavern","port-teahouse","port-warehouse","wharf-shop"])
+  portSharedPaths.add("assets/img/stages/rain-port/objects/rain-port__building-"+id+".webp");
 const portCatalog = () => ({
   ...RAIN_PORT_ASSETS,
   ...RAIN_PORT_FISH,
@@ -2625,8 +2643,7 @@ function loadPortSprites(roles) {
     window.PORT_ART_STATUS[role] = "loading";
     const routed = window.ASSET_PATHS?.resolve(url) || url;
     loadSharedSceneImage(`${routed}?v=${PORT_ART_REVISION}`,"low").then(async primary => {
-      const img = primary || (routed !== url
-        ? await loadSharedSceneImage(`${url}?v=20261031-stage2-fallback1`,"low") : null);
+      const img = primary;
       if (img) {
         window.PORT_ART[role] = img;
         window.PORT_ART_STATUS[role] = "ready";
@@ -2655,10 +2672,10 @@ window.PORT_ENEMY_STATUS = {};
 // Four player-approved Stage2 enemy frames. Old paths are preserved as fallback;
 // ASSET_PATHS resolves each identity into its canonical assets/img/enemies/... URL.
 const PORT_ENEMY_ASSETS = Object.freeze({
-  shiomeIdle: "assets/img/rain-port/enemies/minion_shiome_idle.webp",
-  shiomeAttack: "assets/img/rain-port/enemies/minion_shiome_attack.webp",
-  bossIdle: "assets/img/rain-port/enemies/boss_ikari_umibozu_idle.webp",
-  bossAttack: "assets/img/rain-port/enemies/boss_ikari_umibozu_attack.webp"
+  shiomeIdle: "assets/img/enemies/minion-shiome/minion-shiome__sprite__idle.webp",
+  shiomeAttack: "assets/img/enemies/minion-shiome/minion-shiome__sprite__attack.webp",
+  bossIdle: "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
+  bossAttack: "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__attack.webp"
 });
 const portEnemyRequested = new Set();
 const portEnemyFailureCount = Object.create(null);
@@ -2678,11 +2695,6 @@ function loadPortEnemies() {
       portEnemyFailureCount[role] = 0;
     };
     img.onerror = () => {
-      if (routed !== url && !img.__stage2LegacyAttempted) {
-        img.__stage2LegacyAttempted = true;
-        img.src = `${url}?v=20261031-stage2-fallback1`;
-        return;
-      }
       window.PORT_ENEMY_STATUS[role] = "error";
       portEnemyRequested.delete(role); // 短暫斷線不可永久封死下一次載入
       const failures = (portEnemyFailureCount[role] || 0) + 1;
@@ -2833,7 +2845,6 @@ window.loadMapArt = () => {
   keepJourneyBackground = true;
   progressNames = ["cover", ...OVERWORLD_MAP_ASSET_NAMES];
   OVERWORLD_MAP_ASSET_NAMES.forEach(key=>loadArt(key));
-  if (failedArt.has("overworld_approved_v2")) loadArt("overworld_ukiyoe_v3","low");
   updateReadiness();
   // 不在這裡呼叫 preloadCoreArt()，改由 loadGameArt() 觸發
 };
@@ -2928,7 +2939,7 @@ function loadStageAssets(stageId) {
     );
     const isScene = SCENERY_ASSET_KEYS.has(key);
     const isYokai = YOKAI_ASSET_KEYS.has(key);
-    const rawUrl = portMob?.url || (isPort
+    const rawUrl = portMob?.url || canonicalHouseOrMob(key) || (isPort && canonicalPortPath(key) ? `${canonicalPortPath(key)}?v=${PORT_ART_REVISION}` : null) || (isPort
       ? `assets/img/rain-port/${key}.webp?v=20261013-rain-port2`
       : isScene
         ? `assets/img/scenery/${key}.webp?v=20261010-loading3`

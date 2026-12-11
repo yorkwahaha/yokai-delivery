@@ -37,6 +37,11 @@ export function depthProtection(x,z,px,pz,bx,bz){
   const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
   return Math.min(smooth(165,300,Math.hypot(x-px,z-pz)),smooth(195,340,Math.hypot(x-bx,z-bz)));
 }
+export function rainPortReefMist(x,z,bank,px,pz,bx,bz) {
+  const offshore=Math.max(bank.minY-z,z-bank.maxY);
+  const t=Math.max(0,Math.min(1,(offshore-15)/185));
+  return .25*t*t*(3-2*t)*depthProtection(x,z,px,pz,bx,bz);
+}
 export function sceneDepthCue(z,camZ,height){
   const depth=Math.max(-1,Math.min(1,(z-camZ)/Math.max(1,height/.60*.32)));
   const far=Math.max(0,-depth),near=Math.max(0,depth);

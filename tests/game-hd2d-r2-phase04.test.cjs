@@ -24,8 +24,12 @@ const probe = `
     },
     bossKill(e) { strikeOniSpectators({},100,target=>target===e?{x:e.x-2,y:e.y}:null,0,true); },
     drops() { return oilDrops; },
+    harborDuel() { return oniDuel && {harbor:oniDuel.harbor,armor:oniDuel.armor,move:oniDuel.boss.harborMove,motion:oniDuel.boss.harborMotion}; },
     resetDrops() { oilDrops.length=0; },
     finisherReady() { finisherImage={complete:true,naturalWidth:1670,naturalHeight:942}; },
+    finisherRoute(stage) { return finisherArtPath(stage); },
+    loadFinisherRoute(stage) { loadFinisher(stage); return finisherImagePath; },
+    startFinisher() { return beginFinisher(); },
     finisherStatus() { return {remaining:finisherRemaining, victoryT:victorySeq?.t??null, pending:finisherDeathCuePending}; },
     finisherKill(all=true) { if(all)jumpToBossWave(BOSS_TIMES.length-1);const boss=this.duel(97);boss.hp=1;hurt(boss,100,false,false,'','katana');return boss; },
     step(dt) { updateOniOilDrops(dt); },
@@ -46,8 +50,8 @@ const probe = `
   };
 `;
 const gameSource = source.slice(0, source.lastIndexOf('})();')) + probe + '})();';
-const setup = (hostname='127.0.0.1', stage='night-town') => {
-  const game = loadGame({gameSource, location:{hostname,search:''}});
+const setup = (hostname='127.0.0.1', stage='night-town', search='') => {
+  const game = loadGame({gameSource, location:{hostname,search}});
   game.start(stage);
   game.clearSolids();
   return {game, p:game.env.r2Probe};
@@ -162,6 +166,30 @@ test('石柱完整與已破都能正常擊殺大妖鬼，收尾清空續命燈�
   }
 });
 
+test('Stage 2 finisher is public, stage switching never reuses Stage 1, and absent art falls back',()=>{
+  const formal=setup('game.example.com','rain-port','?dev=1&finisherStage=rain-port');
+  assert.equal(formal.p.finisherRoute('rain-port'),'assets/img/stages/rain-port/scene/rain-port__finisher.webp');
+  const local=setup('127.0.0.1','rain-port','?dev=1&finisherStage=rain-port');
+  assert.equal(local.p.finisherRoute('rain-port'),'assets/img/stages/rain-port/scene/rain-port__finisher.webp');
+  assert.equal(local.p.loadFinisherRoute('night-town'),'assets/img/stages/night-town/scene/night-town__finisher.webp');
+  local.p.finisherReady();
+  assert.equal(local.p.loadFinisherRoute('rain-port'),'assets/img/stages/rain-port/scene/rain-port__finisher.webp');
+  assert.equal(local.p.startFinisher(),false);
+  local.p.finisherReady();
+  assert.equal(local.p.startFinisher(),true);
+  assert.equal(local.p.finisherStatus().remaining,2);
+  assert.equal(local.p.loadFinisherRoute('sakura-pass'),null);
+  assert.equal(local.p.startFinisher(),false);
+});
+test('public rain-port final kill triggers the selected two-second cut-in',()=>{
+  const {game,p}=setup('classroom.example','rain-port');game.stepFrame(16.7);p.finisherReady();p.finisherKill();
+  assert.equal(game.snapshot().state,'victory');assert.equal(p.finisherStatus().remaining,2);
+  assert.equal(game.audioCalls.filter(k=>k==='finisherCue').length,1);
+});
+test('public rain-port final activates approved duel and ignores forced-move query',()=>{
+  const {p}=setup('classroom.example','rain-port','?harborMove=pillars');
+  p.duel(97);assert.deepEqual(JSON.parse(JSON.stringify(p.harborDuel())),{harbor:true,armor:50,move:'',motion:true});
+});
 test('尾王 Cut-in 先凍結原勝利時計、兩秒後才播放死亡音並續接；缺圖不阻塞', () => {
   const {game,p}=setup();game.stepFrame(16.7);p.finisherReady();p.finisherKill();
   assert.equal(game.snapshot().state,'victory');

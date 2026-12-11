@@ -313,6 +313,23 @@ window.SKILLFX = (() => {
     }
   }
 
+  const needleSprites = new Map();
+  function needleSprite(rank,frost,image) {
+    if(!image?.naturalWidth||!image.naturalHeight)return null;
+    const key=rank*2+Number(frost),src=image.currentSrc||image.src;
+    const cached=needleSprites.get(key);
+    if(cached?.image===image&&cached.src===src)return cached.canvas;
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=176;
+    const g=canvas.getContext("2d");
+    if(!g)return null;
+    // Use the same 220 world-unit area and backing scale as the old local needle raster.
+    g.setTransform(.8,0,0,.8,88,88);
+    paint(g,"needle",rank,{x:0,y:0,ang:0,frost});
+    needleSprites.set(key,{image,src,canvas});
+    return canvas;
+  }
+
   const tones={katana:'#eecb8e',barrier:'#ecda91',needle:'#8dddff',boom:'#f29c62',fire:'#ffb865',thunder:'#d8d0ff'};
   function iceNeedle(ctx,{x,y,ang=0,frost=false},rank=5){
     if(drawNeedleRankedArt(ctx,rank,{x,y,w:116,ang,frost},'needle_ice_ukiyoe'))return;
@@ -930,6 +947,6 @@ window.SKILLFX = (() => {
     }
   }
   function reset() { burning.length=0;artFx.length=0; }
-  return {SQ,tier:tierOf,pick:(level,...values)=>values[Math.min(tierOf(level)-1,values.length-1)],define,play,paint,drawArtFx,drawBarrierRaster,update,reset,
+  return {SQ,tier:tierOf,pick:(level,...values)=>values[Math.min(tierOf(level)-1,values.length-1)],define,play,paint,needleSprite,drawArtFx,drawBarrierRaster,update,reset,
     stats:()=>({artFx:artFx.length,burning:burning.length}), has:id=>!!skills[id]};
 })();

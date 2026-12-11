@@ -4,7 +4,7 @@
 const OFFICIAL_KEY = "yokai-delivery-v1";
 const DEV_KEY = "yokai-delivery-dev-v1";
 const NOTE = "開發測試，不寫入正式進度";
-const BUILD_ID = "20261209-v06-entryfix";
+const BUILD_ID = "20261211-v07-rain-port";
 
 function hostnameOf(loc) {
   return String(loc && loc.hostname || "").trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -57,8 +57,13 @@ function presentationParam(key) {
 
 function isUniversalBossLab(loc) {
   const p = searchParams(loc);
+  const waveArt=p.getAll("harborWaveArt");
+  const move=p.getAll("harborMove");
   return isLoopback(loc) && p.get("dev") === "1" && p.get("bossLab") === "configure" &&
-    [...p.keys()].every(key => key === "dev" || key === "bossLab" || presentationParam(key));
+    waveArt.length<=1 && (!waveArt.length || ["grok","agy"].includes(waveArt[0])) &&
+    move.length<=1 && (!move.length || ["dive","pillars","chase","tsunami"].includes(move[0])) &&
+    (!p.has("hd2d") || (p.getAll("hd2d").length===1 && p.get("hd2d")==="v07" && String(loc?.port)==="8857")) &&
+    [...p.keys()].every(key => key === "dev" || key === "bossLab" || key === "harborWaveArt" || key === "harborMove" || key === "hd2d" || presentationParam(key));
 }
 
 function nightTownOniTest(loc) {
@@ -187,10 +192,13 @@ function isPrivateIPv4(loc) {
 function hd2dLabVersion(loc) {
   if (!isLoopback(loc) && !isPrivateIPv4(loc)) return null;
   const params = searchParams(loc);
-  if (params.size !== 2 || params.get('dev') !== '1') return null;
   const mode = params.get('hd2d'), port = String(loc?.port);
+  if (mode==='v07' && port==='8857' && params.getAll('dev').length===1 &&
+      params.getAll('bossLab').length===1 && isUniversalBossLab(loc)) return mode;
+  if (params.size !== 2 || params.get('dev') !== '1') return null;
   if (mode === 'a2' && port === '8854') return mode;
   if (mode === 'v04r' && port === '8855') return mode;
+  if (mode === 'v07' && port === '8857') return mode;
   return null;
 }
 function isHd2dLab(loc) { return hd2dLabVersion(loc) !== null; }
@@ -222,6 +230,7 @@ function isShikigamiEnabled(loc) {
 
 function sessionKey(loc) {
   if (hd2dLabVersion(loc) === 'v04r') return loc.pathname==='/fixed-lab.html'?(/^#profile(?:\/|$)/.test(loc.hash)?'yokai-hd2d-profile-v1':/^#stress(?:\/[ABCD])?$/.test(loc.hash)?'yokai-hd2d-stress-v1':'yokai-hd2d-fixed-v1'):'yokai-hd2d-v04r-v1';
+  if (hd2dLabVersion(loc) === 'v07') return 'yokai-hd2d-v07-rain-port-v1';
   if (isHd2dLab(loc)) return 'yokai-hd2d-a2-v1';
   if (c3aFullRunVersion(loc)) return "yokai-delivery-dev-c3a-full-v1";
   if (isMetaTrial(loc)) return "yokai-delivery-dev-meta-v1";
@@ -251,7 +260,7 @@ function acceptStage(id, nodes, getStage) {
 
 function requestedStage(loc, nodes, getStage) {
   if (!isDevMode(loc)) return null;
-  const id = nightTownOniTest(loc) ? "night-town" : searchParams(loc).get("stage");
+  const id = hd2dLabVersion(loc) === "v07" ? "rain-port" : nightTownOniTest(loc) ? "night-town" : searchParams(loc).get("stage");
   if (!id) return null;
   return acceptStage(id, nodes, getStage);
 }

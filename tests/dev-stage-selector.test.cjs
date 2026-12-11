@@ -226,6 +226,15 @@ test("Boss Lab and decorated comparison routes keep the isolated standard draft"
   assert.equal(gate.sessionKey(lab),gate.DEV_KEY);
   assert.equal(gate.isUniversalBossLab({...lab,hostname:"example.com"}),false);
   assert.equal(gate.isUniversalBossLab(local(lab.search+"&oniTest=run")),false);
+  for(const candidate of ["grok","agy"]){
+    const review=local(lab.search+"&harborWaveArt="+candidate+"&utm_source=chatgpt.com");
+    assert.equal(gate.isUniversalBossLab(review),true);
+    assert.equal(gate.usesStandardSkillPool(review),true);
+    assert.equal(gate.sessionKey(review),gate.DEV_KEY);
+    assert.equal(gate.isUniversalBossLab({...review,hostname:"example.com"}),false);
+  }
+  assert.equal(gate.isUniversalBossLab(local(lab.search+"&harborWaveArt=unknown")),false);
+  assert.equal(gate.isUniversalBossLab(local(lab.search+"&harborWaveArt=grok&harborWaveArt=agy")),false);
   assert.equal(gate.nightTownOniArmor(local("?dev=1&oniTest=boss&oniArmor=80&utm_source=qa&perf=1")),80);
   assert.equal(gate.nightTownOniArmor(local("?dev=1&oniTest=boss&oniArmor=80&stageLab=1")),null);
   assert.equal(gate.usesStandardSkillPool(local("?dev=1&perf=1&utm_source=qa")),true);

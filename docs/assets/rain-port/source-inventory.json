@@ -1,0 +1,151 @@
+{
+  "mode": "public S2 lightweight production",
+  "sources_preserved": true,
+  "files": [
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+      "bytes": 511976,
+      "sha256": "2baa4406b6331754d99938a0896e2fbe230a222bb05896ee658589f5cc980c7e",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_stone_01.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
+      "bytes": 492192,
+      "sha256": "e9df01a0974d5b96f1dbe7f827ac540e371b27e0655941c0c6491e6440912557",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_stone_02.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+      "bytes": 529378,
+      "sha256": "0b587a3d25a405f31d62ccf9c438d6c02717795224fa4a55e75631ad1873aad6",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_stone_03.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
+      "bytes": 490756,
+      "sha256": "3ae81461a455831dcb123baa46891952a1265c07f5be1a8a8fb78e7361eee37b",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_stone_04.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
+      "bytes": 464156,
+      "sha256": "05b9ff8a48fd4b747338a69a5fba5900406457d034ef269d6b2857b380535929",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_wood_01.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-wood-02.webp",
+      "bytes": 477160,
+      "sha256": "1153d849555f5e73b85f03e37d9acdf33d53e44a5e6ae9ec301846ea7c56978b",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_wood_02.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__g-wood-03.webp",
+      "bytes": 482280,
+      "sha256": "b79e3d29141af77f71cbf9695bdba5bc63291bdb68168146da0cd5e71ed34948",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/g_wood_03.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
+      "bytes": 572832,
+      "sha256": "e615a98837b3da05824231529ba9198038bdbcc54dd11bcd4275bf1ecaf2c041",
+      "source": "scratch/s2-kit-webp-opt-r1/candidates/t_stone_wood_v01.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
+      "bytes": 196186,
+      "sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
+      "source": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-warehouse.webp",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp",
+        "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp"
+      }
+    },
+    {
+      "file": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
+      "bytes": 225922,
+      "sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
+      "source": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-fish-workshop.webp",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp",
+        "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp"
+      }
+    },
+    {
+      "file": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
+      "bytes": 226992,
+      "sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
+      "source": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-tavern.webp",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp",
+        "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_tavern.webp"
+      }
+    },
+    {
+      "file": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
+      "bytes": 210900,
+      "sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
+      "source": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-wharf-shop.webp",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp",
+        "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp"
+      }
+    },
+    {
+      "file": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
+      "bytes": 206060,
+      "sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
+      "source": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-teahouse.webp",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp",
+        "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp"
+      }
+    },
+    {
+      "file": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
+      "bytes": 8776,
+      "sha256": "08e9c1f476a9842a32cf8c13875ec9e86b830bf5c6d6b4397c0056a3f30f0644",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/props/prop_anchor_gear.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
+      "bytes": 14942,
+      "sha256": "756a67c6a1cfe2058ccc47e868d45ec363fb3b7138b2c36ce0aa45ae53116974",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/props/prop_cargo_crates.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
+      "bytes": 7382,
+      "sha256": "086ef5b1a93e463046993141e24c6b966fd7335c841565300b6b7c5b77f96d53",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/props/prop_mooring_post.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
+      "bytes": 13212,
+      "sha256": "9796f43b2eacb6a0ebbc434aa792fc4199a72e6f20ee980ea3f6ddfb32ef996b",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/props/prop_port_boat.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
+      "bytes": 19636,
+      "sha256": "43f976b353456a7801425474b7bf76a50a79d9ff02250f0ff633c3fba7a7b151",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/props/prop_port_lighthouse.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+      "bytes": 107660,
+      "sha256": "0bd211fd1ffecce020fc2683f452faae358d2dbf5fb3ba67b33caef2134cba98",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/environment/surface_sea_canonical.webp"
+    },
+    {
+      "file": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
+      "bytes": 86146,
+      "sha256": "22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff",
+      "source": "art/stage2-rain-port/production-s2-nano-20261020/environment/cliff_north_rock.webp"
+    }
+  ]
+}

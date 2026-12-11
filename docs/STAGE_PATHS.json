@@ -32,7 +32,9 @@
       "name": "夜行町",
       "art": "art/stage1-night-town/",
       "source_scene": "art/stage1-night-town/scene/",
-      "source_characters": null,
+      "source_characters": "art/stage1-night-town/characters/",
+      "boss_reference": "art/stage1-night-town/characters/boss-roster/night-town-oni__poses.png",
+      "buildings": "assets/img/stages/night-town/objects/",
       "runtime": "assets/img/stages/night-town/",
       "legacy_runtime": null,
       "notes": "Canonical runtime; old identical files retired, compatibility URLs routed by ASSET_PATHS."
@@ -44,13 +46,16 @@
       "art": "art/stage2-rain-port/",
       "source_scene": "art/stage2-rain-port/scene/",
       "source_characters": "art/stage2-rain-port/characters/",
+      "boss_reference": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__idle.png",
+      "boss_attack_reference": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__attack.png",
+      "buildings": "assets/img/stages/rain-port/objects/",
       "runtime": "assets/img/stages/rain-port/",
-      "legacy_runtime": "assets/img/rain-port/",
+      "legacy_runtime": null,
       "live_runtime_bundle": "assets/img/stages/rain-port/",
-      "legacy_fallback_bundle": "assets/img/rain-port/s2-production/",
+      "legacy_fallback_bundle": null,
       "local_legacy_devgate": null,
       "nano_history": null,
-      "notes": "8 ground PNG and 12 Nano scenery PNG/WebP cutouts now in scene/; characters/ contains 8 approved images",
+      "notes": "Five approved B2.5R3.4 canonical buildings shared by Canvas and HD-2D. Remaining legacy non-building media still needs reference audit.",
       "selected_source": "art/stage2-rain-port/scene/",
       "dev_manifest": "art/stage2-rain-port/manifest-dev-runtime.json"
     },
@@ -148,7 +153,7 @@
   },
   "historical_compatibility": [
     "art/archive/2026-10-24/legacy-material (metadata only)",
-    "assets/img/rain-port/s2-production (public runtime)"
+    "assets/img/rain-port/s2-production (retired, archive only)"
   ],
   "operations_gate": {
     "keep_all_legacy_consumers_until_mapped": true,
@@ -208,7 +213,7 @@
     "approved_enemies": 4,
     "blocked_water_boss_vfx": 3,
     "runtime_manifest": "assets/img/runtime-art-manifest.json",
-    "enemy_manifest": "assets/img/rain-port/enemies/runtime-manifest-20261014.json",
+    "enemy_manifest": "docs/assets/rain-port/runtime-manifest-20261014.json",
     "canonical_stage_dir": "assets/img/stages/rain-port/",
     "canonical_enemy_dir": "assets/img/enemies/",
     "legacy_sources_retained": true

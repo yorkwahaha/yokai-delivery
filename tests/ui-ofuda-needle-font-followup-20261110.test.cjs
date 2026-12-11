@@ -55,6 +55,26 @@ test('approved needle raster is rendered silver unless frost is enabled, at Lv3 
   assert.equal(filters[3],'none');
 });
 
+test('rain-port needle sheets are reused by rank and frost and refreshed when the loaded art changes',()=>{
+  let raster={naturalWidth:120,naturalHeight:90,src:'fixture'};
+  const ctx=new Proxy({globalAlpha:1},{get:(obj,key)=>key in obj?obj[key]:()=>{}});
+  const env={
+    window:{skillVfxArt:()=>raster},
+    document:{createElement:()=>({getContext:()=>ctx})},
+    FX:{glow(){},allowsMotion:()=>false}
+  };
+  vm.runInNewContext(fs.readFileSync('js/skillfx.js','utf8'),env);
+  const {needleSprite}=env.window.SKILLFX;
+  assert.equal(needleSprite(4,false,null),null);
+  const silver=needleSprite(4,false,raster);
+  assert.equal(silver.width,176);
+  assert.equal(needleSprite(4,false,raster),silver);
+  assert.notEqual(needleSprite(4,true,raster),silver);
+  assert.notEqual(needleSprite(5,false,raster),silver);
+  raster={...raster,src:'new-fixture'};
+  assert.notEqual(needleSprite(4,false,raster),silver);
+});
+
 test('pause fixed labels align above the formerly low ink position',()=>{
   const traces=[];
   const image = class{

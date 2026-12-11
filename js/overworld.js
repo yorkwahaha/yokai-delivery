@@ -518,10 +518,9 @@
     const bob = motion ? Math.sin(elapsed * 7) * 3 : 0;
     const walking = isMoving(state);
     const walkFrame = Math.floor(elapsed * 10) % 2 === 0 ? "player_walk_left_v2" : "player_walk_right_v2";
-    const oldFrame = Math.floor(elapsed * 10) % 2 === 0 ? "player_walk1" : "player_walk2";
     const img = root.ART && (walking && motion
-      ? (root.ART[walkFrame] || root.ART[oldFrame] || root.ART.player)
-      : (root.ART.player_idle_v2 || root.ART.player_walk_left_v2 || root.ART.player));
+      ? (root.ART[walkFrame] || root.ART.player_idle_v2 || root.ART.player_walk_left_v2 || root.ART.player_walk_right_v2)
+      : (root.ART.player_idle_v2 || root.ART.player_walk_left_v2 || root.ART.player_walk_right_v2));
     // 到站時站在町屋旁，沿路平滑插值顯示位移，不改節點／命中座標。
     const from = nodeById.get(state.fromId) || currentNode(state), to = nodeById.get(state.targetId) || from;
     const u = walking ? ease(state.moveT) : 0;
@@ -626,7 +625,7 @@
     ctx.translate(-state.camX, -state.camY);
 
     // A4：只繪製選定的純地景圖片；既有道路、木牌、角色與按鈕維持獨立可操作的 Canvas 圖層。
-    const background = root.ART?.overworld_approved_v2 || root.ART?.overworld_ukiyoe_v3 || root.ART?.overworld_night_v2;
+    const background = root.ART?.overworld_approved_v2;
     if (background?.naturalWidth) {
       // Do not distort the approved 1672×941 artwork to a 3000×2200 portrait-safe world.
       // The extra southern world margin is a softly mirrored misty extension; no second download.

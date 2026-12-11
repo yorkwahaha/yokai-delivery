@@ -230,8 +230,8 @@
   <script src="js/night-town-boss-hud.js?v=20261207-final1-canvas"></script>
   <script src="js/words.js?v=20261128-classroom-eight"></script>
   <script src="js/world.js?v=20261126-stage56"></script>
-  <script src="js/dev-mode.js?v=20261209-v06-entryfix"></script>
-  <script src="js/boss-pursuit.js?v=20261206-c3b5"></script>
+  <script src="js/dev-mode.js?v=20261211-v07-rain-port"></script>
+  <script src="js/boss-pursuit.js?v=20261210-c4-finish"></script>
   <script src="js/night-town-boss-motion.js?v=20261208-v06-b"></script>
   <script src="js/night-town-oni-combat.js?v=20261208-e-r3-classroom"></script>
   <script>
@@ -311,7 +311,7 @@
       document.head.append(style);
     }
   </script>
-  <script src="js/delivery-icon-art.js?v=20261128-neon"></script>
+  <script src="js/delivery-icon-art.js?v=20261210-retire-legacy-words"></script>
   <script src="js/delivery-listening.js?v=20261201-pickup-marks"></script>
   <script src="js/ui-delivery-listening.js?v=20261201-listen-once"></script>
   <script src="js/game-enemy-spacing.js?v=20261204-c2"></script>
@@ -322,27 +322,29 @@
   <script src="js/config.js?v=20261125-boss-schedule-unified"></script>
   <script src="js/viewport.js?v=20261206-c3b2r4"></script>
   <script src="js/controls.js?v=20261128-audit-opt1"></script>
-  <script src="js/asset-paths.js?v=20261128-neon"></script>
+  <script src="js/asset-paths.js?v=20261211-canonical-port"></script>
   <script src="js/sakura-art-data.js?v=20261120-sakura-readability"></script>
-  <script src="js/assets.js?v=20261208-v06-b"></script>
+  <script src="js/assets.js?v=20261211-canonical-courier"></script>
   <script src="js/delivery-fish-audio.js?v=20261101-s2b17"></script>
   <script src="js/stage58-audio.js?v=20261128-classroom-eight"></script>
-  <script src="js/audio.js?v=20261208-e-r3-classroom"></script>
+  <script src="js/audio.js?v=20261211-v07-rain-port"></script>
   <script src="js/haptics.js?v=20261101-s2b17"></script>
   <script src="js/spritecook-dev.js?v=20261208-v06-b"></script>
   <script src="js/boss-roster-trial.js?v=20261208-e-r3-classroom"></script>
-  <script src="js/renderer.js?v=20261209-v06-entryfix"></script>
+  <script src="js/boss-harbor-motion.js?v=20261211-v07-rain-port"></script>
+  <script src="js/renderer.js?v=20261211-canonical-courier"></script>
   <script src="js/fx.js?v=20261208-v06-b"></script>
   <script src="js/skillfx.js?v=20261208-v06-b"></script>
-  <script src="js/ui.js?v=20261208-e-r3-classroom"></script>
+  <script src="js/ui.js?v=20261211-canonical-courier"></script>
   <script src="js/ui-upgrade-trial.js?v=20261129-late-stats"></script>
   <script src="js/overworld-layout.js?v=20261101-s2b17"></script>
-  <script src="js/overworld.js?v=20261128-audit-opt1"></script>
+  <script src="js/overworld.js?v=20261211-canonical-courier"></script>
   <script src="js/evolutions.js?v=20261128-audit-opt1"></script>
   <script src="js/boss-sakura.js?v=20261127-f8"></script>
   <script src="js/c3a-v2-signature.js?v=20261206-c3b2r3"></script>
   <script src="js/c3a-v2-rain-port.js?v=20261205-c3a-v2"></script>
-  <script src="js/boss-ai.js?v=20261205-c3a-v2"></script>
+  <script src="js/boss-harbor-tsunami.js?v=20261210-c4-finish"></script>
+  <script src="js/boss-ai.js?v=20261210-c4-r7"></script>
   <script src="js/story-dialogue.js?v=20261101-s2b17"></script>
   <script src="js/card-collection.js?v=20261201-delivery-identity"></script>
   <script src="js/card-delivery-bridge.js?v=20261201-delivery-trace"></script>
@@ -382,7 +384,7 @@
   <script src="js/game-attack-specs.js?v=20261204-c2"></script>
   <script src="js/game-catalog.js?v=20261203-c2-approved"></script>
   <script src="js/game-katana-ward-art.js?v=20261208-v06-b"></script>
-  <script src="js/game-combat-math.js?v=20261206-c3b2r2"></script>
+  <script src="js/game-combat-math.js?v=20261210-c4b6"></script>
   <script src="js/game-weather.js?v=20261124-ipad-phases"></script>
   <script src="js/game-charm-math.js?v=20261103-charm-phase5"></script>
   <script src="js/game-upgrade-choices.js?v=20261129-late-stats"></script>
@@ -390,7 +392,7 @@
   <script src="js/game-tutorial-rules.js?v=20261103-tutorial-phase20"></script>
   <script src="js/game-sanctuary-arc.js?v=20261208-v06-b"></script>
   <script>
-    if (window.DEV_MODE.isDevMode(location) && new URLSearchParams(location.search).get("perf") === "1") {
+    if (window.DEV_MODE.isDevMode(location) && (new URLSearchParams(location.search).get("perf") === "1" || window.DEV_MODE.hd2dLabVersion(location)==="v07")) {
       document.write('<script src="js/port-performance.js?v=20261124-ipad-phases"><' + '/script>');
     }
   </script>
@@ -412,7 +414,7 @@
     }
   </script>
   <script src="js/dev-boss-lab.js?v=20261207-final1-canvas"></script>
-  <script src="js/game.js?v=20261208-v06-b"></script>
+  <script src="js/game.js?v=20261211-v07-rain-port"></script>
 <script>
   // Visible even if the module graph cannot load. Never modify saved progress.
   if (window.DEV_MODE && DEV_MODE.isPublicHD2D(location)) {
@@ -432,7 +434,7 @@
     };
   }
 </script>
-<script type="module" src="js/hd2d-entry.mjs?v=20261209-v06-entryfix" onerror="window.HD2D_BOOT_STATUS?.('渲染模組載入失敗')"></script>
+<script type="module" src="js/hd2d-entry.mjs?v=20261211-v07-rain-port" onerror="window.HD2D_BOOT_STATUS?.('渲染模組載入失敗')"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' }).catch(() => {});
 </script>

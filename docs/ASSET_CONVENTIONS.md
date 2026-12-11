@@ -8,6 +8,7 @@
 
 - DEV 現役圖片使用 `art/dev-runtime/img/`，其下分類和 `assets/img/` 完全一致：`stages/<id>/scene/`、`tiles/`、`props/`、`enemies/<id>/`、`vfx/enemies/<id>/`。原畫目錄 `art/stageN-ID/` 只保留生成來源／審核資料，不再輸出遊戲使用的 WebP 到該處。第五至八關 loader 與試玩清冊已遷移；前四關既有相容路徑仍須逐一驗證後才移除。
 - 未使用圖片統一封存至 `.cleanup-archive/images/<原始相對路徑>`，記錄 SHA256 及復原位置；不得納入 Git／部署或遊戲 URL。清理前須檢查動態檔名、fallback、清冊、生成工具與測試。過期且無引用的文件可移除。
+- 2026-12-11：已被玩家選定新版取代的舊畫風不得留作載入備援。主角六種 V2 姿勢只保留現役 WebP，待機為核心預載；其餘姿勢未就緒時使用同角色現役姿勢。旅路背景只保留 `overworld_approved_v2.webp`，缺圖時維持原有互動底圖與重試，不再請求舊旅路。勝利／敗北／休息及兩張雙幀旅路地標仍現役；保留 WebP，淘汰原 PNG 備援。現役場景物件／地面 WebP 不回退至舊 PNG。保留舊版本時必須能指出仍有實際用途，不因檔名歷史版本號而一律刪除。
 
 - **正式可執行資產：`assets/img/`、`assets/audio/`；候選／種子／試音／退件／歷史原稿：`art/`。** 已存在的舊路徑因相容保留時，稱為「legacy」，不得因此將它們解釋成新規範。不得因路徑看起來舊就刪除。
 - 所有正式 `id` 為 **英文小寫 kebab-case**；不可有空白、漢字、假名。檔名使用 `<id>__<role>[__<state>][__lvNN][__fNN].<ext>`，順序固定，無須的欄位省略。等級與 frame 補零（`lv01`、`f01`）。
@@ -15,7 +16,15 @@
 - 宅配單字沿用例外：每關 `01.webp…20.webp` 與 `01.mp3…20.mp3` 同號，同關同單字，以 `js/delivery-lexicon.js` 的序號為準。
 - 未經使用者核准的替代圖、語音、合成 VFX，**不可**冒稱正式核准。使用者明確指示「先接入本機試玩」者得以 `IN_GAME_TRIAL_PENDING_USER_REVIEW` 標記並在獨立 `trial` 路由啟用，待驗收後才升級為 `APPROVED_BY_USER`。第八關 `yomi` 直接復用前七關可用素材。
 - 音效、BGM、場景與 UI 的舊路徑**過渡期間會保留**，不做覆寫或刪除。通過雜湊核對後，可以讓 loader 將該舊 URL 指向新正式檔案。相容 alias 只能存在一處，不許散落在 renderers。
-- `assets/img/words` 與 `assets/audio/words` 是**舊教材單字備援**，不強行移至已核准的 `delivery`，避免混淆新詞庫。主角／Boss 等已有動畫圖片仍按原圖使用，待資產語意審核後才轉新的統一分類。
+- 2026-12-10：`assets/img/words` 舊教材圖片已由玩家核准退役，現行八關全部使用 `assets/img/delivery`，第八關複用前七關；不再設舊詞圖 fallback。原圖移至 `.cleanup-archive/images/assets/img/words/`，清冊記錄雜湊，禁止正式引用。`assets/audio/words` 舊教材音檔另依實際引用審核，不在本次清理範圍。主角／Boss 等已有動畫圖片仍按原圖使用，待資產語意審核後才轉新的統一分類。
+
+- 2026-12-10：被動 HUD 唯一現役 B13 `assets/img/ui/b13/passive_*.webp`（9）；御守 B11 `assets/img/ui/charm-passive/b11/`。原始、normalized、warm、B9、washi-v2 與 B7/B9/B10/clean 舊御守合計83張封存；washi-v2 `hud_passive_oil_heal.webp` 仍為續命油錯誤備援，保留。清理歷史測試須驗證現役圖及退役紀錄，不需將舊圖還原到正式路徑。
+
+## 建築與大型物件的 HD-2D 交付契約（2026-12-09）
+
+幾何／視角／風格唯一現行規格見 [ART_STYLE.md §3](ART_STYLE.md#3-房屋h與物件o)；生圖用 [ART_PROMPTS.md A4/A5](ART_PROMPTS.md)。B2.5 兩棟雨港候選透視獲玩家核准，B2.5R1 整合7/7亦已核准；B2.5R3.1 玩家已定案新製稿白模正交18°／yaw32°，遊戲 tilt .60 不變；兩棟核准候選母圖已上傳但 MCP1 匯入失敗，正式替換仍未核准。先保存白模、無線透明參考與覆繪來源；成品另驗平行與遮擋。保留原圖、來源與 SHA256（缺檔標 MISSING），記錄 camera reference、角度目標、世界尺寸、透明圖 bbox、foot anchor、光源、圖層、透視／風格／runtime 分項驗收。使用 `art/stageN-ID/` 原稿、`art/dev-runtime/img/` 隔離候選，未完整核准不改正式 canonical asset 或清冊狀態；不把本機選圖暫存視作已入庫。角色、碰撞、配送、招牌及正式渲染入口不隨換圖改動。
+
+2026-12-11 更新：玩家已授權五棟 B2.5R3.4 雨港定稿升為正式圖。兩關建築一律 `assets/img/stages/<stage-id>/objects/`，禁止把舊版建築作為載入備援；Canvas 與 HD-2D 共用同一圖檔及位置契約，HD-2D 另施既有光影。五張定稿保留逐位元原圖，總 1066060 bytes；雨港二十張場景包新上限 5.4 MB（其餘 <4.3 MB、五建築 <1.1 MB），明確因核准高解析圖調整，不降低畫質。Boss 參考立繪統一於 `art/stageN-ID/characters/boss-roster/`。
 
 ## Boss 影片動畫
 
@@ -25,7 +34,8 @@
 
 | 類型 | 正式資料夾 | 正式範例 |
 |---|---|---|
-| 關卡場景 | `assets/img/stages/<stage-id>/scene/` | `night-town__house-shop.webp` |
+| 關卡場景 | `assets/img/stages/<stage-id>/scene/` | `night-town__finisher.webp` |
+| 關卡建築 | `assets/img/stages/<stage-id>/objects/` | `night-town__house-shop.webp` |
 | 關卡地面／石板 | `assets/img/stages/<stage-id>/tiles/` | `night-town__ground-dirt.webp` |
 | 關卡物件 | `assets/img/stages/<stage-id>/props/`、`objects/` | `night-town__lantern.webp` |
 | 普通敵人與 Boss | `assets/img/enemies/<enemy-id>/` | `water-spirit__sprite__idle.webp` |

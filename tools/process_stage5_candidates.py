@@ -189,7 +189,7 @@ preview.paste(l1_img, (l1_x, l1_y), l1_img)
 preview.paste(l1_img, (l2_x, l2_y), l1_img)
 
 # Load and place Player character in central street
-player_path = "assets/img/player.png"
+player_path = "assets/img/player_idle_v2.webp"
 if os.path.exists(player_path):
     p_img = Image.open(player_path).convert("RGBA")
     p_h = 115

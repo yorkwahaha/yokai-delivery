@@ -1,4 +1,204 @@
-# 《妖怪快遞社》水墨 HD-2D Three.js 實驗及正式化（V0.1–V0.6）
+# 《妖怪快遞社》水墨 HD-2D Three.js 實驗及正式化（V0.1–V0.7）
+
+## 2026-12-10｜V0.7 視覺收尾決策
+
+玩家授權收尾現有雨港畫面，轉入 C4 尾王機制；不增加 B5 等大型特效，不再任意更換已核准建築、礁岩、浪花、B3 光影與 B4 海霧候選。保留 B3／B4 比較及 Canvas 備援，B4-R1 修正後的真 iPhone FPS、iPad 十分鐘後續浪、實機混音與畫面閱讀仍待本人複驗。C4-B1 先使用獨立通用 Boss Lab，避免污染 V0.7 視覺基準；HD-2D 新海嘯效果與長局效能另於機制通過後驗收。未提交／部署。
+
+<a id="v07-b4-device-r1"></a>
+
+## 2026-12-10｜V0.7-B4 真機回報修正
+
+真機收據 `yokai-hd2d-v07-b25.json`（iPhone）與 `yokai-hd2d-v07-b25 (2).json`（iPad）分析。iPhone 遊戲 4:59 的區間 36.11 FPS，後段 HD-2D play 4,838 幀平均 24.30 FPS。靈針占後段上傳 51.6%，港王 hazard 20.2%，Boss 立繪 9.6%。iPad 未錄到 WebGL loss 或運行錯誤回退，遊戲時間達 956 秒。海面 shader 和拍岸效果原共用日出視覺時間，達 600 秒後在延長戰鬥固定於 552 秒。
+
+本機 DEV 修正改讓海面、船、拍岸及同步浪聲沿用既有雨景時鐘，保留日出控制與定格行為。雨港 HD-2D 靈針依等級與冰霜狀態快取原畫法，再在 GPU 旋轉實例。素材未就緒仍走既有備援。全新診斷匯出為 `yokai-hd2d-v07-b4-device-r1.json`，會記錄最後一幀的海面時鐘。
+
+受控 Chrome 觸控視窗用相同場景重現。固定日出時間時海面像素差由 0 變為 17.35，定格時海面時間保持固定。12 枚 Lv4／Lv5（兩種冰霜狀態）在 90 個暖機後畫格，上傳 133,816,320 B → 0 B，單幀 1.42 MiB → 0 B，繪製呼叫 16 → 15；常駐紋理增加 495,616 B。前後 12 枚皆可見，定格 Chrome p95 幀間隔均 16.8 ms。專項 44/44、0 pageerror、0 shader error。真機 FPS、過 10 分鐘續浪、實機混音及港王重傳待進一步驗證。未部署。
+
+<a id="v07-b4"></a>
+
+## 2026-12-10｜V0.7-B4 近岸薄霧與遠景層次
+
+玩家認為六格手繪浪花改善明顯，授權接續 B4，先保留目前浪花基準。雨港 v07 預設 B4，可在「雨霧與遠景」切回 B3 原畫面。北海與外側水面局部加低對比冷青薄霧，沿固定世界座標緩慢流動，越遠越淡化海面筆觸。較遠礁岩同步降低對比，遠方屋頂帶少量冷色，近岸、陸地、暖窗與招牌保持清楚。沿用 C-lite 的玩家與 Boss 保護半徑，減少動態時停住霧的移動。沿用 B3 光影、雨勢與暴雨規則。
+
+GPU 合成沿用現有材質與實例批次。真 8857 Chrome 定格測試桌機／模擬觸控 2/2，每模式 54 幀間隔，均約 60 FPS、p95 16.8 ms。繪製呼叫桌機 14／觸控 15，常駐貼圖 30,562,960／32,584,336 B，B3、B4 皆相同，末幀上傳 0 B。北海取樣每色道平均差 6.53／6.11，中央陸地及切回取樣差 0。獨立 GPU 測試確認南北外海有效，岸邊、玩家／Boss 保護區、非雨港場景像素差 0。兩視窗的三術預警與招牌繪製通過，桌機通過 Canvas 切回 HD-2D。專項 37/37，0 pageerror、0 shader error。本輪未跑全套、長局及真 iPad。待玩家確認遠景明暗、霧量、實戰與答題閱讀。
+
+<a id="v07-b3-shore-splash"></a>
+
+## 2026-12-10｜V0.7-B3 北岸拍岸水花
+
+玩家確認長條浪花通過美術驗收。接續 B4 霧量、實戰閱讀、實機混音與真 iPad 整體驗收。
+
+玩家指出首版畫格太窄、近似塊狀。現行候選重新畫六格橫長帶狀白沫，世界寬度 492–542 單位，為首版兩倍。中段有數道較高浪脊，兩端隨輪廓降成薄白沫。破浪格不透明輪廓約 481×52 px，兩端高度 11／15 px，六格邊框皆透明。沿用約一秒的拍岸節奏、世界錨點及近岸浪聲，鏡頭剔除以新寬估算。成品 `art/stage2-rain-port/scene/b3-shore-candidate/rain-port__shore-wave-long.webp`（1536×144、73,398 B，SHA256 `96cbd0a2811baf71935b078173052981d8f7f4f2d209675a0a332e15544c143e`），生成母稿 `exec-030e4493-92e7-4238-a356-72a0aee0e770.png`（SHA256 `49d0ed34e9555412619f1892b53ce4aec3ee069c09a61d6294dd38e77278e0e4`）。專項 26/26，Chrome 真 8857 載入與缺圖 2/2、0 pageerror、0 shader error。觀感與真機待玩家確認。
+
+首版依玩家要求改用六格墨線木刻風浪花。基於雨港原海面作風格參照，由 ImageGen 產生透明六格，等比整合至 1152×336 WebP，底沿輕羽化。每波維持固定比例及世界位置，透過畫格表現捲浪、破浪、泡沫散開，約一秒。缺圖時略過整組。首版素材在 `art/stage2-rain-port/scene/b3-shore-candidate/rain-port__shore-wave.webp`（125,660 B，SHA256 `09c85e5d0c63e117488a6bf8e702e32af051c6426929f51de2576ce44ed32ce0`）。生成母稿 ID `exec-e454d743-222f-4545-a2d5-acf226e80514.png`，SHA256 `cbebd76a1a7f8b540f704189502f68b32c120427f943475b5a1a97862429bb06`。
+
+「拍岸浪聲」是隔離 DEV 可關閉的非循環環境音。玩家靠岸且接近浪位時，按距離降低單次音量。日語開始時淡出，答題中、港王活躍、近處至少三個敵人或剛有打擊聲時保留音訊優先權。聲源是 Luftrum 的現場錄音，從 58.25 秒剪出 1.03 秒，轉單聲道、濾波與淡入淡出，候選 MP3 6,716 B，SHA256 `2d53269c23e5047c3b9fb84135ffa01ebdc46305411099f61950348cc85ec71c`。本機候選待玩家聽審。[Oceanwavescrushing.ogg](https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+
+驗證 54/54，含畫格、世界定位與既有音訊迴歸。Chrome 桌機真 8857 短測 2/2，開場遠處靜音、靠岸實際 Web Audio 播放一次、詞語開始時停止、關閉浪聲後白沫繼續繪製，另模擬圖檔 404 時安全略過且無浪聲。0 pageerror、0 shader error。實際裝置混音與真 iPad 待驗。
+
+### 歷史版本
+
+玩家肯定 C＋B3 的畫面，追加偶爾打上岸的水花。雨港 v07 自然試玩沿北岸固定世界位置錯開出現，白沫由海面推上岸、揚起短水花，約 0.95 秒退去。取樣自原高礁圖的手繪白沫，兩層共用 70×142 的記憶體貼圖。定格、原始水域及系統減少動態時停用。專項 15/15。真 8857 Chrome 桌機短測 419 幀，水花峰值 2 張、首次上傳 39,760 B，減少動態後完整取樣週期水花 0 張，0 pageerror、0 shader error。真 iPad 與實際觀感待複驗。本輪僅本機 DEV。
+
+玩家回饋原水花太小。三倍縮放版本通過技術短測，玩家回饋放大使浪花偏離原海面畫風，已採用六格手繪風候選接續。
+
+<a id="v07-b26r3-b3"></a>
+
+## 2026-12-09｜V0.7-B2.6R3 混合礁岩與 B3 雨夜光影
+
+隔離 DEV [8857](http://127.0.0.1:8857/?dev=1&hd2d=v07) 預設 C＋B3。A 使用原高礁原分布，B 保留 B2.6R2 的低礁遮縫，舊版「新礁岩・原分布」仍可選。C 以 512 世界格線定位北海主要接縫，錯開高礁的寬度和腳底，低礁分散至次要縫及格線之間。五棟及三礁沿用各組完整解碼、自動載入和手動替代。缺檔該組回原圖。
+
+B3 可獨立切回 R2 光影。建築暖光依五棟窗門與燈籠的水平位置落在近處濕地，加入窄暖反射及基座接觸陰影，合成進既有地面分塊快取。石板及木面沿用濕地亮度遮罩，暗面偏冷、亮面保留濕光，岸線陸側有窄陰影。高礁使用較深青灰，低礁保留較亮濕邊。光影作用在地面與礁岩，角色、怪物、配送和答題、招牌、HUD 沿用各自繪製路徑。海浪取樣、船、水域規則、正式 S1 與 Canvas 路徑沿用既有設定。
+
+專項 14/14，語法與 diff 檢查通過。真 8857 的 Chrome 桌機／模擬觸控 2/2，驗證 A/B/C、舊分布、B3 開關及定稿 5＋3 自動載入。另以各組一檔 404 驗證回原圖，桌機也通過 Canvas 切回 HD-2D。三個瀏覽器情境均為 0 pageerror、0 WebGL shader error。定格 B／C＋B3 各取 54 幀間隔，兩視窗約 60 FPS、p95 16.7–16.8 ms。兩模式常駐紋理桌機 31,595,152 B、觸控 33,616,528 B，均在上限內，穩定取樣末幀上傳 0 B。
+
+用實際礁圖 alpha ≥128 取樣北海縱縫，開場視窗 B 182/632（29%）→ C 344/632（54%），0–6144 世界範圍 B 1135/3792（30%）→ C 1436/3792（38%）。這是覆蓋抽樣。待玩家比對接縫殘留、礁岩疏密、暗部反光及實戰字樣、敵我辨識，並在真 iPad 複驗。技術上可接 B4，建議先固定本輪玩家核准的光影基準。未提交、推送或部署。
+
+## 2026-12-09｜V0.7-B2.6R2 定稿自動載入
+
+v07隔離DEV限定runtime mount後由既有stage2 scene同源HTTP載入b25r34-approved五棟、b26-approved三礁（cache no-store），各組完整解碼才啟用，手動新選檔優先。預設建築定稿＋融合B、礁岩seams＋水域on、既有B1濕地；原圖/A/B及手選保留。未改serve白名單或正式素材。八檔實際HTTP SHA與本機相同。Chrome真8857 PC/touch短測2/2：自動5+3、HD-2D、建築body 2/3、礁岩3/4、texture30431888/32453264 B均預算內、0 pageerror；模擬兩組各缺一檔，均保持原圖。專項13/13、node語法/diff及新版HTTP200通過。非真iPad或完整長局、未宣稱海面無縫。正式玩法與部署不動，接B3/B4。
+
+## 2026-12-09｜V0.7-B2.6R1 礁岩遮接縫
+
+玩家實機圖顯示礁岩較低、海浪圖案仍有接縫，要求礁岩遮擋。查核實際sea 512×512，tileImage scale=1、世界原點週期；三張礁岩已在b26-approved且SHA符合先前交付。新增 DEV A/B：A新礁原分布、B遮接縫（載入三圖預設B）。B以原始海面縱縫x=slot*tw為中心±24固定hash偏移，岸外foot=minY−12…50、寬300–354，跳過部分槽；額外稀疏外海列在floor((minY−140)/th)*th橫縫與縱縫交會，約1/3槽、寬260–314，橫縫穿過礁群bbox內部。保留長寬比例、原圖及A分布、無鏡像、不隨鏡頭或時間重抽；僅北海，南碼頭船隻不改。單元新增格線/海域/跨鏡頭穩定/橫縫交會/A/B測試，13/13；node語法、git diff check、8857新runtime及renderer HTTP200。幾何bbox不等於所有不透明像素都遮住縫；海面原圖與shader不變、不能宣稱整海無縫，真畫面仍待玩家確認。未提交部署。
+
+## 2026-12-09｜V0.7-B2.6 三礁岩美術核准、DEV接線
+
+玩家核准最後一批礁岩，採最後一張原畫generation 0171bae3-93c9-47c7-a93d-df6dad3a5c7c切片（透明間隙，等比768寬WebP q94），shelf 768×101 SHA 6d9bcd2a46e5a5d6801b0ab763f18d032ee60e5334555b2bce96d5a5c0581a3c、fault 768×260 SHA 492e13508d16808e403e68256e20482f4f6c2c4a957ad3d67e5a62367ef497d0、islets 768×235 SHA 6c1bb16f816bc81ea5654777febac2c5ee6ff7ef6f2bc03aee059bc19135d106；alpha 0–255，ZIP 225249 bytes CRC通過。MCP1匯入來源驗證拒絕，尚未落本機；目錄b26-approved供玩家放檔。DEV限定完整三圖原子載入、SHA、原圖/試作切換，自動開B2R1水域，舊slot/寬/foot不變，候選依真aspect ratio且無鏡像，正式Canvas/S1不改。專項12/12，node語法/diff檢查通過；8857曾拒絕連線，啟動呼叫outcome_unknown後以獨立HTTP核實200、新runtime已供應，PID23364。尚未跑真礁岩同場或新完整回歸。五棟B2.5R3.4已在本機指定目錄，SHA全部與交付ZIP一致，sharp WebP/alpha檢查通過：魚768×636、酒705×768、茶768×701、倉768×607、商768×576；正式圖未覆蓋。未提交部署。
+
+## 2026-12-09｜V0.7-B2.5R3.4 玩家核准／B2.6 礁岩接續
+
+R3.3 兩棟真Three.js白模18°/yaw32°，同軸最大誤差<1e-8°、背坡遮擋、透明PNG960×720、無pageerror。五棟初版同場玩家認為過亮過乾淨；R3.4 船具店與倉庫改冷灰雨夜、濕瓦濕石、局部暖光；魚市工坊依玩家指定較早期格局改雨夜色，避免與船具店類似。玩家最新回覆「可以通過了」，記錄同場視覺核准；非精密成品角度量測或效能測試。ZIP五圖待玩家放入 `art/stage2-rain-port/scene/b25r34-approved/`（已建目錄），尚未驗證本機實際五圖，正式資產未覆蓋、未提交部署。B2.6 原礁岩已查核 `assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp` SHA256 22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff。下一步生成真不同形狀濕礁變體，保留原圖與既有水域位置/腳底；不得增加岸上碰撞或遮蔽，A/B通過後再做B3/B4。
+
+<a id="v07-b25r32"></a>
+
+## 2026-12-09｜V0.7-B2.5R3.2 船具店美術核准
+
+MCP1匯出真正18°無線白模PNG（960×720、36165 bytes、SHA256 8cd6aec5e16738a1ce635c44fc13817bef77acfa3a4bf725c624da0b2ac5e329），ChatGPT圖像工具依其覆繪單層船具店（generation id 1a01f426-2a3c-421a-9d13-40c0dce2bb68）。玩家明確「可以 這版通過」，記錄視覺核准；成品尚未落專案、alpha及疊圖平行誤差未驗，不冒稱正式素材核准。接續魚市工坊低矮開放棚、港町倉庫挑高貨門及裝卸設備，固定同相機、各建築白模後再覆繪。五棟同場HD-2D A/B仍待驗；正式圖、玩法不變，不提交部署。
+
+<a id="v07-b25r31"></a>
+
+## 2026-12-09｜V0.7-B2.5R3.1 白模18°玩家定案
+
+R2 三棟自由生成圖功能外形過於相似，後續低層重畫仍有船具店屋脊／屋簷／基座方向偏差，不核准。R3 以實際Three.js正交白模取代只寫角度的生圖提示；初版36.87°看見背側屋面，被玩家否決。R3.1 保留yaw32°、屋面坡度23.8864999°，幾何背坡可見臨界20.5843786°；六個角度12/16/18/20/24/36.8699°測試同軸最大角差<1e-8°，Chrome無pageerror。玩家比較圖後明確接受16–20°並選18°。18°無線透明960×720 PNG `scratch/hd2d-v07-b0/wharf-shop-guide-18deg.png`，比較 `house-perspective-r31-compare.png`，源 `house-perspective-guide.html`。只做製稿幾何，不改引擎tilt=.60。白模未覆繪；下一步須實際白模引導船具店美術、驗成品平行/遮擋/接地/辨識，不把之前自由生成當作白模覆繪。MCP1圖片匯入仍有來源限制，保留既有核准圖與正式版；未提交部署。
+
+<a id="v07-b25r1"></a>
+
+## 2026-12-09｜V0.7-B2.5R1 結案
+
+玩家七項全通過，無其他意見。雨港隔離DEV新增獨立融合開關：原 raster／native building sprite＋分離招牌、雙層接地墨影、保留原圖的墨線紙感與局部冷暖／遠近空氣色；既有透視、尺寸、腳底、屋頂淡化及排序不變。非完整 Lambert 光照或語意屋簷遮罩。專項11/11、PC/touch短測2/2，既有原畫交換檔名僅驗技術流程，PC59.97/touch59.99 FPS、1%low59.52、穩態上傳0；現行1766 PASS/0 FAIL/1 TODO。玩家確認實際候選視覺，候選母稿未落專案，SHA待實際檔案；不等於正式替換核准。
+
+<a id="v07-b25r2"></a>
+
+## 2026-12-09｜V0.7-B2.5R2 五棟統一準備
+
+目標魚市工坊 `building_fish_workshop`、港町倉庫 `building_port_warehouse`、碼頭商屋 `building_wharf_shop`，保留原建築身份與位置。正式原畫皆存在；核准番所茶屋768×701、海潮酒肆705×768實際候選仍 MISSING，不能以既有正式圖代替。DEV 增同時選兩張或完整五張 WebP，缺件/異名不取代上次完整選圖，來源SHA、尺寸及記憶體載入沿用；R1融合、Canvas及正式素材不動。技術fixture：11/11專項、PC/touch五檔短測2/2（交換既有原畫檔名，非重繪）；原兩檔與五檔可切換、三檔拒收保留上次完整組、五檔SHA皆存在、前兩檔SHA與雙圖模式一致、場景相機不變、可回原圖、0 pageerror。畫面內native body/sign各PC 2/touch 3，常駐紋理29,234,352/31,522,192 bytes未超預算；8857 HTTP200供應新版，語法及diff check通過。未驗真實五張新圖、未跑完整新回歸或真iPad。待實際母稿與三張重繪後人審；本輪不進礁岩/B3/B4，不提交部署。
+
+### B2.5R2 實際候選製作補記
+
+玩家已提供核准兩張參考母圖，原位元保留；ChatGPT image generation 參考兩張原畫生成三棟1254×1254 RGBA PNG，透明邊裁切、等比縮至768px上限並轉WebP（quality94、alpha100），不改原兩張。五圖均RGBA含透明、ZIP五檔完整，未驗精確角度或實際引擎同場。MCP1附件匯入因 trusted MCP host-file provenance 拒絕；五圖仍在ChatGPT端，玩家解壓並選取五檔，不假稱已落本機。以下皆為實際交付候選 SHA256：
+
+| 檔名 | 尺寸 | SHA256 |
+| --- | --- | --- |
+| rain-port__building-port-teahouse.webp | 768×701 | 34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae |
+| rain-port__building-port-tavern.webp | 705×768 | e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab |
+| rain-port__building-fish-workshop.webp | 762×768 | e3d79df78ea7d1197467c841008086d5fdc0aa22a4c4f67df599fc5c9ddc7e39 |
+| rain-port__building-port-warehouse.webp | 759×768 | 0b92b143a13e6d15bf0cb0b2faa37d0a3488886f044f1bf55e4d9d61b520828f |
+| rain-port__building-wharf-shop.webp | 750×768 | 2f70796af54fcf8abd605e9b8128d7b1c473998c04f49ff1c22531be5640a788 |
+
+三張新圖為待審，不聲稱角度精確量測或已達美術核准；原場景及玩法不變。下載ZIP名稱 rain-port-b25r2-five-buildings.zip，五檔合計約1.23MB。原母稿來源為玩家上傳，三張PNG來源SHA依序為 8dd4355d49f17a7c42f50610a9d026cf562a4afe109be9f34ea104a4679c1e6e、ff8d4f4f80bad35ae1db641f583c64d84c9ab8133a563008aaee334d53a789f3、52a1cbdcd6793875eb5d3a197cec0253fb442d43d119fa2106e92704983343cc。暫不進礁岩/B3/B4。
+
+<a id="v07-b25"></a>
+
+## 2026-12-09｜V0.7-B2.5 建築投影試作
+
+**玩家追加驗收：透視通過，HD-2D 風格整合待做。** 玩家實際選入兩圖，確認兩棟視角相同且自然，可作統一角度基準；截圖顯示60.0 FPS/1% low59.5，非完整效能回歸。未核准正式替換，未聲稱精確量測AI圖角度。共同規格已寫入 ART_STYLE §3、ART_PROMPTS A4、ASSET_CONVENTIONS。B2.5R1 優先查建物 raster/actor lighting/shadow/depth，保留透視、原寬與腳底，做同場可逆 A/B；需要實際候選檔與 SHA，不將上輪本機選圖誤稱已入庫。瀏覽器複驗仍有暖機逾時，保留失敗證據。下一輪不重做前階段，不自動發布。
+
+玩家同意兩棟番所茶屋/海潮酒肆候選，目標同一約37°斜俯視、30–35° yaw、垂直柱、相近基座及受光；生成圖不宣稱精確量測角度。透明候選拆為768×701/705×768 WebP，MCP1 host import 拒絕 provenance，故未落專案資產路徑。8857 v07 DEV 增加雙 WebP 本機選圖與原圖/候選 A/B；只在頁面記憶體保存，兩圖皆解碼成功才啟用，圖片ID保持原世界槽位，原圖模式、Canvas、S1及正式關卡不使用候選。保留顯示寬、底部錨點、黑描邊標籤、配送判定與碰撞，cache revision 隨切換/重選更新。針對性單元10/10、8857首頁及runtime HTTP200。首次 `--rain-port-dev --house-review` 暖機45秒逾時（僅2 HD幀，無pageerror），實際新圖未能進入本機自動測試，待玩家選圖驗收。未提交部署。
+
+<a id="v07-b2r1"></a>
+
+## 2026-12-09｜V0.7-B2R1 船隻水線／海浪動態
+
+B2 玩家圖：海面縱向交叉墨線、海水太靜、礁岩同造型且過亮/高、船稀少且擱岸。船從land prop輪轉移至獨立420世界單位槽位，位置抖動固定hash、116/122/128px寬、原畫鏡向、以ph及tilt計算最上端在maxY之外（14px留白含±2.8px bob）；影子落水、視界及答題避讓保留；spatial不再提交舊boat actor。Canvas維持原樣。B2R1 on時浮動；off仍保留修正船位。礁岩原畫縮放.86/1/.94、錨點偏移及鏡向，取消統一+10%高度；目前僅核准一張礁岩，非三張新畫，真正變體待人審。海面原圖邊緣融合由3.5%縮至.6%（約3源像素），減少重疊墨線；位移7.5/5.5、速度1.85/1.55、岸線8–42平滑、12px gutter。石木原畫及B1不改。單元新增投影完整在水面、密度、無重複船、浮動測試（固定正式tilt .60）；9/9；第一輪瀏覽器抓到礁岩slot參數漏接已補，重跑通過。PC/touch 2/2，源邊差3.14→0，GPU跨片.00322/255、地板0、1.6秒時間差16.56（B2 7.27），實際A/B/A差5.40/5.83、還原.25/.53、穩態上傳0。PC定格截圖目視船完全在海面、3艘提交（部分HUD遮擋）；完整1764 PASS/0 FAIL/1 TODO；港王預警56.13/56.14、命中60/60 FPS，1257單位跨區短測。無新原畫、未改碰撞或正式入口、未提交部署，玩家仍需確認動態與接縫，真iPad待驗。
+
+<a id="v07-b2"></a>
+
+## 2026-12-09｜V0.7-B2 水域與碼頭深度
+
+玩家已核准 B1/B1R2，地板幾乎無縫；海浪仍有些接縫。B1預設on；新增B2水域深度獨立選單預設off，只有v07雨港生效。原512×512海面雙軸快取柔化，初次8.5%出現少許墨線重疊，收窄至3.5%（18源像素），不改石板/木板的既有8.5%及原稿；兩模式均用修正海面。B2 on將礁岩自地形分離為原透明圖sprite、原world slot/腳底不變、投影高度+10%；港灣原海面以世界位置及遊戲時間做1.65/1.25世界像素UV振幅、4px gutter內取樣、距岸12–65平滑啟用，岸緣及遠水輕微壓暗，走地不套用；碼頭船圖±1.8px隨時間浮動（保留答題避讓）。無新圖、無反射target、無玩法/碰撞改動，Canvas/S1維持。
+
+實際源畫海面邊界3.14→0、石板27.88→4.67不變、貼片重疊0；隔離GPU四片/單張動態海面邊界RGB差.00161/255，B2相對off海面差7.738、1.6秒時間差7.268、純走地差0。真合成定格 off/on/off PC/touch A/B差3.512/3.711，還原.186/.490；2/3礁岩row，texture26,412,512/26,928,608 B，較B1增加1,163,264 B（1.11 MiB），末幀上傳0；切換時會重繪既有terrain但不增加持續上傳。三術預警52.74/56.14 FPS、命中60.00/60.00 FPS（29幀間隔），1253.52單位短移通過、貼圖未超預算。PC/touch隔離短測2/2、現行1763 PASS/0 FAIL/1 TODO，git diff --check、8857 HTTP200。局部真畫面待玩家確認海浪線條及礁岩/船動態；短測非真iPad長局。未提交推送部署。
+
+<a id="v07-b1r2"></a>
+
+## 2026-12-09｜V0.7-B1R2 局部亮暗矩形根因修復
+
+玩家 JSON v07-b1r1，player 899.267/302.042、camera 899.267/302.042，width1042.571、height600，CSS1649×949，worldRevision 0,0|1,0;3,0，FPS60.00、1% low59.41、texture29,983,408B、0 fallback/loss/eviction。`--rain-port-dev --left-seam --capture` 重現開局往左上及左移（x898.94/y301.12），凍結後 Canvas/HD往返，單獨顯示 HUD / WebGL 實際截圖：舊 Canvas `drawStageWeather` haze 的 viewport-local fillRect 在 world transform 下形成半透明矩形，非貼片光照/缺畫/快取失效。修前 HUD 實際 alpha>3 取樣覆蓋100%、mean22.158，斷言失敗；`legacyFog` 僅 spatial 路徑 false，保留原 Canvas 默認 true、雨絲與水花、濕地 B1、B1R1 邊緣柔化。修後 PC x898.92/y301.10 覆蓋0.741%、mean0.401，touch 0.725%、mean0.257；兩組短測通過，同畫面切換座標保持，修後截圖目視矩形消失。現行1763 PASS/0 FAIL/1 TODO。B4 將以 spatial fog 取代，玩家待確認；不將此次修復誤認為所有原畫拼接全消失。未提交部署。
+
+## 2026-12-09｜B1R1 局部接縫補充診斷
+
+玩家回報修後仍有一格明顯直線，但左右走動其他位置自然。暫停全域柔化，不將局部現象誤判為 B1 shader 或整個 GPU 分片故障。新增 `tools/lab/hd2d-static-smoke.cjs` GPU 單張1024 vs 四張512 的相同材質及燈光像素對照：實色邊界差0、原圖邊界平均差0.00126/255，PC/touch 相同；未重現分片本身光照跳變。`--rain-port-dev --north-seam --capture` 北岸自然移動三處（PC x1350、1741、2136，y約200）與模擬觸控開局，36組相鄰貼片重新繪製8px重疊區差0；此非原先玩家座標或已快取 GPU 貼圖的完整驗證。B1R1 保持，沒有再改正式渲染或原圖。若再見異常，請玩家原地匯出效能 JSON，以 camera/player/chunks 定位單格，勿因未重現就宣告修復或繼續全域磨圖。B2–B4 未做。
+
+<a id="v07-b1r1"></a>
+
+## 2026-12-09｜V0.7-B1R1 雨港地板接縫
+
+玩家截圖在 B0 已有可見直線，不能歸因於 B1 濕潤 shader。原始石板左右邊緣平均 RGB 絕對差 25.87，內部中心相鄰差 9.99；木棧道也有邊緣差。HD-2D 專用 portSeamTile WeakMap 快取，雙軸成對柔化約 8.5% 源圖邊緣，石木過渡僅左右柔化；保留原始畫面尺寸及中央，不改正式 Canvas。512 世界單位 port-floor 加 4px gutter 並用 UV inset 取樣，原始素材不改、S1 不加 gutter、B1 shader 不改。實際原石板1254px/世界週期627 的繪製邊界差 27.8815→4.6741（-83.2%），兩個獨立繪製貼片的8px重疊區 RGB/A 平均差0。PC/touch B1 畫面 A/B 差2.86/3.24、關閉還原0/.33、末幀上傳0；貼圖容量25,249,248/25,765,344 B，較 B1 各增加297,216 B。港王預警54.37/54.37 FPS、命中60.00/60.01 FPS（短測，不代表真 iPad），1253.48 單位跨區串流通過。隔離瀏覽器2/2。仍需玩家目視確認原截圖場景；未提交部署。
+
+<a id="v07-b1"></a>
+
+## 2026-12-09｜V0.7-B1 濕地反光及 B0 港王／串流技術驗證
+
+玩家核准 B0.1。B1 使用原石木 raster 亮度作濕潤遮罩，深色材質略暗、高光偏冷、玩家提燈局部暖反射；岸界 min/max 180/780、石木 seam 600，海面不受影響。僅 v07 隔離 runtime 建立帶 `wet` uniform 的 shader，第一關 shader 保持原樣。B0 預設 off，可選 B1 on，Canvas 不套用；無新增素材、鏡面反射 target、貼圖預算。定格 off/on/off 實際合成圖 RGB 絕對平均差 PC 2.96/touch 3.05（0–255），關閉還原0/.26；貼圖容量相同 24,952,032/25,468,128 B、末幀上傳0、同玩家與相機。美術強度仍待玩家驗收。
+
+港王原先每 hazard × 全視區 tile 會成倍增 raster，潮浪各片依各自 lateral extent 重拉伸。改共用有界可見區 raster（最大1500×1500 world），各潮浪 clone presentationLateral 共用整視區，不修改 AI。右上新增三術預警／命中＋512靈玉及Lv5靈陣定格：純 presentation fixture，沿用真 hazard painters、原地面層與後置潮浪頂/預警 rails，未加入 enemies/AI/傷害/音訊。PC/touch 三術兩相4/4，原 hazard art ready、1片，中心非黑100%、texture 26,820,160/28,282,432 B；raster及末幀上傳1,182,720/1,612,800 B（動態上傳尚未消除）。29幀間隔短測預警54.38/56.13 FPS、命中59.99/60.00 FPS；不代表長局效能、真機或玩家對齊驗收。7秒短移1257.34單位 worldRevision 1,0→3,0、texture30,805,840 B，合成像素檢查通過。完整現行1763 PASS/0 FAIL/1 TODO，雨港隔離瀏覽器2/2，正式靜態6/6（S1 mask11/c-lite、S2 Canvas 0 GL、追蹤參數正常、零pageerror/404），語法和 git diff --check 通過，8857 HTTP200。未提交推送部署。下一步 B2/B3/B4，B1 人審及真 iPad 待驗。
+
+<a id="v07-b01"></a>
+
+## 2026-12-09｜V0.7-B0.1 玩家回饋：招牌描邊／答題區避讓
+
+玩家認可 B0 基準畫面，回報 S2 建物名缺黑邊及繫船柱蓋住答案。`paintHouseSign` 共用 S1 21px/400、#f4e5c5、#19130f 3px round 描邊；S2/S3 名稱不變，S4–8 原先直接返回 raster 未繪名稱者依現有角色補招牌。`coversAnswerPads` 將 upright 真圖寬高及 tilt 投影與答題文字保護範圍比較；S2 兩套碼頭裝飾衝突不畫（不改世界／碰撞），S3 非碰撞裝飾於答題可見時避讓，S4–8 路線物件衝突時 alpha .16，保留碰撞與全部題目座標。3 新測試通過，現行1763/0/1，PC/touch雨港短測2/2、定格512玉+Lv5靈陣仍正常，開局非黑99.13%/99.12%、定格100%，固定負載貼圖37.19/35.43 MiB；無 pageerror。此測試不等於實際回報場景或所有建物已人眼驗收。未做港王固定測試及B1–B4；未提交部署。
+
+<a id="v07-b0"></a>
+
+## 2026-12-09｜V0.7-B0 雨港技術基準（開局及定格短測通過）
+
+正式 runtime 限精確本機/私網 `:8857/?dev=1&hd2d=v07`；主進度、教學、地圖位置使用 v07 獨立 key，正式規則保留。原地形 painter、512 世界錨定 tile / readiness stamp、原五建物 raster 與招牌、碼頭道具、ripple / rain、港王預警 painter 接線。B0 不啟用 S1 視覺 mask，不增素材或貼圖預算。共用 runtime 修正 GL render-time loss 搶先 DOM 事件時的診斷計數，備援流程不變。
+
+集中 panel 沿用既有 PORT_PERF：自然／定格當前場景／512 玉／512 玉+Lv5 靈陣，v07 定格凍結遊戲及天氣時間，模式往返相同玩家座標、相機、遊戲時間；JSON 附 portPerformance。PC preview `http://127.0.0.1:8857/?dev=1&hd2d=v07` 已啟動、首頁/runtime/音訊 catalog HTTP 200；目前僅 loopback，LAN 尚未確認。
+
+驗證：現行回歸 1760 PASS/0 FAIL/1 既有 TODO；正式靜態六組 6/6、公開 S2 0 GL、S1 mask 11/c-lite，分享追蹤參數正常，0 pageerror/404。B0 靜態 PC/touch 2/2：開局中央非黑 99.22%/99.18%；PC WASD 130.34；GL loss 1、手動備援/恢復；官方 best sentinel=1234 不變。靜態 DEV 音訊 catalog 404（loopback optional fetch；實際 server HTTP 200）。定格 512 gem+512 shadow+靈陣底及3 canopy rows，HD/Canvas 非黑均約99.98–100%；texture 37.40/160 MiB PC、35.64/96 MiB touch。初次40幀含資產暖機 PC 42.54/touch 50.87 FPS，非穩態/真 iPad 結論；開局前一輪 51.15/53.07 FPS 含切換。截圖已存 scratch/hd2d-v07-b0，圖片回傳 RPC 失敗，尚未完成肉眼圖層審查。尾王潮扇/雨渦多 hazard、長距離串流、B1–B4、真 iPad 皆待驗；不可當成公開候選。無長局、未提交推送部署。
+
+<a id="v07-a"></a>
+
+## 2026-12-09｜V0.7-A 雨夜港町接手與適配盤點（B 尚未實作）
+
+基線 master / origin/master `26f82be`、開始時乾淨；Pages API latest build status=built，commit=26f82beed328cd0b1ce299c629bbc69bd10de79c，2026-12-08 17:44:24 UTC；Herdr agent list 空、CodeGraph 530 files / 10689 nodes，索引最新。V0.6 正式入口非 loopback 靜態六組重跑均通過、0 pageerror/404，正常夜行町與分享追蹤參數合成中央非黑 99.59%/99.59%，觸控 99.59%；雨港仍 Canvas、0 GL。既有 smoke 新增雨港合成中央非黑 >65% 門檻後再跑六組全通、雨港實測100%（僅非黑檢查，非美術驗收），0 pageerror/404；PC 99.59%、touch 99.60%。未自然長局、未部署。
+
+### 現行場景及適配邊界
+
+- `js/world.js:84` 雨港為橫向串流，Y 180–780，石板到碼頭接縫約 Y=600（600 高戰鬥帶的南側 30%=180），兩側不可行走；碰撞、房屋、配送點不變。renderer 的 `paintPortBoundedTerrain` / `paintTerrainRegion` 擁有北界、石板、木棧、南海、世界錨定連續鋪圖及過渡帶，不能改用 night-town 單圖 publishNightFloor。
+- canonical manifest 20 張正式選用場景：5 建物、5 道具、2 海岸、4 石、3 木、1 接縫；另 4 核准敵人圖見 ASSET_CONVENTIONS，3 歷史 blocked 水系候選不可自動升格。維持現役 loader/alias。泥地副本在目錄存在不等同現役核准。港町已禁止石燈籠/路燈/燈塔道具，不能為 B3 照搬第一關燈位；優先提燈與原畫窗光。
+- `game.js:9021` spatial 一律 publishNightFloor；`game.js:9640+` house spatial 路徑讀 night-town ART，跳過 renderer.drawHouse 的五種 S2 決定性分派（houseSlot）、尺寸、招牌與遮蔽；drawPortSceneLayers/drawS2BuildingsAndProps 的沿岸道具、actor.port 仍原 Canvas。直接解除 runtime 的 night-town gate 會漏圖/錯圖/錯排序，不能視為低風險。
+- 共用 cameraFrame / Pass / sprite batches / texture lifetime / fog depth protection / actor & skill submission / fallback / HUD alpha / diagnostic JSON 可重用。runtime sink.tile 現按 image identity 快取，雨港多圖非同步需完整 readiness/revision key（現有 drawGroundBase 的 portStamp/kitStamp/s2Stamp 可作參考）；512 tile 僅 1 MiB RGBA/張，實際張數與畫質先量測，不提高 touch 96 MiB / desktop 160 MiB，不盲降貼圖。
+- game.js 的地面 ripple 仍直接畫 ctx，drawStageWeather 在 spatial 時略過；drawAtmosphere 原有 24/22 兩層雨線及18個水花保留。潮汐/扇形/雨渦的地面 VFX、10120+ 的潮頂及預警補畫（在靈陣上）和配送文字必須檢查實際 pass 順序，不能只看 GPU 計數。Boss raster bounds、透明 HUD 合成與遠端/DEV gate 都需受控測。
+- 11/24 真 iPad Canvas 確認最低肉眼46–47、末段51+、512玉54–55 FPS、無背景閃爍；文件摘要約55.6 FPS 快照均值，非逐幀平均。舊主要實機瓶頸空中粒子/混色（隔離 A/P 35.6–37.8→55.2–58.1）、terrain backing/self-blit、HUD陰影、靈玉、雨、全視口光罩、水柱/海嘯即時遮罩。背景消失根因未證實。保留已核准 Canvas 路徑；本輪未重新取得真機數據，不宣稱 HD-2D 效能改善。
+
+### B 工程路線與門檻
+
+B0 先隔離正式 runtime 的 rain-port adapter（不套 scratch server patch），精確 loopback/private LAN + dev=1 + 專用 hd2d token，獨立 save key、標準技能規則、初建透明 HUD；非 DEV / 其餘關 / 原 Canvas / S1 B11 C11 D0 c-lite 不變。共用真圖 terrain painter，按海/石/木/過渡保留世界座標、穩定 tile 與 readiness key，核對負 X、接縫、北南界與地形串流；抽取同一份 S2 建築/道具描述供兩 backend 消費，保留 anchor/裁切/原尺寸/alpha/招牌與道具排除。先確認 VFX 排序、雨勢、輸入、備援；B0 不通過不得交玩家當成 B 全開。
+
+| 候選 | 初輪方案（全用現有圖，先不生成新稿） | 不採用 |
+|---|---|---|
+| B1 濕地 | 既有石木 raster 的局部亮度浮紋＋低對比濕潤光斑，按地面類型限制反光，提燈照亮地面；若現圖無法表達水窪再提新稿 | 全地圖鏡面、全屏高光、SSR |
+| B2 水岸 | 原海面與石木接縫，船/錨/貨堆分層；海面局部低幅 UV 波紋，只作用於海區，不改碰撞，若有必要才做稀疏破碎倒影 | 額外反射 render target、水面整片移動、重建地圖 |
+| B3 雨夜 | 關卡專屬冷青墨環境與暖提燈/原畫窗光，保護敵人、配送與預警；沿用現有 point light / shader | 照搬夜行町石燈籠、全局藍濾鏡、增大量動態光 |
+| B4 雨霧 | 維持 GAME_WEATHER 雨勢和現有細雨前後層、ripple，海上局部淡霧，沿用 c-lite 的戰鬥保護；不改暴雨增幅 | 第二套天氣模擬、重霧、全屏 blur |
+
+只有現圖不足才提人工核准的新 raster 草案：512×512 可平鋪石板局部積水 mask、512×256 透明碎光/波紋圖（可重用同圖），必要時 1024×256 海面低霧；以上尺寸均為候選規格，尚未製作、未增預算。不要在通過 B0 前生成。
+
+集中 DEV 擬沿用 runtime 畫面選單 + JSON，B1/2/3/4 = 1/2/4/8，0/15、Canvas 對照，固定相機/同 seed/同畫格，使用現有 PORT_PERF hold 能力或既有固定框架，檢查石板街、石木接縫/船、北界、Boss 預警與靈陣/512玉；30+180 幀短測，PC/觸控各記實際 composite pixels、p50/p95/p99、上傳量、常駐、draw calls、fallback/loss、正式 sentinel。0→15→0 可復原；GL 失效回 Canvas、手動恢復；普通雨港 0 GL、第一關核准配置不變。真 iPad 平均>=45 FPS、實際流暢及完整自然跑關留玩家。B0 是實質適配工程而非低風險參數切換，本輪不直接開 gate 或提供未驗證的試玩網址。第一關 Boss 重傳延後，待雨港測量指出共用瓶頸才做。
 
 <a id="v06-release"></a>
 

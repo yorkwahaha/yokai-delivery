@@ -363,17 +363,13 @@ window.UI = (() => {
     for (const id of ["power", "step", "gather", "cadence", "reach", "guard"]) {
       const img = new window.Image();
       img.onload = () => { illustratedCharms[id] = img; };
-      img.src = releasedUiArt
-        ? `assets/img/ui/charm-passive/b11/omamori_${id}.webp?v=20261101-b10`
-        : `assets/img/ui/charm-passive/b7/omamori_${id}.webp?v=20261031-b7`;
+      img.src = `assets/img/ui/charm-passive/b11/omamori_${id}.webp?v=20261101-b10`;
       compendiumItemPaths["charm_" + id] = img.src;
     }
     for (const id of ["shield", "dmg", "rate", "crit", "spd", "dash", "oil_max", "mag", "oil_heal"]) {
       const img = new window.Image();
       img.onload = () => { illustratedPassives[id] = img; };
-      img.src = releasedUiArt
-        ? `assets/img/ui/b13/passive_${id}.webp?v=20261101-b9`
-        : `assets/img/ui/passive/warm/hud_passive_${id}.webp?v=20261031-washi-gold1`;
+      img.src = `assets/img/ui/b13/passive_${id}.webp?v=20261101-b9`;
       compendiumItemPaths[id] = img.src;
     }
   }
@@ -5777,7 +5773,7 @@ function fusionLayout(customViewport, model) {
 
     // 最後繪製特寫，提燈與角色輪廓可跨過資訊卡邊框。
     const courierKey = isWon ? "player_win_v1" : "player_kneel_v1";
-    const courier = window.ART && (window.ART[courierKey] || window.ART.player);
+    const courier = window.ART && (window.ART[courierKey] || window.ART.player_idle_v2);
     if (courier && courier.naturalWidth) {
       const bounds = screenBounds();
       const ph = bounds.height * 2 / 3;
@@ -5793,7 +5789,7 @@ function fusionLayout(customViewport, model) {
       } else {
         const leftAnchorRatio = isWon ? (512 - 111) / 1462 : (612 - 159) / 1161;
         const portraitX = Math.max(108, bounds.left + 12 + ph * leftAnchorRatio);
-        if (window.RENDERER?.drawFrame) window.RENDERER.drawFrame(ctx,courier,window.ART[courierKey]?courierKey:'player',0,portraitX,470,ph);
+        if (window.RENDERER?.drawFrame) window.RENDERER.drawFrame(ctx,courier,window.ART[courierKey]?courierKey:'player_idle_v2',0,portraitX,470,ph);
         else ctx.drawImage(courier,portraitX-ph*courier.naturalWidth/courier.naturalHeight/2,470-ph,ph*courier.naturalWidth/courier.naturalHeight,ph);
       }
       ctx.restore();

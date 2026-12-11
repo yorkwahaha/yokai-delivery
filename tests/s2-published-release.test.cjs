@@ -3,8 +3,8 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..');
 const read=x=>fs.readFileSync(path.join(root,x),'utf8');
-const j=JSON.parse(read('assets/img/rain-port/s2-production/asset-manifest.json'));
-const inventory=JSON.parse(read('assets/img/rain-port/s2-production/source-inventory.json'));
+const j=JSON.parse(read('docs/assets/rain-port/asset-manifest.json'));
+const inventory=JSON.parse(read('docs/assets/rain-port/source-inventory.json'));
 const assets=read('js/assets.js'),html=read('index.html'),renderer=read('js/renderer.js');
 test('stage2 manifest publishes 5 buildings, 5 props and two environment illustrations',()=>{
   assert.equal(j.stage_id,'rain-port');
@@ -14,16 +14,20 @@ test('stage2 manifest publishes 5 buildings, 5 props and two environment illustr
 });
 test('public WebP bundle is served by assets tree and every file hashes to provenance inventory',()=>{
   assert.equal(inventory.files.length,20);
-  let total=0;
+  let total=0,buildings=0;
   for(const x of inventory.files){
-    assert.match(x.file,/^assets\/img\/rain-port\/s2-production\/.*\.webp$/);
+    assert.match(x.file,/^assets\/img\/stages\/rain-port\/(?:objects|tiles|props|scene)\/rain-port__.*\.webp$/);
     const b=fs.readFileSync(path.join(root,x.file));
     assert.equal(b.subarray(0,4).toString(),'RIFF',x.file);
     assert.equal(b.subarray(8,12).toString(),'WEBP',x.file);
     assert.equal(crypto.createHash('sha256').update(b).digest('hex'),x.sha256,x.file);
     total+=b.length;
+    if(x.file.includes('/objects/rain-port__building-'))buildings+=b.length;
   }
-  assert.ok(total<5.1e6,'production budget, including buildings/sea/rock, <5.1MB');
+  // B2.5R3.4 user-approved high-resolution buildings: preserve exact pixels.
+  assert.ok(total-buildings<4.3e6,'non-building scene budget <4.3MB');
+  assert.ok(buildings<1.1e6,'five approved building WebPs <1.1MB');
+  assert.ok(total<5.4e6,'new approved scene budget <5.4MB');
 });
 test('every manifest source WebP points at real shipped asset',()=>{
   const t=j.tiles.usable_runtime_tiles;
@@ -38,7 +42,7 @@ test('all 8 real S2 ground/shore tiles are served; never request unavailable unu
   assert.equal((specs.match(/Object.freeze\(\{ id: '/g)||[]).length,8);
   assert.ok(!specs.includes("id: 't_stone_wood_h01'"));
   assert.ok(!specs.includes("id: 't_stone_wood_c01'"));
-  assert.ok(assets.includes("const S2_GROUND_KIT_WEBP_BASE = 'assets/img/rain-port/s2-production/';"));
+  assert.ok(assets.includes("const S2_GROUND_KIT_WEBP_BASE = 'assets/img/stages/rain-port/tiles/';"));
 });
 test('normal play uses new S2 scene; s2legacy=1 is a deliberate opt-out',()=>{
   const src=assets.slice(assets.indexOf('const isS2ArtProdEnabled'),assets.indexOf('// S2 Production Art asset cache'));
@@ -57,8 +61,8 @@ test('Stage2 candidate ground kit is gated to explicit local developer rain-port
   assert.equal((init.match(/loadS2GroundKit\(\)/g)||[]).length,1);
 });
 test('new ocean and north rock use published WebP URLs',()=>{
-  assert.match(assets,/assets\/img\/rain-port\/s2-production\/environment\/surface_sea_canonical\.webp/);
-  assert.match(assets,/assets\/img\/rain-port\/s2-production\/environment\/cliff_north_rock\.webp/);
+  assert.match(assets,/assets\/img\/stages\/rain-port\/scene\/rain-port__surface-sea-canonical\.webp/);
+  assert.match(assets,/assets\/img\/stages\/rain-port\/scene\/rain-port__cliff-north-rock\.webp/);
   assert.match(renderer,/paintCoastSeaBand/);
 });
 test('unnecessary source candidate requests cannot occur on normal stage2 entrance',()=>{
@@ -71,8 +75,9 @@ test('JS cache key changed for new release; media cache contains new WebP refere
     assert.ok(!match[1].startsWith('20261024-s2-release1'),name+' must not retain the obsolete S2 release cache key');
   }
   const sw=read('service-worker.js');
-  assert.ok(sw.includes('s2-production/g_stone_01.webp'));
-  assert.ok(sw.includes('s2-production/environment/surface_sea_canonical.webp'));
+  assert.ok(sw.includes('stages/rain-port/tiles/rain-port__g-stone-01.webp'));
+  assert.ok(sw.includes('stages/rain-port/scene/rain-port__surface-sea-canonical.webp'));
+  assert.ok(!sw.includes('assets/img/rain-port/'));
 });
 test('approved large overworld map retained in unchanged published asset location',()=>{
   const img=fs.readFileSync(path.join(root,'assets/img/overworld_approved_v2.webp'));

@@ -47,12 +47,19 @@ for(const [w,h] of [[640,360],[844,390],[1280,720]]){
     assert.ok(portraits[0].y+portraits[0].h<portraits[1].y);
   });
 }
-test('B10 original B9 source and B10 cropped sprites preserved, nine passive symbols unchanged',()=>{
+test('B9/B10 superseded source sprites archived, B11 current sprites and nine passive symbols preserved',()=>{
  const ui=src;
+ const retired=JSON.parse(fs.readFileSync(path.join(root,'docs/ASSET_INVENTORY.json'),'utf8')).retired;
  for(const id of ['power','step','gather','cadence','reach','guard']){
+  const file=fs.readFileSync(path.join(root,'assets/img/ui/charm-passive/b11','omamori_'+id+'.webp'));
+  assert.equal(file.toString('ascii',0,4),'RIFF');
   for(const gen of ['b9','b10']){
-   const file=fs.readFileSync(path.join(root,'assets/img/ui/charm-passive',gen,'omamori_'+id+'.webp'));
-   assert.equal(file.toString('ascii',0,4),'RIFF');
+   const rel='assets/img/ui/charm-passive/'+gen+'/omamori_'+id+'.webp';
+   const row=retired.find(r=>r.path===rel);
+   assert.ok(row&&/^[a-f0-9]{64}$/.test(row.sha256));
+   assert.equal(row.archive,'.cleanup-archive/images/'+rel);
+   assert.ok(!fs.existsSync(path.join(root,rel)));
+   if(fs.existsSync(path.join(root,row.archive)))assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,row.archive))).digest('hex'),row.sha256);
   }
  }
  assert.match(ui,/assets\/img\/ui\/b13\/passive_/);

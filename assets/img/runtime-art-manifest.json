@@ -36,7 +36,7 @@
         "house_shop": {
           "id": "house_shop",
           "category": "buildings",
-          "path": "assets/img/stages/night-town/scene/night-town__house-shop.webp",
+          "path": "assets/img/stages/night-town/objects/night-town__house-shop.webp",
           "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e",
           "bytes": 60570,
           "source_status": "RUNTIME_ACTIVE",
@@ -46,7 +46,7 @@
         "house_shrine": {
           "id": "house_shrine",
           "category": "buildings",
-          "path": "assets/img/stages/night-town/scene/night-town__house-shrine.webp",
+          "path": "assets/img/stages/night-town/objects/night-town__house-shrine.webp",
           "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f",
           "bytes": 58326,
           "source_status": "RUNTIME_ACTIVE",
@@ -56,7 +56,7 @@
         "house_tavern": {
           "id": "house_tavern",
           "category": "buildings",
-          "path": "assets/img/stages/night-town/scene/night-town__house-tavern.webp",
+          "path": "assets/img/stages/night-town/objects/night-town__house-tavern.webp",
           "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259",
           "bytes": 68148,
           "source_status": "RUNTIME_ACTIVE",
@@ -103,7 +103,7 @@
       "default_runtime": "assets/img/stages/rain-port/",
       "requires_dev_flags": false,
       "dev_diagnostic_override": "dev=1&s2legacy=1",
-      "source_manifest": "assets/img/rain-port/s2-production/asset-manifest.json",
+      "source_manifest": "docs/assets/rain-port/asset-manifest.json",
       "provenance_note": "2026-10-24 user requested S2 public map/scenery update; retains original sources without claiming unapproved ART_PASS.",
       "tiles": {
         "stoneVariants": [
@@ -211,15 +211,15 @@
           "name": "港口風化大倉庫",
           "category": "buildings",
           "path": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
-          "source_raw": "art/stage2-rain-port/scene/H_port_warehouse_nano_nb21_v1.png",
-          "source_raw_sha256": "65f8c0a78376ed5393d26784be71c5d0b6e8da594814344500f2aeef7bd14ea9",
-          "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a",
-          "bytes": 65262,
-          "width": 490,
-          "height": 460,
+          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-warehouse.webp",
+          "source_raw_sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
+          "sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
+          "bytes": 196186,
+          "width": 768,
+          "height": 607,
           "footAnchor": {
-            "x": 245,
-            "y": 460
+            "x": 384,
+            "y": 607
           },
           "displaySize": {
             "width": 490,
@@ -228,22 +228,26 @@
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
           "status": "APPROVED_RUNTIME",
-          "legacy_source_path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp"
+          "supersedes": {
+            "path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp",
+            "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a",
+            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp"
+          }
         },
         {
           "id": "building_fish_workshop",
           "name": "港町海產魚行魚舖",
           "category": "buildings",
           "path": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
-          "source_raw": "art/stage2-rain-port/scene/H_fishmonger_nano_nb21_v1.png",
-          "source_raw_sha256": "b71e4a67721127492b3642c7c64e26cece7f9cd1a3872d585f6cce9b7cd56785",
-          "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7",
-          "bytes": 65522,
-          "width": 456,
-          "height": 440,
+          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-fish-workshop.webp",
+          "source_raw_sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
+          "sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
+          "bytes": 225922,
+          "width": 768,
+          "height": 636,
           "footAnchor": {
-            "x": 228,
-            "y": 440
+            "x": 384,
+            "y": 636
           },
           "displaySize": {
             "width": 456,
@@ -252,22 +256,26 @@
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
           "status": "APPROVED_RUNTIME",
-          "legacy_source_path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp"
+          "supersedes": {
+            "path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp",
+            "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7",
+            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp"
+          }
         },
         {
           "id": "building_port_tavern",
           "name": "港町海潮酒肆",
           "category": "buildings",
           "path": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
-          "source_raw": "art/stage2-rain-port/scene/H_port_tavern_nano_nb21_v1.png",
-          "source_raw_sha256": "c9dc20ff9e92cf204ab9b03e2074069c8ebb3a6fef31fa7942176908b366bbd5",
-          "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad",
-          "bytes": 63062,
-          "width": 411,
-          "height": 440,
+          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-tavern.webp",
+          "source_raw_sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
+          "sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
+          "bytes": 226992,
+          "width": 705,
+          "height": 768,
           "footAnchor": {
-            "x": 205,
-            "y": 440
+            "x": 352,
+            "y": 768
           },
           "displaySize": {
             "width": 411,
@@ -276,22 +284,26 @@
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
           "status": "APPROVED_RUNTIME",
-          "legacy_source_path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp"
+          "supersedes": {
+            "path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp",
+            "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad",
+            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_tavern.webp"
+          }
         },
         {
           "id": "building_wharf_shop",
           "name": "碼頭乾貨雜糧商屋",
           "category": "buildings",
           "path": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
-          "source_raw": "art/stage2-rain-port/scene/H_wharf_shop_nano_nb21_v1.png",
-          "source_raw_sha256": "d323dd5e22b6b955a6747a1a24e488a4ae20b0c57081a6f10b58f7301b774d8f",
-          "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0",
-          "bytes": 65544,
-          "width": 435,
-          "height": 440,
+          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-wharf-shop.webp",
+          "source_raw_sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
+          "sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
+          "bytes": 210900,
+          "width": 768,
+          "height": 576,
           "footAnchor": {
-            "x": 217,
-            "y": 440
+            "x": 384,
+            "y": 576
           },
           "displaySize": {
             "width": 435,
@@ -300,22 +312,26 @@
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
           "status": "APPROVED_RUNTIME",
-          "legacy_source_path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp"
+          "supersedes": {
+            "path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp",
+            "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0",
+            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp"
+          }
         },
         {
           "id": "building_port_teahouse",
           "name": "港町泊船番所茶屋",
           "category": "buildings",
           "path": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
-          "source_raw": "art/stage2-rain-port/scene/H_port_teahouse_nano_nb21_v1.png",
-          "source_raw_sha256": "8f33d723e870f3c727b7c5136f07f8530a16cbe5d725e12418f83e843cd56259",
-          "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755",
-          "bytes": 61370,
-          "width": 430,
-          "height": 480,
+          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-teahouse.webp",
+          "source_raw_sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
+          "sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
+          "bytes": 206060,
+          "width": 768,
+          "height": 701,
           "footAnchor": {
-            "x": 215,
-            "y": 480
+            "x": 384,
+            "y": 701
           },
           "displaySize": {
             "width": 430,
@@ -324,7 +340,11 @@
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
           "status": "APPROVED_RUNTIME",
-          "legacy_source_path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp"
+          "supersedes": {
+            "path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp",
+            "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755",
+            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp"
+          }
         }
       ],
       "props": [
@@ -485,7 +505,7 @@
           "legacy_source_path": "assets/img/rain-port/s2-production/environment/cliff_north_rock.webp"
         }
       ],
-      "legacy_default_runtime": "assets/img/rain-port/s2-production/",
+      "legacy_default_runtime": "assets/img/stages/rain-port/",
       "canonical_selection_notice": "Only the 17 USER_SELECTED_RUNTIME/APPROVED_RUNTIME unique files are canonical; unapproved source art and boss hazards remain pending."
     },
     "sakura-pass": {

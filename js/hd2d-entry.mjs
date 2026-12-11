@@ -1,9 +1,9 @@
 // Public night-town HD-2D release. Explicit Canvas never imports Three.js or creates GL.
 export function shouldUseHD2D(loc,devMode) {
-  return devMode?.isPublicHD2D?.(loc)===true;
+  return devMode?.isPublicHD2D?.(loc)===true || devMode?.hd2dLabVersion?.(loc)==='v07';
 }
 if(typeof window!=='undefined'&&shouldUseHD2D(location,window.DEV_MODE)){
-  import('./hd2d/runtime.mjs').then(({mountHD2D})=>{
+  import('./hd2d/runtime.mjs?v=20261211-v07-rain-port').then(({mountHD2D})=>{
     const link=document.createElement('link');link.rel='stylesheet';
     link.href=new URL('./hd2d/runtime.css',import.meta.url).href;
     document.head.append(link);

@@ -70,6 +70,7 @@ const currentExact=new Set([
   'stage3-engine-20261116.test.cjs',
   'stage23-production-art.test.cjs',
   'delivery-media-runtime-20261119.test.cjs',
+  'delivery-word-art-retirement-20261210.test.cjs',
   'stage3-art-batch-20261116.test.cjs',
   'stage3-boss-behavior-20261116.test.cjs',
   'stage3-boss-polish-20261116.test.cjs',
@@ -201,6 +202,8 @@ const currentExact=new Set([
   'playtest-r14-delivery-seal-curse.test.cjs',
   'phase-f3-audio-20261127.test.cjs',
   'ink-variants-seal-nail-20261117.test.cjs',
+  'harbor-tsunami-c4b1.test.cjs',
+  'harbor-finale-c4b3.test.cjs',
   'test-triage-audit-20261104.test.cjs'
 ]);
 for(const required of currentExact)if(!frozenHistorical.has(required)&&!retired.has(required)&&!present.includes(required))

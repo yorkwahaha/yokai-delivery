@@ -3,12 +3,19 @@ import json
 from pathlib import Path
 from PIL import Image
 
-base = ['player', 'player_walk1', 'player_walk2', 'ghost', 'runner', 'boss', 'mis', 'tank', 'shooter']
-new = ['player_dash_v1', 'player_win_v1', 'player_kneel_v1']
-atlases = [name + '_motion_v1' for name in base[3:]] + ['map_night_town_v1', 'map_rain_port_v1']
+root = Path('assets/img')
+player = ['player_idle_v2', 'player_walk_left_v2', 'player_walk_right_v2',
+          'player_dash_v2', 'player_attack_v2', 'player_hurt_v2',
+          'player_win_v1', 'player_kneel_v1', 'player_rest_v1']
+mobs = ['ghost', 'runner', 'mis', 'tank', 'shooter']
+paths = {name: root / (name + '.webp') for name in player +
+         ['boss', 'boss_motion_v1', 'map_night_town_v1', 'map_rain_port_v1']}
+for mob in mobs:
+    paths[mob] = root / 'enemies' / mob / (mob + '__sprite__idle.webp')
+    paths[mob + '_motion_v1'] = root / 'enemies' / mob / (mob + '__motion-sheet.webp')
+atlases = [name + '_motion_v1' for name in mobs + ['boss']] + ['map_night_town_v1', 'map_rain_port_v1']
 result = {}
-for name in base + new + atlases:
-    path = Path('assets/img') / (name + ('.webp' if name in base else '.png'))
+for name, path in paths.items():
     image = Image.open(path).convert('RGBA')
     columns = 2 if name in atlases else 1
     cell = image.width // columns

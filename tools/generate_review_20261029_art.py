@@ -90,8 +90,8 @@ e=Image.alpha_composite(e.convert('RGBA'),slash.filter(ImageFilter.GaussianBlur(
 e.save(OUT/'crit.webp','WEBP',quality=90,method=6)
 print('saved mutation art',len(mut),'and corrected crit')
 # Normalized passive icons: same 96px edge and matte with consistent aspect and unified frame.
-passive=R/'assets/img/ui/passive'
-dest=passive/'normalized';dest.mkdir(exist_ok=True)
+passive=R/'.cleanup-archive/images/assets/img/ui/passive'
+dest=R/'scratch/review-20261029-passive/normalized';dest.mkdir(parents=True,exist_ok=True)
 for f in passive.glob('hud_passive_*.webp'):
     src=Image.open(f).convert('RGBA')
     src=ImageOps.fit(src,(112,112),method=Image.Resampling.LANCZOS)

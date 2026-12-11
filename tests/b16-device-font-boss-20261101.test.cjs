@@ -77,10 +77,12 @@ test('B17 second stage uses four approved distinct stone slab sprites and correc
   for (const item of s2) {
     assert.match(item.path, /^assets\/img\/stages\/rain-port\/tiles\/rain-port__g-stone-0[1-4]\.webp$/);
     const canonical = fs.readFileSync(path.join(root, item.path));
-    const source = fs.readFileSync(path.join(root, item.legacy_source_path));
+    const retired=JSON.parse(read('docs/ASSET_INVENTORY.json')).retired.find(x=>x.path===item.legacy_source_path);
+    assert.ok(!fs.existsSync(path.join(root,item.legacy_source_path)));
+    assert.equal(retired?.sha256,item.sha256);
     const sha = crypto.createHash('sha256').update(canonical).digest('hex');
     assert.equal(sha, item.sha256);
-    assert.equal(Buffer.compare(canonical, source), 0);
+    if(fs.existsSync(path.join(root,retired.archive)))assert.equal(Buffer.compare(canonical,fs.readFileSync(path.join(root,retired.archive))),0);
     assert.notEqual(sha, stage1SHA);
     seen.add(sha);
   }

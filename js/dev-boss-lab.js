@@ -140,7 +140,8 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const armorNote = e("p",`石柱完整時使用所選減傷。石柱破壞後減傷 ${model.armor.broken}%，永久停止回血。`);
     armorNote.id = "boss-lab-armor-note";
     armor.setAttribute("aria-describedby",armorNote.id);
-    oni.append(label("石柱減傷",armor),label("石柱受擊",pillar),label("百鬼圍觀 D3",crowd),armorNote);
+    const armorLabel=label("石柱減傷",armor),pillarLabel=label("石柱受擊",pillar);
+    oni.append(armorLabel,pillarLabel,label("百鬼圍觀 D3",crowd),armorNote);
     const skills = group(`主動技能（${model.slots} 槽）`,form);
     const skillRows = Array.from({length:model.slots},(_,i)=>{
       const skill = select([["","空槽"],...Object.entries(model.skills)]);
@@ -233,7 +234,13 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     }
     function refresh() {
       const c = readFields();
-      oni.hidden = c.stage !== "night-town" || c.wave !== 4;
+      const harbor=c.stage==="rain-port"&&c.wave===4;
+      oni.hidden = !harbor && (c.stage !== "night-town" || c.wave !== 4);
+      oni.querySelector("legend").textContent=harbor?"雨夜港町第四波・C4-B1":"夜行町第四波";
+      armorLabel.firstChild.textContent=harbor?"固定減傷":"石柱減傷";
+      armor.setAttribute("aria-label",harbor?"固定減傷":"石柱減傷");
+      pillarLabel.hidden=harbor;
+      armorNote.textContent=harbor?"四方海嘯原型：固定減傷，無石柱、無額外回血。建議先比較 50%。":`石柱完整時使用所選減傷。石柱破壞後減傷 ${model.armor.broken}%，永久停止回血。`;
       oil.max = model.oilCapacity(c);
       const options = Object.entries(model.mutations).filter(([,m])=>c.skills[m.skill]);
       const valid = [];
@@ -293,7 +300,8 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       error.textContent="";
       const saved=writeLocal(storageKey,current);
       for (const control of buttons.querySelectorAll("[data-oni]"))
-        control.hidden=current.stage !== "night-town" || current.wave !== 4;
+        control.hidden=current.wave!==4||(current.stage!=="night-town"&&
+          !(current.stage==="rain-port"&&control.textContent.startsWith("護甲 ")));
       dialog.close();
       battle.hidden=false;
       actions.start(config);
@@ -301,7 +309,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     }
     form.addEventListener("submit",event=>{ event.preventDefault(); start(readFields()); });
     stage.addEventListener("change",()=>{setWaves(1); configuredPhase=0;});
-    wave.addEventListener("change",()=>{configuredPhase=0;});
+    wave.addEventListener("change",()=>{configuredPhase=0;if(stage.value==="rain-port"&&+wave.value===4)armor.value="50";});
     hp.addEventListener("change",()=>{configuredPhase=0;});
     preset.addEventListener("change",()=>{
       const row=presets[preset.value];

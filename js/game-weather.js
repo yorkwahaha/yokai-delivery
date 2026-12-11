@@ -47,7 +47,7 @@ window.GAME_WEATHER = (() => {
       area.bottom+margin < world.top || area.top-margin > world.bottom);
   }
   function drawStageWeather(t, {ctx, STAGE_VISUAL, STAGE, rainLoad, W, H,
-    liveMotion, viewBounds, getRipple, rainStrength, rain = true, world = null, rainBatch = false}) {
+    liveMotion, viewBounds, getRipple, rainStrength, rain = true, world = null, rainBatch = false, legacyFog = true}) {
     if (STAGE_VISUAL.weather !== "rain" && STAGE_VISUAL.weather !== "snow") return;
     if (!liveMotion()) t = 0;
     const intensity = Math.max(0.4, STAGE_VISUAL.rainIntensity || 1);
@@ -154,7 +154,10 @@ window.GAME_WEATHER = (() => {
       }
     }
     const fog = Math.max(0, Math.min(0.35, STAGE_VISUAL.fog || 0));
-    if (fog > 0 && seen(area.left,area.top,area.width,area.height) && typeof ctx.createRadialGradient === "function") {
+    // The legacy Canvas haze rectangle is not a world-space HD-2D effect.
+    // Its bounds are viewport-local; under the spatial camera it exposes a
+    // hard edge. The spatial renderer owns fog; rain and splashes stay here.
+    if (legacyFog && fog > 0 && seen(area.left,area.top,area.width,area.height) && typeof ctx.createRadialGradient === "function") {
       const area = viewBounds();
       const haze = ctx.createRadialGradient(
         (area.left + area.right) / 2, (area.top + area.bottom) / 2, Math.min(area.width, area.height) * 0.2,

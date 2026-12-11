@@ -166,9 +166,9 @@ test('enemy movement alternates a second drawing; attacks override walking and r
 
 test('dash uses its dedicated drawing and absent new art falls back to existing sprites',()=>{
   const r=loadRenderer(900,600),base={naturalWidth:216,naturalHeight:352},dash={naturalWidth:1024,naturalHeight:1024};
-  r.env.ART.player=base;r.env.ART.player_dash_v1=dash;
+  r.env.ART.player_idle_v2=base;r.env.ART.player_dash_v2=dash;
   r.env.RENDERER.drawPlayer({x:450,y:300},true,0,0,{x:0,y:0});assert.equal(r.images.at(-1)[0],dash);
-  delete r.env.ART.player_dash_v1;r.env.RENDERER.drawPlayer({x:450,y:300},true,0,0,{x:0,y:0});assert.equal(r.images.at(-1)[0],base);
+  delete r.env.ART.player_dash_v2;r.env.RENDERER.drawPlayer({x:450,y:300},true,0,0,{x:0,y:0});assert.equal(r.images.at(-1)[0],base);
 });
 
 test('approved courier action sprites switch by walking, slashing, dashing and genuine damage',()=>{
@@ -192,9 +192,9 @@ test('approved courier action sprites switch by walking, slashing, dashing and g
   assert.equal(shown(false,0,0,move,true)[8],114,'new full-body sprites use same display height');
 });
 
-test('new courier sprites are optional, old art remains available while images are not ready',()=>{
+test('missing action art falls back to the current idle sprite',()=>{
   const r=loadRenderer(900,600),old={naturalWidth:216,naturalHeight:352};
-  r.env.ART.player=old;
+  r.env.ART.player_idle_v2=old;
   r.env.RENDERER.drawPlayer({x:450,y:300},false,0,0,{x:0,y:0});
   assert.equal(r.images.at(-1)[0],old);
   r.env.RENDERER.drawPlayer({x:450,y:300},false,0,0,{x:1,y:0},0,true,true);
@@ -215,9 +215,30 @@ test('misdelivery monster word badge stays above the face',()=>{
 
 test('atlas crops stay inside shipped images and every frame shares its requested ground anchor',()=>{
   const r=loadRenderer(900,600);
-  const names=['ghost','runner','boss','mis','tank','shooter'].map(k=>k+'_motion_v1').concat(['player_dash_v1','player_win_v1','player_kneel_v1','map_night_town_v1','map_rain_port_v1']);
+  const names=['ghost','runner','boss','mis','tank','shooter'].map(k=>k+'_motion_v1').concat(['player_win_v1','player_kneel_v1','map_night_town_v1','map_rain_port_v1']);
   for(const name of names){
-    const png=fs.readFileSync(`assets/img/${name}.png`),image={naturalWidth:png.readUInt32BE(16),naturalHeight:png.readUInt32BE(20)};
+    const mob=/^(ghost|runner|mis|tank|shooter)_motion_v1$/.exec(name);
+    let image;
+    if(mob||/^(player_|map_)/.test(name)){
+      // Validate current WebP pixels instead of retired PNG masters.
+      const webp=fs.readFileSync(mob?`assets/img/enemies/${mob[1]}/${mob[1]}__motion-sheet.webp`:`assets/img/${name}.webp`);
+      assert.equal(webp.toString('ascii',0,4),'RIFF');
+      assert.equal(webp.toString('ascii',8,12),'WEBP');
+      const kind=webp.toString('ascii',12,16);
+      if(kind==='VP8X')image={naturalWidth:1+webp.readUIntLE(24,3),naturalHeight:1+webp.readUIntLE(27,3)};
+      else if(kind==='VP8L'){
+        assert.equal(webp[20],0x2f);
+        const bits=webp.readUInt32LE(21);
+        image={naturalWidth:1+(bits&0x3fff),naturalHeight:1+((bits>>>14)&0x3fff)};
+      }else{
+        assert.equal(kind,'VP8 ');
+        assert.equal(webp.readUIntLE(23,3),0x2a019d);
+        image={naturalWidth:webp.readUInt16LE(26)&0x3fff,naturalHeight:webp.readUInt16LE(28)&0x3fff};
+      }
+    }else{
+      const png=fs.readFileSync(`assets/img/${name}.png`);
+      image={naturalWidth:png.readUInt32BE(16),naturalHeight:png.readUInt32BE(20)};
+    }
     for(const i of [0,1]){
       const b=r.env.RENDERER.drawFrame(r.main.ctx,image,name,i,50,80,100);
       assert.ok(b.sx>=0&&b.sy>=0&&b.sx+b.sw<=image.naturalWidth&&b.sy+b.sh<=image.naturalHeight,name);

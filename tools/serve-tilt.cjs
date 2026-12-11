@@ -48,11 +48,10 @@ const privateHost=hostname=>devGate.isSakuraPlaytest({hostname,search:'?s3play=1
 if(host!=='0.0.0.0'&&!privateHost(host))throw new Error('Preview host must be loopback or private IPv4');
 const localHosts=['127.0.0.1','localhost'].map(name=>port===80?name:name+':'+port);
 const boundHost=port===80?host:host+':'+port;
-const isOniB4LanReferrer=(referer,requestHost)=>{
-  if(!oniB4LanEnabled || !referer || !URL.canParse(referer))return false;
+const previewReferrer=(referer,requestHost)=>{
+  if(!referer || !URL.canParse(referer))return null;
   const ref=new URL(referer);
-  return ref.origin==='http://'+requestHost && (ref.pathname==='/' || ref.pathname==='/index.html') &&
-    devGate.isNightTownOniB4Lan(ref);
+  return ref.origin==='http://'+requestHost && (ref.pathname==='/' || ref.pathname==='/index.html') ? ref : null;
 };
 const reviewPath='/docs/first-four-stages-phase-e-20261125/';
 const audioReview='/stage-audio-review/';
@@ -224,7 +223,8 @@ const server=http.createServer((req,res)=>{
     || /^\/art\/(?:stage7-spirit-ferry\/characters\/(?:poses|vfx)\/ferry|stage8-yomi\/characters\/(?:poses|vfx)\/yomi)-[a-z0-9-]+__(?:sprite__(?:idle|windup|action)|warning|impact|projectile|arrival)\.webp$/.test(name)
   );
   const metaAudio=localRequest && /^\/art\/dev-runtime\/audio\/sfx\/meta\/(?:ready|cast)\.mp3$/.test(name);
-  const oniB4Lan=isOniB4LanReferrer(req.headers.referer,requestHost);
+  const ref=previewReferrer(req.headers.referer,requestHost);
+  const oniB4Lan=oniB4LanEnabled && !!ref && devGate.isNightTownOniB4Lan(ref);
   const oniRecoveryArt=(localRequest || oniB4Lan) && /^\/art\/dev-runtime\/img\/enemies\/night-town-boss\/night-town-boss__(?:c3b3-(?:exhaust|down|sweep|cleave))\.webp$/.test(name) ||
     localRequest && /^\/art\/dev-runtime\/img\/enemies\/night-town-boss\/night-town-boss__c3b-(?:smash-exhausted|pillar-break)\.webp$/.test(name);
   const oniPillarAndMotion=(localRequest || oniB4Lan) && (
@@ -242,7 +242,11 @@ const server=http.createServer((req,res)=>{
   const cueMatch=privateCue.exec(name);
   if(cueMatch && !localRequest)return res.writeHead(403).end('Forbidden');
   if(cueMatch)name='/art/dev-runtime/audio/sfx/c2-local/'+cueMatch[1]+'.mp3';
-  const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch
+  const harborPreview=localRequest || (!!ref && devGate.hd2dLabVersion(ref)==='v07');
+  const harborTsunamiArt=harborPreview && /^\/art\/dev-runtime\/img\/vfx\/enemies\/ikari-umibozu\/ikari-umibozu__(?:four-way-tsunami|tsunami-loop-(?:grok|agy))\.webp$/.test(name);
+  const harborMotion=harborPreview && /^\/art\/dev-runtime\/img\/enemies\/ikari-umibozu\/(?:motion-manifest\.json|ikari-umibozu__(?:idle|walk|sweep|slam|charge|tsunami|chase|pillars|tidal-fan|tide|submerge|stalk|emerge|hurt|exhausted|death)__(?:grok|agy)\.webp)$/.test(name);
+  const harborFinisherArt=harborPreview && name==='/art/dev-runtime/img/stages/rain-port/scene/rain-port__finisher.webp';
+  const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch||harborTsunamiArt||harborMotion||harborFinisherArt
     || /^\/(?:js|assets|art\/(?:stage2-rain-port\/scene|fusion\/candidates|delivery-icons))\//.test(name)
     || metaAudio || c3aMedia || oniRecoveryArt || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || oniHudReview
     || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || combatReview || stageAudioPaths.has(name);
@@ -256,7 +260,7 @@ const server=http.createServer((req,res)=>{
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end('Forbidden');
   fs.realpath(file,(error,real)=>{
     if(error){
-      if((cueMatch || oniRecoveryArt) && error.code==="ENOENT")return res.writeHead(204,{"cache-control":"no-store"}).end();
+      if((cueMatch || oniRecoveryArt || harborMotion || harborTsunamiArt && name.includes("tsunami-loop-")) && error.code==="ENOENT")return res.writeHead(204,{"cache-control":"no-store"}).end();
       return res.writeHead(404).end('Not found');
     }
     if(path.relative(file,real)!=='')return res.writeHead(403).end('Forbidden');

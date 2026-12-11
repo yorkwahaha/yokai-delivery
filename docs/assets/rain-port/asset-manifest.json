@@ -1,0 +1,339 @@
+{
+  "schema_version": "1.0-s2-public-webp",
+  "stage_id": "rain-port",
+  "source_manifest": "production-s2-nano-20261020/asset-manifest.json",
+  "asset_review": "2026-10-24 user requested S2 public map/scenery update, retained original sources",
+  "tiles": {
+    "usable_runtime_tiles": {
+      "stoneVariants": [
+        {
+          "id": "g_stone_01",
+          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+          "status": "USER_SELECTED_LIGHTWEIGHT"
+        },
+        {
+          "id": "g_stone_02",
+          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
+          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
+          "status": "USER_SELECTED_LIGHTWEIGHT"
+        },
+        {
+          "id": "g_stone_03",
+          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+          "status": "USER_SELECTED_LIGHTWEIGHT"
+        },
+        {
+          "id": "g_stone_04",
+          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
+          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
+          "status": "USER_SELECTED_LIGHTWEIGHT"
+        }
+      ],
+      "woodVariants": [
+        {
+          "id": "g_wood_01",
+          "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
+          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
+          "status": "USER_SELECTED_LIGHTWEIGHT"
+        }
+      ],
+      "transitions": {
+        "h": [
+          {
+            "id": "t_stone_wood_v01",
+            "path": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
+            "path_webp": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
+            "status": "USER_SELECTED_LIGHTWEIGHT"
+          }
+        ],
+        "v": []
+      }
+    }
+  },
+  "buildings": [
+    {
+      "id": "building_port_warehouse",
+      "name": "港口風化大倉庫",
+      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
+      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
+      "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-warehouse.webp",
+      "source_raw_sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
+      "width": 768,
+      "height": 607,
+      "footAnchor": {
+        "x": 384,
+        "y": 607
+      },
+      "displaySize": {
+        "width": 490,
+        "height": 460
+      },
+      "status": "USER_SELECTED_RUNTIME",
+      "provenance_type": "B25R34_APPROVED",
+      "is_new_nano_redraw": true,
+      "sha256_webp": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp",
+        "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp"
+      }
+    },
+    {
+      "id": "building_fish_workshop",
+      "name": "港町海產魚行魚舖",
+      "path": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
+      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
+      "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-fish-workshop.webp",
+      "source_raw_sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
+      "width": 768,
+      "height": 636,
+      "footAnchor": {
+        "x": 384,
+        "y": 636
+      },
+      "displaySize": {
+        "width": 456,
+        "height": 440
+      },
+      "status": "USER_SELECTED_RUNTIME",
+      "provenance_type": "B25R34_APPROVED",
+      "is_new_nano_redraw": true,
+      "sha256_webp": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp",
+        "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp"
+      }
+    },
+    {
+      "id": "building_port_tavern",
+      "name": "港町海潮酒肆",
+      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
+      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
+      "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-tavern.webp",
+      "source_raw_sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
+      "width": 705,
+      "height": 768,
+      "footAnchor": {
+        "x": 352,
+        "y": 768
+      },
+      "displaySize": {
+        "width": 411,
+        "height": 440
+      },
+      "status": "USER_SELECTED_RUNTIME",
+      "provenance_type": "B25R34_APPROVED",
+      "is_new_nano_redraw": true,
+      "sha256_webp": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp",
+        "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_tavern.webp"
+      }
+    },
+    {
+      "id": "building_wharf_shop",
+      "name": "碼頭乾貨雜糧商屋",
+      "path": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
+      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
+      "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-wharf-shop.webp",
+      "source_raw_sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
+      "width": 768,
+      "height": 576,
+      "footAnchor": {
+        "x": 384,
+        "y": 576
+      },
+      "displaySize": {
+        "width": 435,
+        "height": 440
+      },
+      "status": "USER_SELECTED_RUNTIME",
+      "provenance_type": "B25R34_APPROVED",
+      "is_new_nano_redraw": true,
+      "sha256_webp": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp",
+        "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp"
+      }
+    },
+    {
+      "id": "building_port_teahouse",
+      "name": "港町泊船番所茶屋",
+      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
+      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
+      "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-teahouse.webp",
+      "source_raw_sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
+      "width": 768,
+      "height": 701,
+      "footAnchor": {
+        "x": 384,
+        "y": 701
+      },
+      "displaySize": {
+        "width": 430,
+        "height": 480
+      },
+      "status": "USER_SELECTED_RUNTIME",
+      "provenance_type": "B25R34_APPROVED",
+      "is_new_nano_redraw": true,
+      "sha256_webp": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
+      "supersedes": {
+        "path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp",
+        "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755",
+        "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp"
+      }
+    }
+  ],
+  "props": [
+    {
+      "id": "prop_anchor_gear",
+      "name": "港口鐵錨與絞盤齒輪",
+      "path": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
+      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
+      "source_raw": "art/stage2-rain-port/scene/O_prop_anchor_gear_nano_nb21_v1.png",
+      "source_raw_sha256": "dba213c5766656c33141b51f9e67b404af6c8860acbc24906f8258b6b3406952",
+      "width": 146,
+      "height": 160,
+      "footAnchor": {
+        "x": 73,
+        "y": 160
+      },
+      "displaySize": {
+        "width": 146,
+        "height": 160
+      },
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true,
+      "sha256_png": "64801472fc0c42627f0ec4140f98f429ef239eeba923d72d099769585b8be6b4",
+      "sha256_webp": "08e9c1f476a9842a32cf8c13875ec9e86b830bf5c6d6b4397c0056a3f30f0644"
+    },
+    {
+      "id": "prop_cargo_crates",
+      "name": "碼頭堆疊貨物木箱",
+      "path": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
+      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
+      "source_raw": "art/stage2-rain-port/scene/O_prop_cargo_crates_nano_nb21_v1.png",
+      "source_raw_sha256": "e362bb2b46abeb3d9b032cc217207baa70a0b35f36934a1a9caa664cfd7139dc",
+      "width": 177,
+      "height": 180,
+      "footAnchor": {
+        "x": 88,
+        "y": 180
+      },
+      "displaySize": {
+        "width": 177,
+        "height": 180
+      },
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true,
+      "sha256_png": "ddee803816c22580c0cd1be4b795528c6afef8196c59fda893c63e5cc8f9c4c5",
+      "sha256_webp": "756a67c6a1cfe2058ccc47e868d45ec363fb3b7138b2c36ce0aa45ae53116974"
+    },
+    {
+      "id": "prop_mooring_post",
+      "name": "港埠繫船木樁",
+      "path": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
+      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
+      "source_raw": "art/stage2-rain-port/scene/O_prop_mooring_post_nano_nb21_v1.png",
+      "source_raw_sha256": "a74154bed0c848d7fdab5b3c2786b98e74737e64a0c8ea013df181868ff39eae",
+      "width": 121,
+      "height": 180,
+      "footAnchor": {
+        "x": 60,
+        "y": 180
+      },
+      "displaySize": {
+        "width": 121,
+        "height": 180
+      },
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true,
+      "sha256_png": "17c9b094ad5227583ac2610b24781af2eb1267c7b5fd1ad528cdadc5362033e4",
+      "sha256_webp": "086ef5b1a93e463046993141e24c6b966fd7335c841565300b6b7c5b77f96d53"
+    },
+    {
+      "id": "prop_port_boat",
+      "name": "港口繫泊木舟",
+      "path": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
+      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
+      "source_raw": "art/stage2-rain-port/scene/O_prop_port_boat_nano_nb21_v1.png",
+      "source_raw_sha256": "2141d9608493c7dc6701361d3455f308b7bcc4e125a7ef220923571d4afd816f",
+      "width": 268,
+      "height": 160,
+      "footAnchor": {
+        "x": 134,
+        "y": 160
+      },
+      "displaySize": {
+        "width": 268,
+        "height": 160
+      },
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true,
+      "sha256_png": "d611f0a5f1976aea42e21b73794f797e4682b6d39d09fb476f06dc719934cc31",
+      "sha256_webp": "9796f43b2eacb6a0ebbc434aa792fc4199a72e6f20ee980ea3f6ddfb32ef996b"
+    },
+    {
+      "id": "prop_port_lighthouse",
+      "name": "港口常夜石燈台",
+      "path": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
+      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
+      "source_raw": "art/stage2-rain-port/scene/O_prop_port_lighthouse_nano_nb21_v1.png",
+      "source_raw_sha256": "888514f3431b9ce2652c1e8f9badce8a7bc4a1f6f12cf198cd7ec2c26c4846ca",
+      "width": 209,
+      "height": 320,
+      "footAnchor": {
+        "x": 104,
+        "y": 320
+      },
+      "displaySize": {
+        "width": 209,
+        "height": 320
+      },
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true,
+      "sha256_png": "a6a26b90c3a0fba8cc9eadc76707241ae80a5f084730e8e74aabaf8a75c3910c",
+      "sha256_webp": "43f976b353456a7801425474b7bf76a50a79d9ff02250f0ff633c3fba7a7b151"
+    }
+  ],
+  "environment": [
+    {
+      "id": "surface_sea_canonical",
+      "name": "港口深水海面無縫地表",
+      "path": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+      "path_webp": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+      "source_raw": "art/stage2-rain-port/scene/G_port_sea_surface_nano_nb21_v1.png",
+      "width": 512,
+      "height": 512,
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true
+    },
+    {
+      "id": "cliff_north_rock",
+      "name": "北側礁石海蝕斷崖",
+      "path": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
+      "path_webp": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
+      "source_raw": "art/stage2-rain-port/scene/O_port_north_cliff_nano_nb21_v1.png",
+      "width": 568,
+      "height": 512,
+      "footAnchor": {
+        "x": 284,
+        "y": 512
+      },
+      "status": "ART_CANDIDATE",
+      "provenance_type": "NANO_SOURCE",
+      "is_new_nano_redraw": true
+    }
+  ]
+}

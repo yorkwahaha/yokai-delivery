@@ -8,7 +8,8 @@
   const cornerBudget = 144;
 
   function insideBounds(p,r,b) {
-    return !b || (p.x >= b.minX+r && p.x <= b.maxX-r && p.y >= b.minY+r && p.y <= b.maxY-r);
+    return !b || (p.x >= (b.minX??-Infinity)+r && p.x <= (b.maxX??Infinity)-r &&
+      p.y >= (b.minY??-Infinity)+r && p.y <= (b.maxY??Infinity)-r);
   }
 
   function rectDistanceSquared(p,s) {

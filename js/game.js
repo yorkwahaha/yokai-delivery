@@ -497,7 +497,7 @@
     }
   }
   const OVERWORLD_LAST_KEY = window.DEV_MODE?.isDevMode?.(window.location)
-    ? window.DEV_MODE.DEV_KEY + ":overworld.lastNode" : "yokai.overworld.lastNode";
+    ? (window.DEV_MODE.hd2dLabVersion?.(window.location)==='v07' ? window.DEV_MODE.sessionKey(window.location) : window.DEV_MODE.DEV_KEY) + ":overworld.lastNode" : "yokai.overworld.lastNode";
   function loadOverworldNode() {
     try { return localStorage.getItem(OVERWORLD_LAST_KEY) || "gate"; } catch (_) { return "gate"; }
   }
@@ -627,6 +627,7 @@
   const portPerf = perfApi?.createDiagnostics({snapshot:perfSnapshot});
   const PERF_DEBUG = !!portPerf;
   let perfText = "FPS -- | p95 --ms | gap --ms";
+  let perfHazardFixture=null;
   let perfGemFixture, perfSkillFixture, perfMoving = false, perfEffectStart = 0, perfRainLoad = 1;
   let perfCastUntil = portPerf ? Object.create(null) : null, perfRun = 0;
   const btnE = { x: 810, y: 420, r: 38 }, btnD = { x: 810, y: 530, r: 46 };
@@ -680,6 +681,7 @@
   const oniTest = window.DEV_MODE?.nightTownOniTest?.(window.location);
   const oniArmorTrial = window.DEV_MODE?.nightTownOniArmor?.(window.location);
   const unifiedLabEnabled = window.DEV_MODE?.isUniversalBossLab?.(window.location) === true;
+  const harborFinalPreview = !unifiedLabEnabled && window.DEV_MODE?.hd2dLabVersion?.(window.location)==='v07';
   let unifiedLabRun = null, unifiedLabView = null;
   let devBattleLedger = null, devStatusUpdate = null;
   const draftAudit = window.DEV_MODE?.isDevMode?.(window.location) ? [] : null;
@@ -689,8 +691,12 @@
   const selectedOniReduction = () => unifiedLabRun?.config.armor ?? oniArmorTrial ??
     (formalOni ? formalPillarArmor?.intact : oniArmorReduction);
   const brokenOniReduction = () => formalOni ? formalPillarArmor?.broken : undefined;
+  const harborLabFinal = boss => (!window.DEV_MODE?.isDevMode?.(window.location) || harborFinalPreview || (unifiedLabEnabled && unifiedLabRun?.config.stage === "rain-port" &&
+    unifiedLabRun.config.wave === 4)) && STAGE.id === "rain-port" && boss?.stageId === "rain-port" &&
+    boss.officialWaveBoss === true && boss.final && boss.bossIndex === 3;
   const oniArmorMultiplier = boss => oniDuel?.boss === boss && boss
-    ? window.NIGHT_TOWN_ONI_COMBAT.pillarArmor(boss,selectedOniReduction(),brokenOniReduction()) : 1;
+    ? oniDuel.harbor ? (100-oniDuel.armor)/100 :
+      window.NIGHT_TOWN_ONI_COMBAT.pillarArmor(boss,selectedOniReduction(),brokenOniReduction()) : 1;
   const actualOniReduction = boss => Math.round((1-oniArmorMultiplier(boss))*100);
   const legacyOni = {
     moves: window.DEV_MODE?.nightTownOniMoves?.(window.location) === true,
@@ -735,8 +741,8 @@
   }
 
   function rollOniOilDrop(e, source) {
-    if (STAGE.id !== "night-town" || !oniDuel || oniDuel.boss.hp <= 0 ||
-        e.oilDropRolled || !["ghost","runner","tank","shooter"].includes(e.type) ||
+    if ((STAGE.id !== "night-town" && !oniDuel?.harbor) || !oniDuel || oniDuel.boss.hp <= 0 ||
+        e.oilDropRolled || !(["ghost","runner","tank","shooter"].includes(e.type) || oniDuel.harbor && e.type==="shiome") ||
         e.isClone || e.clone || e.isSummon || e.summon) return;
     e.oilDropRolled = true;
     if (oilDrops.length >= ONI_OIL_CAP) return;
@@ -889,13 +895,20 @@
   let finalBossHintT = 0;
   let victoryBossPos = null, victoryBossEnt = null, victorySeq = null;
   const FINISHER_SECONDS = 2;
-  let finisherImage = null, finisherRemaining = 0, finisherDeathCuePending = false;
+  let finisherImage = null, finisherImagePath = null, finisherRemaining = 0, finisherDeathCuePending = false;
+  function finisherArtPath(stageId) {
+    if(stageId==="night-town")return "assets/img/stages/night-town/scene/night-town__finisher.webp";
+    if(stageId==="rain-port")return "assets/img/stages/rain-port/scene/rain-port__finisher.webp";
+    return null;
+  }
   function loadFinisher(stageId) {
     finisherRemaining = 0; finisherDeathCuePending = false;
-    if (stageId !== "night-town" || typeof Image !== "function") { finisherImage = null; return; }
-    if (!finisherImage || finisherImage.complete && !finisherImage.naturalWidth) {
+    const path=finisherArtPath(stageId);
+    if (!path || typeof Image !== "function") { finisherImage = null; finisherImagePath=null; return; }
+    if (finisherImagePath!==path || !finisherImage || finisherImage.complete && !finisherImage.naturalWidth) {
       finisherImage = new Image();
-      finisherImage.src = "assets/img/stages/night-town/scene/night-town__finisher.webp";
+      finisherImagePath=path;
+      finisherImage.src = path;
     }
   }
   function beginFinisher() {
@@ -1125,7 +1138,7 @@
   // Only operation guidance: never reads the current word or mutates answer assistance.
   const tutorialIds = window.GAME_TUTORIAL_RULES.tutorialIds();
   const tutorialStorageKey = window.DEV_MODE?.isDevMode?.(window.location)
-    ? (window.DEV_MODE.isMetaTrial?.(window.location) ? window.DEV_MODE.sessionKey(window.location) : window.DEV_MODE.DEV_KEY) + ":tutorial-v1"
+    ? (window.DEV_MODE.isMetaTrial?.(window.location) || window.DEV_MODE.hd2dLabVersion?.(window.location)==='v07' ? window.DEV_MODE.sessionKey(window.location) : window.DEV_MODE.DEV_KEY) + ":tutorial-v1"
     : "yokai-tutorial-v1";
   const tutorialKey = (id, stageId = STAGE.id) =>
     window.GAME_TUTORIAL_RULES.tutorialKey(id, stageId);
@@ -2404,6 +2417,7 @@ if (isRainPort) {
     elapsed = 0; animElapsed = 0; warnDawnT = 0; oil = 100; maxOil = 100; level = 1; xp = 0; score = 0; delivered = 0; failed = 0; runCoins = 0;
     if (portPerf) {
       perfCastUntil = Object.create(null);
+      perfHazardFixture=null;
       perfRun++;
       portPerf.invalidate();
     }
@@ -3344,8 +3358,11 @@ if (isRainPort) {
       HAPTICS.shield();
       return false;
     }
-    const actualDamage = charmGuardOilLoss(amount);
-    oil -= actualDamage;
+    // Damage text and accounting report oil actually lost, never overkill.
+    const actualDamage = Math.min(Math.max(0,oil),charmGuardOilLoss(amount));
+    if(!Number.isFinite(actualDamage)||actualDamage<=0)return false;
+    const displayDamage = Number(actualDamage.toFixed(2));
+    oil = Math.max(0,oil-actualDamage);
     if (expansionLabRound?.balanceStats) expansionLabRound.balanceStats.oilLoss += actualDamage;
     if (autoPlay) {
       if (ralliedContact) autoPlay.rally.contactHits++;
@@ -3367,11 +3384,11 @@ if (isRainPort) {
     burst(P.x, P.y, "#ff6b81", 18);
     let hurtText = label;
     if (!hurtText) {
-      hurtText = `受創・燈油 −${actualDamage}`;
+      hurtText = `受創・燈油 −${displayDamage}`;
     } else if (/[−-]\s*\d+(?:\.\d+)?/.test(hurtText)) {
-      hurtText = hurtText.replace(/[−-]\s*\d+(?:\.\d+)?/, `−${actualDamage}`);
+      hurtText = hurtText.replace(/[−-]\s*\d+(?:\.\d+)?/, `−${displayDamage}`);
     } else {
-      hurtText = `${hurtText}・燈油 −${actualDamage}`;
+      hurtText = `${hurtText}・燈油 −${displayDamage}`;
     }
     say(hurtText, P.x, P.y + 22 / tiltK(), "#cb6e60");
     AUDIO.hurt();
@@ -3410,6 +3427,7 @@ if (isRainPort) {
   function hurt(e, dmg, isCrit = false, fromShatter = false, impactType = "", skillId = "", fixedHpDamage = false, bladeSound = null) {
     // Boss 封印反噬期間，即使有延遲傷害也不可造成任何玩家攻擊傷害。
     if ((state !== "play" && state !== "levelup") || e.dying || e.hp <= 0 || bossCurseRemaining > 0) return;
+    if (e.invulnerable || e.untargetable) return;
     if (e.shield) {
       e.flash = 0.08;
       if (!e.shieldFeedbackUntil || elapsed >= e.shieldFeedbackUntil) {
@@ -3546,7 +3564,7 @@ if (isRainPort) {
         }
         // Final Boss is a dedicated recording supplied by the artist:
         // no WebAudio synthetic explosion fallback under any circumstance.
-        const cutIn = e.final && STAGE.id === "night-town" && beginFinisher();
+        const cutIn = e.final && !!finisherArtPath(STAGE.id) && beginFinisher();
         if (!cutIn && !(hasStage58Audio() && AUDIO.stageDefeatCue?.(e.final) === true)) {
           if(e.final)AUDIO.finalBossDeath?.();
           else AUDIO.bossDeath();
@@ -3560,7 +3578,7 @@ if (isRainPort) {
           finalBossDefeated = true;
           if (oniDuel?.boss === e) {
             clearOniBattle(e);
-            if (job) pushBossBanner("大妖鬼已倒下・送達最後一單","#ffe2ac");
+            if (job) pushBossBanner(oniDuel.harbor ? "港王已倒下・送達最後一單" : "大妖鬼已倒下・送達最後一單","#ffe2ac");
           }
           if (oniBreachWall && oniBreachWall.collapsedAt === undefined) {
             oniBreachWall = null;
@@ -4387,10 +4405,193 @@ if (isRainPort) {
     }
   }
 
+  // Approved public wave raster; existing painted tide is the explicit fallback.
+  let harborTsunamiArt,harborTideBody,harborWaveLoop,harborWarnRing;
+  function prepareHarborTsunamiArt(){
+    if(!harborWarnRing){
+      harborWarnRing=new Image();harborWarnRing.decoding="async";
+      harborWarnRing.src="assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__warning-ring.webp";
+    }
+    if(harborTsunamiArt)return;
+    harborTsunamiArt=new Image();harborTsunamiArt.decoding="async";
+    harborTsunamiArt.src="assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp";
+    // Grok is the player-selected main wave; AGY remains a comparison.
+    const candidate=window.DEV_MODE?.isDevMode?.(location)?new URLSearchParams(location.search).get("harborWaveArt")||"grok":"grok";
+    if(candidate==="grok"||candidate==="agy"){
+      harborWaveLoop=new Image();harborWaveLoop.decoding="async";
+      harborWaveLoop.src=candidate==="agy"?"art/dev-runtime/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop-agy.webp":"assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp";
+    }
+  }
+  function harborLoopReady(){
+    return harborWaveLoop?.naturalWidth===1536&&harborWaveLoop.naturalHeight===2048;
+  }
+  function drawHarborLoop(age,x,y,w,h,c=ctx){
+    if(!harborLoopReady())return false;
+    const frame=Math.floor(Math.max(0,age)*8)%8;
+    c.drawImage(harborWaveLoop,(frame%2)*768,Math.floor(frame/2)*512,768,512,x,y,w,h);
+    return true;
+  }
+  // R4: feather only cut edges, using the original wave pixels. Disjoint
+  // opacity bands leave the source crest and true dry lane untouched.
+  // No offscreen full-screen texture or foreign shore-wave overlays.
+  function paintHarborCutEdges(strip,cutouts,paint){
+    const pad=24;
+    const cuts=cutouts.filter(r=>r.x1+pad>strip.x0&&r.x0-pad<strip.x1&&r.y1+pad>strip.y0&&r.y0-pad<strip.y1);
+    const rect=(r,p=0)=>ctx.rect(r.x0-p,r.y0-p,r.x1-r.x0+2*p,r.y1-r.y0+2*p);
+    const exclude=p=>{
+      for(const r of cuts){
+        ctx.beginPath();rect(strip,1);rect(r,p);ctx.clip("evenodd");
+      }
+    };
+    ctx.save();ctx.beginPath();rect(strip);ctx.clip();
+    if(!cuts.length){paint();ctx.restore();return;}
+    // Bands partition the wet region: no overlapping paints or extra
+    // opacity on the natural breaking edge away from cutouts.
+    for(const [inner,outer,alpha] of [[0,6,.18],[6,12,.42],[12,18,.67],[18,24,.87],[24,null,1]]){
+      ctx.save();
+      if(outer!==null){ctx.beginPath();for(const r of cuts)rect(r,outer);ctx.clip();}
+      exclude(inner);
+      ctx.globalAlpha*=alpha;paint();ctx.restore();
+    }
+    ctx.restore();
+  }
+  function getHarborTideBody(){
+    const img=harborTsunamiArt;if(!img?.naturalWidth)return null;
+    if(harborTideBody)return harborTideBody;
+    const c=document.createElement("canvas");c.width=768;c.height=512;
+    const g=c.getContext("2d");
+    g.drawImage(img,0,0,c.width,c.height);
+    // One cached raster mask, not a per-frame dynamic texture.
+    g.globalCompositeOperation="destination-in";
+    const grad=g.createLinearGradient(0,0,c.width,0);
+    grad.addColorStop(0,"transparent");grad.addColorStop(.19,"rgba(0,0,0,.58)");grad.addColorStop(.39,"black");grad.addColorStop(1,"black");
+    g.fillStyle=grad;g.fillRect(0,0,c.width,c.height);
+    harborTideBody=c;return c;
+  }
+  function stepHarborTsunami(boss,dt,options) {
+    const wave=window.HARBOR_TSUNAMI;
+    const owned=["harborTsunami","harborChase","harborDive"];
+    if(!wave || boss.hp<=0 || boss.dying){
+      wave?.releaseDive(boss);
+      return owned.includes(boss.hazard?.kind)?{}:null;
+    }
+    if(boss.shield || options.paused){
+      if(boss.hazard?.kind==="harborDive")wave.syncDive(boss);
+      return owned.includes(boss.hazard?.kind)?{}:null;
+    }
+    const band=wave.phaseBand(boss);
+    if((boss.harborBand||1)<band)pushBossBanner(band===2?"港王・第二階段":"港王・第三階段","#ffe2ac");
+    boss.harborBand=band;
+    let h=boss.hazard, started=false;
+    if(!h && !options.playerForcedMove && (boss.attackCd||0)<=dt){
+      const next=wave.dueSpecials(boss,elapsed,P)[0];
+      const cam=RENDERER.getCam(),v=worldViewBounds();
+      const view={x0:cam.x+v.left,x1:cam.x+v.right,y0:cam.y+v.top,y1:cam.y+v.bottom};
+      if(next==="chase"){
+        h=wave.planChase(P,view,runBounds,options,window.BOSS_AI.walkingExit);
+        if(h){boss.hazard=h;started=true;AUDIO.rainPortTideWarn?.();}
+        else boss.harborChaseAt=elapsed+3;
+      }else if(next==="tsunami"){
+        h=wave.plan(P,view,solids.filter(s=>s.houseId!=null),{...options,config:{thickness:120,margin:500,fullSpan:true,shadowTilt:tiltK()}},window.BOSS_AI.walkingExit);
+        if(h){boss.hazard=h;started=true;prepareHarborTsunamiArt();AUDIO.rainPortTideWarn?.();}
+        else boss.harborTsunamiAt=elapsed+3;
+      }else if(next==="dive"){
+        h=wave.planDive(boss,P,options);
+        if(h){boss.hazard=h;started=true;prepareHarborTsunamiArt();pushBossBanner("水遁・潛影突襲","#d7f6ff");AUDIO.rainPortVortexWarn?.();}
+        else boss.harborDiveAt=elapsed+3;
+      }
+    }
+    if(!owned.includes(h?.kind)){wave.syncDive(boss);return null;}
+    if(h.kind==="harborDive"){
+      const before=h.phase;
+      const result=wave.stepDive(h,boss,P,dt,options);
+      wave.syncDive(boss);
+      if(before!=="warn"&&h.phase==="warn")pushBossBanner("水遁・離開出水點！","#d7f6ff");
+      if(before==="warn"&&h.phase!=="warn")AUDIO.rainPortVortexPillar?.();
+      const wind=(h.phase==="submerge"?h.submerge:h.phase==="warn"?h.warn:0);
+      boss.slamT=wind?Math.max(0,wind-h.t):0;
+      boss.slamRecoverT=h.phase==="recovery"?Math.max(0,h.recover-h.t):0;
+      if(result.finished){
+        wave.releaseDive(boss);
+        boss.attackCd=.35;
+        boss.harborDiveAt=elapsed+wave.cadence(boss).dive;
+        boss.harborDiveReadyAt=elapsed+4;
+      }
+      return {started,finished:!!result.finished,hit:result.hit};
+    }
+    const chase=h.kind==="harborChase";
+    const beep=wave.warningPulse(h);
+    if(beep!==null)AUDIO.harborTsunamiBeep?.(beep);
+    const before=h.phase;
+    const cam=RENDERER.getCam(),v=worldViewBounds();
+    const liveView={x0:cam.x+v.left,x1:cam.x+v.right,y0:cam.y+v.top,y1:cam.y+v.bottom};
+    const result=wave.advance(h,dt,P,s=>{
+      if(chase)return; // B1 retains its unique XP-loss mechanic.
+      wave.sweepEntities(s,enemies,gems,{
+        onMob:(mob,d)=>{
+          if(!mob.oniSpectator)return;
+          knockback(mob,350,{x:mob.x-d.x,y:mob.y-d.y});
+          const damage=mob.type==="tank"?Math.min(200,.65*mob.max):Math.max(200,mob.max);
+          mob.hp-=damage;mob.flash=.12;
+          if(mob.hp<=0){rollOniOilDrop(mob,"oni");defeatedEnemyDrop(mob);}
+        },
+        onGem:(gem,d)=>{if(!gem.harborWash){
+          gem.harborWash={dx:d.x,dy:d.y,life:1.05};
+          h.washedXP=(h.washedXP||0)+gem.v;
+        }}
+      });
+    },liveView);
+    if(before==="telegraph"&&h.phase!=="telegraph")AUDIO.rainPortTideImpact?.();
+    boss.slamT=h.phase==="telegraph"?Math.max(0,h.warning-h.t):0;
+    boss.slamRecoverT=h.phase==="recovery"?Math.max(0,h.recovery-h.t):0;
+    if(result.finished){
+      const gap=wave.cadence(boss);
+      if(h.washedXP>0)pushBossBanner("海嘯沖失靈玉・經驗 −"+h.washedXP,"#b9e8ff");
+      delete boss.hazard;boss.attackCd=gap.attackCd;
+      if(chase)boss.harborChaseAt=elapsed+gap.chase;
+      else boss.harborTsunamiAt=elapsed+gap.tsunami;
+    }
+    const [dx,dy]=h.direction==="right"?[1,0]:h.direction==="left"?[-1,0]:h.direction==="down"?[0,1]:[0,-1];
+    return {started,finished:result.finished,hit:result.hit?{damage:24,kind:h.kind,x:P.x,y:P.y,knock:{dx,dy,remaining:chase?180:150,duration:.25}}:null};
+  }
+
   function beginOniDuel(boss) {
     const combat = window.NIGHT_TOWN_ONI_COMBAT;
-    if (!oniDuelEnabled || oniDuel || !combat?.supports(boss) || boss.shield || !boss.quizzed ||
+    const harbor = harborLabFinal(boss);
+    if (oniDuel || (!harbor && (!oniDuelEnabled || !combat?.supports(boss))) || boss.shield || !boss.quizzed ||
         boss.hp <= 0 || boss.dying) return;
+    if (harbor) {
+      const distanceScale=1.5, refill=3, cap=Math.min(160,MOB_DIFFICULTY.cap*2);
+      const crowdEnabled=unifiedLabRun?.config.crowd ?? true;
+      const field=combat.prepareDuel(P,enemies,enemyBullets,blocked,crowdEnabled?{boss,crowd:true,twoWay:true,distanceScale}:null);
+      oniDuel={harbor:true,armor:unifiedLabRun?.config.armor ?? 50,boss,audience:field.audience,ring:field.ring,fadingShots:field.fadingShots,age:0,
+        crowd:crowdEnabled?{next:combat.crowdRefillInterval(refill),refill,cap,distanceScale}:null};
+      loadOniOilArt();
+      enemies=[...field.bosses,...(field.crowd||[])]; enemyBullets=field.bossShots;
+      surgeWarningT=0;surgePendingCount=0;
+      for(const order of orders)closeDeliveryDiagnostic(order,"duel-entered");
+      orders=[];inter=null;pendingPathAssist=null;
+      prepareHarborTsunamiArt();
+      boss.harborMotion=true;
+      window.HARBOR_BOSS_MOTION?.load();
+      boss.harborTsunamiAt=elapsed+.75;
+      boss.harborChaseAt=elapsed+10;
+      boss.harborDiveAt=elapsed+10;
+      boss.harborDiveReadyAt=elapsed+2;
+      boss.harborSeed=0xC4B310;
+      boss.harborBand=1;
+      const requested=unifiedLabEnabled?new URLSearchParams(location.search).get("harborMove"):null;
+      boss.harborMove=["dive","pillars","chase","tsunami"].includes(requested)?requested:"";
+      if(boss.harborMove==="dive")boss.harborDiveAt=elapsed+.4;
+      if(boss.harborMove==="chase")boss.harborChaseAt=elapsed+.4;
+      if(boss.harborMove==="tsunami")boss.harborTsunamiAt=elapsed+.4;
+      if(boss.harborMove==="pillars"){
+        boss.harborPillarBand=3;
+        boss.harborChaseAt=boss.harborTsunamiAt=boss.harborDiveAt=Infinity;
+      }
+      pushBossBanner("港王決戰・留意四方海潮","#ffe2ac");
+      return;
+    }
     const offset = 44/tiltK();
     if (oniB4 === "chase" || oniTest === "chase") placeOniChaseReview(boss,offset);
     if (bossLabRun && !oniCrowdMode && oniR2?.ring) {
@@ -4445,12 +4646,12 @@ if (isRainPort) {
       const combat = window.NIGHT_TOWN_ONI_COMBAT;
       const spawn = previous => {
         const {x,y} = RENDERER.getCam(), view = worldViewBounds();
-        const position = combat.crowdSpawnPosition(boss,44/tiltK(),P,
+        const position = combat.crowdSpawnPosition(boss,oniDuel.harbor?0:44/tiltK(),P,
           {left:x+view.left,right:x+view.right,top:y+view.top,bottom:y+view.bottom},blocked,enemies,Math.random,previous);
-        if (position) combat.joinCrowd(addSpawnEnemy(mobPacing(elapsed,0).tier,position,false),Math.random,!!oniR4,crowd.distanceScale);
+        if (position) combat.joinCrowd(addSpawnEnemy(mobPacing(elapsed,0).tier,position,false),Math.random,!!oniR4||oniDuel.harbor,crowd.distanceScale);
         return position;
       };
-      if (oniR4) combat.stepCrowdRefills(crowd,dt,enemies.length,crowd.cap,rainLoad>=1.7,spawn);
+      if (oniR4 || oniDuel.harbor) combat.stepCrowdRefills(crowd,dt,enemies.length,crowd.cap,rainLoad>=1.7,spawn);
       else combat.stepCrowdSpawns(crowd,dt,()=>enemies.length>=crowd.cap || rainLoad>=1.7,spawn);
     }
     if (oniDuel.ring && (elapsed >= oniDuel.ringPlanAt || oniDuel.ringDash !== boss.hazard?.dash)) {
@@ -4557,7 +4758,7 @@ if (isRainPort) {
   const boomFullDamage = rank => (1.5 + rank * 0.7) * getEffectiveDmg();
   function boomTargetLive(q) {
     const e = q.target;
-    return !!(e && e.hp > 0 && enemies.includes(e));
+    return !!(e && e.hp > 0 && !e.invulnerable && !e.untargetable && enemies.includes(e));
   }
   function explodeTalisman(q) {
     if (q.exploded || q.done) return;
@@ -4721,7 +4922,7 @@ if (isRainPort) {
   }
 
   function fusionTargetEligible(e) {
-    return !!(e && e.hp > 0 && !e.shield && !e.vanish && !e.done);
+    return !!(e && e.hp > 0 && !e.shield && !e.vanish && !e.done && !e.invulnerable && !e.untargetable);
   }
 
   function fusionLineTargets(x, y, angle, length, width, maxTargets) {
@@ -4987,7 +5188,7 @@ if (isRainPort) {
           if (along < 0 || along > spec.maxTravel ||
               side >= 180 + (e.type === "boss" ? 40 : 22)) continue;
         }
-        if (e.hp > 0 && !e.shield && !e.vanish && !e.done && window.GAME_COMBAT_MATH.bladeArcContains(
+        if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !e.invulnerable && !e.untargetable && window.GAME_COMBAT_MATH.bladeArcContains(
           P, e, inWardReach ? wardReach : spec.isAwakened ? spec.maxTravel : reach, faceAng, spec.arc
         )) {
           hasEnemyInArc = true;
@@ -5022,7 +5223,7 @@ if (isRainPort) {
         // 僅判定面朝方向前方扇形範圍 (角度差 <= spec.arc 弧度，約 140 度角)
         if (!spec.isAwakened || wardReach) for (const e of enemies) {
           if (wardReach && ((!dualScale && e.type === "boss") || e.shield || e.vanish || e.done)) continue;
-          if (e.hp > 0 &&
+          if (e.hp > 0 && !e.invulnerable && !e.untargetable &&
               window.GAME_COMBAT_MATH.bladeArcContains(P, e, reach, faceAng, spec.arc)) {
             nearHits.add(e);
             const hpBefore = e.hp;
@@ -5140,7 +5341,7 @@ if (isRainPort) {
       }
       const pierceCap = wave.pierceLimit || 6;
       for (const e of enemies) {
-        if (!(e.hp > 0) || e.shield || e.vanish || e.done || wave.hits.size >= pierceCap ||
+        if (!(e.hp > 0) || e.shield || e.vanish || e.done || e.invulnerable || e.untargetable || wave.hits.size >= pierceCap ||
             wave.hits.has(e) || wave.wardHits?.has(e)) continue;
         if (!window.GAME_COMBAT_MATH.katanaWaveContains(e, wave)) continue;
         const wasBurned = !!(e.fireBurnEnds && e.fireBurnEnds > elapsed);
@@ -5265,7 +5466,7 @@ if (isRainPort) {
           const crit = rollCrit(spec);
           let hitCount = 0;
           for (const e of enemies) {
-            if (e.hp > 0 && !e.done && !e.vanish && hitCount < (spec.maxTargets || 6) && dist(P, e) <= reach) {
+            if (e.hp > 0 && !e.done && !e.vanish && !e.invulnerable && !e.untargetable && hitCount < (spec.maxTargets || 6) && dist(P, e) <= reach) {
               let diff = Math.abs(Math.atan2(e.y - P.y, e.x - P.x) - faceAng);
               while (diff > Math.PI) diff = Math.abs(diff - 2 * Math.PI);
               if (diff <= (spec.arc || 2.0) / 2) {
@@ -5989,7 +6190,7 @@ if (isRainPort) {
       if (!nd.returning) {
         EVOLUTIONS.curve(nd, dt);
         if (nd.tracking && (!nd.curve || nd.curved || nd.curveDone)) {
-          if (!nd.target || nd.target.hp <= 0 || nd.target.shield || nd.target.vanish || nd.target.done ||              dist(nd, nd.target) > (nd.seekRange || 480)) {
+          if (!nd.target || nd.target.hp <= 0 || nd.target.shield || nd.target.vanish || nd.target.done || nd.target.invulnerable || nd.target.untargetable ||              dist(nd, nd.target) > (nd.seekRange || 480)) {
             nd.target = null;
             nd.retargetT = (nd.retargetT || 0) - dt;
             if (nd.retargetT <= 0) {
@@ -5997,7 +6198,7 @@ if (isRainPort) {
               nd.target = window.GAME_COMBAT_MATH.needleSeekTarget(enemies, nd);
             }
           }
-          if (nd.target && nd.target.hp > 0 && !nd.target.shield && !nd.target.vanish && !nd.target.done) {
+          if (nd.target && nd.target.hp > 0 && !nd.target.shield && !nd.target.vanish && !nd.target.done && !nd.target.invulnerable && !nd.target.untargetable) {
             const targetAng = Math.atan2(nd.target.y - nd.y, nd.target.x - nd.x);
             const diff = Math.atan2(Math.sin(targetAng - nd.ang), Math.cos(targetAng - nd.ang));
             const maxTurn = (nd.turnRate || 4.2) * dt;
@@ -6049,7 +6250,7 @@ if (isRainPort) {
       }
       for (const e of enemies) {
         const returnBonusHit = nd.hasReturn && nd.returning && nd.hits?.has(e) && !nd.returnBonusHits?.has(e);
-        if (e.hp > 0 && (returnBonusHit || (!(e.inb > elapsed) && !nd.hits?.has(e))) && dist(e, nd) < (e.type === "boss" ? 54 : 30)) {
+        if (e.hp > 0 && !e.invulnerable && !e.untargetable && (returnBonusHit || (!(e.inb > elapsed) && !nd.hits?.has(e))) && dist(e, nd) < (e.type === "boss" ? 54 : 30)) {
           if (returnBonusHit) {
             (nd.returnBonusHits ??= new Set()).add(e);
           } else {
@@ -6157,7 +6358,7 @@ if (isRainPort) {
           sb.triggered = true;
           SKILLFX.play("boom", "hit", sb.level, { x: sb.x, y: sb.y, r: sb.radius, secondary: true });
           for (const e of enemies) {
-            if (e.hp <= 0 || e.shield || sb.hits.has(e)) continue;
+            if (e.hp <= 0 || e.shield || e.invulnerable || e.untargetable || sb.hits.has(e)) continue;
             if (dist(e, sb) <= sb.radius) {
               sb.hits.add(e);
               const isPrimary = (e === sb.primaryTarget);
@@ -6184,7 +6385,7 @@ if (isRainPort) {
 
       if (q.tracking) {
         if (q.seekTarget) {
-          if (q.seekTarget.hp <= 0 || q.seekTarget.shield || q.seekTarget.vanish || q.seekTarget.done || !enemies.includes(q.seekTarget) || dist(q, q.seekTarget) > q.seekRange) {
+          if (q.seekTarget.hp <= 0 || q.seekTarget.shield || q.seekTarget.vanish || q.seekTarget.done || q.seekTarget.invulnerable || q.seekTarget.untargetable || !enemies.includes(q.seekTarget) || dist(q, q.seekTarget) > q.seekRange) {
             q.seekTarget = null;
           }
         }
@@ -7081,7 +7282,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (e.slowT > 0) e.slowT -= dt;
       if (e.oniSpectator && oniDuel?.crowd) {
         if (knocked || deliveryOwnsReadingFrame || oniDuel.boss.hp<=0) e.walking = false;
-        else oniCombat.walkCrowd(e,oniDuel.boss,44/tiltK(),dt,blocked,enemies,oniR4 ? P : null);
+        else window.NIGHT_TOWN_ONI_COMBAT.walkCrowd(e,oniDuel.boss,oniDuel.harbor?0:44/tiltK(),dt,blocked,enemies,(oniR4||oniDuel.harbor) ? P : null);
         continue;
       }
       if (e.oniSpectator && oniDuel?.ring) {
@@ -7114,7 +7315,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       const silkSpeed = expansionSkills?.slow(e) ?? 1;
       if (silkSpeed < 1) curSpd = Math.min(curSpd, baseSpd * silkSpeed);
-      let hazardHit = null;
+      let hazardHit = null, harborHitHazard = null;
       let harborSidestep = false;
       let oniFinishingCast = false;
       const sealedBoss = e.type === "boss" && e.shield;
@@ -7182,6 +7383,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           oniLeapRange: nightTownOniMoves ? Math.max(450, Math.min(600, VIEWPORT.bounds().width / 2)) : undefined,
           escapeBlocked: blocked,
           playerWalkSpeed: walkSpeed * (inMud ? .78 : 1),
+          playerBaseSpeed: 230 + (b.spd || 0) * 35,
+          harborFinale: !!(oniDuel?.harbor && oniDuel.boss === e),
+          harborMove: e.harborMove || "",
+          random: () => window.HARBOR_TSUNAMI?.nextRandom(e),
+          damageZones: [],
           stageId: STAGE.id,
           // Boss sprite footY=44 is upright screen-space; world Y is tilt-scaled.
           bossVisualFootOffsetY: STAGE.id === 'night-town' || STAGE.id === 'sakura-pass' ? 44 / tiltK() : 0,
@@ -7195,11 +7401,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         };
         if (e === closeOni && (knocked || revealing || ((oniBreach || oniSmashEnabled) && deliveryOwnsReadingFrame))) bossOptions.paused = true;
         if (e === closeOni && oniDuel?.boss === e && oniDuel.crowd) bossOptions.hitSpectators = strikeOniSpectators;
-        const stepped = sealedGeneric ? {} : e === closeOni ? oniCombat.step(e,P,dt,bossOptions,e.shield?()=>({}):window.BOSS_AI.step)
-          : window.BOSS_AI.step(e, P, dt, bossOptions);
+        const tsunamiStep = oniDuel?.harbor && oniDuel.boss===e ? stepHarborTsunami(e,dt,
+          {...bossOptions,paused:bossOptions.paused||knocked||revealing||deliveryOwnsReadingFrame}) : null;
+        const stepped = tsunamiStep ?? (sealedGeneric ? {} : e === closeOni ? oniCombat.step(e,P,dt,bossOptions,e.shield?()=>({}):window.BOSS_AI.step)
+          : window.BOSS_AI.step(e, P, dt, bossOptions));
         window.NIGHT_TOWN_BOSS_MOTION?.sync(e,elapsed,bossVersion);
         oniFinishingCast = oniChase && !!h && stepped?.finished === true;
-        if (stepped?.hit) hazardHit = stepped.hit;
+        if (stepped?.hit) {hazardHit = stepped.hit;harborHitHazard=e.hazard||h;}
         if (stepped?.breachStarted) {
           const title = oniFinaleEnabled ? "鬼神破城" : "半血破城";
           const warning = e.hazard.dangerous ? title+"・離開紅圈" :
@@ -7357,7 +7565,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
         if (e.umibozu && STAGE.id === "rain-port") {
           const offensiveHazard = e.hazard && ["telegraph", "active"].includes(e.hazard.phase)
-            && ["tide", "slam", "charge", "tidalFan", "rainVortex"].includes(e.hazard.kind);
+            && ["tide", "slam", "charge", "tidalFan", "rainVortex", "harborTsunami","harborChase","harborDive"].includes(e.hazard.kind);
           const nextPose = offensiveHazard ? "attack" : "idle";
           if (e.pose !== nextPose) e.pose = nextPose;
         }
@@ -7426,14 +7634,22 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         pursuitSpeed = Math.min(pursuitSpeed,topSpeed*silkSpeed);
       }
       let smartChase;
-      const pursuit = (formalOni || oniB4 === "all" || oniB4 === "chase") && window.BOSS_PURSUIT;
-      if (pursuit && oniChase && bossBusy) oniRoutes.delete(e);
-      if (pursuit && e === closeOni && (e.shield || e === oniDuel?.boss) && oniChase && aim === P &&
+      const pursuit = window.BOSS_PURSUIT;
+      const originalOniRoute = (formalOni || oniB4 === "all" || oniB4 === "chase") &&
+        e === closeOni && (e.shield || e === oniDuel?.boss) && oniChase;
+      // Rain Port's sealed approach keeps its original line until the quiz is answered.
+      const sharedBossRoute = e.type === "boss" && !oniChase && !turning &&
+        !(STAGE.id === "rain-port" && sealedGeneric);
+      if (pursuit && (originalOniRoute || sharedBossRoute) && bossBusy) oniRoutes.delete(e);
+      if (pursuit && (originalOniRoute || sharedBossRoute) && aim === P &&
           !bossBusy && !knocked && !drawnByWind && !surgeWarningT && pursuitSpeed > 0) {
         let route = oniRoutes.get(e);
         if (!route) { route = pursuit.create(); oniRoutes.set(e,route); }
-        smartChase = route.next(e,P,elapsed,{radius:moveRadius,footOffset:oniFootOffset,
-          engage:oniCombat.engage,holdRange:oniCombat.resumeChase,solids,bounds:runBounds,strikeBlocked:blocked});
+        const footOffset=originalOniRoute?oniFootOffset:
+          sealedGeneric&&(STAGE.id==="night-town"||STAGE.id==="sakura-pass")?44/tiltK():0;
+        const engage=originalOniRoute?oniCombat.engage:44;
+        smartChase = route.next(e,P,elapsed,{radius:moveRadius,footOffset,
+          engage,holdRange:originalOniRoute?oniCombat.resumeChase:engage,solids,bounds:runBounds,strikeBlocked:blocked});
       }
       const waypoint = smartChase?.point;
       const chaseAim = waypoint ?? bambooMotion?.aim ?? streetAim ?? aim;
@@ -7446,7 +7662,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const gap = oniCombat.pursuit(e,P,oniFootOffset);
         step = gap < 0 && !turning ? Math.max(gap,-Math.min(110,pursuitSpeed)*dt) : Math.min(step,Math.max(0,gap));
       }
-      if(sealedGeneric && !bossBusy && !knocked && !drawnByWind && !turning) step=d<40 ? -Math.min(60*dt,62-d) : Math.min(step,Math.max(0,d-62));
+      if(sealedGeneric && waypoint===undefined && !bossBusy && !knocked && !drawnByWind && !turning) step=d<40 ? -Math.min(60*dt,62-d) : Math.min(step,Math.max(0,d-62));
       const stepX = ((dx || (d === 1 && !dy ? 1 : 0)) / d) * step;
       const stepY = (dy / d) * step;
       const oldX = e.x, oldY = e.y;
@@ -7543,6 +7759,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             life: 2.6,
             ...(oniDuelEnabled && e.type === "boss" ? {bossHazard:true} : null),
             ...(STAGE.id === "night-town" && e.type === "boss" ? {nightTownBossShot:true} : null),
+            ...(oniDuel?.harbor && oniDuel.boss===e ? {harborBossShot:true} : null),
             ...(companionAim ? { target: aim, shooter: e, shikigami: true } :
               confuseAim !== P ? { target: confuseAim } : null)
           });
@@ -7585,6 +7802,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           knock = knock ? {...knock,remaining:Math.max(90,knock.remaining)}
             : {dx:Math.cos(angle),dy:Math.sin(angle),remaining:Math.max(90,Math.min(180,dmg*8)),duration:.22};
         }
+        if(oniDuel?.harbor&&oniDuel.boss===e)
+          knock=window.HARBOR_TSUNAMI.harborKnock(hazardHit,e,P,dmg,harborHitHazard);
         if (hurtPlayer(dmg, undefined, autoPlay && (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type),
           rallyBoosted && !hazardHit, leapImpact ? 5 : undefined, knock)) return;
       }
@@ -7616,7 +7835,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       } else if (dist(P, eb) < 20) {
         eb.life = 0;
         const shotSpeed = Math.hypot(eb.vx,eb.vy)||1;
-        const knock = eb.nightTownBossShot ? {dx:eb.vx/shotSpeed,dy:eb.vy/shotSpeed,remaining:90,duration:.22} : null;
+        const knock = eb.nightTownBossShot || eb.harborBossShot ? {dx:eb.vx/shotSpeed,dy:eb.vy/shotSpeed,remaining:90,duration:.22} : null;
         if (hurtPlayer(8, "妖火灼身・燈油 −8",undefined,false,undefined,knock)) return;
       }
     }
@@ -7723,7 +7942,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (unifiedLabRun || oniArmorTrial && plan.role === "final") {
         const boss = enemies.at(-1);
         devBattleLedger = newBattleLedger(boss);
-        if (!boss.shield && unifiedLabRun) beginOniDuel(boss);
+        if (!boss.shield && (unifiedLabRun || harborLabFinal(boss))) {boss.quizzed=true;beginOniDuel(boss);}
       }
       if (plan.role === "final") {
         const spawned = enemies[enemies.length-1];
@@ -7790,6 +8009,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // 靈玉經驗吸收
     const att = getEffectiveMagnetRadius();
     for (const g of gems) {
+      if (g.harborWash) {
+        const wash=g.harborWash,step=Math.min(dt,wash.life);
+        g.x+=wash.dx*760*step;g.y+=wash.dy*760*step;wash.life-=step;
+        if(wash.life<=0){if(autoPlay)autoPlay.gems.expiredXP+=g.v;g.done=true;}
+        continue;
+      }
       const d = dist(P, g);
       if (d > GEM_DISTANCE) {
         if (autoPlay) autoPlay.gems.expiredXP += g.v;
@@ -8310,13 +8535,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   let rainLoad = 1;
   const rainCycle=window.GAME_WEATHER.createRainCycle();
   let weatherClock=0;
-  function drawStageWeather(t, world) {
+  function drawStageWeather(t, world, legacyFog = true) {
     return window.GAME_WEATHER.drawStageWeather(t, {
       ctx, STAGE_VISUAL, STAGE, rainLoad: portPerf?.config.hold ? perfRainLoad : rainLoad, W, H,
       liveMotion, viewBounds, getRipple: () => window.PORT_ART?.ripple,
       rainStrength: STAGE.id==="rain-port"?rainCycle.snapshot().strength:undefined,
       rain: STAGE.id !== "rain-port" || portPerf?.config.rain !== false, world,
-      rainBatch: STAGE.id === "rain-port" && portPerf?.config.rainBatch === true
+      rainBatch: STAGE.id === "rain-port" && portPerf?.config.rainBatch === true, legacyFog
     });
   }
 
@@ -8391,8 +8616,109 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     ctx.drawImage(image, x - radius, y - radius, radius * 2, radius * 2);
     ctx.restore();
   }
-  function drawBossHazard(h, owner, pass) {
+  function paintHarborDive(h,owner){
+    const {x,y,puddleRadius,puddleRadiusY,radius,radiusY}=h;
+    const img=window.BOSS_HAZARD_ART_IMG?.rainVortex||window.BOSS_HAZARD_ART_IMG?.tide;
+    if((h.phase==="warn"||h.phase==="burst")&&harborWarnRing?.naturalWidth){
+      ctx.drawImage(harborWarnRing,x-radius,y-radiusY,radius*2,radiusY*2);
+    }else if(h.phase==="warn"||h.phase==="burst")h.artFallback="warning-ring";
+    // Real body frames already include the water base/puddle. Preserve the
+    // gameplay warning ring and burst effect, but never draw a second puddle.
+    if(!window.HARBOR_BOSS_MOTION?.frame(owner,elapsed)){
+      if(!img?.naturalWidth)h.artFallback="vortex-raster";
+      else {
+        const sy=Math.floor(img.naturalHeight*.55);
+        ctx.save();
+        ctx.beginPath();ctx.ellipse(x,y,puddleRadius,puddleRadiusY,0,0,Math.PI*2);ctx.clip();
+        ctx.drawImage(img,0,sy,img.naturalWidth,img.naturalHeight-sy,
+          x-puddleRadius,y-puddleRadiusY,puddleRadius*2,puddleRadiusY*2);
+        ctx.restore();
+      }
+    }
+    if(h.phase==="burst"){
+      RENDERER.drawBossHazard(ctx,{kind:"rainVortex",phase:"active",t:h.t,duration:h.burst||.12,x,y,
+        vortexes:[{x,y,r:radius*.65,groundEllipse:[radius,radiusY],
+          fallProgress:Math.max(.2,Math.min(.85,(h.t||0)/(h.burst||.12)))}]},0);
+    }
+  }
+  function harborWavePicture(h){
+    const chase=h.kind==="harborChase",fadeTime=chase?.8:.5;
+    if(h.phase!=="active"&&!(h.phase==="recovery"&&h.t<fadeTime))return;
+    const front=h.front+(chase&&h.phase==="recovery"?h.speed*h.t:0);
+    const angle={right:0,left:Math.PI,down:Math.PI/2,up:-Math.PI/2}[h.direction];
+    const [a,b]=window.HARBOR_TSUNAMI.axes(h.direction,h);
+    const sign=h.direction==="left"||h.direction==="down"?-1:1;
+    const cam=RENDERER.getCam(),v=worldViewBounds(),wave=window.HARBOR_TSUNAMI;
+    const corners=[[v.left,v.top],[v.right,v.top],[v.left,v.bottom],[v.right,v.bottom]]
+      .map(([x,y])=>wave.axes(h.direction,{x:cam.x+x,y:cam.y+y}));
+    const low=Math.min(h.low,...corners.map(p=>p[1]-180)),high=Math.max(h.high,...corners.map(p=>p[1]+180));
+    const lateral=[(low-b)*sign,(high-b)*sign].sort((x,y)=>x-y);
+    // Camera can move after the cast. Overscan both lateral edges and the
+    // entire already-swept body; keep the damaging front in world space.
+    const body=Math.max(1500,v.width*1.6,v.height*1.6,front-Math.min(...corners.map(p=>p[0]))+200);
+    const along0=front-body,along1=front;
+    const strip=h.direction==="right"?{x0:along0,x1:along1,y0:low,y1:high}:
+      h.direction==="left"?{x0:-along1,x1:-along0,y0:low,y1:high}:
+      h.direction==="down"?{x0:low,x1:high,y0:along0,y1:along1}:
+      {x0:low,x1:high,y0:-along1,y1:-along0};
+    const fade=h.phase==="recovery"?Math.max(0,1-h.t/fadeTime):1;
+    const img=harborTsunamiArt?.naturalWidth?harborTsunamiArt:window.BOSS_HAZARD_ART_IMG?.tide;
+    return {strip,cuts:wave.shadowRects(h),img,fade,angle,front:front-a-body,side:lateral[0],body,span:lateral[1]-lateral[0]};
+  }
+
+  function paintHarborWaveImage(c,h,p){
+    const {img,angle,front,side,body,span,strip}=p;
+    if(img?.naturalWidth){
+      c.save();c.translate(h.x,h.y);c.rotate(angle);
+      if(img===harborTsunamiArt){
+        const animAge=h.phase==="active"?h.t:(h.to-h.from)/h.speed+h.t;
+        if(!drawHarborLoop(animAge,front,side,body,span,c))c.drawImage(img,front,side,body,span);
+      }
+      else {
+        const sw=Math.floor(img.naturalWidth*.43);
+        c.drawImage(img,0,0,sw,img.naturalHeight,front,side,body,span);
+      }
+      c.restore();
+    }else{
+      c.fillStyle="rgba(27,104,153,.52)";
+      c.fillRect(strip.x0,strip.y0,strip.x1-strip.x0,strip.y1-strip.y0);
+    }
+  }
+
+  function drawBossHazard(h, owner, pass, wavePicture) {
     if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return;
+    if(h.kind==="harborDive"){paintHarborDive(h,owner);return;}
+    if(h.kind==="harborTsunami"||h.kind==="harborChase"){
+      const picture=wavePicture||harborWavePicture(h);
+      if(!picture)return;
+      ctx.save();ctx.globalAlpha*=picture.fade;
+      paintHarborCutEdges(picture.strip,picture.cuts,()=>paintHarborWaveImage(ctx,h,picture));
+      ctx.restore();
+      return;
+    }
+    // The old safe-lane tide shares the continuous new crest in this Lab.
+    // Its original warning and safeWidth/hitbox are untouched.
+    if(h.kind==="tide"&&(h.phase==="active"||h.phase==="recovery")&&oniDuel?.harbor&&harborTsunamiArt?.naturalWidth){
+      const angle=h.angle||0,cos=Math.cos(angle),sin=Math.sin(angle);
+      const cam=RENDERER.getCam(),v=worldViewBounds();
+      const vals=[[v.left,v.top],[v.right,v.top],[v.left,v.bottom],[v.right,v.bottom]]
+        .map(([x,y])=>-sin*(cam.x+x-h.x)+cos*(cam.y+y-h.y));
+      const low=Math.min(...vals)-180,high=Math.max(...vals)+180;
+      const safe=h.safeOffset||0,half=(h.safeWidth||130)/2;
+      const {front,alpha:fade,age}=window.HARBOR_TSUNAMI.tidePresentation(h);
+      const img=getHarborTideBody();if(!img||fade<=0)return;
+      const body=780;
+      ctx.save();ctx.translate(h.x,h.y);ctx.rotate(angle);ctx.globalAlpha*=fade;
+      // One continuous source across both banks, rather than two stretched
+      // copies. Only the safe-lane cut receives the feather.
+      const strip={x0:front-body,x1:front,y0:low,y1:high};
+      const lane={x0:strip.x0-48,x1:strip.x1+48,y0:safe-half,y1:safe+half};
+      paintHarborCutEdges(strip,[lane],()=>{
+        if(!drawHarborLoop(age,front-body,low,body,high-low))
+          ctx.drawImage(img,front-body,low,body,high-low);
+      });
+      ctx.restore();return;
+    }
     const c3aId = c3aAttackMedia(h, owner);
     const warning = h.phase === "telegraph" || h.phase === "air";
     const c3aImage = c3aId && c3aImages.get(`${c3aId}:${warning ? "warning" : "impact"}`);
@@ -8909,6 +9235,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       y >= cam.y + view.top - margin && y <= cam.y + view.bottom + margin;
     const expansionEffects = expansionSkills?.visuals(P);
     const pass = spatial?.Pass;
+    const portPads=STAGE.id==='rain-port' ? RENDERER.portAnswerPads?.(activeChunks) : null;
+    const readingPads=STAGE.id!=='night-town' && job && deliveryPadsReady() && dist(P,job.to)<330 ? ansPos(job.to).slice(0,deliveryPadCount()) : null;
     if (spatial) {
       const pending = fusionEffects.length && "fusion";
       if (pending) {
@@ -9018,7 +9346,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
     // 1. 地面與道路
     portPerf?.pass("map");
-    if (spatial) RENDERER.publishNightFloor(spatial,
+    if (spatial && STAGE.id==='rain-port') RENDERER.publishPortFloor(spatial,
+      {left:cam.x+view.left-shakeOffset.x,top:cam.y+view.top-shakeOffset.y,right:cam.x+view.right-shakeOffset.x,bottom:cam.y+view.bottom-shakeOffset.y},
+      STAGE_VISUAL.ground||'ground',activeChunks,rainVisualTime,portDrawBounds);
+    else if (spatial) RENDERER.publishNightFloor(spatial,
       {left:cam.x+view.left-shakeOffset.x,top:cam.y+view.top-shakeOffset.y,
         right:cam.x+view.right-shakeOffset.x,bottom:cam.y+view.bottom-shakeOffset.y},
       STAGE_VISUAL.ground || "ground",activeChunks);
@@ -9040,7 +9371,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const y = cam.y + view.top + rainUnit(i, 13) * view.height;
         const s = 14 + life * 20;
         ctx.globalAlpha = (1 - life) * 0.55;
-        ctx.drawImage(groundRipple, x - s / 2, y - s * 0.22, s, s * 0.42);
+        if(spatial) spatial.sprite(null,x,y,y,groundRipple,{dx:-s/2,dy:-s*.22,dw:s,dh:s*.42},{pass:pass.decal,kind:'port-ripple',alpha:(1-life)*.55});
+        else ctx.drawImage(groundRipple, x - s / 2, y - s * 0.22, s, s * 0.42);
       }
       ctx.restore();
     }
@@ -9050,9 +9382,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (!spatial) RENDERER.drawGroundParallax?.(visualElapsed, DAWN, cam);
 
     // 天氣效果（雨/雪）畫在地面與視差層之後、燈籠與角色之前，避免遮擋遊戲元素
-    if (!spatial && (STAGE.id !== "rain-port" || window.GAME_WEATHER.isPortWeatherVisible?.(viewBounds(),portDrawBounds) !== false)) {
+    if ((!spatial || STAGE.id==='rain-port') && (STAGE.id !== "rain-port" || window.GAME_WEATHER.isPortWeatherVisible?.(viewBounds(),portDrawBounds) !== false)) {
       if (portPerf) beginFx(rain ? "weather" : "fog");
-      drawStageWeather(rainVisualTime,portDrawBounds);
+      drawStageWeather(rainVisualTime,portDrawBounds,!spatial);
       if (portPerf) endFx();
     }
 
@@ -9462,8 +9794,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const mergePulse = sanctuary?.life > 0 && experiment?.array && experiment.sanctuaryPulse === "single" &&
       !!window.barrierCoreArt?.(5)?.naturalWidth;
     SKILLFX.drawArtFx?.(ctx, true, experiment,mergePulse,artFx(true));
-    if (!mergePulse && perfSkillFixture?.pulse && experiment?.rank && experiment.array && (experiment.rank === 1 || experiment.accents))
-      SKILLFX.drawBarrierRaster(ctx, perfSkillFixture.pulse,1);
+    if (!mergePulse && perfSkillFixture?.pulse && experiment?.rank && experiment.array && (experiment.rank === 1 || experiment.accents)) {
+      if(spatial)spatial.drawImages("port-fixture-barrier",pass.decal,P.y,target=>SKILLFX.drawBarrierRaster(target,perfSkillFixture.pulse,1));
+      else SKILLFX.drawBarrierRaster(ctx, perfSkillFixture.pulse,1);
+    }
     if (portPerf) endFx();
     // 所有融合主圖先於怪物及 Boss 警示繪製，避免自己的奧義遮住敵人和危險範圍。
     for (const fx of fusionEffects) {
@@ -9474,7 +9808,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (portPerf) beginFx("enemyHazards");
     const arrival = stageLabArt?.image("arrival");
     let bossWarningVisible=false;
-    for (const e of enemies) {
+    const hazardOwners=STAGE.id==='rain-port'&&perfHazardFixture?enemies.concat(perfHazardFixture):enemies;
+    const portHazards=[];
+    for (const e of hazardOwners) {
       if(e.type==="boss" && e.hp>0 && e.hazard?.phase==="telegraph")bossWarningVisible=true;
       if (arrival && e.type === "boss" && e.hp > 0) {
         const sinceArrival = elapsed - e.appearedAt;
@@ -9487,13 +9823,22 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
       const h = e.hazard;
+      if(h?.kind==="harborTsunami"||h?.kind==="harborChase"){
+        if(e.hp>0){
+          if(spatial&&h.phase!=="telegraph")portHazards.push({h,e});
+          else if(!spatial)drawBossHazard(h,e,"ground");
+        }
+        continue;
+      } // Paint before house/character depth sorting.
       if (e.hp <= 0 || !h || (isRouteLabHazard(h) && !isBambooGroundHazard(h) && !isStageLabRasterHazard(h)) ||
           !hazardNearView(h, Math.max(480, h.reach || 0, h.length || 0, (h.r || 0) + 110))) continue;
       if (sakuraStage && h.sakura) {
         if (h.phase === "telegraph" || (h.kind === "sakuraBloom" && h.phase === "active"))
           drawBossHazard(h, e, "warning");
-      } else if (h.kind === "shiome") drawShiomeWave(h);
-      else if (spatial) {
+      } else if (h.kind === "shiome") centered('shiome',pass?.warning,e,h.x,h.y,100,()=>drawShiomeWave(h));
+      else if (spatial && STAGE.id==='rain-port') {
+        portHazards.push({h,e});
+      } else if (spatial) {
         const move=h.kind==="c3aSignature" && h.moves[h.index]?.type;
         const recovery=h.phase==="recovery", warning=h.phase==="telegraph" || h.phase==="air";
         if(["oniDown","oniExhausted","oniAdvance"].includes(h.kind) ||
@@ -9531,6 +9876,40 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             ()=>RENDERER.drawBossHazard(ctx,h,elapsed,e,"spatial-debris"),h.phase,
             ["slam-debris",h.phase,h.t,h.x,h.y,h.r,h.duration].join(":"));
       } else drawBossHazard(h, e, h.kind === "bambooCut" || isStageLabRasterHazard(h) ? "ground" : undefined);
+    }
+    if(portHazards.length){
+      // Composite all visible water warnings in their original painter order,
+      // once per bounded screen region (rather than once per boss per tile).
+      const left=cam.x+view.left-shakeOffset.x,right=cam.x+view.right-shakeOffset.x,
+        top=cam.y+view.top-shakeOffset.y,bottom=cam.y+view.bottom-shakeOffset.y;
+      const intersects=(x0,y0,x1,y1)=>x1>=left&&x0<=right&&y1>=top&&y0<=bottom;
+      const painters=portHazards.flatMap(({h,e})=>{
+        if(h.kind==='harborChase'||h.kind==='harborTsunami'){
+          const picture=harborWavePicture(h);
+          if(!picture)return [];
+          const {x0,y0,x1,y1}=picture.strip;
+          return intersects(x0,y0,x1,y1)?[{h,e,picture}]:[];
+        }
+        if(h.kind!=='tide')return {h,e};
+        const cos=Math.cos(h.angle||0),sin=Math.sin(h.angle||0);
+        const values=[[left,top],[right,top],[left,bottom],[right,bottom]].map(([x,y])=>-sin*(x-h.x)+cos*(y-h.y));
+        // Same global lateral range across every slice. The game hazard
+        // object is untouched; this clone carries presentation-only bounds.
+        return {e,h:{...h,presentationLateral:[Math.floor(Math.min(...values))-2,Math.ceil(Math.max(...values))+2]}};
+      });
+      const [{h,picture}={}] = painters;
+      if(painters.length===1&&picture?.img?.naturalWidth&&!picture.cuts.length){
+        spatial.drawImages('port-wave',pass.warning,0,c=>{
+          c.globalAlpha=picture.fade;
+          paintHarborWaveImage(c,h,picture);
+        },h.kind);
+      }else if(painters.length){
+        const span=1500;
+        for(let y=top;y<bottom;y+=span)for(let x=left;x<right;x+=span){
+          local('port-hazard',pass.warning,null,x,y,0,[0,0,Math.min(span,right-x),Math.min(span,bottom-y)],
+            ()=>{for(const {h,e,picture} of painters)drawBossHazard(h,e,undefined,picture);},'combined');
+        }
+      }
     }
     if (mudZones.length) {
       const mudArt = STAGE.id === "spirit-ferry" ? stageLabArtFor(STAGE.id)?.image("mud-pool") : null;
@@ -9640,7 +10019,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         else actors.push({routeProp:prop,y:prop.y});
       }
       if (STAGE.id === "rain-port" && decor?.port?.props) for (const prop of decor.port.props) {
-        if (nearView(prop.x,prop.y,160)) actors.push({port:prop,y:prop.y});
+        if (spatial && prop.kind==='boat') continue; // spatial waterfront owns boat placement
+        if (nearView(prop.x,prop.y,160) && !RENDERER.portPropCoversAnswer?.(prop,portPads)) actors.push({port:prop,y:prop.y});
       }
     }
     actors.sort((a, b) => a.y - b.y);
@@ -9651,7 +10031,26 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (raster) raster.kind = actor.house || actor.torii || actor.tree || actor.ancient ||
         actor.lamp || actor.oniPillar || actor.oniBreachWall ? 1 : 0;
       portPerf?.pass(actor.enemy ? "enemies" : "sceneryActors");
-      if (spatial && actor.house) {
+      if (spatial && STAGE.id==='rain-port' && actor.house) {
+        const h=actor.house,foot=h.y+48;
+        const shadowWidth=Math.round((h.bType==='port_fishmonger'?201:187)*.42);
+        const split=spatial.portHouseFinish && RENDERER.drawHouse(h,P.y,P.x,recoveryFocus,spatial.portHouseArt,(image,w,height,alpha)=>{
+          // Match legacy upright pivot at h.y+46, including its 2px foot offset.
+          const z=foot+2*(1/tiltK()-1);
+          spatial.sprite(h,h.x,z,actor.y,image,{dx:-w/2,dy:-height,dw:w,dh:height},{kind:'port-house-art',alpha});
+          spatial.shadow(h.x,foot-2,w*.48,17,.35);
+          spatial.shadow(h.x,foot-3,w*.36,8,.32);
+        });
+        if(!split)spatial.shadow(h.x,foot,shadowWidth,12,.38);
+        const nearRoof=Math.abs(h.x-P.x)<125 && Math.abs(foot-P.y)<500;
+        const houseRevision=(window.getS2Buildings?.()||[]).map(b=>b.id+':'+b._img?.naturalWidth).join('|')+'|'+spatial.portHouseRevision;
+        const revision=houseRevision+(nearRoof?`:${P.x},${P.y}`:':clear');
+        if(split) local('port-house-sign',pass.actor,h,h.x,foot,actor.y,[-90,-40,180,96],()=>upright(h.x,h.y+46,()=>RENDERER.drawHouse(h,P.y,P.x,recoveryFocus,spatial.portHouseArt,'sign')),null,`port-house-sign:${h.x},${h.y}`,houseRevision);
+        else local('port-house',pass.actor,h,h.x,foot,actor.y,[-180,-340,360,420],()=>upright(h.x,h.y+46,()=>RENDERER.drawHouse(h,P.y,P.x,recoveryFocus,spatial.portHouseArt)),null,`port-house:${h.x},${h.y}`,revision);
+      } else if (spatial && STAGE.id==='rain-port' && actor.port) {
+        const p=actor.port;
+        local('port-prop',pass.actor,p,p.x,p.y,actor.y,[-145,-280,290,320],()=>RENDERER.drawPortProp(p,P.y),null,`port-prop:${p.kind}:${p.x},${p.y}`,`${p.kind}:${window.PORT_ART?.[p.kind]?.naturalWidth||0}`);
+      } else if (spatial && actor.house) {
         const h=actor.house, foot=h.y+48;
         const kind=h.bType==="house_shrine"?"shrine":h.bType==="house_tavern"?"building":"shop";
         const image=window.ART[h.bType] || window.ART.house_shop;
@@ -9713,7 +10112,18 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const e=actor.enemy||actor.spectator||actor.oniPillar||actor.oniBreachWall;
         const boss=e.type==="boss", r=boss?52:28;
         const foot=actor.y-e.y,anchor=e.y+foot/tiltK();
-        spatial.shadow(e.x,anchor,r,r*.4,.33);
+        if(!e.harborHidden)spatial.shadow(e.x,anchor,r,r*.4,.33);
+        const harborPose=boss&&window.HARBOR_BOSS_MOTION?.frame(e,elapsed);
+        if(harborPose&&!e.shield&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const {img,col,row,size,ax,ay}=harborPose;
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?-1:1;
+          const poseFoot=harborPose.move==="stalk"?0:foot;
+          spatial.sprite(e,e.x,e.y,actor.y,img,{dx:mirror===1?-ax:ax-size,dy:poseFoot-ay,dw:size,dh:size,
+            u:col*.5,v:row*.25,uw:.5,vh:.25},
+            {kind:"boss",phase:harborPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          continue;
+        }
         const pilot=window.NIGHT_TOWN_BOSS_MOTION;
         const pose=boss && pilot?.frame(e,elapsed);
         if(pose && !pose.blendFrom && !["dash","recover_dash","spin","recover_spin","windup_spin"].includes(pose.state)
@@ -9749,9 +10159,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             });
           }
         },e.hazard?.phase,null,actor.oniPillar?window.HD2D_V04R.pillarRevision(e,elapsed):null,crop);
-      } else if (actor.torii || actor.tree || actor.ancient || actor.forest) RENDERER.drawDecorActor?.(actor,P.y);
+      } else if (actor.torii || actor.tree || actor.ancient || actor.forest) RENDERER.drawDecorActor?.(actor,P.y,readingPads);
       else if (actor.port) RENDERER.drawPortProp?.(actor.port, P.y);
-      else if (actor.sakuraProp) RENDERER.drawSakuraProp?.(actor.sakuraProp, P.y);
+      else if (actor.sakuraProp) RENDERER.drawSakuraProp?.(actor.sakuraProp, P.y,readingPads);
       else if (actor.oniBreachWall) {
         const wall = actor.oniBreachWall;
         upright(wall.x,wall.y,()=>window.NIGHT_TOWN_ONI_COMBAT.drawBreachWall(ctx,wall,elapsed));
@@ -9760,7 +10170,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const pillar = actor.oniPillar;
         upright(pillar.x,pillar.y,()=>window.NIGHT_TOWN_ONI_COMBAT.drawPillar(ctx,pillar,elapsed));
       }
-      else if (actor.routeProp) RENDERER.drawRouteProp?.(actor.routeProp, P, routeBosses);
+      else if (actor.routeProp) RENDERER.drawRouteProp?.(actor.routeProp, P, routeBosses,1,readingPads);
       else if (actor.bambooShoot) bambooArt.paintShootBurst(ctx, actor.bambooShoot, elapsed);
       else if (actor.expansionEffect) paintExpansion(actor.expansionEffect);
       else if (actor.companion) {
@@ -9772,7 +10182,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       else if (actor.house) {
         RENDERER.drawHouseShadow?.(actor.house);
-        upright(actor.house.x,actor.house.y+46,()=>RENDERER.drawHouse(actor.house,P.y,P.x,recoveryFocus));
+        const harborFlood=oniDuel?.harbor&&oniDuel.boss.hazard?.kind==="harborTsunami"&&oniDuel.boss.hazard.phase!=="telegraph";
+        upright(actor.house.x,actor.house.y+46,()=>RENDERER.drawHouse(actor.house,P.y,harborFlood?null:P.x,harborFlood?null:recoveryFocus));
       } else if (actor.spectator) {
         const e = actor.spectator;
         ctx.save();
@@ -9939,8 +10350,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (!spatial) paint();
       else if (nearView(nd.x,drawY,175)) {
         const art=window.skillVfxArt?.("needle",rank) || window.ART?.[rank===5?"needle_ice_ukiyoe":"needle_hama_ukiyoe"];
-        const revision=[rank,ang,frost,art?.currentSrc || art?.src,art?.naturalWidth].join(":");
-        local("needle",pass.air,null,nd.x,drawY,drawY,[-110,-110,220,220],paint,null,null,revision);
+        // Keep each rank and frost variant in one reusable texture. Only rotate the instance.
+        const needle=STAGE.id==='rain-port'&&SKILLFX.needleSprite?.(rank,frost,art);
+        if(needle){
+          spatial.sprite(null,nd.x,drawY,drawY,needle,{dx:-110,dy:-110,dw:220,dh:220},{pass:pass.air,kind:"needle",angle:ang});
+        }else{
+          const revision=[rank,ang,frost,art?.currentSrc || art?.src,art?.naturalWidth].join(":");
+          local("needle",pass.air,null,nd.x,drawY,drawY,[-110,-110,220,220],paint,null,null,revision);
+        }
       }
     }
 
@@ -10117,10 +10534,31 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // Rain-port warning edges are deliberately re-composited above the
     // sanctuary canopy, but below delivery captions and fixed HUD.
     if (STAGE.id === "rain-port") {
-      for (const e of enemies) {
+      for (const e of hazardOwners) {
         const h=e.hazard;
+        if(e.hp>0&&(h?.kind==="harborTsunami"||h?.kind==="harborChase")){
+          if(h.phase!=="telegraph"){
+            // Wave already published in the ground hazard layer above.
+            // Washed XP remains readable on top of the water, with a short
+            // trail made of the original gem raster and a final fade.
+            for(const g of gems){
+              const wash=g.harborWash;
+              if(!wash||g.done||!nearView(g.x,g.y,100))continue;
+              ctx.save();ctx.globalAlpha*=Math.min(1,wash.life/.22);
+              for(let i=3;i>=1;i--){
+                const x=g.x-wash.dx*i*24,y=g.y-wash.dy*i*24;
+                ctx.save();ctx.globalAlpha*=.12*(4-i);
+                upright(x,y,()=>RENDERER.drawSpiritGem({...g,x,y},elapsed));
+                ctx.restore();
+              }
+              upright(g.x,g.y,()=>RENDERER.drawSpiritGem(g,elapsed));
+              ctx.restore();
+            }
+          }
+          continue;
+        }
         if (!(e.hp>0 && h) || !hazardNearView(h,Math.max(620,(h.r||0)+110)))continue;
-        if(h.phase==="active" && h.kind==="tide")
+        if(h.phase==="active" && h.kind==="tide" && !(oniDuel?.harbor&&harborTsunamiArt?.naturalWidth))
           RENDERER.drawPortTsunamiCrest?.(ctx,h,(x,y,paint)=>upright(x,y,paint));
         if(h.phase==="telegraph")
           RENDERER.drawPortBossTelegraphOverlay?.(ctx,h,visualElapsed);
@@ -10390,9 +10828,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const lights=LAMPS.filter(l=>nearView(l.x,l.y,350))
         .sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,4);
       const boss=enemies.find(e=>e.type==="boss" && e.hp>0);
+      let closeFoes=0;
+      const shoreQuiet=spatial.portShoreSound && state==="play" && !job?.reading && !bossQ?.reading && !boss &&
+        !enemies.some(e=>e.hp>0 && !e.dying && Math.abs(e.x-P.x)<220 && Math.abs(e.y-P.y)<190 && ++closeFoes>=3);
       return {time:visualElapsed,playerX:P.x,playerZ:P.y,bossX:boss?.x,bossZ:boss?.y,
         dawn:clamp(visualElapsed/DAWN,0,1),oil:clamp(oil/maxOil,0,1),lampOut:lampOutAmount(),
-        lamps:lights.map(l=>({x:l.x,z:l.y})),chunks:activeChunks.length,revision:worldSyncSignature};
+        lamps:lights.map(l=>({x:l.x,z:l.y})),chunks:activeChunks.length,revision:worldSyncSignature,
+        ...(STAGE.id==='rain-port'&&runBounds&&{portBank:{minY:runBounds.minY,maxY:runBounds.maxY},portSeaTime:rainVisualTime,shoreQuiet})};
     }
   }
 
@@ -11120,7 +11562,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       simulationCarry = 0;
     } else if (holdPerfScene) {
       simulationCarry = 0;
-      weatherClock += wallDt;
+      if(window.DEV_MODE?.hd2dLabVersion?.(location)!=="v07")weatherClock += wallDt;
     } else if (state === "play") {
       simulationCarry = Math.min(0.2, simulationCarry + wallDt);
       for (let stepIndex = 0; stepIndex < 4 && simulationCarry > 0.000001; stepIndex++) {
@@ -11463,6 +11905,52 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.fillText("本機無法儲存進度，重新整理會遺失未儲存紀錄。", (area.left + area.right) / 2, area.bottom - 11);
       ctx.restore();
     }
+    const tsunamiWarning=state==="play"&&oniDuel?.harbor?oniDuel.boss.hazard:null;
+    if(unifiedLabEnabled&&oniDuel?.harbor&&typeof document!=="undefined"&&document.documentElement){
+      const boss=oniDuel.boss,h=boss?.hazard;
+      document.documentElement.dataset.harborCast=[h?.kind||"",h?.phase||"",boss?.invulnerable?"1":"0",boss?.harborHidden?"1":"0",String(boss?.hp|0)].join("|");
+    }
+    if(["harborTsunami","harborChase"].includes(tsunamiWarning?.kind)&&tsunamiWarning.phase==="telegraph"){
+      const area=window.VIEWPORT?.hudBounds?.()||viewBounds(),d=tsunamiWarning.direction;
+      const rotation={right:0,left:Math.PI,down:Math.PI/2,up:-Math.PI/2}[d];
+      const symbol="\u27A1\uFE0E";
+      ctx.save();
+      ctx.setTransform(pixelScale,0,0,pixelScale,v.offsetX*pixelScale,v.offsetY*pixelScale);
+      const size=Math.min(86,Math.max(64,Math.min(area.width,area.height)*.14));
+      ctx.font="900 "+size+"px 'Segoe UI Symbol', sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillStyle="#fff0a0";ctx.strokeStyle="#8a260e";ctx.lineJoin="round";ctx.lineWidth=10;
+      const beat=(tsunamiWarning.t%0.9)/0.9;
+      const push=beat*48;
+      ctx.globalAlpha=.58+.42*Math.sin(Math.PI*beat);
+      const horizontal=d==="right"||d==="left";
+      if(tsunamiWarning.kind==="harborChase"){
+        // Chase = a fast moving cyan double-arrow stream across the middle,
+        // visually distinct from the amber full-edge tsunami wall.
+        const sign=d==="right"?1:-1, travel=(tsunamiWarning.t%0.48)/0.48;
+        const y=area.top+area.height*.48;
+        ctx.fillStyle="#d0faff";ctx.strokeStyle="#164d78";
+        ctx.lineWidth=9;ctx.globalAlpha=.80+.20*Math.sin(travel*Math.PI);
+        ctx.font="900 "+Math.round(size*1.22)+"px 'Segoe UI Symbol', sans-serif";
+        const span=area.width*.64,spacing=span/4;
+        for(let i=0;i<4;i++){
+          const x=(area.left+area.right)/2+sign*((i-1.5)*spacing+(travel-.5)*spacing*.52);
+          ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+          ctx.strokeText("\u276F", -size*.32,0);ctx.fillText("\u276F",-size*.32,0);
+          ctx.strokeText("\u276F", size*.32,0);ctx.fillText("\u276F",size*.32,0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }else{
+      const n=Math.max(3,Math.floor((horizontal?area.height:area.width)/(size*1.1)));
+      for(let i=0;i<n;i++){
+        const x=horizontal?(d==="right"?area.left+size*.6+push:area.right-size*.6-push):area.left+(i+.5)*area.width/n;
+        const y=horizontal?area.top+(i+.5)*area.height/n:(d==="down"?area.top+size*.6+push:area.bottom-size*.6-push);
+        ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+        ctx.strokeText(symbol,0,0);ctx.fillText(symbol,0,0);ctx.restore();
+      }
+      ctx.restore();
+      }
+    }
     if (PERF_DEBUG && screen === "run") {
       // Count is deliberately sampled once at paint time: no extra enemy
       // searches, no browser console logging and no FPS polling timer.
@@ -11556,7 +12044,21 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       refreshTerrain() { RENDERER.invalidateGroundCache?.(); },
       configure(options = {}) {
         const previous = portPerf.config;
-        const config = portPerf.configure(options);
+        const {reviewHazards,...settings}=options;
+        const review=window.DEV_MODE?.hd2dLabVersion?.(location)==='v07'&&STAGE.id==='rain-port'&&state==='play'&&['telegraph','active'].includes(reviewHazards);
+        const config = portPerf.configure(review?{...settings,hold:true}:settings);
+        perfHazardFixture=null;
+        if(review){
+          // Pure presentation fixtures: never inserted into enemies, AI,
+          // scoring, collision, audio, or student progression.
+          const x=P.x,y=P.y,phase=reviewHazards,active=phase==='active';
+          const hazard=(kind,extra)=>({type:'boss',hp:1,x,y,stageId:'rain-port',hazard:{kind,phase,x,y,angle:0,t:active?.56:.42,duration:1,...extra}});
+          perfHazardFixture=[
+            hazard('tide',{safeOffset:100,safeWidth:130,progress:active?34:-280}),
+            hazard('tidalFan',{x:x-225,y:y-45,r:480,startAngle:-Math.PI/3,endAngle:Math.PI/3,sweepPass:1,sweepReverse:false}),
+            hazard('rainVortex',{x:x+90,y:y+45,vortexes:[[-80,-100],[35,60],[190,-65],[275,125],[-220,145]].map(([dx,dy],i)=>({x:x+dx,y:y+dy,r:35,hitRadius:55,fallProgress:active?[.86,.62,.43,.19,0][i]:0}))})
+          ];
+        }
         if (config.hold && !previous.hold) perfRainLoad = rainLoad;
         perfGemFixture = config.gems == null ? null : Array.from({length:config.gems}, (_,i) => {
           // Use a common, evenly distributed prefix for every count.
@@ -11587,7 +12089,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     };
     window.YOKAI_PERF = api;
-    perfApi.mountPanel(document, api);
+    if(window.DEV_MODE?.hd2dLabVersion?.(location)!=="v07")perfApi.mountPanel(document, api);
   }
 
   if (autoPlay) {
@@ -11678,7 +12180,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     window.DEV_TOOLS = window.DEV_MODE;
     const nodes = window.OVERWORLD && window.OVERWORLD.STAGE_NODES;
     const params = new URLSearchParams(location.search);
-    const asked = oniTest ? "night-town" : params.get("stage");
+    const asked = window.DEV_MODE.hd2dLabVersion?.(location)==="v07" ? "rain-port" : oniTest ? "night-town" : params.get("stage");
     if (params.get("listenLab") === "1" && window.DEV_MODE.isDeliveryTrial(location) && window.UI_DELIVERY_LISTENING) {
       listeningLab = window.UI_DELIVERY_LISTENING.labSettings(document, params, window.CONTENT.getStageWords, {
         start(id, jp, marks, fault) {
@@ -11752,14 +12254,15 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     // Only the isolated DEV hash exposes this short official-kill review.
     if (location.hash === "#finisher" && typeof document.createElement === "function") {
+      const finisherReviewStage=params.get("finisherStage")==="rain-port"?"rain-port":"night-town";
       const panel=document.createElement("div");
       panel.style.cssText="position:fixed;bottom:12px;left:12px;z-index:30;background:#f9f4e9;color:#24180f;padding:8px;border-radius:6px";
       const button=document.createElement("button");button.type="button";button.textContent="準備尾刀演出";
       const status=document.createElement("span");
       button.addEventListener("click",()=>{
-        const boss=STAGE.id==="night-town"&&state==="play"&&enemies.find(e=>e.type==="boss"&&e.final&&e.hp>0&&bossSchedule.isOfficialBoss(e));
+        const boss=STAGE.id===finisherReviewStage&&state==="play"&&enemies.find(e=>e.type==="boss"&&e.final&&e.hp>0&&bossSchedule.isOfficialBoss(e));
         if (!boss) {
-          start("night-town");jumpToBossWave(BOSS_TIMES.length-1);
+          start(finisherReviewStage);jumpToBossWave(BOSS_TIMES.length-1);
           orders=[];job=null;spawnT=surgeT=orderT=Infinity;runIntroOffered=true;
           for(const id of Object.keys(WL)) WL[id]=0;
           button.textContent="尾刀試播";status.textContent="　尾王登場後再按一次";return;

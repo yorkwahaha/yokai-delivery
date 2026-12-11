@@ -161,7 +161,7 @@ def build_stage2_full_review():
         draw.text((d2_x + 80, baseline_y + 68), "✔ USER_APPROVED (四怪母版)", fill=(120, 220, 150), font=f_small)
 
     # Paste Ikari
-    ikari_path = os.path.join(STAGE2_DIR, "characters", "B_ikari_idle.png")
+    ikari_path = os.path.join(STAGE2_DIR, "characters", "boss-roster", "ikari-umibozu__sprite__idle.png")
     if os.path.exists(ikari_path):
         im_ik = Image.open(ikari_path).convert("RGBA")
         ik_w, ik_h = 360, 360

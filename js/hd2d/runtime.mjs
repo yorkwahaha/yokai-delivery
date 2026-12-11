@@ -2,9 +2,13 @@ import { visualRandom } from './random.mjs';
 import { cameraFrame, makePresentation, Pass, K, brokenPillarRevision, pillarGlowSample, cropIceTrailTile, bossRasterCrop, Visual, visualMask, visualConfiguration, groundingShadow, Candidate, candidateMask, depthProfile } from './contract.mjs';
 import { createWorld } from './world.mjs';
 
-// Production renderer: no fixed fixtures, debug visual presets or DEV save keys.
+// Shared production renderer. Rain-port review controls require the exact V0.7 DEV gate.
 export function mountHD2D() {
   if(window.HD2D_V04R)return;
+  const portReview=window.DEV_MODE?.hd2dLabVersion?.(location)==='v07';
+  const publicMode=window.DEV_MODE?.isPublicHD2D?.(location)===true;
+  let portLab=portReview;
+  const supportedStage=stage=>portReview?stage==='rain-port':stage==='night-town'||(publicMode&&stage==='rain-port');
   const ui=document.querySelector('#game'), ctx=RENDERER.getCtx();
   if(!ui||!ctx)return;
   if(ctx.getContextAttributes?.().alpha===false)
@@ -15,13 +19,124 @@ export function mountHD2D() {
   ui.before(canvas);ui.classList.add('hd2d-ui');
   const panel=document.createElement('details');panel.id='hd2d-panel';
   panel.innerHTML='<summary>畫面模式</summary><div class="options">'+
-    '<label>渲染 <select id="hd2d-mode"><option value="three">水墨 HD-2D（第一關）</option><option value="canvas">Canvas 2D</option></select></label>'+
+    '<label>渲染 <select id="hd2d-mode"><option value="three">水墨 HD-2D（'+(portReview?'雨港 B4 DEV':'第一、二關')+'）</option><option value="canvas">Canvas 2D</option></select></label>'+
+    ((portReview||publicMode)?'<label>比較場景 <select id="hd2d-port-scene" disabled><option value="live">自然試玩</option><option value="still">定格・當前地點</option><option value="gems">定格・512 靈玉</option><option value="barrier">定格・512 靈玉＋Lv5 靈陣</option><option value="telegraph">港王・三術預警＋靈陣</option><option value="active">港王・三術命中＋靈陣</option></select></label>':'')+
+    ((portReview||publicMode)?'<label>濕地材質 <select id="hd2d-port-wet"><option value="off">B0 原始</option><option value="on" selected>B1 濕地反光</option></select></label>':'')+
+    ((portReview||publicMode)?'<label>雨夜光影 <select id="hd2d-port-night"><option value="off">B2.6R2 光影</option><option value="on" selected>B3 局部光影</option></select></label>':'')+
+    ((portReview||publicMode)?'<label>雨霧與遠景 <select id="hd2d-port-mist"><option value="off">B3 原畫面</option><option value="on" selected>B4 海霧・遠景層次</option></select></label>':'')+
+    ((portReview||publicMode)?'<label>水域深度 <select id="hd2d-port-water"><option value="off">B1 原始水域</option><option value="on">B2R1 水域・碼頭</option></select></label>':'')+
+    ((portReview||publicMode)?'<label><input id="hd2d-port-shore-sound" type="checkbox" checked> 拍岸浪聲</label>':'')+
+    ((portReview||publicMode)?'<label>礁岩變體 <select id="hd2d-port-reefs"><option value="original">A 原礁岩</option><option value="seams" disabled>B 新礁岩・遮接縫</option><option value="mixed" disabled>C 高低混合礁岩</option><option value="trial" disabled>新礁岩・原分布（舊版）</option></select></label><label>載入三張礁岩 WebP <input id="hd2d-port-reef-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-reef-status">尚未載入</small>':'')+
+    ((portReview||publicMode)?'<label>建築透視 <select id="hd2d-port-houses"><option value="original">五棟正式定稿</option><option value="trial" disabled>手動候選比較</option></select></label><label>載入兩棟或五棟候選圖 <input id="hd2d-port-house-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-house-status">使用 Canvas 共用正式圖</small>':'')+
+    ((portReview||publicMode)?'<label>建築融合 <select id="hd2d-port-house-finish"><option value="off">A 原畫</option><option value="on" selected>B HD-2D 墨光・接地</option></select></label>':'')+
     '<button type="button">匯出效能 JSON</button><p id="hd2d-status" aria-live="off"></p></div>';
   document.body.append(panel);
+  if(!portReview)for(const control of panel.querySelectorAll('[id^="hd2d-port-"]')){
+    (control.closest('label')||control).hidden=true;
+  }
   panel.addEventListener('keydown',e=>e.stopPropagation());
   const mode=panel.querySelector('#hd2d-mode'),status=panel.querySelector('#hd2d-status');
+  const portScene=panel.querySelector('#hd2d-port-scene'),portWet=panel.querySelector('#hd2d-port-wet'),portWater=panel.querySelector('#hd2d-port-water');
+  const portNight=panel.querySelector('#hd2d-port-night');
+  const portMist=panel.querySelector('#hd2d-port-mist');
+  const portShoreSound=panel.querySelector('#hd2d-port-shore-sound');
+  const portShoreImpacts=[];
+  let portShoreArt=null,shoreAudioAllowed=false,lastShoreCue=null,lastShoreCueAt=-Infinity;
+  function stopShoreSound(){
+    if(!shoreAudioAllowed)return;
+    shoreAudioAllowed=false;window.AUDIO?.stopPortShoreWave?.();
+  }
+  function updateShoreSound(state,meta){
+    if(state!=='play'||!meta.shoreQuiet||document.hidden||
+        Math.abs(meta.playerZ-meta.portBank.minY)>=255||!RENDERER.allowsMotion()){
+      stopShoreSound();return;
+    }
+    shoreAudioAllowed=true;
+    const time=meta.portSeaTime??meta.time;
+    if(time<lastShoreCueAt){lastShoreCueAt=-Infinity;lastShoreCue=null;}
+    if(time-lastShoreCueAt<1.35)return;
+    let cue=null,distance=315;
+    for(const impact of portShoreImpacts){
+      const range=Math.hypot(meta.playerX-impact.x,meta.playerZ-impact.z);
+      if(impact.id!==lastShoreCue&&range<distance){cue=impact;distance=range;}
+    }
+    if(!cue)return;
+    lastShoreCue=cue.id;lastShoreCueAt=time;
+    const deadline=performance.now()+220;
+    window.AUDIO?.playPortShoreWave?.(.24*(1-distance/315),()=>
+      shoreAudioAllowed&&portShoreSound.checked&&!document.hidden&&performance.now()<deadline);
+  }
+  const portHouses=panel.querySelector('#hd2d-port-houses'),portHouseFiles=panel.querySelector('#hd2d-port-house-files'),portHouseStatus=panel.querySelector('#hd2d-port-house-status');
+  const portHouseFinish=panel.querySelector('#hd2d-port-house-finish');
+  const portReefs=panel.querySelector('#hd2d-port-reefs'),portReefFiles=panel.querySelector('#hd2d-port-reef-files'),portReefStatus=panel.querySelector('#hd2d-port-reef-status');
+  const reefNames=['rain-port__reef-shelf.webp','rain-port__reef-fault.webp','rain-port__reef-islets.webp'];
+  let reefImages=null,reefSources=[],reefLoad=0;
+  async function loadReefs(files,automatic=false){
+    const seq=++reefLoad;
+    try{
+      if(files.length!==3||reefNames.some(n=>!files.some(f=>f.name===n)))throw new Error('請同時選擇完整三張礁岩 WebP');
+      const loaded=await Promise.all(reefNames.map(async name=>{
+        const file=files.find(f=>f.name===name);
+        if(file.size>8*1024*1024)throw new Error('礁岩檔案過大');
+        const url=URL.createObjectURL(file);
+        try{const img=new Image();img.src=url;await img.decode();
+          if(!img.naturalWidth||!img.naturalHeight||Math.max(img.naturalWidth,img.naturalHeight)>2048)throw new Error('礁岩尺寸不合規');
+          const sha256=globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join(''):null;
+          return [img,{name,width:img.naturalWidth,height:img.naturalHeight,bytes:file.size,sha256}];
+        }finally{URL.revokeObjectURL(url);}
+      }));
+      if(seq!==reefLoad)return;
+      reefImages=loaded.map(e=>e[0]);reefSources=loaded.map(e=>e[1]);
+      for(const option of portReefs.options)option.disabled=false;
+      portReefs.value='mixed';portWater.value='on';
+      portReefStatus.textContent=automatic?'三張定稿自動載入':'三張礁岩已載入';
+      rows.length=0;previous=0;
+    }catch(e){if(seq===reefLoad)portReefStatus.textContent=e.message;}
+  }
+  portReefFiles?.addEventListener('change',()=>loadReefs(Array.from(portReefFiles.files)));
+  portReefs?.addEventListener('change',()=>{rows.length=0;previous=0;});
+  let portHouseImages=null,portHouseSources=[],portHouseVersion=0,portHouseLoad=0;
+  const portHouseNames=Object.freeze({
+    building_port_teahouse:'rain-port__building-port-teahouse.webp',
+    building_port_tavern:'rain-port__building-port-tavern.webp',
+    building_fish_workshop:'rain-port__building-fish-workshop.webp',
+    building_port_warehouse:'rain-port__building-port-warehouse.webp',
+    building_wharf_shop:'rain-port__building-wharf-shop.webp'
+  });
+  async function loadPortHouseFiles(files,automatic=false){
+    const seq=++portHouseLoad;
+    try{
+      if(files.length!==2&&files.length!==5)throw new Error('請同時選擇原兩張或完整五張候選 WebP');
+      const expected=Object.entries(portHouseNames).slice(0,files.length);
+      if(new Set(files.map(f=>f.name)).size!==files.length||expected.some(([,name])=>!files.some(f=>f.name===name)))throw new Error('候選組檔名不完整：需原兩棟或完整五棟');
+      const entries=await Promise.all(expected.map(async([id,name])=>{
+        const file=files.find(f=>f.name===name);
+        if(!file||file.size>8*1024*1024)throw new Error('檔名不符或檔案過大：'+name);
+        const url=URL.createObjectURL(file);
+        try{
+          const img=new Image();img.src=url;await img.decode();
+          if(!img.naturalWidth||!img.naturalHeight||Math.max(img.naturalWidth,img.naturalHeight)>2048)throw new Error('候選尺寸不合規');
+          const sha256=globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join(''):null;
+          return [id,img,{id,name,width:img.naturalWidth,height:img.naturalHeight,bytes:file.size,sha256}];
+        }finally{URL.revokeObjectURL(url);}
+      }));
+      if(seq!==portHouseLoad)return;
+      portHouseImages=Object.fromEntries(entries.map(([id,img])=>[id,img]));portHouseSources=entries.map(e=>e[2]);portHouseVersion++;
+      portHouses.options[1].disabled=false;portHouses.value='trial';
+      portHouses.options[1].textContent=entries.length===5?'B2.5R2 五棟候選':'B2.5 兩棟候選';
+      if(automatic){portHouseFinish.value='on';portHouses.options[1].textContent='B2.5R3.4 五棟定稿';}
+      portHouseStatus.textContent=automatic?'五棟定稿自動載入・HD-2D融合已啟用':entries.length+' 棟已載入・候選待驗收';
+      rows.length=0;previous=0;
+    }catch(error){
+      if(seq===portHouseLoad)portHouseStatus.textContent=error.message;
+    }
+  }
+  portHouseFiles?.addEventListener('change',()=>loadPortHouseFiles(Array.from(portHouseFiles.files)));
+  portHouses?.addEventListener('change',()=>{rows.length=0;previous=0;});
+  portHouseFinish?.addEventListener('change',()=>{rows.length=0;previous=0;});
   const fog={value:'light'},style={value:'space'};
-  const effects=Visual.approved,candidate=Candidate.all,depth='c-lite';
+  let effects=portLab?0:Visual.approved,candidate=portLab?0:Candidate.all,depth=portLab?'off':'c-lite';
+  if(portLab){fog.value='off';panel.open=true;}
   let lanternGlow,lanternCount=0;
   const fogs = {off:0,light:.105,standard:.17,dense:.24};
   const publisher = makePresentation(), terrain = new Map(), sheets = new Map();
@@ -100,7 +215,7 @@ export function mountHD2D() {
   function create() {
     if (world) return;
     worldCanvas.addEventListener('webglcontextlost',lost);
-    try {world=createWorld(worldCanvas);world.profile(profiling);}
+    try {world=createWorld(worldCanvas,{portReview:portLab});world.profile(profiling);}
     catch (error) {
       worldCanvas.removeEventListener('webglcontextlost',lost);
       preloadState='error';mode.value='canvas';fallback(error.message);
@@ -141,6 +256,7 @@ export function mountHD2D() {
     release();
   }
   function fallback(reason) {
+    if(portLab)stopShoreSound();
     worldCanvas.hidden=true;
     backend='Canvas';
     if (reason) fallbacks[reason]=(fallbacks[reason]||0)+1;
@@ -169,6 +285,7 @@ export function mountHD2D() {
     row.scaleX=options.scaleX??1;row.scaleY=options.scaleY??1;row.angle=options.angle??0;
     row.white=options.white??0;row.revision=options.revision??0;
     row.key=options.key??null;row.blend=options.blend??null;
+    if(portLab)row.portHighReef=options.portHighReef===true;
     // Native glow raster reused once; sort directly after its own lamp.
     if((effects&Visual.lantern)&&row.kind==='scenery'&&row.key?.startsWith('prop_lantern:')&&lanternCount<4){
       lanternCount++;
@@ -207,23 +324,39 @@ export function mountHD2D() {
       try { draw(stamp); } finally { stamp.restore(); }
     },
     get floorAtlas(){return floorAtlas;},
+    get portWater(){return portLab&&portWater.value==='on';},
+    get portShoreSplash(){return portLab&&portScene.value==='live';},
+    get portShoreArt(){return portShoreArt;},
+    get portShoreSound(){return portLab&&portShoreSound.checked&&portScene.value==='live'&&portWater.value==='on';},
+    portShoreImpact(id,x,z){
+      if(sink.portShoreSound)portShoreImpacts.push({id,x,z});
+    },
+    get portNight(){return portLab&&portNight.value==='on';},
+    get portReefArt(){return portLab&&portReefs.value!=='original'?reefImages:null;},
+    get portReefSeams(){return portLab&&portReefs.value==='seams';},
+    get portReefMixed(){return portLab&&portReefs.value==='mixed';},
+    get portHouseFinish(){return portLab&&portHouseFinish.value==='on';},
+    get portHouseArt(){return portLab&&portHouses.value==='trial'?portHouseImages:null;},
+    get portHouseRevision(){return portLab&&portHouses.value==='trial'?'trial:'+portHouseVersion:'original';},
     unsupported(reason) {unsupported ||= reason;},
     shadow(x,z,rx,rz,alpha=.34) {
       if(effects&Visual.grounding)({rx,rz,alpha}=groundingShadow(rx,rz,alpha));
       sprite(null,x,z,0,shadow,{dx:-rx,dy:-rz,dw:rx*2,dh:rz*2},{pass:Pass.shadow,alpha,kind:'shadow'});
     },
-    tile(key,x,z,size,image,draw) {
+    tile(key,x,z,size,image,draw,pad=0) {
       let sheet=terrain.get(key);
       if (!sheet) {sheet=newSheet();terrain.set(key,sheet);}
       if (sheet.image!==image) {
-        const g=context(sheet,512,512);
-        g.setTransform(512/size,0,0,512/size,-x*512/size,-z*512/size);
+        const scale=512/size,gutter=Math.round(pad*scale);
+        const g=context(sheet,512+2*gutter,512+2*gutter);
+        g.setTransform(scale,0,0,scale,-x*scale+gutter,-z*scale+gutter);
         draw(g);
         sheet.revision++;
         sheet.image=image;
       }
       sheet.seen=frameId;
-      sprite(null,x+size/2,z+size/2,0,sheet.canvas,{dw:size,dh:size},
+      const uv=pad?{u:pad/(size+2*pad),v:pad/(size+2*pad),uw:size/(size+2*pad),vh:size/(size+2*pad)}:{};
+      sprite(null,x+size/2,z+size/2,0,sheet.canvas,{dw:size,dh:size,...uv},
         {pass:Pass.floor,key,kind:'terrain',revision:sheet.revision});
     },
     bossCrop(e,pose,x,z,foot,k,extra) {
@@ -313,11 +446,12 @@ export function mountHD2D() {
       over25:a.filter(v=>v>25).length,over50:a.filter(v=>v>50).length};
   }
   function summary(raw=false) {
-    return {revision:'v06-b',backend,phase,requested:mode.value,visualStyle:style.value,visualMask:effects,candidateMask:candidate,spaceMask:0,depthProfile:depth,preloadState,losses,releases,worldFrames,canvasFrames,
+    return {revision:portLab?'v07-b4-device-r1':'v06-b',backend,phase,requested:mode.value,visualStyle:style.value,visualMask:effects,candidateMask:candidate,spaceMask:0,depthProfile:depth,preloadState,losses,releases,worldFrames,canvasFrames,
       css:[innerWidth,innerHeight],backing:[ui.width,ui.height],dpr:devicePixelRatio,userAgent:navigator.userAgent,
       frameTime:quantile(rows.map(row=>row.dt)),lastCounters,frameReason,rasterLimitHit,fallbacks:{...fallbacks},
       marks:[...marks],longFrames:[...longFrames],gpu:world?.diagnostics(),retired,
-      ...(raw&&{rows:[...rows],imageLoads:[...imageLoads]})};
+      ...(portLab&&{reviewScene:portScene.value,portWet:portWet.value==='on',portWater:portWater.value==='on',portNight:portNight.value==='on',portMist:portMist.value==='on',portHouseMode:portHouses.value,portHouseFinish:portHouseFinish.value==='on',portHouseSources,portHouseLoaded:portHouseImages?Object.keys(portHouseImages):[],portReefMode:portReefs.value,portReefSources:reefSources}),
+      ...(raw&&{rows:[...rows],imageLoads:[...imageLoads],...(portLab&&{portPerformance:window.YOKAI_PERF?.report?.()})})};
   }
   function record(took) {
     worldMs=took;
@@ -342,8 +476,33 @@ export function mountHD2D() {
       panel.style.left=roaming?'max(8px, env(safe-area-inset-left))':'';
       panel.style.right=roaming?'auto':'';
     }
+    if(portScene){
+      portScene.disabled=nextPhase!=='play'||window.__ACTIVE_STAGE!=='rain-port';
+      if((nextPhase==='menu'||nextPhase==='overworld'||window.__ACTIVE_STAGE!=='rain-port')&&portScene.value!=='live'){
+        portScene.value='live';window.YOKAI_PERF?.configure({});
+      }
+    }
     phase=nextPhase;
   }
+  portScene?.addEventListener('change',()=>{
+    const value=portScene.value;
+    window.YOKAI_PERF?.configure(value==='live'?{}:value==='still'?{hold:true}:value==='gems'?{gems:512}:value==='barrier'?{gems:512,rank:5}:{gems:512,rank:5,reviewHazards:value});
+    rows.length=0;previous=0;
+    marks.push({type:'port-scene',at:performance.now(),value});
+  });
+  portWet?.addEventListener('change',()=>{
+    rows.length=0;previous=0;marks.push({type:'port-wet',at:performance.now(),value:portWet.value});
+  });
+  portNight?.addEventListener('change',()=>{
+    rows.length=0;previous=0;marks.push({type:'port-night',at:performance.now(),value:portNight.value});
+  });
+  portMist?.addEventListener('change',()=>{
+    rows.length=0;previous=0;marks.push({type:'port-mist',at:performance.now(),value:portMist.value});
+  });
+  portWater?.addEventListener('change',()=>{
+    rows.length=0;previous=0;marks.push({type:'port-water',at:performance.now(),value:portWater.value});
+  });
+  portShoreSound?.addEventListener('change',()=>{if(!portShoreSound.checked)stopShoreSound();});
   mode.addEventListener('change',()=>{
     marks.push({type:'mode',at:performance.now(),mode:mode.value});
     clearTimeout(releaseTimeout);
@@ -351,7 +510,7 @@ export function mountHD2D() {
   });
   panel.querySelector('button').onclick=()=>{
     const href=URL.createObjectURL(new Blob([JSON.stringify(summary(true),null,2)],{type:'application/json'}));
-    const link=document.createElement('a');link.href=href;link.download='yokai-hd2d-v06.json';link.click();
+    const link=document.createElement('a');link.href=href;link.download=portLab?'yokai-hd2d-v07-b4-device-r1.json':'yokai-hd2d-v06.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(href),1000);
   };
   document.addEventListener('visibilitychange',()=>{previous=0;marks.push({type:'visibility',hidden:document.hidden,at:performance.now()});});
@@ -418,31 +577,41 @@ export function mountHD2D() {
     draw(stage,k,cam,shake,view,state,collect,drawCanvas) {
       const started=performance.now();
       if(profiling)rasterKinds={};
+      const nextPort=portReview||(publicMode&&stage==='rain-port');
+      if(nextPort!==portLab){
+        stopShoreSound();release();portLab=nextPort;
+        effects=portLab?0:Visual.approved;candidate=portLab?0:Candidate.all;
+        depth=portLab?'off':'c-lite';fog.value=portLab?'off':'light';
+      }
+      if(portLab)loadApprovedPort();
       setPhase(state);
-      frameReason=mode.value==='canvas'?'Canvas selected':stage!=='night-town'?'stage: '+stage:
+      frameReason=mode.value==='canvas'?'Canvas selected':!supportedStage(stage)?'stage: '+stage:
         Math.abs(k-K)>=.00001?'tilt':preloadState==='preparing'?'preparing':null;
       clear();
-      if (mode.value==='three' && stage==='night-town' && Math.abs(k-K)<.00001) {
+      if (mode.value==='three' && supportedStage(stage) && Math.abs(k-K)<.00001) {
         create();
         if (world && preloadState!=='preparing') {
           const transform=ctx.getTransform();
           try {
             frameId++;rasterIndex=rasterBytes=rasterPixels=0;unsupported=null;lanternCount=0;
+            if(portLab)portShoreImpacts.length=0;
             const camera=cameraFrame(cam,shake,view,VIEWPORT.worldZoom());
             pauseRasterKey=['levelup','charmswap','won','lost','pause'].includes(state)
               ? [state,camera.x,camera.z,camera.width,camera.height,ui.width,ui.height,imageRevision,fontRevision].join(':') : null;
             if(pauseRasterKey!==previousPauseKey) pauseEpoch++;
             previousPauseKey=pauseRasterKey;
-            const meta={stage,camera,fog:fogs[fog.value],visualMask:effects,candidateMask:candidate,spaceMask:0,depthProfile:depth,visualStyle:effects&Visual.lantern?'ink':'original'};
+            const meta={stage,camera,...(portLab&&{portWet:portWet.value==='on',portWater:portWater.value==='on',portNight:sink.portNight,
+              portMist:portMist.value==='on',portMistMotion:RENDERER.allowsMotion()}),fog:fogs[fog.value],visualMask:effects,candidateMask:candidate,spaceMask:0,depthProfile:depth,visualStyle:effects&Visual.lantern?'ink':'original'};
             publisher.begin(meta);
             Object.assign(meta,collect(sink));
             if (unsupported) throw new Error(unsupported);
             const presentation=publisher.finish();
             const publishMs=performance.now()-started;
             lastCounters={...world.render(presentation,ui.width,ui.height),publishMs,rasterBytes,rasterIndex,tick:presentation.tick,
-              player:[meta.playerX,meta.playerZ],camera,chunks:meta.chunks};
+              player:[meta.playerX,meta.playerZ],camera,chunks:meta.chunks,...(portLab&&{worldRevision:meta.revision})};
             worldCanvas.hidden=false;
             backend='HD-2D';frameReason=null;worldFrames++;
+            if(portLab)updateShoreSound(state,meta);
             if (frameId%60===0) {
               for (const [key,sheet] of terrain) if (frameId-sheet.seen>180) terrain.delete(key);
               for (const [name,pool] of sheets) {
@@ -453,7 +622,12 @@ export function mountHD2D() {
             record(performance.now()-started);
             return;
           } catch (error) {
-            if (!unsupported) {console.warn('[HD2D]',error); mode.value='canvas';}
+            if (!unsupported) {
+              // The render-time check can beat the asynchronous DOM loss event.
+              // Release removes the listener; count that same loss here exactly once.
+              if(error.message==='WebGL context lost')losses++;
+              console.warn('[HD2D]',error); mode.value='canvas';
+            }
             frameReason=switching=String(error.message);
             fallback(switching);
             ctx.setTransform(transform);
@@ -462,12 +636,36 @@ export function mountHD2D() {
         }
       }
       previousPauseKey=null;
-      if(stage!=='night-town'||mode.value==='canvas'||Math.abs(k-K)>=.00001)release();
+      if(!supportedStage(stage)||mode.value==='canvas'||Math.abs(k-K)>=.00001)release();
       fallback();lastCounters=null;canvasFrames++;
       drawCanvas();
       record(performance.now()-started);
     }
   });
+  // Load only the approved public art, lazily on entering rain-port.
+  let approvedPortRequested=false;
+  function loadApprovedPort(){
+    if(approvedPortRequested)return;approvedPortRequested=true;
+    const base=new URL('../../assets/img/stages/rain-port/scene/',import.meta.url);
+    const paintedWave=new Image();
+    paintedWave.src=new URL('rain-port__shore-wave.webp',base).href;
+    paintedWave.decode().then(()=>{
+      if(paintedWave.naturalWidth===1536&&paintedWave.naturalHeight===144)portShoreArt=paintedWave;
+    }).catch(()=>{});
+    async function approvedFiles(names){
+      return Promise.all(names.map(async name=>{
+        const response=await fetch(new URL(name,base),{cache:'no-store'});
+        if(!response.ok)throw new Error(name+' HTTP '+response.status);
+        return new File([await response.blob()],name,{type:'image/webp'});
+      }));
+    }
+    const reefStart=reefLoad;
+    portHouseStatus.textContent='五棟正式定稿・與 Canvas 共用';
+    portReefStatus.textContent='正在自動載入三種礁岩…';
+    approvedFiles(reefNames).then(files=>{
+      if(reefLoad===reefStart)return loadReefs(files,true);
+    }).catch(e=>{if(reefLoad===reefStart)portReefStatus.textContent='定稿未齊・保留原礁岩：'+e.message;});
+  }
   window.GAME_SKILL_EXPANSION?.loadArt();
   // A WebGL context is created only by the first supported stage draw.
 }
