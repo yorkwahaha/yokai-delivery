@@ -2362,6 +2362,7 @@ if (isRainPort) {
     rainCycle.reset();
     weatherClock = 0;
     if (STAGE.id === "rain-port") {
+      prepareHarborTsunamiArt();
       window.refreshPortArt?.();
       // Load S2 production art assets if dev flag is enabled
       if (window.loadS2ArtProdAssets) window.loadS2ArtProdAssets();
@@ -4424,6 +4425,13 @@ if (isRainPort) {
   }
   function harborLoopReady(){
     return harborWaveLoop?.naturalWidth===1536&&harborWaveLoop.naturalHeight===2048;
+  }
+  // All rain-port bosses use the same approved safe-lane wave presentation.
+  // Keep the legacy renderer as a genuine load-failure fallback only.
+  function usesHarborTideArt(h){
+    return STAGE.id==="rain-port"&&h?.kind==="tide"&&
+      (h.phase==="active"||h.phase==="recovery")&&
+      (harborLoopReady()||harborTsunamiArt?.naturalWidth>0);
   }
   function drawHarborLoop(age,x,y,w,h,c=ctx){
     if(!harborLoopReady())return false;
@@ -8696,9 +8704,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       ctx.restore();
       return;
     }
-    // The old safe-lane tide shares the continuous new crest in this Lab.
+    // Safe-lane tide shares the continuous new crest in every rain-port wave.
     // Its original warning and safeWidth/hitbox are untouched.
-    if(h.kind==="tide"&&(h.phase==="active"||h.phase==="recovery")&&oniDuel?.harbor&&harborTsunamiArt?.naturalWidth){
+    if(usesHarborTideArt(h)){
       const angle=h.angle||0,cos=Math.cos(angle),sin=Math.sin(angle);
       const cam=RENDERER.getCam(),v=worldViewBounds();
       const vals=[[v.left,v.top],[v.right,v.top],[v.left,v.bottom],[v.right,v.bottom]]
@@ -8706,7 +8714,9 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const low=Math.min(...vals)-180,high=Math.max(...vals)+180;
       const safe=h.safeOffset||0,half=(h.safeWidth||130)/2;
       const {front,alpha:fade,age}=window.HARBOR_TSUNAMI.tidePresentation(h);
-      const img=getHarborTideBody();if(!img||fade<=0)return;
+      if(fade<=0)return;
+      const img=harborLoopReady()?null:getHarborTideBody();
+      if(!harborLoopReady()&&!img)return;
       const body=780;
       ctx.save();ctx.translate(h.x,h.y);ctx.rotate(angle);ctx.globalAlpha*=fade;
       // One continuous source across both banks, rather than two stretched
@@ -10558,7 +10568,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           continue;
         }
         if (!(e.hp>0 && h) || !hazardNearView(h,Math.max(620,(h.r||0)+110)))continue;
-        if(h.phase==="active" && h.kind==="tide" && !(oniDuel?.harbor&&harborTsunamiArt?.naturalWidth))
+        if(h.phase==="active" && h.kind==="tide" && !usesHarborTideArt(h))
           RENDERER.drawPortTsunamiCrest?.(ctx,h,(x,y,paint)=>upright(x,y,paint));
         if(h.phase==="telegraph")
           RENDERER.drawPortBossTelegraphOverlay?.(ctx,h,visualElapsed);

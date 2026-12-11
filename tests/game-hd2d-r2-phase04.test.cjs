@@ -24,6 +24,13 @@ const probe = `
     },
     bossKill(e) { strikeOniSpectators({},100,target=>target===e?{x:e.x-2,y:e.y}:null,0,true); },
     drops() { return oilDrops; },
+    tidePreload() { return {loop:harborWaveLoop?.src,still:harborTsunamiArt?.src}; },
+    tideArtReady() {
+      harborWaveLoop.naturalWidth=1536;harborWaveLoop.naturalHeight=2048;
+      harborTsunamiArt.naturalWidth=768;harborTsunamiArt.naturalHeight=512;
+    },
+    tideArt(h) { return usesHarborTideArt(h); },
+    paintTide(h,owner) { drawBossHazard(h,owner); },
     harborDuel() { return oniDuel && {harbor:oniDuel.harbor,armor:oniDuel.armor,move:oniDuel.boss.harborMove,motion:oniDuel.boss.harborMotion}; },
     resetDrops() { oilDrops.length=0; },
     finisherReady() { finisherImage={complete:true,naturalWidth:1670,naturalHeight:942}; },
@@ -180,6 +187,37 @@ test('Stage 2 finisher is public, stage switching never reuses Stage 1, and abse
   assert.equal(local.p.finisherStatus().remaining,2);
   assert.equal(local.p.loadFinisherRoute('sakura-pass'),null);
   assert.equal(local.p.startFinisher(),false);
+});
+test('rain-port waves 1-4 preload and render the same animated tide without changing hit geometry',()=>{
+  const {game,p}=setup('classroom.example','rain-port');
+  const urls=p.tidePreload();
+  assert.equal(urls.loop,'assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp');
+  assert.equal(urls.still,'assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp');
+  const h={kind:'tide',phase:'active',x:900,y:600,angle:0,safeOffset:100,safeWidth:130,progress:0,t:.125,duration:1,hit:false};
+  assert.equal(p.tideArt(h),false,'failed/unready images retain the old safety fallback');
+  p.tideArtReady();
+  game.env.HARBOR_TSUNAMI=require('../js/boss-harbor-tsunami.js');
+  let draws=[];
+  game.ctx.drawImage=(img,...args)=>draws.push({src:img.src,args});
+  game.ctx.globalAlpha=1;
+  for(let i=0;i<4;i++){
+    const owner={type:'boss',stageId:'rain-port',bossIndex:i,final:i===3,hp:100};
+    if(i===3)p.duel(97);
+    draws=[];const before=JSON.stringify(h);p.paintTide(h,owner);
+    assert.equal(JSON.stringify(h),before);
+    assert.equal(p.tideArt(h),true);
+    assert.equal(draws.length,5,'five disjoint feather bands');
+    assert.ok(draws.every(d=>d.src===urls.loop&&d.args[0]===768&&d.args[1]===0));
+    const recovery={...h,phase:'recovery',progress:280,t:.4,duration:.82};
+    draws=[];p.paintTide(recovery,owner);
+    assert.ok(draws.length>0&&draws.every(d=>d.src===urls.loop));
+    assert.equal(draws[0].args[4],280+60+140-780);
+    draws=[];p.paintTide({...recovery,t:.8},owner);
+    assert.equal(draws.length,0,'fade completes before hazard ends');
+    assert.equal(p.tideArt({...h,phase:'telegraph'}),false,'original warning path');
+  }
+  game.start('night-town');
+  assert.equal(p.tideArt(h),false,'other stages do not inherit the rain-port renderer');
 });
 test('public rain-port final kill triggers the selected two-second cut-in',()=>{
   const {game,p}=setup('classroom.example','rain-port');game.stepFrame(16.7);p.finisherReady();p.finisherKill();

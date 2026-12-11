@@ -12,11 +12,14 @@ function loadDraw() {
   const start = src.indexOf("  const isRouteLabHazard =");
   const end = src.indexOf("  let frameShakeOffset", start);
   assert.ok(start > 0 && end > start, "drawBossHazard 必須留在 drawWorld 之前");
+  const waveStart=src.indexOf("  let harborTsunamiArt,");
+  const waveEnd=src.indexOf("  function stepHarborTsunami(",waveStart);
+  assert.ok(waveStart>0&&waveEnd>waveStart,"include real shared wave presentation helpers");
   const body = src.slice(start, end);
   assert.equal(body.includes("try {"), false, "委派失敗不得被吞掉");
   assert.ok(mediaStart > 0 && mediaEnd > mediaStart, "保留驗收素材的實際隔離條件");
   return new Function("RENDERER", "ctx", "elapsed", "STAGE", "W", "H", "window", "upright", "candidate",
-    `${src.slice(mediaStart, mediaEnd)}\n${body}
+    `${src.slice(mediaStart, mediaEnd)}\n${src.slice(waveStart,waveEnd)}\n${body}
       if (candidate) {
         c3aBossVersion = "v2";
         c3aImages.set(candidate + ":warning", { naturalWidth: 70 });
