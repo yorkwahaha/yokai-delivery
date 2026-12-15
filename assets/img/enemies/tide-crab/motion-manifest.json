@@ -1,0 +1,538 @@
+{
+  "schema": 1,
+  "status": "STUDENT_TRIAL_NOT_PLAYER_APPROVED",
+  "id": "tide-crab",
+  "stage": "rain-port",
+  "waves": [
+    1,
+    3
+  ],
+  "canvas": {
+    "width": 768,
+    "height": 576,
+    "anchorX": 384,
+    "referenceVisibleHeight": 450.75,
+    "worldVisibleHeight": 208,
+    "note": "full-canvas frames; anchor per-frame bottom_y translation only, no per-frame resize/crop"
+  },
+  "source_manifest": "scratch/muse-night-20261214/A10-orca-night/tide-crab-motion/manifest.json",
+  "source_manifest_sha256": "4a82bd34f6260e54e03cade5cb6b39878de7f29f71590b4d2ac8f94dea3573d0",
+  "clips": {
+    "idle": {
+      "master": "videos/tide-crab-idle-master.mp4",
+      "master_sha256": "77fb4d5890447c81f5acc36125bf73c31104e5e5c02650a9d927541eb08e39f7",
+      "phases": {
+        "loop": [
+          {
+            "file": "tide-crab__idle__loop00.webp",
+            "bottom_y": 531,
+            "sha256": "f155cb54c1f33599a8bc7929f827b34e506bf94d4004981d8295d76ff5e502cc",
+            "src_frame": 12
+          },
+          {
+            "file": "tide-crab__idle__loop01.webp",
+            "bottom_y": 530,
+            "sha256": "02aa137c3e10b3354acfa9bfe77b958c581a72a7cfc0b3b59218e23d06429985",
+            "src_frame": 34
+          },
+          {
+            "file": "tide-crab__idle__loop02.webp",
+            "bottom_y": 530,
+            "sha256": "d067c8fefb99250f1b2a431112b86e867ca4dc20774f145c17d77a809e98b415",
+            "src_frame": 68
+          },
+          {
+            "file": "tide-crab__idle__loop03.webp",
+            "bottom_y": 531,
+            "sha256": "e2a653d3d174f61ccdb975e68a48102f3e04061163600961a29c5c10b08697d0",
+            "src_frame": 88
+          }
+        ]
+      },
+      "periodSeconds": 4.0
+    },
+    "walk": {
+      "master": "videos/tide-crab-walk-master.mp4",
+      "master_sha256": "098ee01370775cdca435cc1a5ab8339a6af997403062c327ab3df18533271fc7",
+      "phases": {
+        "loop": [
+          {
+            "file": "tide-crab__walk__loop00.webp",
+            "bottom_y": 523,
+            "sha256": "e69b3d383e7709c2b51430163098375e72cb1f791d73884a5fdc0726b06e8f4c",
+            "src_frame": 8
+          },
+          {
+            "file": "tide-crab__walk__loop01.webp",
+            "bottom_y": 525,
+            "sha256": "c4108e24baceb09e8346b428b9a146ef99a3bd932f86c7bd9395487e13fea237",
+            "src_frame": 34
+          },
+          {
+            "file": "tide-crab__walk__loop02.webp",
+            "bottom_y": 529,
+            "sha256": "ff5115bc031455c0faa41e480287daca48738859233cb7a106c2375a86b95c0d",
+            "src_frame": 51
+          },
+          {
+            "file": "tide-crab__walk__loop03.webp",
+            "bottom_y": 533,
+            "sha256": "c011509b2be6d28cb264e4d3c81700446001046063168bec028a8696181c9b81",
+            "src_frame": 68
+          },
+          {
+            "file": "tide-crab__walk__loop04.webp",
+            "bottom_y": 522,
+            "sha256": "c4aee5afb33162f0dc75485d44e8bcf196d05f0f0799ed7e7985518e36f4ea0f",
+            "src_frame": 85
+          },
+          {
+            "file": "tide-crab__walk__loop05.webp",
+            "bottom_y": 524,
+            "sha256": "f59e9e1dd72997547d3026558b8effb4811e8ac721af243d7b01d6c471b7a6cb",
+            "src_frame": 102
+          }
+        ]
+      },
+      "periodSeconds": 1.6
+    },
+    "tidalFan": {
+      "master": "videos/tide-crab-tidalFan-master.mp4",
+      "master_sha256": "2bfa3e570fc521f2c3901c4d7b5382426bf3bdff62622085080409cab617c479",
+      "phases": {
+        "windup": [
+          {
+            "file": "tide-crab__tidalFan__windup00.webp",
+            "bottom_y": 530,
+            "sha256": "22731914fbb57d597ce699d2aaad2af11281db4cde6cf3ed438e76dc27065b2d",
+            "src_frame": 24
+          },
+          {
+            "file": "tide-crab__tidalFan__windup01.webp",
+            "bottom_y": 530,
+            "sha256": "b3beae2cfaab7eb09383bff5c9975e5fa77fc3917cfb0abbab2f44d92a81812a",
+            "src_frame": 34
+          },
+          {
+            "file": "tide-crab__tidalFan__windup02.webp",
+            "bottom_y": 531,
+            "sha256": "d9bf35b74ca7c28f0fcf877132dfa0a5a7e244a9bdbd6d142cb42fc3ec1bc228",
+            "src_frame": 44
+          }
+        ],
+        "active": [
+          {
+            "file": "tide-crab__tidalFan__active00.webp",
+            "bottom_y": 531,
+            "sha256": "1279de426cc2d09cf348c9cde7ffbab62213d6cc21803d6afb60a5c47c8b589f",
+            "src_frame": 46
+          },
+          {
+            "file": "tide-crab__tidalFan__active01.webp",
+            "bottom_y": 531,
+            "sha256": "a468ea99c3ef06ee4e0bca7f05204e080a3758525040a877b46f938cd1dde78f",
+            "src_frame": 51
+          },
+          {
+            "file": "tide-crab__tidalFan__active02.webp",
+            "bottom_y": 530,
+            "sha256": "1eabf3890454165a0ba9752570978496dd4b876fc33c76c6617d3a4bd5c7bb0a",
+            "src_frame": 60
+          },
+          {
+            "file": "tide-crab__tidalFan__active03.webp",
+            "bottom_y": 530,
+            "sha256": "312e78f835677197848491343528a3ff64144bb3ef3413b47d816bc3ef125c5a",
+            "src_frame": 68
+          }
+        ],
+        "recovery": [
+          {
+            "file": "tide-crab__tidalFan__recovery00.webp",
+            "bottom_y": 530,
+            "sha256": "db2be762d2cdd6724ca5779bff32fc15d9b2a6e4206ca2edb22d8bb8b4a171f6",
+            "src_frame": 79
+          },
+          {
+            "file": "tide-crab__tidalFan__recovery01.webp",
+            "bottom_y": 530,
+            "sha256": "4f6d53ac34ceabb9943cf586c5b5a580c04718570ce1b273d82ab8f5748ee098",
+            "src_frame": 102
+          }
+        ]
+      }
+    },
+    "tidalFan-reverse": {
+      "master": "videos/tide-crab-tidalFan-reverse-master.mp4",
+      "master_sha256": "b90237d3c404906d12b90ac0ff8f4788db110caf8f2fd773cfcae178c5a4de91",
+      "phases": {
+        "windup": [
+          {
+            "file": "tide-crab__tidalFan-reverse__windup00.webp",
+            "bottom_y": 531,
+            "sha256": "ccde592bedf77cbd6a115877692e2393e72a3e1f509951d00e9609d103e17858",
+            "src_frame": 24
+          },
+          {
+            "file": "tide-crab__tidalFan-reverse__windup01.webp",
+            "bottom_y": 530,
+            "sha256": "78a60430e72ade4c8c98c5b2501994b5a7b5a4d4487ab907e3583034a977d8ed",
+            "src_frame": 34
+          },
+          {
+            "file": "tide-crab__tidalFan-reverse__windup02.webp",
+            "bottom_y": 530,
+            "sha256": "8736b978a3a6620781ba50d3c57e264a742bf741c92df917888a970ff7c8cd8a",
+            "src_frame": 47
+          }
+        ],
+        "active": [
+          {
+            "file": "tide-crab__tidalFan-reverse__active00.webp",
+            "bottom_y": 530,
+            "sha256": "27aef7e70717c368c6288477ab1a67d61c091e3658133c7339718ee667a5240e",
+            "src_frame": 51
+          },
+          {
+            "file": "tide-crab__tidalFan-reverse__active01.webp",
+            "bottom_y": 530,
+            "sha256": "bfae0a299679207b3e98796a9f7c1bf130be6e5b8d4d8e02e14f84669526f2ca",
+            "src_frame": 49
+          },
+          {
+            "file": "tide-crab__tidalFan-reverse__active02.webp",
+            "bottom_y": 538,
+            "sha256": "e17ef3934204f4d81025d252e600164d7c523d990589084e9606cceb33a9a51f",
+            "src_frame": 56,
+            "recovered": true,
+            "note": "re-extracted neighboring frame from slice-01 master (same rembg u2net, full canvas); replaces chopped peak frame of same slot"
+          },
+          {
+            "file": "tide-crab__tidalFan-reverse__active03.webp",
+            "bottom_y": 529,
+            "sha256": "018a45f8bc77608198aca2dcbbca7017493365cd3b7ed03bb60d65229503d18c",
+            "src_frame": 59,
+            "recovered": true,
+            "note": "re-extracted neighboring frame from slice-01 master (same rembg u2net, full canvas); replaces chopped peak frame of same slot"
+          }
+        ],
+        "recovery": [
+          {
+            "file": "tide-crab__tidalFan-reverse__recovery00.webp",
+            "bottom_y": 529,
+            "sha256": "6e4e20ee4372b0edce494230c7e0e4e5654766d199fc3136b7cad987ee064e91",
+            "src_frame": 89,
+            "recovered": true,
+            "note": "re-extracted neighboring frame from slice-01 master (same rembg u2net, full canvas); replaces chopped peak frame of same slot"
+          },
+          {
+            "file": "tide-crab__tidalFan-reverse__recovery01.webp",
+            "bottom_y": 530,
+            "sha256": "cbb2a455aba23fe155118b668ec53eaf4cb898d27e26cc4858a048220ea6bc14",
+            "src_frame": 102
+          }
+        ]
+      }
+    },
+    "rainVortex": {
+      "master": "videos/tide-crab-rainVortex-master.mp4",
+      "master_sha256": "81b606365824f6b294e804d73ac6105d36b80e4753c0ef9eed699d7eedcc61e3",
+      "phases": {
+        "windup": [
+          {
+            "file": "tide-crab__rainVortex__windup00.webp",
+            "bottom_y": 531,
+            "sha256": "f49f34144fd874bce5c09464666f7d30092a5bcdfa23c1e353e8b577208c1115",
+            "src_frame": 24
+          },
+          {
+            "file": "tide-crab__rainVortex__windup01.webp",
+            "bottom_y": 530,
+            "sha256": "9d3e8c74a03ac21425d732cb051350cf5e57f8a239e0df303b8c41a0e09db405",
+            "src_frame": 34
+          },
+          {
+            "file": "tide-crab__rainVortex__windup02.webp",
+            "bottom_y": 530,
+            "sha256": "8c83fbb412ba6b07a65657062c0f9730c9f67cdffbbbc63f6e88999dabb31fb2",
+            "src_frame": 51
+          }
+        ],
+        "active": [
+          {
+            "file": "tide-crab__rainVortex__active00.webp",
+            "bottom_y": 530,
+            "sha256": "fae2c35ff3561e520bcccce575414bd53554c5b96a2f7a989c1adc906d1e2e65",
+            "src_frame": 60
+          },
+          {
+            "file": "tide-crab__rainVortex__active01.webp",
+            "bottom_y": 530,
+            "sha256": "94024731f1c835ff1b86cf6201fc6f1f5c13f654cde13bb9d4ac7af8f0fba53a",
+            "src_frame": 65
+          },
+          {
+            "file": "tide-crab__rainVortex__active02.webp",
+            "bottom_y": 530,
+            "sha256": "c74c19d957c4042aa5c0b39894b29e26ed6456c154b4f1e8caf67178d3a5c1c3",
+            "src_frame": 73
+          }
+        ],
+        "recovery": [
+          {
+            "file": "tide-crab__rainVortex__recovery00.webp",
+            "bottom_y": 530,
+            "sha256": "eb4078f12666064b6b53ce340eb1474bf1c262a4a0560a0fda9c7d559df2ca49",
+            "src_frame": 83
+          },
+          {
+            "file": "tide-crab__rainVortex__recovery01.webp",
+            "bottom_y": 530,
+            "sha256": "0240c2cbda7e1c4283b2e90d07a2274adb27e6895fe63734a683f902c1ea4d60",
+            "src_frame": 102
+          }
+        ]
+      }
+    },
+    "tide": {
+      "master": "videos/tide-crab-tide-master.mp4",
+      "master_sha256": "792200d6a2c155b448884abccd9f85acb7fcf9961fd3841f343727f280c84844",
+      "phases": {
+        "windup": [
+          {
+            "file": "tide-crab__tide__windup00.webp",
+            "bottom_y": 531,
+            "sha256": "725c89474265bafeb9a600acb20085e5cc145782f743a5b872ffec07c6ab38aa",
+            "src_frame": 24
+          },
+          {
+            "file": "tide-crab__tide__windup01.webp",
+            "bottom_y": 530,
+            "sha256": "df0446747421c8f0b1431515f2e7136cc8a28d6ae503e0b1a5c0d92681415632",
+            "src_frame": 34
+          },
+          {
+            "file": "tide-crab__tide__windup02.webp",
+            "bottom_y": 530,
+            "sha256": "f39cecaefe1a000b359f81a1a65959996e0225757f4aba661ada79d9ab3302eb",
+            "src_frame": 51
+          }
+        ],
+        "active": [
+          {
+            "file": "tide-crab__tide__active00.webp",
+            "bottom_y": 530,
+            "sha256": "aaa5593d1a8fc1355863ec0f699fb6ee15cfe49499abf9ebcb55d02a10591507",
+            "src_frame": 48
+          },
+          {
+            "file": "tide-crab__tide__active01.webp",
+            "bottom_y": 529,
+            "sha256": "a6dd1a175fb2d7a609827d4b0196826f7b7b29a8cf5c6d3b377c1d07595b7c63",
+            "src_frame": 60,
+            "recovered": true,
+            "note": "re-extracted neighboring frame from slice-01 master (same rembg u2net, full canvas); replaces chopped peak frame of same slot",
+            "src_master": "videos/tide-crab-tide-small-master.mp4",
+            "regen3": "slice03 small-scale (66% ref) master frame 60; uniform 1.5034x whole-canvas rescale + translation to bottom_y 529/center 379; source strong margin 118px, final 47px"
+          },
+          {
+            "file": "tide-crab__tide__active02.webp",
+            "bottom_y": 552,
+            "sha256": "07c1471180399a96a84915ff6dacec697fa8b27c44b2b1b2da67423e3a43ada8",
+            "src_frame": 68
+          }
+        ],
+        "recovery": [
+          {
+            "file": "tide-crab__tide__recovery00.webp",
+            "bottom_y": 552,
+            "sha256": "5bb4c463680d86626a0da46b678da40cdc9e1ef0e979b5c0e13de626f3a0b46b",
+            "src_frame": 82
+          },
+          {
+            "file": "tide-crab__tide__recovery01.webp",
+            "bottom_y": 545,
+            "sha256": "538d2e7f57544a6b1f8f737ec693124bf7eea49dcf2ee5b1e615cd6075b56481",
+            "src_frame": 102
+          }
+        ]
+      }
+    },
+    "hurt": {
+      "master": "videos/tide-crab-hurt-master.mp4",
+      "master_sha256": "5a6fd445ab655f5839ef5150265cbd814e293531adaaf0c47db3e0c63237ab74",
+      "phases": {
+        "hurt": [
+          {
+            "file": "tide-crab__hurt__hurt01.webp",
+            "bottom_y": 530,
+            "sha256": "a73f3919d417172bef926a062c6aa4c6ce8cdf96cbc14b516264e136d7e0d96c",
+            "src_frame": 48
+          },
+          {
+            "file": "tide-crab__hurt__recovery00.webp",
+            "bottom_y": 531,
+            "sha256": "d1abb90dd622a8c2cca05b74faadaf60376393d17a21753adef003702f26314c",
+            "src_frame": 68
+          }
+        ]
+      }
+    },
+    "death": {
+      "master": "videos/tide-crab-death-master.mp4",
+      "master_sha256": "ad52c77f59412cc00ed1707b8128b4a4f732ffb9365a30bb3a316c9911a54322",
+      "phases": {
+        "collapse": [
+          {
+            "file": "tide-crab__death__collapse00.webp",
+            "bottom_y": 531,
+            "sha256": "a40cde649b59e9c15dd1f120fd7993b9067a6bc85a16dbe8f36f6fa0f9935c89",
+            "src_frame": 28
+          },
+          {
+            "file": "tide-crab__death__collapse01.webp",
+            "bottom_y": 531,
+            "sha256": "0b6adc7afc45b38ffcc2bec28d37349ae040fea3b72d22abd857aeb292c9886e",
+            "src_frame": 51
+          },
+          {
+            "file": "tide-crab__death__collapse02.webp",
+            "bottom_y": 536,
+            "sha256": "500e405bbd8832388283143603bfcef5c4a9223deb8a5e01129cf9da1cb23d0b",
+            "src_frame": 68
+          },
+          {
+            "file": "tide-crab__death__collapse03.webp",
+            "bottom_y": 536,
+            "sha256": "04519a8d8c89501af03b016e36ee0769e04f7134ef5551e530546ee0f4bf1627",
+            "src_frame": 92
+          },
+          {
+            "file": "tide-crab__death__collapse04.webp",
+            "bottom_y": 536,
+            "sha256": "6a7f0898fee5cade6e1f570c660649d25098fbdaf8382d0860bf84e31b1af9b8",
+            "src_frame": 110
+          }
+        ]
+      }
+    }
+  },
+  "excluded": [
+    {
+      "file": "frames/tidalFan/tide-crab__tidalFan__neutral00.webp",
+      "reason": "neutral frame not copied; idle clip covers neutral pose"
+    },
+    {
+      "file": "frames/tidalFan-reverse/tide-crab__tidalFan-reverse__neutral00.webp",
+      "reason": "neutral frame not copied; idle clip covers neutral pose"
+    },
+    {
+      "file": "frames/tidalFan-reverse/tide-crab__tidalFan-reverse__active02.webp",
+      "reason": "strong-alpha margin <2px (chopped at canvas edge)"
+    },
+    {
+      "file": "frames/tidalFan-reverse/tide-crab__tidalFan-reverse__active03.webp",
+      "reason": "strong-alpha margin <2px (chopped at canvas edge)"
+    },
+    {
+      "file": "frames/tidalFan-reverse/tide-crab__tidalFan-reverse__recovery00.webp",
+      "reason": "strong-alpha margin <2px (chopped at canvas edge)"
+    },
+    {
+      "file": "frames/rainVortex/tide-crab__rainVortex__neutral00.webp",
+      "reason": "neutral frame not copied; idle clip covers neutral pose"
+    },
+    {
+      "file": "frames/tide/tide-crab__tide__neutral00.webp",
+      "reason": "neutral frame not copied; idle clip covers neutral pose"
+    },
+    {
+      "file": "frames/tide/tide-crab__tide__active01.webp",
+      "reason": "strong-alpha margin <2px (chopped at canvas edge)"
+    },
+    {
+      "file": "frames/hurt/tide-crab__hurt__hurt00.webp",
+      "reason": "pre-recoil onset; hurt phase starts at hurt01 per slice-01 note"
+    }
+  ],
+  "missing_states": [
+    "Peak frames: tide active01 recovered in slice03 from a new small-scale (66% reference) generation (master videos/tide-crab-tide-small-master.mp4 frame 60, claw raised overhead intact, source strong margin 118px, final 47px after uniform 1.5034x rescale). tidalFan-reverse active02/active03/recovery00 exact chopped peaks (src62-86) still not shown: slice02 recovered neighboring frames src56/src59/src89 fill slots; slice03 regen attempts rejected (attempt1 frontal drift/over-wide, attempt2 static held pose + 1.81x upscale + 7px final margin) - see receipts/regen3-*.json",
+    "hurt00 pre-recoil onset intentionally not used; hurt starts at hurt01",
+    "neutral frames not copied (idle clip covers neutral)"
+  ],
+  "recovered_frames": [
+    {
+      "clip": "tide",
+      "phase": "active",
+      "src_frame": 58,
+      "master_sha256": "792200d6a2c155b448884abccd9f85acb7fcf9961fd3841f343727f280c84844"
+    },
+    {
+      "clip": "tidalFan-reverse",
+      "phase": "active",
+      "src_frame": 56,
+      "master_sha256": "b90237d3c404906d12b90ac0ff8f4788db110caf8f2fd773cfcae178c5a4de91"
+    },
+    {
+      "clip": "tidalFan-reverse",
+      "phase": "active",
+      "src_frame": 59,
+      "master_sha256": "b90237d3c404906d12b90ac0ff8f4788db110caf8f2fd773cfcae178c5a4de91"
+    },
+    {
+      "clip": "tidalFan-reverse",
+      "phase": "recovery",
+      "src_frame": 89,
+      "master_sha256": "b90237d3c404906d12b90ac0ff8f4788db110caf8f2fd773cfcae178c5a4de91"
+    }
+  ],
+  "excluded_chopped_peak_frames": [
+    {
+      "sha256": "e538c5344174091a5bf6237d06c038d2ab92d20e9bafa0427c0d65f85258b1cc",
+      "reason": "slice-01 extraction chopped at source canvas edge (strong margin 0px); superseded slot filled by recovered neighboring frame, peak frames themselves still missing"
+    },
+    {
+      "sha256": "08466a08312c0a0ce8af067149e0b4e5549e754a37acc5815a7a9ff078cc5950",
+      "reason": "slice-01 extraction chopped at source canvas edge (strong margin 0px); superseded slot filled by recovered neighboring frame, peak frames themselves still missing"
+    },
+    {
+      "sha256": "d48754378e4330c40d2586e6f13699a51536a292810370a42261a81605aa67cc",
+      "reason": "slice-01 extraction chopped at source canvas edge (strong margin 0px); superseded slot filled by recovered neighboring frame, peak frames themselves still missing"
+    },
+    {
+      "sha256": "b7d0fb739d26aa55d82fd3e1690bf1ef14fba7739d1c3b8406dcea6baa4cb5e8",
+      "reason": "slice-01 extraction chopped at source canvas edge (strong margin 0px); superseded slot filled by recovered neighboring frame, peak frames themselves still missing"
+    }
+  ],
+  "regen3_frames": [
+    {
+      "clip": "tide",
+      "phase": "active",
+      "file": "tide-crab__tide__active01.webp",
+      "src_frame_small": 60,
+      "master": "videos/tide-crab-tide-small-master.mp4",
+      "sha256": "a6dd1a175fb2d7a609827d4b0196826f7b7b29a8cf5c6d3b377c1d07595b7c63",
+      "note": "replaces slice02 recovered src58 slot fill; old file backed up in scratch tide-crab-motion/frames-regen3/replaced-slice02-backup/"
+    }
+  ],
+  "regen3_rejected": [
+    {
+      "clip": "tidalFan-reverse",
+      "attempt": 1,
+      "master": "videos/tide-crab-tidalFan-reverse-small-master.mp4",
+      "reason": "frontal-view drift + over-wide static spread pose; source strong margin only 15px at extended frames, would chop after uniform rescale"
+    },
+    {
+      "clip": "tidalFan-reverse",
+      "attempt": 2,
+      "master": "videos/tide-crab-tidalFan-reverse-small2-master.mp4",
+      "reason": "three-quarter view kept but extended pose held static f52-92 (identical bbox), 1.8105x upscale, final strong margin 7px; rejected in favor of slice01/02 recovered progression frames"
+    }
+  ],
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/tide-crab/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

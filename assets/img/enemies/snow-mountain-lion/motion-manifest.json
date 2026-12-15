@@ -1,0 +1,519 @@
+{
+  "boss": "snow-mountain-lion",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 259,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "idle": {
+      "master_sha256": "100e050c60952b08e83d78a1652e3dea8482587662a466c5151d84dda2a85bbe",
+      "seed": 2026227920,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 17,
+          "t": 0.708,
+          "file": "snow-mountain-lion__idle__loop00.webp",
+          "sha256": "411ce47357026bc9af3864168a6a35388f1b5d1192930f7e87b7c3d3c9ce3a93",
+          "bytes": 177200,
+          "alpha_bbox": [
+            165,
+            134,
+            601,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "snow-mountain-lion__idle__loop01.webp",
+          "sha256": "e976f0dc1ce1c07a338878a364602606c738f729740afe6455e908d3fb436f5d",
+          "bytes": 180792,
+          "alpha_bbox": [
+            167,
+            133,
+            599,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "snow-mountain-lion__idle__loop02.webp",
+          "sha256": "753016bd94d53f3f98d78898067cbbb9809b8f3de4d5c33a082d9c2a36e73c45",
+          "bytes": 182838,
+          "alpha_bbox": [
+            166,
+            133,
+            600,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 92,
+          "t": 3.833,
+          "file": "snow-mountain-lion__idle__loop03.webp",
+          "sha256": "1cf06a8bd00f3590e7f1d94279f6270a3888129312404f050007d7f636a08daa",
+          "bytes": 178112,
+          "alpha_bbox": [
+            168,
+            132,
+            597,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "eda09b26f7e044549b424c63f6996555318ad5df72808897faf7e4271fb6d85d",
+      "seed": 2026235839,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "snow-mountain-lion__walk__loop00.webp",
+          "sha256": "c5bea91dfd1ea09c7611f8ee32202deae5878c491ca51cccdee4765b7c4d18f4",
+          "bytes": 170838,
+          "alpha_bbox": [
+            180,
+            126,
+            604,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "snow-mountain-lion__walk__loop01.webp",
+          "sha256": "4e53a3388f626b375a41075eee7261650f94f00de0c5cee1877e0e3da8260ff3",
+          "bytes": 175732,
+          "alpha_bbox": [
+            118,
+            127,
+            606,
+            536
+          ],
+          "bottom_y": 536,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "snow-mountain-lion__walk__loop02.webp",
+          "sha256": "26e05c673f866fe80671b7463ab6da73bee34b3976f5a4f6b666ff845abec36b",
+          "bytes": 176478,
+          "alpha_bbox": [
+            162,
+            118,
+            570,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "snow-mountain-lion__walk__loop03.webp",
+          "sha256": "09f15460127a30c003c146ef5267baa9e367c9d196090d36db4f0d5ab896273f",
+          "bytes": 171672,
+          "alpha_bbox": [
+            182,
+            123,
+            606,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "file": "snow-mountain-lion__walk__loop04.webp",
+          "sha256": "e467ac40ee3469ebd73725f0b0fb6ad74291d6aa99a9e203c5070d8066e7ed39",
+          "bytes": 178392,
+          "alpha_bbox": [
+            144,
+            120,
+            620,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 102,
+          "t": 4.25,
+          "file": "snow-mountain-lion__walk__loop05.webp",
+          "sha256": "0908bebd5a15dbbbbd063d998f25617aba18809aa7b5267cd5349a7d28b4b281",
+          "bytes": 176962,
+          "alpha_bbox": [
+            129,
+            115,
+            577,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        }
+      ]
+    },
+    "blizzardClaws": {
+      "master_sha256": "b9b1e2f2707ff687507a771a6c6cc2ec347b63823b44a8b3088b147ec54cc5af",
+      "seed": 2026220001,
+      "frames": [
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "snow-mountain-lion__blizzardClaws__windup00.webp",
+          "sha256": "873825c5d6dc9d6d2bc1fc573d6c61da948499588c515a57be71cb234b23f4f3",
+          "bytes": 175138,
+          "alpha_bbox": [
+            177,
+            129,
+            591,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "snow-mountain-lion__blizzardClaws__windup01.webp",
+          "sha256": "aec5c828eb5e771bb194309d41f2173a8bfa8be5afebed22a536334d6c3ead39",
+          "bytes": 171918,
+          "alpha_bbox": [
+            173,
+            131,
+            597,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "snow-mountain-lion__blizzardClaws__windup02.webp",
+          "sha256": "1b964c4c3df8e94835f5890e3be5ef904ec0442604b96e92a074dd4a6dc0a755",
+          "bytes": 191156,
+          "alpha_bbox": [
+            123,
+            57,
+            570,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 56,
+          "t": 2.333,
+          "file": "snow-mountain-lion__blizzardClaws__active00.webp",
+          "sha256": "ff39f0873cfe87591b1c2d8b8b881acf1f5b4593ab1a5ea884f4c7255955a600",
+          "bytes": 193624,
+          "alpha_bbox": [
+            132,
+            38,
+            568,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false,
+          "source": "blizzardClaws-repick frame56 from same v1 master"
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 66,
+          "t": 2.75,
+          "file": "snow-mountain-lion__blizzardClaws__active01.webp",
+          "sha256": "1a54d2b4608136ebc3d7a941ee33e060215d8bab9684445ecba0c1ae05b46c12",
+          "bytes": 162940,
+          "alpha_bbox": [
+            179,
+            146,
+            669,
+            563
+          ],
+          "bottom_y": 563,
+          "touches_edge": false,
+          "source": "blizzardClaws-repick frame66 (V3-I slice10 repair of smeared f64; same v1 master)"
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 72,
+          "t": 3.0,
+          "file": "snow-mountain-lion__blizzardClaws__active02.webp",
+          "sha256": "a970bfb5a88586c531cf40d2bceaa99b01533bd4c31a82500cf10f1b8387928a",
+          "bytes": 174542,
+          "alpha_bbox": [
+            184,
+            143,
+            670,
+            563
+          ],
+          "bottom_y": 563,
+          "touches_edge": false,
+          "source": "blizzardClaws-repick frame72 from same v1 master"
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 93,
+          "t": 3.875,
+          "file": "snow-mountain-lion__blizzardClaws__recovery00.webp",
+          "sha256": "b54386f39d10110c6ef06209191017d347edb2342ca6cf6ab84c1254c4066a14",
+          "bytes": 180080,
+          "alpha_bbox": [
+            179,
+            142,
+            670,
+            563
+          ],
+          "bottom_y": 563,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 117,
+          "t": 4.875,
+          "file": "snow-mountain-lion__blizzardClaws__recovery01.webp",
+          "sha256": "04e987edbcd7caf9d883a3d469a2baff504546d3bfb8e7eb47cf4d0ffa7c4043",
+          "bytes": 167242,
+          "alpha_bbox": [
+            180,
+            129,
+            592,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "b2c431244f6133ac41611f702acdf83ea8d50477b2ec3c8e99bfcfa25a16769b",
+      "seed": 2026243758,
+      "frames": [
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 36,
+          "t": 1.5,
+          "file": "snow-mountain-lion__hurt__hurt00.webp",
+          "sha256": "a619b7d1e99b95ff60d4cb1b9d0cfe8253f2c3050c5b2ce56b37d275cd952948",
+          "bytes": 147592,
+          "alpha_bbox": [
+            183,
+            134,
+            582,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false,
+          "source": "hurt-repick frame36 from same hurt master"
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 40,
+          "t": 1.667,
+          "file": "snow-mountain-lion__hurt__hurt01.webp",
+          "sha256": "38d7abd421615952e12931d79affa126661b281f7f3755ce7770b1452b8d31ea",
+          "bytes": 186554,
+          "alpha_bbox": [
+            45,
+            136,
+            581,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false,
+          "source": "hurt-repick frame40 from same hurt master"
+        }
+      ]
+    },
+    "death": {
+      "master_sha256": "88691be73cd368e472bd86be8f027c0c95407b692846c24c7f2aa0e5098c7afc",
+      "seed": 2026251677,
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "snow-mountain-lion__death__collapse00.webp",
+          "sha256": "c35b7ad387adb75fd2e33bd349afab419116a1b591d97eeedb4407d2e3e658f5",
+          "bytes": 179030,
+          "alpha_bbox": [
+            176,
+            129,
+            586,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "snow-mountain-lion__death__collapse01.webp",
+          "sha256": "8f5a65ecf1298982d74f54556b7ff4b1d09e2176133081db562b490c7343a6c0",
+          "bytes": 171534,
+          "alpha_bbox": [
+            177,
+            129,
+            573,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "snow-mountain-lion__death__collapse02.webp",
+          "sha256": "34200dcf9ae17a15af9785a6dc450b024c5ba9445851a2166f474d813350ae83",
+          "bytes": 163216,
+          "alpha_bbox": [
+            181,
+            141,
+            608,
+            555
+          ],
+          "bottom_y": 555,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 3,
+          "frame": 92,
+          "t": 3.833,
+          "file": "snow-mountain-lion__death__collapse03.webp",
+          "sha256": "54a2865acdeaa01434868d4ae6265c19c48029a4aeb99fd2ab844fd45509342d",
+          "bytes": 156570,
+          "alpha_bbox": [
+            198,
+            218,
+            653,
+            562
+          ],
+          "bottom_y": 562,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 4,
+          "frame": 110,
+          "t": 4.583,
+          "file": "snow-mountain-lion__death__collapse04.webp",
+          "sha256": "8dd8dcc6ef2a52279de3612ebe2876bc7ce563b4faf87f6108c68d3755ea317b",
+          "bytes": 156582,
+          "alpha_bbox": [
+            198,
+            218,
+            653,
+            562
+          ],
+          "bottom_y": 562,
+          "touches_edge": false
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "excluded_frames": [
+    {
+      "clip": "blizzardClaws",
+      "file": "snow-mountain-lion__blizzardClaws__neutral00.webp (v1 extract frame8)",
+      "reason": "staged neutral not in loader plan (idle covers neutral)"
+    },
+    {
+      "clip": "blizzardClaws",
+      "file": "snow-mountain-lion__blizzardClaws__active00.webp (v1 extract frame55)",
+      "reason": "superseded by repick frame56 (same raised peak, margin 38); original retained in scratch frames/blizzardClaws/"
+    },
+    {
+      "clip": "blizzardClaws",
+      "file": "snow-mountain-lion__blizzardClaws__active01.webp (v1 extract frame75) / active02 (frame77)",
+      "reason": "superseded by repick frames 64 (mid-swipe) and 72 (down-press) from same v1 master; originals retained as evidence"
+    },
+    {
+      "clip": "blizzardClaws",
+      "file": "blizzardClawsV2 master (seed 2026270001, sha 63d085f0...) all frames",
+      "reason": "focused retry REJECTED by agent review: active frames drop to quadruped/crawling pose and windup paw-pad faces camera, violating approved biped stance; v2 master and frames preserved untouched as evidence, v1 remains the candidate"
+    },
+    {
+      "clip": "hurt",
+      "file": "snow-mountain-lion__hurt__neutral00.webp (frame4) / hurt00 (frame28)",
+      "reason": "staged neutral / near-neutral onset; replaced by repick frame36 onset + frame40 peak from same hurt master (margins 42)"
+    },
+    {
+      "clip": "hurt",
+      "file": "snow-mountain-lion__hurt__recovery00.webp (frame68)",
+      "reason": "same flung-paw pose as hurt peak, not in loader plan (hurt phase only); retained in scratch"
+    },
+    {
+      "clip": "blizzardClaws",
+      "file": "snow-mountain-lion__blizzardClaws__active01.webp (v1 extract frame64, sha 878b5a2a827f)",
+      "reason": "V3-I slice10: mid-swipe master frame64 is smeared/ghosted (soft semi-transparent paw smear); replaced by same-master clean frame66 (bottom_y 563 matching active02/recovery00). Old webp archived in slice10 inspect/rejected/; not displayed after repair."
+    }
+  ],
+  "notes": "Frames from A11 slice10 local H3 clips (see scratch receipts). blizzardClaws active and hurt frames re-picked from the same v1 masters (frames 56/64/72 and 36/40) for readable swipe/recoil timing - no extra regeneration beyond the one rejected v2 retry (preserved). Full 768x576 canvas preserved; no per-frame resize; feet/bottom_y alignment only; raised front paws and back pagoda stay attached. Agent-review flags for player: v1 raised-paw windup/active00 faces turn frontal with a smirk vs approved profile snarl; death collapse03/04 are near-identical final holds. Player review pending. Slice10 (V3-I): blizzardClaws active01 repaired f64->f66 same master; basic-strike wiring uses this clip.",
+  "frame_count": 25,
+  "total_bytes": 4346734,
+  "loader_plan_frames": 25,
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/snow-mountain-lion/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

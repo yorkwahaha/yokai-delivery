@@ -2950,7 +2950,90 @@ window.RENDERER = (() => {
       const foot=harborPose.move==="stalk"?0:monsterFootOffset(e);
       ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?-1:1,1);
       ctx.drawImage(img,col*512,row*512,512,512,-ax,-ay,size,size);
-      ctx.restore();return;
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // Trial-boss candidate motion: real extracted frames only, fail-closed
+    // to the approved roster idle below when the gate/module/clip is unavailable.
+    const tidePose = !present && window.TIDE_CRAB_MOTION?.frame(e,elapsed);
+    if(tidePose){
+      const foot=monsterFootOffset(e);
+      const box=window.TIDE_CRAB_MOTION.box(tidePose,e.trialBoss?.height||208,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(tidePose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const princessPose = !present && window.SHIPWRECK_PRINCESS_MOTION?.frame(e,elapsed);
+    if(princessPose){
+      const foot=monsterFootOffset(e);
+      const box=window.SHIPWRECK_PRINCESS_MOTION.box(princessPose,e.trialBoss?.height||155,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(princessPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const boarPose = !present && window.BAMBOO_BOAR_MOTION?.frame(e,elapsed);
+    if(boarPose){
+      const foot=monsterFootOffset(e);
+      const box=window.BAMBOO_BOAR_MOTION.box(boarPose,e.trialBoss?.height||206,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(boarPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const witchPose = !present && window.INK_BAMBOO_WITCH_MOTION?.frame(e,elapsed);
+    if(witchPose){
+      const foot=monsterFootOffset(e);
+      const box=window.INK_BAMBOO_WITCH_MOTION.box(witchPose,e.trialBoss?.height||147,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(witchPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const spiderPose = !present && window.KYOTO_CROSSROADS_MOTION?.frame(e,elapsed);
+    if(spiderPose){
+      const foot=monsterFootOffset(e);
+      const box=window.KYOTO_CROSSROADS_MOTION.box(spiderPose,e.trialBoss?.height||219,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(spiderPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const bearPose = !present && window.SNOW_BEAR_MOTION?.frame(e,elapsed);
+    if(bearPose){
+      const foot=monsterFootOffset(e);
+      const box=window.SNOW_BEAR_MOTION.box(bearPose,e.trialBoss?.height||259,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(bearPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const lionPose = !present && window.FERRY_LION_MOTION?.frame(e,elapsed);
+    if(lionPose){
+      const foot=monsterFootOffset(e);
+      const box=window.FERRY_LION_MOTION.box(lionPose,240,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(lionPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const samuraiPose = !present && window.YOMI_GRAVE_SAMURAI_MOTION?.frame(e,elapsed);
+    if(samuraiPose){
+      const foot=monsterFootOffset(e);
+      const box=window.YOMI_GRAVE_SAMURAI_MOTION.box(samuraiPose,e.trialBoss?.height||154,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(samuraiPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    const lordPose = !present && window.YOMI_WORD_SOUL_CORE_MOTION?.frame(e,elapsed);
+    if(lordPose){
+      const foot=monsterFootOffset(e);
+      const box=window.YOMI_WORD_SOUL_CORE_MOTION.box(lordPose,e.trialBoss?.height||184,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(lordPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
     }
     if(e.harborHidden)return;
     const rosterSprite = e.trialBoss && window.BOSS_ROSTER_TRIAL?.sprite(e);

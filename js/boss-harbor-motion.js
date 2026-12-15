@@ -40,10 +40,10 @@
     return loading;
   }
   function select(e,elapsed){
-    if(!e?.harborMotion||!e.umibozu||!e.final||e.shield)return null;
+    if(!e?.harborMotion||!e.umibozu||!e.final)return null;
     const h=e.hazard,t=h?.t||0;
     if(e.dying)return {move:"death",u:clamp(1-(e.vanish??1),0,1)};
-    if(h?.kind==="harborDive"){
+    if(!e.shield&&h?.kind==="harborDive"){
       if(h.phase==="submerge")return {move:"submerge",u:t/(h.submerge||.6)};
       if(h.phase==="stalk")return {move:"stalk",time:elapsed};
       if(h.phase==="warn"){
@@ -55,13 +55,15 @@
       return null;
     }
     const moves={harborTsunami:"tsunami",harborChase:"chase",rainVortex:"pillars",tidalFan:"tidal-fan",tide:"tide",slam:"slam",charge:"charge"};
-    if(moves[h?.kind]){
+    if(!e.shield&&moves[h?.kind]){
       const duration=h.phase==="telegraph"?(h.warning||h.duration||1):
         h.phase==="recovery"?(h.recovery||h.duration||1):
         (Number.isFinite(h.to)&&h.speed>0?(h.to-h.from)/h.speed:h.duration||1);
       return {move:moves[h.kind],phase:h.phase,u:t/duration};
     }
     if(e.harborHidden)return null;
+    // Sealed: candidate locomotion only, no attack clips (A16 slice 36).
+    if(e.shield)return {move:e.walking?"walk":"idle",time:elapsed};
     if(e.attackT>0||e.pose==="attack")return {move:"sweep",u:clamp(1-(e.attackT||0)/.24,0,1)};
     if(e.flash>0)return {move:"hurt",u:clamp(1-e.flash/.2,0,1)};
     if(!e.walking&&e.slamRecoverT>0)return {move:"exhausted",time:elapsed};

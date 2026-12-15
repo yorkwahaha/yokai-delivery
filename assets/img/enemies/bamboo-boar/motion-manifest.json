@@ -1,0 +1,681 @@
+{
+  "boss": "bamboo-boar",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 206,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "bambooCut": {
+      "master_sha256": "37694a71ccb1c7d9e95554d06aca7d1e92b650a778d7644298ae87b0e5f8187f",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "sha256": "95b8919ec2c3e76694fa124cafa1a4bee3a755df1e2902833086731be947a55d",
+          "bytes": 207630,
+          "alpha_bbox": [
+            128,
+            126,
+            639,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__neutral00.webp"
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 28,
+          "t": 1.167,
+          "sha256": "47fef424f166c9ace10bab7b98b65f51cceeef7882de04746ab4d17386884763",
+          "bytes": 210072,
+          "alpha_bbox": [
+            128,
+            126,
+            639,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__windup00.webp"
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "sha256": "36efd61fb9e7d50a1793e8f3af71eabb54d069929b071e4d239a0e77e8939b51",
+          "bytes": 199596,
+          "alpha_bbox": [
+            124,
+            129,
+            627,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__windup01.webp"
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 48,
+          "t": 2.0,
+          "sha256": "c5244b1fa20afd0485d95c7d04cd5eb9fb09cae4da779c8673cc98a69aada450",
+          "bytes": 193370,
+          "alpha_bbox": [
+            95,
+            143,
+            577,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__windup02.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 51,
+          "t": 2.125,
+          "sha256": "95b4628fb24355a05e8a9704c6a215b4aef5c3ef3e2d19086a04eab3ba93222e",
+          "bytes": 190920,
+          "alpha_bbox": [
+            85,
+            147,
+            575,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__active00.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 56,
+          "t": 2.333,
+          "sha256": "5fc2101fea76abc983ce5ed1de4c83f041e121e804cefea0b985ef74665e2a2a",
+          "bytes": 191492,
+          "alpha_bbox": [
+            82,
+            150,
+            573,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__active01.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 60,
+          "t": 2.5,
+          "sha256": "c8f3472ffd2df20a5cb5cdc2ec5929ef7a5641cc6532372ae763023d640bd934",
+          "bytes": 185884,
+          "alpha_bbox": [
+            88,
+            151,
+            573,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__active02.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "sha256": "7071b68ce97b30495bf7540ce00e35411518082d135e783ceb8db8abd70bf264",
+          "bytes": 187322,
+          "alpha_bbox": [
+            93,
+            155,
+            601,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__active03.webp"
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 85,
+          "t": 3.542,
+          "sha256": "d8ad490f771791993c64cad8b27ce88779727b0699d587d76a8547a5966da9f9",
+          "bytes": 209570,
+          "alpha_bbox": [
+            159,
+            139,
+            744,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__recovery00.webp"
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 97,
+          "t": 4.042,
+          "sha256": "6b6dd75c4cb47e3d0d136609ab8f510230b3e50a59939a87b7fe0c2d48d76ead",
+          "bytes": 212132,
+          "alpha_bbox": [
+            150,
+            137,
+            743,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooCut__recovery01.webp"
+        }
+      ]
+    },
+    "bambooShoots": {
+      "master_sha256": "8adc6a211df608fab67d36900cd51485eed76439c3703ede4fc5cb3160652d95",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "sha256": "15239aacd0833e094b2403dc0b6bad9a9c9ed669e5e5a5c906cf7a40eaa69406",
+          "bytes": 203114,
+          "alpha_bbox": [
+            128,
+            126,
+            639,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__neutral00.webp"
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 28,
+          "t": 1.167,
+          "sha256": "680c6e82724ccbb40ad3ad20ddfd76089eece6d11f059ae8a7be34e61476050d",
+          "bytes": 195006,
+          "alpha_bbox": [
+            114,
+            118,
+            610,
+            516
+          ],
+          "bottom_y": 516,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__windup00.webp"
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "sha256": "17cd338403a19ea641a3e771bafea3e7bcaae35fb47ae987fdcba4ca0793e95d",
+          "bytes": 196178,
+          "alpha_bbox": [
+            112,
+            123,
+            620,
+            516
+          ],
+          "bottom_y": 516,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__windup01.webp"
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "sha256": "cf1172d2246eee6b1e7601362ff407994e1d30a7641bc5b8bf5c71a2d2bebd3a",
+          "bytes": 185806,
+          "alpha_bbox": [
+            123,
+            145,
+            633,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__windup02.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 57,
+          "t": 2.375,
+          "sha256": "d6c4ea9ca153ac33e6df369d5f5a8813e514f6620f3a56fd968b3aa45e39d86d",
+          "bytes": 189566,
+          "alpha_bbox": [
+            123,
+            153,
+            633,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__active00.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 63,
+          "t": 2.625,
+          "sha256": "52de783e43fc38af3c03dc448d949c34bf0a6a819c6b4933a7251528a6d5e9d1",
+          "bytes": 190822,
+          "alpha_bbox": [
+            122,
+            155,
+            633,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__active01.webp"
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 67,
+          "t": 2.792,
+          "sha256": "4daad286162872307b0a15fa3d6a800b9b815dcbe3d1819868aed02df41c65d8",
+          "bytes": 190410,
+          "alpha_bbox": [
+            120,
+            154,
+            633,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__active02.webp"
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 75,
+          "t": 3.125,
+          "sha256": "40366b5a66158e63289aae50a60547db262f9d2e3af1cbeb7bc1e684dcbfa5dd",
+          "bytes": 191018,
+          "alpha_bbox": [
+            118,
+            152,
+            633,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__recovery00.webp"
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 102,
+          "t": 4.25,
+          "sha256": "8458c81ba0af9bf2d6ffa18fae02ffedf89cb65bc5f377a0c8e91df53c38eafa",
+          "bytes": 193304,
+          "alpha_bbox": [
+            119,
+            133,
+            620,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__bambooShoots__recovery01.webp"
+        }
+      ]
+    },
+    "death": {
+      "master_sha256": "734020b1761d0f451f17b6af1ac4c6a1846334e983fb44e3933f6b011948c06f",
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "sha256": "d131e894718aed317015818015670a19d9273ea9b5c400aaf65871e1cd3b47e5",
+          "bytes": 198772,
+          "alpha_bbox": [
+            121,
+            133,
+            630,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__death__collapse00.webp"
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 48,
+          "t": 2.0,
+          "sha256": "9879f82165753cae23b6ea6e2cd6b7a5b9120532f09aee43f92e29df447456b0",
+          "bytes": 198188,
+          "alpha_bbox": [
+            119,
+            140,
+            623,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__death__collapse01.webp"
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "sha256": "fc5c07556f05a2d8482fbba5b297a4773cfa4a3d41f799deaf5469316816e2b3",
+          "bytes": 198374,
+          "alpha_bbox": [
+            121,
+            154,
+            618,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__death__collapse02.webp"
+        },
+        {
+          "phase": "collapse",
+          "seq": 3,
+          "frame": 94,
+          "t": 3.917,
+          "sha256": "2fc05b9e7d43a1cdf8a1b92ff0ca60f89315c18407c0bbe36d3f6991a569acec",
+          "bytes": 170212,
+          "alpha_bbox": [
+            122,
+            216,
+            642,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false,
+          "file": "bamboo-boar__death__collapse03.webp"
+        },
+        {
+          "phase": "collapse",
+          "seq": 4,
+          "frame": 116,
+          "t": 4.833,
+          "sha256": "9e797003b1d8fa87ba47b8ef7f7c297d85e1036083c65f4876b47e28c4abd27b",
+          "bytes": 172880,
+          "alpha_bbox": [
+            120,
+            217,
+            642,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false,
+          "file": "bamboo-boar__death__collapse04.webp"
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "4fc6f29947a7d1746a6dc9b0d77fdf0d6b9ce07c64417714f50ac29c0146fede",
+      "frames": [
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "sha256": "c25827b90a7811dc22e1af6f5cfb87a641a692b5333b7e257e4e782eac2c3250",
+          "bytes": 206658,
+          "alpha_bbox": [
+            128,
+            126,
+            640,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__hurt__hurt00.webp"
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 47,
+          "t": 1.958,
+          "sha256": "e926d0f718c8db054a4fe19b27e0b51b8534dc48736f16e40eff7c121a8a45ed",
+          "bytes": 196346,
+          "alpha_bbox": [
+            94,
+            120,
+            583,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__hurt__hurt01.webp"
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 67,
+          "t": 2.792,
+          "sha256": "875cdf608f31df7b7b21f92be32f43468e9689385d58c41f18497fb91a13bb6f",
+          "bytes": 199698,
+          "alpha_bbox": [
+            89,
+            124,
+            585,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__hurt__recovery00.webp"
+        }
+      ]
+    },
+    "idle": {
+      "master_sha256": "31d99526f0628a4e38026916667a5f054b664ab616378c7991a88641224cbec9",
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "sha256": "44992c9ce46082bc4817f5b2ef8a4272aed613466a066cff4de6256e7345946f",
+          "bytes": 193668,
+          "alpha_bbox": [
+            134,
+            126,
+            638,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__idle__loop00.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "sha256": "21b7caabd55ef92392edad3af383a731b060cc9560bf05da8c230666870cec29",
+          "bytes": 189720,
+          "alpha_bbox": [
+            115,
+            128,
+            638,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__idle__loop01.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "sha256": "9b0c4c0a23c5fd53a18dbfe2ad90739ad75f8a6bdcce1001227c5f8b4b06ec68",
+          "bytes": 196716,
+          "alpha_bbox": [
+            116,
+            128,
+            635,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "file": "bamboo-boar__idle__loop02.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 92,
+          "t": 3.833,
+          "sha256": "43acad80f7e3f4733277718f6d6c370292eee30aea852ee8543fe552010a02f5",
+          "bytes": 203106,
+          "alpha_bbox": [
+            133,
+            126,
+            639,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__idle__loop03.webp"
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "ea23d3bc6f507d10197a1c5b3ad07504e4b592e7e7c65945b1863eb73113341b",
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "sha256": "12eef38d9c29e099b883e88b48e8d0816e4ac0cc9dc04481f5737c0344a127e1",
+          "bytes": 191340,
+          "alpha_bbox": [
+            133,
+            131,
+            641,
+            528
+          ],
+          "bottom_y": 528,
+          "touches_edge": false,
+          "file": "bamboo-boar__walk__loop00.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "sha256": "7d5fde65102ccb0ba3b12564d5b091c3fe9ca25f1517694babd79f40a5122cb0",
+          "bytes": 178984,
+          "alpha_bbox": [
+            121,
+            124,
+            633,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false,
+          "file": "bamboo-boar__walk__loop01.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "sha256": "fd9b9a86098417bc5c5c4908e77b8c506228bc8e0c7caaa605f0d653b71b91ff",
+          "bytes": 186230,
+          "alpha_bbox": [
+            133,
+            129,
+            639,
+            525
+          ],
+          "bottom_y": 525,
+          "touches_edge": false,
+          "file": "bamboo-boar__walk__loop02.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "sha256": "0522c0076c6707f3e4b0713aec9bf55ce041c96fb9917ecb9fe24c7874be39ee",
+          "bytes": 175584,
+          "alpha_bbox": [
+            121,
+            129,
+            634,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false,
+          "file": "bamboo-boar__walk__loop03.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "sha256": "2194b4a4a65a7491474543b5d409930e9cf4a0c66d7865b23044b51b7c77b044",
+          "bytes": 189588,
+          "alpha_bbox": [
+            133,
+            131,
+            641,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false,
+          "file": "bamboo-boar__walk__loop04.webp"
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 102,
+          "t": 4.25,
+          "sha256": "953ce7b42676b5f869c9b12eb43940148c407308e7883ce0b8358e2fcd9752f0",
+          "bytes": 175686,
+          "alpha_bbox": [
+            114,
+            127,
+            631,
+            522
+          ],
+          "bottom_y": 522,
+          "touches_edge": false,
+          "file": "bamboo-boar__walk__loop05.webp"
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "notes": "Frames from A10 local H3 clips; no per-frame resize; full canvas preserved. bambooCut v3 (in-profile thrust, seed 2026126601) replaces v1/v2 frontal-drift attempts; neutral/hurt-recovery staged frames unused by loader plan.",
+  "frame_count": 37,
+  "total_bytes": 7144962,
+  "excluded_frames": [],
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/bamboo-boar/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

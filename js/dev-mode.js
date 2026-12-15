@@ -233,6 +233,16 @@ function playerV3Motion(loc) {
   return p.getAll("playerV3").length === 1 && p.get("playerV3") === "1";
 }
 
+// Student-trial formal boss motion: the public classroom entry (no DEV
+// mode and no dev parameter at all) enables the nine trial-boss clips
+// from formal assets/img/enemies paths. Every DEV/lab route keeps its
+// existing exact gates, so DEV previews/A-B are unchanged and
+// sessionKey/isDevMode save isolation is never affected by this flag.
+function bossTrialFormalMotion(loc) {
+  if (!loc || isDevMode(loc)) return false;
+  return !searchParams(loc).has("dev");
+}
+
 function isShikigamiEnabled(loc) {
   return isStageLab(loc) || (!isFusionLab(loc) &&
     (usesStandardSkillPool(loc) || globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true));
@@ -483,6 +493,7 @@ const api = {
   isSakuraPlaytest,
   isBambooEnabled,
   playerV3Motion,
+  bossTrialFormalMotion,
   isShikigamiEnabled,
   sessionKey,
   acceptStage,

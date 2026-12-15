@@ -681,6 +681,38 @@
   const oniTest = window.DEV_MODE?.nightTownOniTest?.(window.location);
   const oniArmorTrial = window.DEV_MODE?.nightTownOniArmor?.(window.location);
   const unifiedLabEnabled = window.DEV_MODE?.isUniversalBossLab?.(window.location) === true;
+  // Student-trial formal route: the generic-basic contract (hold/no contact
+  // damage, one strike at windup expiry, damage 10) applies only to the
+  // nine trial bosses; all other formal bosses keep prior behaviour.
+  const FORMAL_TRIAL_BASIC_IDS = new Set(["tide-crab","shipwreck-princess","bamboo-boar","ink-bamboo-witch","kyoto-crossroads-boss","snow-mountain-lion","ferry-shore-lion","yomi-grave-samurai","yomi-word-soul-core"]);
+  const formalTrialBasicGate = window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true;
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-tide-crab-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-shipwreck-princess-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-bamboo-boar-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-ink-bamboo-witch-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-kyoto-crossroads-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-snow-bear-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-ferry-lion-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-yomi-grave-samurai-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
+  if (window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
+    import("./boss-yomi-word-soul-core-motion.js?v=20261215-nine-boss-1").then(() => 0).catch(() => {}); // formal: lazy via frame()
+  }
   const harborFinalPreview = !unifiedLabEnabled && window.DEV_MODE?.hd2dLabVersion?.(window.location)==='v07';
   let unifiedLabRun = null, unifiedLabView = null;
   let devBattleLedger = null, devStatusUpdate = null;
@@ -7326,10 +7358,19 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const silkSpeed = expansionSkills?.slow(e) ?? 1;
       if (silkSpeed < 1) curSpd = Math.min(curSpd, baseSpd * silkSpeed);
       let hazardHit = null, harborHitHazard = null;
+      let genericBasicResult = null, genericBasicHit = false;
       let harborSidestep = false;
       let oniFinishingCast = false;
       const sealedBoss = e.type === "boss" && e.shield;
       const sealedGeneric = sealedBoss && e !== closeOni;
+      // Formal student-trial generic basic: nine trial bosses only. Sealed
+      // bosses keep sealedBasic, the approved oni route keeps theirs, and
+      // clones/summons/dying never strike. Ordinary mobs are untouched.
+      const genericBasicEligible = formalTrialBasicGate && FORMAL_TRIAL_BASIC_IDS.has(e.trialBoss?.id) && e.type === "boss" && !sealedBoss &&
+        !(e.umibozu && e.final) && !(oniCombat?.supports(e)) &&
+        !e.isClone && !e.clone && !e.isSummon && !e.summon && !e.dying && e.hp > 0 &&
+        !!window.BOSS_BASIC_ATTACK;
+      const genericFoot = (STAGE.id === "night-town" || STAGE.id === "sakura-pass") ? 44/tiltK() : 0;
       if(sealedBoss){
         if(e.hazard && (sealedGeneric || e.hazard.kind!=="oniBasic"))delete e.hazard;
         if(e===closeOni)e.sealedBasicEnabled=true;
@@ -7627,7 +7668,28 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const moveRadius = routeBoss ? 52 : 16;
       const streetAim = routeLayout?.chasePoint?.(e, aim, WORLD_STATE.chunkWidth, WORLD_STATE.chunkHeight, moveRadius);
       const turning = !!streetAim && streetAim !== aim;
-      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast || (sealedGeneric && e.sealedBasicT>0));
+      if (genericBasicEligible && !knocked) {
+        const basicBusy = !!e.hazard || harborSidestep || oniFinishingCast || revealing || knocked ||
+          surgeWarningT > 0 || confusedWander || e.freezeT > 0;
+        genericBasicResult = window.BOSS_BASIC_ATTACK.step(e, P, dt, {
+          footOffset: genericFoot, busy: basicBusy,
+          lineBlocked: blocked(P.x, P.y, 6, e.x, e.y + genericFoot)
+        });
+        if (genericBasicResult.started || genericBasicResult.phase === "windup" || genericBasicResult.phase === "recovery") {
+          e.pose = "attack";
+          e.attackT = Math.max(e.attackT || 0, e.genericBasic?.t || 0);
+          if (genericBasicResult.phase === "windup") e.faceAng = e.genericBasic.lockAng;
+        } else if (!e.hazard && e.pose === "attack") e.pose = "idle";
+        if (genericBasicResult.hit && aim === P) genericBasicHit = true;
+        // Publish the strike visual phase for candidate motion modules
+        // (boss *-motion.js select). Hazard/rush own the pose.
+        e.genericBasicVisual = (!e.hazard && !bambooMotion?.rush && !knocked)
+          ? window.BOSS_BASIC_ATTACK.visualFor(e) : null;
+      }
+      if (knocked || e.hazard) e.genericBasicVisual = null;
+      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast ||
+        (sealedGeneric && e.sealedBasicT>0) ||
+        (genericBasicEligible && genericBasicResult?.holding));
       const shiomeHold = e.type === "shiome" && e.hazard && e.hazard.phase !== "recover";
 
       // 所有怪物逼近玩家（加入建築物碰撞障礙滑移）
@@ -7655,11 +7717,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           !bossBusy && !knocked && !drawnByWind && !surgeWarningT && pursuitSpeed > 0) {
         let route = oniRoutes.get(e);
         if (!route) { route = pursuit.create(); oniRoutes.set(e,route); }
-        const footOffset=originalOniRoute?oniFootOffset:
+        const footOffset=originalOniRoute?oniFootOffset:genericBasicEligible?genericFoot:
           sealedGeneric&&(STAGE.id==="night-town"||STAGE.id==="sakura-pass")?44/tiltK():0;
-        const engage=originalOniRoute?oniCombat.engage:44;
+        const genericProfile = genericBasicEligible ? window.BOSS_BASIC_ATTACK.profile(e) : null;
+        const engage=originalOniRoute?oniCombat.engage:genericProfile?genericProfile.hold:44;
         smartChase = route.next(e,P,elapsed,{radius:moveRadius,footOffset,
-          engage,holdRange:originalOniRoute?oniCombat.resumeChase:engage,solids,bounds:runBounds,strikeBlocked:blocked});
+          engage,holdRange:originalOniRoute?oniCombat.resumeChase:genericProfile?genericProfile.resume:engage,solids,bounds:runBounds,strikeBlocked:blocked});
       }
       const waypoint = smartChase?.point;
       const chaseAim = waypoint ?? bambooMotion?.aim ?? streetAim ?? aim;
@@ -7673,6 +7736,13 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         step = gap < 0 && !turning ? Math.max(gap,-Math.min(110,pursuitSpeed)*dt) : Math.min(step,Math.max(0,gap));
       }
       if(sealedGeneric && waypoint===undefined && !bossBusy && !knocked && !drawnByWind && !turning) step=d<40 ? -Math.min(60*dt,62-d) : Math.min(step,Math.max(0,d-62));
+      // Generic bosses hold at engage range instead of chasing to the
+      // player point (the jitter/overlap source). The clamp caps the
+      // step by distance-to-player on every route (direct or waypoint);
+      // a wall-blocked line keeps existing waypoint pathing untouched.
+      if (genericBasicEligible && genericBasicResult && !knocked && !drawnByWind && !bambooMotion?.rush)
+        step = window.BOSS_BASIC_ATTACK.clampStep(e, step, dt, { p: P, footOffset: genericFoot,
+          lineBlocked: blocked(P.x, P.y, 6, e.x, e.y + genericFoot) });
       const stepX = ((dx || (d === 1 && !dy ? 1 : 0)) / d) * step;
       const stepY = (dy / d) * step;
       const oldX = e.x, oldY = e.y;
@@ -7724,7 +7794,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       if (e.final) oniMotion?.advanceGait(e,e.x-oldX,e.y-oldY,dt,
         knocked || revealing || drawnByWind || surgeWarningT > 0);
-      if (separate && !sealedBoss && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold)
+      if (separate && !sealedBoss && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold &&
+          !(genericBasicEligible && genericBasicResult?.holding))
         separate(e,P,blocked,dt,(drawnByWind ? .50 : 1)*silkSpeed);
       e.walking = !knocked && !revealing && (e.x !== oldX || e.y !== oldY || harborSidestep);
       // 真移動方向記錄：移動時更新 faceAng，停止/凍結/暫停/擊退/揭露不轉向
@@ -7793,8 +7864,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         hurt(confuseAim,e.type==="tank"?10:5,false,false,"ink_confusion");
       }
       e.confuseStrikeCd=Math.max(0,(e.confuseStrikeCd||0)-dt);
+      // The generic basic strike lands only as the explicit generic-basic
+      // hit above; standing contact on this route deals none.
+      if (genericBasicHit && !hazardHit) hazardHit = { kind: "generic-basic", damage: 10 };
       if (!revealing && (hazardHit || (aim === P && !bossBusy && Math.hypot(P.x - e.x, P.y - e.y) < hitRadius &&
-          !sealedBoss && !oniCombat?.supports(e)))) {
+           !sealedBoss && !genericBasicEligible && !oniCombat?.supports(e)))) {
         e.attackT = 0.24;
         // Capped +10% applies only to signposted Boss water spells in rain-port.
         const heavyWater=STAGE.id==="rain-port" && e.type==="boss"
@@ -10125,15 +10199,117 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const boss=e.type==="boss", r=boss?52:28;
         const foot=actor.y-e.y,anchor=e.y+foot/tiltK();
         if(!e.harborHidden)spatial.shadow(e.x,anchor,r,r*.4,.33);
+        const sealDetail=()=>{ if(e.shield&&!e.dying) local("boss-detail",pass.actor,e,e.x,e.y,actor.y,[-145,-186,290,255],()=>upright(e.x,e.y,()=>{ctx.globalAlpha*=e.vanish??1;RENDERER.drawBossSeal(e,elapsed);})); };
         const harborPose=boss&&window.HARBOR_BOSS_MOTION?.frame(e,elapsed);
-        if(harborPose&&!e.shield&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+        if(harborPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
           const {img,col,row,size,ax,ay}=harborPose;
           const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
           const mirror=facing?-1:1;
           const poseFoot=harborPose.move==="stalk"?0:foot;
-          spatial.sprite(e,e.x,e.y,actor.y,img,{dx:mirror===1?-ax:ax-size,dy:poseFoot-ay,dw:size,dh:size,
+          spatial.sprite(e,e.x,e.y,actor.y,img,{dx:-ax,dy:poseFoot-ay,dw:size,dh:size,
             u:col*.5,v:row*.25,uw:.5,vh:.25},
             {kind:"boss",phase:harborPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const tidePose=boss&&window.TIDE_CRAB_MOTION?.frame(e,elapsed);
+        if(tidePose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          // Source faces right; mirror the harbor box convention (UV flip + anchor-exact dx).
+          const tbox=window.TIDE_CRAB_MOTION.box(tidePose,e.trialBoss?.height||208,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,tidePose.img,
+            {dx:tbox.dx,dy:tbox.dy,dw:tbox.dw,dh:tbox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:tidePose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const princessPose=boss&&window.SHIPWRECK_PRINCESS_MOTION?.frame(e,elapsed);
+        if(princessPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const pbox=window.SHIPWRECK_PRINCESS_MOTION.box(princessPose,e.trialBoss?.height||155,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,princessPose.img,
+            {dx:pbox.dx,dy:pbox.dy,dw:pbox.dw,dh:pbox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:princessPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const boarPose=boss&&window.BAMBOO_BOAR_MOTION?.frame(e,elapsed);
+        if(boarPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const bbox2=window.BAMBOO_BOAR_MOTION.box(boarPose,e.trialBoss?.height||206,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,boarPose.img,
+            {dx:bbox2.dx,dy:bbox2.dy,dw:bbox2.dw,dh:bbox2.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:boarPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const witchPose=boss&&window.INK_BAMBOO_WITCH_MOTION?.frame(e,elapsed);
+        if(witchPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const wbox=window.INK_BAMBOO_WITCH_MOTION.box(witchPose,e.trialBoss?.height||147,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,witchPose.img,
+            {dx:wbox.dx,dy:wbox.dy,dw:wbox.dw,dh:wbox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:witchPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const spiderPose=boss&&window.KYOTO_CROSSROADS_MOTION?.frame(e,elapsed);
+        if(spiderPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const sbox=window.KYOTO_CROSSROADS_MOTION.box(spiderPose,e.trialBoss?.height||219,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,spiderPose.img,
+            {dx:sbox.dx,dy:sbox.dy,dw:sbox.dw,dh:sbox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:spiderPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const bearPose=boss&&window.SNOW_BEAR_MOTION?.frame(e,elapsed);
+        if(bearPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const bbox3=window.SNOW_BEAR_MOTION.box(bearPose,e.trialBoss?.height||259,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,bearPose.img,
+            {dx:bbox3.dx,dy:bbox3.dy,dw:bbox3.dw,dh:bbox3.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:bearPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const lionPose=boss&&window.FERRY_LION_MOTION?.frame(e,elapsed);
+        if(lionPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const lbox=window.FERRY_LION_MOTION.box(lionPose,240,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,lionPose.img,
+            {dx:lbox.dx,dy:lbox.dy,dw:lbox.dw,dh:lbox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:lionPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const samuraiPose=boss&&window.YOMI_GRAVE_SAMURAI_MOTION?.frame(e,elapsed);
+        if(samuraiPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const sabox=window.YOMI_GRAVE_SAMURAI_MOTION.box(samuraiPose,e.trialBoss?.height||154,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,samuraiPose.img,
+            {dx:sabox.dx,dy:sabox.dy,dw:sabox.dw,dh:sabox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:samuraiPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
+          continue;
+        }
+        const lordPose=boss&&window.YOMI_WORD_SOUL_CORE_MOTION?.frame(e,elapsed);
+        if(lordPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+          const lobox=window.YOMI_WORD_SOUL_CORE_MOTION.box(lordPose,e.trialBoss?.height||184,foot);
+          const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+          const mirror=facing?1:-1;
+          spatial.sprite(e,e.x,e.y,actor.y,lordPose.img,
+            {dx:lobox.dx,dy:lobox.dy,dw:lobox.dw,dh:lobox.dh,u:0,v:0,uw:1,vh:1},
+            {kind:"boss",phase:lordPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          sealDetail();
           continue;
         }
         const pilot=window.NIGHT_TOWN_BOSS_MOTION;

@@ -1,0 +1,465 @@
+{
+  "boss": "kyoto-crossroads-boss",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 219,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "idle": {
+      "master_sha256": "2c0b1ec115f7495a68de7b9a64b687f1b375e51baa2a76fb6bc9539e7d1f4051",
+      "seed": 2026187920,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 17,
+          "t": 0.708,
+          "file": "kyoto-crossroads-boss__idle__loop00.webp",
+          "sha256": "4b4f446712e54331829986a7444159736e64591df6eea71030608d0e1e4c9851",
+          "bytes": 241982,
+          "alpha_bbox": [
+            97,
+            89,
+            671,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "kyoto-crossroads-boss__idle__loop01.webp",
+          "sha256": "d494a752adc9f0de245443458d1f55d2e0bb18c1122ebdb249858855c105790d",
+          "bytes": 235618,
+          "alpha_bbox": [
+            95,
+            99,
+            673,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "kyoto-crossroads-boss__idle__loop02.webp",
+          "sha256": "c652e6dac311655b707c85d8075986c78e431c747f847266ee68c884a01eae07",
+          "bytes": 250792,
+          "alpha_bbox": [
+            97,
+            91,
+            671,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 88,
+          "t": 3.667,
+          "file": "kyoto-crossroads-boss__idle__loop03.webp",
+          "sha256": "0b62abbbb3cebc6fd55287db63010ee2d19b12dd7c123a876a06d2be7caf3112",
+          "bytes": 243932,
+          "alpha_bbox": [
+            95,
+            89,
+            673,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "8b650b1725899cf4377f686c6550e705305397d3a92c01b739aa339c4122a8b7",
+      "seed": 2026195839,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "kyoto-crossroads-boss__walk__loop00.webp",
+          "sha256": "8aee2461c4bfc753fc6f6885ca2cd467e58b018845080754cbdc5c9bc1670d4a",
+          "bytes": 238544,
+          "alpha_bbox": [
+            81,
+            100,
+            695,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "kyoto-crossroads-boss__walk__loop01.webp",
+          "sha256": "e01665d47a6aa5dd25ef805cd1216db7944df29911d53d50de93f87730283892",
+          "bytes": 222728,
+          "alpha_bbox": [
+            59,
+            95,
+            699,
+            541
+          ],
+          "bottom_y": 541,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "kyoto-crossroads-boss__walk__loop02.webp",
+          "sha256": "f05837ce664829a3a3bbe3adadc4a8666e338bbcf8a1064206ad681cadc34227",
+          "bytes": 237230,
+          "alpha_bbox": [
+            88,
+            98,
+            655,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "kyoto-crossroads-boss__walk__loop03.webp",
+          "sha256": "9bc164612823435e872f294fb28c265b25f05aec337455fd0b32e15fccc21fdd",
+          "bytes": 230390,
+          "alpha_bbox": [
+            83,
+            99,
+            697,
+            523
+          ],
+          "bottom_y": 523,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "file": "kyoto-crossroads-boss__walk__loop04.webp",
+          "sha256": "7b81ccb2eb9e58c755aac1473c1200b9c2f29eca8d4335036785c30d638522d5",
+          "bytes": 222484,
+          "alpha_bbox": [
+            66,
+            100,
+            696,
+            518
+          ],
+          "bottom_y": 518,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 111,
+          "t": 4.625,
+          "file": "kyoto-crossroads-boss__walk__loop05.webp",
+          "sha256": "7bf5d1cf0d20fff033e913ba1aafe5270b3a38276e7a859e945fe1192ad9c9ee",
+          "bytes": 240744,
+          "alpha_bbox": [
+            95,
+            95,
+            673,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        }
+      ]
+    },
+    "crossing": {
+      "master_sha256": "df684b31a10691b9996a61f2784d19b51223c91f63cc1d9fde6a16d5fe877640",
+      "seed": 2026180001,
+      "frames": [
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 25,
+          "t": 1.042,
+          "file": "kyoto-crossroads-boss__crossing__windup00.webp",
+          "sha256": "4b3b98b85c635c74f0a45acb5bb703fab087892ad4a13fd68c6d1ff14fab3e2e",
+          "bytes": 243122,
+          "alpha_bbox": [
+            96,
+            103,
+            669,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "kyoto-crossroads-boss__crossing__windup01.webp",
+          "sha256": "4f830e45b49fb6ca29173e28594a2498cea06072138656e11febb7ce02fba5a4",
+          "bytes": 225346,
+          "alpha_bbox": [
+            92,
+            10,
+            654,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "kyoto-crossroads-boss__crossing__windup02.webp",
+          "sha256": "bb47341756b2d0a45d7225d56d5f728e4292ddfe5562c50ab5265d9b69e40ac8",
+          "bytes": 235184,
+          "alpha_bbox": [
+            71,
+            52,
+            704,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 59,
+          "t": 2.458,
+          "file": "kyoto-crossroads-boss__crossing__active00.webp",
+          "sha256": "0601d4c12c1fb6d65dda36b5f1dc3674dfe5ad16f4b2086de62d5cec56c68877",
+          "bytes": 227106,
+          "alpha_bbox": [
+            85,
+            5,
+            645,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 84,
+          "t": 3.5,
+          "file": "kyoto-crossroads-boss__crossing__active02.webp",
+          "sha256": "f3db3196735bb38531bb483b47b9db4f2a373d833dc14561c348dd0e8a5fb37c",
+          "bytes": 260008,
+          "alpha_bbox": [
+            95,
+            74,
+            674,
+            562
+          ],
+          "bottom_y": 562,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 93,
+          "t": 3.875,
+          "file": "kyoto-crossroads-boss__crossing__recovery00.webp",
+          "sha256": "c8de494cb9ab61fa48e25e3ed3d989e959abc10e9c5b6b50f9c82a4680102094",
+          "bytes": 260774,
+          "alpha_bbox": [
+            95,
+            77,
+            674,
+            557
+          ],
+          "bottom_y": 557,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 108,
+          "t": 4.5,
+          "file": "kyoto-crossroads-boss__crossing__recovery01.webp",
+          "sha256": "cb7041871b3315818c45e3b8e23ffeaedf1daa69c10b8debfbbefe5697650081",
+          "bytes": 246610,
+          "alpha_bbox": [
+            95,
+            95,
+            673,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "99a270d5a60290ce051ad5f4b9e05de35846bceaae749d3ac584ddc6fcba6afa",
+      "seed": 2026203758,
+      "frames": [
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 32,
+          "t": 1.333,
+          "file": "kyoto-crossroads-boss__hurt__hurt00.webp",
+          "sha256": "ec664c891894003769c2f8b447672413e5354198609e000cae890aee0d737c6b",
+          "bytes": 223414,
+          "alpha_bbox": [
+            99,
+            127,
+            670,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false,
+          "source": "hurt-repick from same master (receipts/hurt-repick.json)"
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 36,
+          "t": 1.5,
+          "file": "kyoto-crossroads-boss__hurt__hurt01.webp",
+          "sha256": "fd48b7eb4aa40ba1745630c76bd26e1699738478ab5c337e5aaad1df26770347",
+          "bytes": 217208,
+          "alpha_bbox": [
+            33,
+            58,
+            687,
+            494
+          ],
+          "bottom_y": 494,
+          "touches_edge": false,
+          "source": "hurt-repick from same master (receipts/hurt-repick.json)"
+        }
+      ]
+    },
+    "death": {
+      "master_sha256": "69906a3ada8700946894a76b0eec4ea969889080f88154b2a474e68c1e8b53de",
+      "seed": 2026211677,
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "kyoto-crossroads-boss__death__collapse00.webp",
+          "sha256": "65996c6cc4972bb2b942aee683931587cb437311f20be1ca9c2970d56051bb79",
+          "bytes": 239158,
+          "alpha_bbox": [
+            93,
+            105,
+            676,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "kyoto-crossroads-boss__death__collapse01.webp",
+          "sha256": "58cd118b33bace3ab226e06bdc461308483cb1bf87a5a2ca06afd076dba17287",
+          "bytes": 233016,
+          "alpha_bbox": [
+            90,
+            120,
+            681,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "kyoto-crossroads-boss__death__collapse02.webp",
+          "sha256": "c9c87e595a0a8eedadd9fe0208e1e399cc1c323ce2c540a7935669cf17bfb95c",
+          "bytes": 198382,
+          "alpha_bbox": [
+            21,
+            185,
+            731,
+            542
+          ],
+          "bottom_y": 542,
+          "touches_edge": false
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "excluded_frames": [
+    {
+      "clip": "crossing",
+      "file": "kyoto-crossroads-boss__crossing__neutral00.webp",
+      "reason": "staged neutral not in loader plan (idle covers neutral)"
+    },
+    {
+      "clip": "crossing",
+      "file": "kyoto-crossroads-boss__crossing__active01.webp",
+      "reason": "agent review: top-down abdomen drift vs approved three-quarter visual; excluded from loader plan, master/frame retained as evidence"
+    },
+    {
+      "clip": "hurt",
+      "file": "kyoto-crossroads-boss__hurt__neutral00.webp",
+      "reason": "staged neutral not in loader plan (idle covers neutral)"
+    },
+    {
+      "clip": "hurt",
+      "file": "kyoto-crossroads-boss__hurt__hurt01.webp (slice08 extract frame51)",
+      "reason": "alpha bbox x=0 touches edge; replaced by hurt-repick frame36 from same master (margin 33)"
+    },
+    {
+      "clip": "hurt",
+      "file": "kyoto-crossroads-boss__hurt__recovery00.webp (slice08 extract frame68)",
+      "reason": "alpha bbox x=7 (margin too small); not in loader plan"
+    },
+    {
+      "clip": "death",
+      "file": "kyoto-crossroads-boss__death__collapse03.webp",
+      "reason": "alpha bbox x=0 touches edge/crop; excluded, death plan ends at collapse02"
+    },
+    {
+      "clip": "death",
+      "file": "kyoto-crossroads-boss__death__collapse04.webp",
+      "reason": "alpha bbox x=0 touches edge/crop; excluded, death plan ends at collapse02"
+    }
+  ],
+  "notes": "Frames from A11 slice08 local H3 clips (see scratch receipts; slice08 simple manifest backed up as receipts/motion-manifest-slice08-simple.json; per-clip subdir copies retained). Hurt frames re-picked from the same hurt master (frames 32/36) to clear edge margins - no regeneration. Full 768x576 canvas preserved; no per-frame resize; feet/bottom_y alignment only. Agent-review gaps retained for player: crossing active01 excluded (top-down drift), death collapse02 sprawl wider than neutral. Player review pending.",
+  "frame_count": 22,
+  "total_bytes": 5173772,
+  "loader_plan_frames": 22,
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/kyoto-crossroads-boss/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

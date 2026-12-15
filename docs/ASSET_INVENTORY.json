@@ -1643,11 +1643,11 @@
     }
   ],
   "totals": {
-    "files": 1661,
+    "files": 1981,
     "by_status": {
-      "trial_pending_review": 763,
+      "trial_pending_review": 785,
       "canonical": 496,
-      "legacy_unmigrated": 286,
+      "legacy_unmigrated": 584,
       "legacy_review_required": 41,
       "legacy_source_pending_renderer": 47,
       "legacy_alias_active": 28
@@ -6125,6 +6125,192 @@
       "sha256": "7596a9e00c1841f916e1bc586971784f22dd493ce3fa98896d39d5095f24c393"
     },
     {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 190920,
+      "sha256": "95b4628fb24355a05e8a9704c6a215b4aef5c3ef3e2d19086a04eab3ba93222e"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191492,
+      "sha256": "5fc2101fea76abc983ce5ed1de4c83f041e121e804cefea0b985ef74665e2a2a"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 185884,
+      "sha256": "c8f3472ffd2df20a5cb5cdc2ec5929ef7a5641cc6532372ae763023d640bd934"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__active03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 187322,
+      "sha256": "7071b68ce97b30495bf7540ce00e35411518082d135e783ceb8db8abd70bf264"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 207630,
+      "sha256": "95b8919ec2c3e76694fa124cafa1a4bee3a755df1e2902833086731be947a55d"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 209570,
+      "sha256": "d8ad490f771791993c64cad8b27ce88779727b0699d587d76a8547a5966da9f9"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 212132,
+      "sha256": "6b6dd75c4cb47e3d0d136609ab8f510230b3e50a59939a87b7fe0c2d48d76ead"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 210072,
+      "sha256": "47fef424f166c9ace10bab7b98b65f51cceeef7882de04746ab4d17386884763"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 199596,
+      "sha256": "36efd61fb9e7d50a1793e8f3af71eabb54d069929b071e4d239a0e77e8939b51"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooCut__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 193370,
+      "sha256": "c5244b1fa20afd0485d95c7d04cd5eb9fb09cae4da779c8673cc98a69aada450"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 189566,
+      "sha256": "d6c4ea9ca153ac33e6df369d5f5a8813e514f6620f3a56fd968b3aa45e39d86d"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 190822,
+      "sha256": "52de783e43fc38af3c03dc448d949c34bf0a6a819c6b4933a7251528a6d5e9d1"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 190410,
+      "sha256": "4daad286162872307b0a15fa3d6a800b9b815dcbe3d1819868aed02df41c65d8"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 203114,
+      "sha256": "15239aacd0833e094b2403dc0b6bad9a9c9ed669e5e5a5c906cf7a40eaa69406"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191018,
+      "sha256": "40366b5a66158e63289aae50a60547db262f9d2e3af1cbeb7bc1e684dcbfa5dd"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 193304,
+      "sha256": "8458c81ba0af9bf2d6ffa18fae02ffedf89cb65bc5f377a0c8e91df53c38eafa"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 195006,
+      "sha256": "680c6e82724ccbb40ad3ad20ddfd76089eece6d11f059ae8a7be34e61476050d"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 196178,
+      "sha256": "17cd338403a19ea641a3e771bafea3e7bcaae35fb47ae987fdcba4ca0793e95d"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__bambooShoots__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 185806,
+      "sha256": "cf1172d2246eee6b1e7601362ff407994e1d30a7641bc5b8bf5c71a2d2bebd3a"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 198772,
+      "sha256": "d131e894718aed317015818015670a19d9273ea9b5c400aaf65871e1cd3b47e5"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 198188,
+      "sha256": "9879f82165753cae23b6ea6e2cd6b7a5b9120532f09aee43f92e29df447456b0"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 198374,
+      "sha256": "fc5c07556f05a2d8482fbba5b297a4773cfa4a3d41f799deaf5469316816e2b3"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 170212,
+      "sha256": "2fc05b9e7d43a1cdf8a1b92ff0ca60f89315c18407c0bbe36d3f6991a569acec"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 172880,
+      "sha256": "9e797003b1d8fa87ba47b8ef7f7c297d85e1036083c65f4876b47e28c4abd27b"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 206658,
+      "sha256": "c25827b90a7811dc22e1af6f5cfb87a641a692b5333b7e257e4e782eac2c3250"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 196346,
+      "sha256": "e926d0f718c8db054a4fe19b27e0b51b8534dc48736f16e40eff7c121a8a45ed"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__hurt__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 199698,
+      "sha256": "875cdf608f31df7b7b21f92be32f43468e9689385d58c41f18497fb91a13bb6f"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 193668,
+      "sha256": "44992c9ce46082bc4817f5b2ef8a4272aed613466a066cff4de6256e7345946f"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 189720,
+      "sha256": "21b7caabd55ef92392edad3af383a731b060cc9560bf05da8c230666870cec29"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 196716,
+      "sha256": "9b0c4c0a23c5fd53a18dbfe2ad90739ad75f8a6bdcce1001227c5f8b4b06ec68"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 203106,
+      "sha256": "43acad80f7e3f4733277718f6d6c370292eee30aea852ee8543fe552010a02f5"
+    },
+    {
       "path": "assets/img/enemies/bamboo-boar/bamboo-boar__sprite__attack.webp",
       "status": "trial_pending_review",
       "bytes": 70536,
@@ -6135,6 +6321,42 @@
       "status": "trial_pending_review",
       "bytes": 70030,
       "sha256": "4e54f18c57d70258010688ddd237d7799c3186b75ac1e069ab955ba891859c7d"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191340,
+      "sha256": "12eef38d9c29e099b883e88b48e8d0816e4ac0cc9dc04481f5737c0344a127e1"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 178984,
+      "sha256": "7d5fde65102ccb0ba3b12564d5b091c3fe9ca25f1517694babd79f40a5122cb0"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 186230,
+      "sha256": "fd9b9a86098417bc5c5c4908e77b8c506228bc8e0c7caaa605f0d653b71b91ff"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175584,
+      "sha256": "0522c0076c6707f3e4b0713aec9bf55ce041c96fb9917ecb9fe24c7874be39ee"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 189588,
+      "sha256": "2194b4a4a65a7491474543b5d409930e9cf4a0c66d7865b23044b51b7c77b044"
+    },
+    {
+      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175686,
+      "sha256": "953ce7b42676b5f869c9b12eb43940148c407308e7883ce0b8358e2fcd9752f0"
     },
     {
       "path": "assets/img/enemies/bamboo-hat-imp/bamboo-hat-imp__sprite__attack.webp",
@@ -6359,6 +6581,120 @@
       "sha256": "d2b786090bd4a1adea918ea7464b5a764283d52c48519c9b16b2a7ace31519f3"
     },
     {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191786,
+      "sha256": "8e2e1da6f5c93c6cdd359ff71bc78e4c1954c245a544722e6664339fadf2316f"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 181456,
+      "sha256": "aebb538fc1a688e527c97a3ff1ab839fc444c196079d3db54375b9ce5aa0cb6a"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 179094,
+      "sha256": "3220ec246ddd9f007b49bfe23c14b147960d10f25eac03b23241958bd7152815"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 153058,
+      "sha256": "f8e8b89e5c91dbd6410ca45a98b9fbfe717495add9f5f453182f7bb1982b03a6"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 161566,
+      "sha256": "77e484cd7b2f2e8d1448c95fa852d0aa556b518b4b71bf352f88b8117e663950"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 177690,
+      "sha256": "3d751cfd5e2bde9ee5adff8cef0c2115e250d3279cf8dc27dc039aca31beef3b"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 183540,
+      "sha256": "17913ee3e420fe7dd1d1b59cbe2345a4b8b55bcf3305c2635e1317a92cb33ce7"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191188,
+      "sha256": "023d6b3e99574d2210ee3084056e27563b6d18d292d50446cfb36ca5a513eb92"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191160,
+      "sha256": "f6f7d318bea5cc4be7bc3e7d2c85d0482d064aa0afb390a4937cfcd40233fc8f"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 188992,
+      "sha256": "b6831bb7a111e3d3a236d9bac48b71fd6ce651620c34962695ce7ac2c13ed02a"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 192976,
+      "sha256": "e09750ea724e2ed548be7e9cb7af64a20d3e657870280395ce815c8f48652f61"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 164056,
+      "sha256": "0cbc5004262162535ab12a06278622b6e12057d4c65d38d3f80db4b2d604492f"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 177890,
+      "sha256": "d59f2cdae4cc1e4c8ed3d63b57c92499b05cbfbe7e5f8315cd134307d5fac507"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 168948,
+      "sha256": "d4b26ef121039bbe43f22fa8af3926bb66388e685b3633a43d510f4e0f536f7a"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 184588,
+      "sha256": "e2fb17f4516b0714328cffb91566a29464aa62b46dbfc9880cbb61bb054c3150"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 192148,
+      "sha256": "0584a39543ed0ae0308309fe679da832131d8e8f36b63c3e56ec1f3ba4340916"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 167886,
+      "sha256": "ae809eb4092323f5f53d724fed94a46812f7f92380415f910e93fcd8836b9ccc"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 159394,
+      "sha256": "7514f9ddc9edf562c5e689c2e4fdb5a958af0cba27307d69817611d9ff98dc1a"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__soulSplash__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 168888,
+      "sha256": "f8f7d9108508319cdafc47708389f660e0a91d7697af2e8ecfd7247a3b0a36a0"
+    },
+    {
       "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__sprite__action.webp",
       "status": "trial_pending_review",
       "bytes": 52012,
@@ -6375,6 +6711,42 @@
       "status": "trial_pending_review",
       "bytes": 43294,
       "sha256": "93db887b9da3af15cb38e1c3b45e21c26077d2471aa155985d63b66c65c97284"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 185236,
+      "sha256": "97b961cdc579bec0613f4244d1651fd9f8dc54a1157b5e25401edf917c3358ff"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 178226,
+      "sha256": "73dcecdc4ef1f30f0f503784b1156d2ac1a77d35f650100a46454cd4e1316cc5"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 182080,
+      "sha256": "2beb50246395c1f0efdca72ba1826015ed7679671f780a91ebd16f87c74fb3e5"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 180674,
+      "sha256": "9139e2bad7925d4b6fa0e706b60a5803dbb409f717cdd0f82c378bf563dfd2cb"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 180818,
+      "sha256": "87684d38989e461ec467df1f2be8f5e075f4acc77dcba3029fbd42ab15c72fba"
+    },
+    {
+      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 182930,
+      "sha256": "bd38403b743e318753ea98673d866d8cacf467492bf49b7e8126e0cf8a43f504"
     },
     {
       "path": "assets/img/enemies/flying-fish-kid/flying-fish-kid__sprite__attack.webp",
@@ -6527,6 +6899,246 @@
       "sha256": "ac14b6b2e15554e06441a7b866c869e2838030d4f83b090fff3d50430b8a033e"
     },
     {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 146530,
+      "sha256": "da7c12f19667e89b16bdd8ca34dff9cdbfecaa5426d78d619d44a40fb69dc1d0"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 146424,
+      "sha256": "4d157479123dba597f6cd525d64d4373c1a171408bb5eb391de35890d8f6bb0d"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 142906,
+      "sha256": "ae4e80ca1dc91189110a1a85710468fa1755ae06a0539fb32724f27c5939273b"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__active03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 170222,
+      "sha256": "a1f6fe874e91536dbe070941ace15f47ecb2e5c0bc6a3e5685ad822ad65ca60e"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 180622,
+      "sha256": "b74e1cf71b9b8b2b32b1b76fd27d552e1d7c93ba61db1e62d2c3df59205ff39e"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 188690,
+      "sha256": "91d91be0bbdfbf5562a23f251057886ed8adaada656b222b4c898524ea18d63b"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 166008,
+      "sha256": "651eebb973945c9a12290ac7549a54705422a20b078ac87a1c722faf6e412d30"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 170246,
+      "sha256": "a03ebab67738349ff7489a1afffcd3ea3d329991730d4eb9a2b19facf1dad07f"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 161292,
+      "sha256": "2aed8f461373995cdd89c2f81796617bb19133013ad55729f78b0800ee7d3872"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooCut__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 147218,
+      "sha256": "06e32773b7088e1aaa78c24b03e06cc5c3b17053cbe7c0739e5ec72d082675aa"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 164122,
+      "sha256": "1b01655875ed2aef222a969d05bb46460f7b4ba30a9ce67a3966ed62698ede45"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 170204,
+      "sha256": "5d24c9fddb54d2f0715bd9dc93462666d8c8e0a9acf39e32458ac9b567ee016f"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 151586,
+      "sha256": "0a57ff1810070d4590f204511e32545eb6d6d15fde9f8373a57f212321f01dfd"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 180364,
+      "sha256": "6b8c45ea1fc611488f0b1dde9a4e163ca5e86bd7de0fbfa825bd65278193488e"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 162774,
+      "sha256": "9a4731b93b51f5e4b086ef471a1a2aed7e2c1c4126a14addb986a8f90d138fa6"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 165342,
+      "sha256": "4fdbf9c2602926e3f110f3d49e8cb20f8309ec19723ebcc1caca3c1b6c1936ca"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 178652,
+      "sha256": "57881f208d02025d4dd3dd6f4ae991c3381c62f4f8a0a6036a15851335aeaacc"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 168714,
+      "sha256": "435d99306076268a2e2f11d1a88d38bf206ae70e927886e884a3ab2d259c8e33"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__bambooShoots__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 167396,
+      "sha256": "0c26ec662356f977f7de47fb4e773184e9412f2dfbf21e38338b98f8505b3cff"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 152336,
+      "sha256": "b6f26b3d507e052df794f5218c749d00686171ea6fef090a0f7524f01940336e"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 168208,
+      "sha256": "494b28102f4d65360babd036b3f7712c9abf421a0ebb16a46908b779e540ecc6"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 181722,
+      "sha256": "2f700a5189bb43389cca94e3a62f3e2be33a6723943319692e3d233f097ce138"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 173392,
+      "sha256": "37b3916e9b4d39ec5b4562ef06efd3e3ac9d6f76bad98600de6a2a7400918b7c"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 170034,
+      "sha256": "047bb739b8b140b9121b828c83d598376766b489caa92ceb902b88709d99c636"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 174322,
+      "sha256": "a8fdcdecf234ff8627b39cd26b70fc932e3294fcfc12b2842c09abf151730f1b"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 152328,
+      "sha256": "4c4c38f9a34e1d48444a2efca38776b7acdc958b740df605c48182904e1f10e0"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__basicSlash__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 152012,
+      "sha256": "f6d5a12601abcdf8c5531e6f0d7bdbc850ab05af0e29a6d30a2604a366eda674"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 177506,
+      "sha256": "f84800d42464e82e39707f5ab75cf87b797383b8627a618134e588419dc19341"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 158920,
+      "sha256": "b0993730a8ad8a9a8ad927140acecb72be468b93d982f92586b8a2f5a54ad109"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 122536,
+      "sha256": "ce3439f7714ca6e4c21736c5ec4974b76028caae07ef8f158df7a9dd8ea48881"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 124958,
+      "sha256": "7cc0ad0230d35bb44b8d8adc8ea219dfdb46e3958359d8ecf45cbb260afecfbd"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 125802,
+      "sha256": "66f2329dcdb15253606a68abf34c9b0396d69dd34e94b872c0552ece7f4169b2"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 163874,
+      "sha256": "fdf807fdd5614f0c96514af185970864002af80993b44161eaa0fc794cf7f6e8"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 156400,
+      "sha256": "2f89523e08ebdb8c4d58c9bfd189edd5701ef1d93160a5e3d45f261eb8985ce0"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__hurt__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 181194,
+      "sha256": "bac30ce63165a0c8989d35e5ef4579d24569dc6185560ae725119e41897b4a77"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__hurt__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 162640,
+      "sha256": "4a0c2ab34c02c2f318c0947cda350e0e3718fbd7025e433a870652ba32e2e7b9"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 179134,
+      "sha256": "fe883b710712c3caedc6c3e38a61f7bde6a6c213b404e526fbe19ef351b38b04"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 173566,
+      "sha256": "d27661cb3a6be1899e7ee25735b639ddef9cfd44a772d5d2d58d184b30a788c3"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175768,
+      "sha256": "d889ac820eca51211aeba4c7e3c9e46cb44f01a05fc031f301e583c67632a32b"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 173350,
+      "sha256": "260edeb9699c619b0ad3f4c1f32f7dbc5371dc3daed07210a9d0c26dc607e0db"
+    },
+    {
       "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__sprite__attack.webp",
       "status": "trial_pending_review",
       "bytes": 47450,
@@ -6537,6 +7149,42 @@
       "status": "trial_pending_review",
       "bytes": 40260,
       "sha256": "44d158890b279d0792fdd71c4982c992a68e42ad815b8cbcffc0f46592a97ce5"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175532,
+      "sha256": "769c2d31f02849b56b23756e1e51d01e6a6bc20fe95d8cfbf75e628da6dbe145"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 176544,
+      "sha256": "07b25825f8f201a5da88a86e3d05da1a2f78eb42d0311b956916061dfcbae0c2"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175872,
+      "sha256": "608bce1066f4e9bd0bebc0d730cac3f44672fc82d194c4fe909c7a3e85a7a8b4"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 165626,
+      "sha256": "130f2e38e79737d827d2061f5be11cc89d1ec64a37d69cd251751970a7cbcb4b"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 178788,
+      "sha256": "db23370808bd130f4336543357a41e866dbacc9d9f1ca665dfece3de862d3cd5"
+    },
+    {
+      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175486,
+      "sha256": "c4204d542d78898ff4ba637cda7057caff80cd2f448177f2199e76cc675613e1"
     },
     {
       "path": "assets/img/enemies/kyoto-box-bellows/kyoto-box-bellows__sprite__action.webp",
@@ -6581,6 +7229,102 @@
       "sha256": "5f6f8503aa4688a417e5b337e51b354d75c434a976b3cbcde51fc81599ff1c7f"
     },
     {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__active00.webp",
+      "status": "trial_pending_review",
+      "bytes": 227106,
+      "sha256": "0601d4c12c1fb6d65dda36b5f1dc3674dfe5ad16f4b2086de62d5cec56c68877"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__active02.webp",
+      "status": "trial_pending_review",
+      "bytes": 260008,
+      "sha256": "f3db3196735bb38531bb483b47b9db4f2a373d833dc14561c348dd0e8a5fb37c"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__recovery00.webp",
+      "status": "trial_pending_review",
+      "bytes": 260774,
+      "sha256": "c8de494cb9ab61fa48e25e3ed3d989e959abc10e9c5b6b50f9c82a4680102094"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__recovery01.webp",
+      "status": "trial_pending_review",
+      "bytes": 246610,
+      "sha256": "cb7041871b3315818c45e3b8e23ffeaedf1daa69c10b8debfbbefe5697650081"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__windup00.webp",
+      "status": "trial_pending_review",
+      "bytes": 243122,
+      "sha256": "4b3b98b85c635c74f0a45acb5bb703fab087892ad4a13fd68c6d1ff14fab3e2e"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__windup01.webp",
+      "status": "trial_pending_review",
+      "bytes": 225346,
+      "sha256": "4f830e45b49fb6ca29173e28594a2498cea06072138656e11febb7ce02fba5a4"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__crossing__windup02.webp",
+      "status": "trial_pending_review",
+      "bytes": 235184,
+      "sha256": "bb47341756b2d0a45d7225d56d5f728e4292ddfe5562c50ab5265d9b69e40ac8"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__death__collapse00.webp",
+      "status": "trial_pending_review",
+      "bytes": 239158,
+      "sha256": "65996c6cc4972bb2b942aee683931587cb437311f20be1ca9c2970d56051bb79"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__death__collapse01.webp",
+      "status": "trial_pending_review",
+      "bytes": 233016,
+      "sha256": "58cd118b33bace3ab226e06bdc461308483cb1bf87a5a2ca06afd076dba17287"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__death__collapse02.webp",
+      "status": "trial_pending_review",
+      "bytes": 198382,
+      "sha256": "c9c87e595a0a8eedadd9fe0208e1e399cc1c323ce2c540a7935669cf17bfb95c"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__hurt__hurt00.webp",
+      "status": "trial_pending_review",
+      "bytes": 223414,
+      "sha256": "ec664c891894003769c2f8b447672413e5354198609e000cae890aee0d737c6b"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__hurt__hurt01.webp",
+      "status": "trial_pending_review",
+      "bytes": 217208,
+      "sha256": "fd48b7eb4aa40ba1745630c76bd26e1699738478ab5c337e5aaad1df26770347"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__idle__loop00.webp",
+      "status": "trial_pending_review",
+      "bytes": 241982,
+      "sha256": "4b4f446712e54331829986a7444159736e64591df6eea71030608d0e1e4c9851"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__idle__loop01.webp",
+      "status": "trial_pending_review",
+      "bytes": 235618,
+      "sha256": "d494a752adc9f0de245443458d1f55d2e0bb18c1122ebdb249858855c105790d"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__idle__loop02.webp",
+      "status": "trial_pending_review",
+      "bytes": 250792,
+      "sha256": "c652e6dac311655b707c85d8075986c78e431c747f847266ee68c884a01eae07"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__idle__loop03.webp",
+      "status": "trial_pending_review",
+      "bytes": 243932,
+      "sha256": "0b62abbbb3cebc6fd55287db63010ee2d19b12dd7c123a876a06d2be7caf3112"
+    },
+    {
       "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__sprite__action.webp",
       "status": "trial_pending_review",
       "bytes": 427390,
@@ -6597,6 +7341,42 @@
       "status": "trial_pending_review",
       "bytes": 341918,
       "sha256": "d4679c6b42f34903466b0fda41d7a817f55b288c72df5a5de2d3cd52350757c1"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__walk__loop00.webp",
+      "status": "trial_pending_review",
+      "bytes": 238544,
+      "sha256": "8aee2461c4bfc753fc6f6885ca2cd467e58b018845080754cbdc5c9bc1670d4a"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__walk__loop01.webp",
+      "status": "trial_pending_review",
+      "bytes": 222728,
+      "sha256": "e01665d47a6aa5dd25ef805cd1216db7944df29911d53d50de93f87730283892"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__walk__loop02.webp",
+      "status": "trial_pending_review",
+      "bytes": 237230,
+      "sha256": "f05837ce664829a3a3bbe3adadc4a8666e338bbcf8a1064206ad681cadc34227"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__walk__loop03.webp",
+      "status": "trial_pending_review",
+      "bytes": 230390,
+      "sha256": "9bc164612823435e872f294fb28c265b25f05aec337455fd0b32e15fccc21fdd"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__walk__loop04.webp",
+      "status": "trial_pending_review",
+      "bytes": 222484,
+      "sha256": "7b81ccb2eb9e58c755aac1473c1200b9c2f29eca8d4335036785c30d638522d5"
+    },
+    {
+      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__walk__loop05.webp",
+      "status": "trial_pending_review",
+      "bytes": 240744,
+      "sha256": "7bf5d1cf0d20fff033e913ba1aafe5270b3a38276e7a859e945fe1192ad9c9ee"
     },
     {
       "path": "assets/img/enemies/kyoto-crow-bell-courier/kyoto-crow-bell-courier__sprite__action.webp",
@@ -6893,6 +7673,132 @@
       "sha256": "3bd68b6484dbe96abe64cb3dcbde2b12d84f7bab09766eb40995624ca6e6aeb5"
     },
     {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136840,
+      "sha256": "0da2a3815d6bc077520ceed524384b9ef210431e468307e745f9c68e2af4a4ab"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 123342,
+      "sha256": "9ac961539839b2f161e63d3a51c7844cd94ff99a7b867ff69dca2f8c2d4eb35a"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 93078,
+      "sha256": "1e2b09517e122b589ef6e5db679c75a3a9a95e33c5b4b74e5a8018a10332bb43"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 97020,
+      "sha256": "ef80b33b9491af88b5cd059e56f9612fa4dbd52322b40422338db46a0e2391af"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 93662,
+      "sha256": "61060435d03fa8619a3be092d4758c554d0006cabd99513e9e4ca52a09b2737b"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136286,
+      "sha256": "bcc39b55269ce52a1d5c56162e0f56c4abf3b628156d526a10f40a7a2a8e311b"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 133738,
+      "sha256": "40d90a5bd75785c31cdde2d295838958abf14acda523ada7605e3327afd0587b"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__hurt__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 122014,
+      "sha256": "6f2debf32e91412ae0aa8d36a64a1a6997129de8058e06747419b8bdc627d424"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136972,
+      "sha256": "d0f53f31c9fd9cd0def672edb6b2c8e02b66bde456239391ff6153b8cc571493"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 137164,
+      "sha256": "5358fb5644c1fc7162542a1b9ffc43ff7714eefe7b99e1b3e96345633238c6da"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 132232,
+      "sha256": "93303519b81092bc7708b23f56ad8b02c330d3394e047f1435aa43bef3bb4935"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 140850,
+      "sha256": "8bd300bca2951740b7e6c487a9ed932efd4345fe4ad90875268e9c8b154a34f6"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 128314,
+      "sha256": "7fa9fb2600908aef1e1426cb68c003c317e207bf36b34e41af7c7416001a7c65"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 151666,
+      "sha256": "9b123948e7fe0943b5925ca9e35346f71b5dec3195ee9b508b009314f5021ddc"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 162458,
+      "sha256": "4111e91641054116b523eb4454665a6078996622f3fe8d683eedf6958ab02422"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 137404,
+      "sha256": "268a3e986bae9ba5291a0452bb779c4767991afcbf0142c02c27bf5728ff5dfd"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 164622,
+      "sha256": "1f82767ddb7a49dd738c5bcedf30e02c50ceb5c2293cc72ed95ebfc2009cdfef"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 160408,
+      "sha256": "b1ac326b20225aa7b57df21c7f6b3fb64671447470a8448ddd94aeeef41cb5f3"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 134528,
+      "sha256": "0b9bd1b93ccc2b32db67ea3f426de8c97b796edceb736c4c2cf0c2a3dfd22869"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 122070,
+      "sha256": "4830e15786358793a2f26763dc3466c4747fd166717e2549f13f7760046d565d"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__rainVortex__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 111182,
+      "sha256": "6f557847cabd4aaa77a26edacb72fbe05ed527d6828d780da23c14dbecceff71"
+    },
+    {
       "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__sprite__attack.webp",
       "status": "trial_pending_review",
       "bytes": 45364,
@@ -6903,6 +7809,216 @@
       "status": "trial_pending_review",
       "bytes": 32112,
       "sha256": "27aa434e4eaec485b36d55cc6035cc106895199b6205788249de5b56fe9acbca"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 113826,
+      "sha256": "1a9a6355397b3ae2a5ecdb6a869ae13833f5bc755c325f3a7259faa12ff912cb"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 131286,
+      "sha256": "98e4bae02f73495379f510aedf3a085cb75c38b3a30f1700b9a975c19d9b189d"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 137496,
+      "sha256": "856c4359384892698009dc147d18145d4698bc946e759a16639b5554fc72c94a"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__active03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 147802,
+      "sha256": "a567510ee95940ee6e157fa468ddbf9c48d390e6a842a3534985d989b9c6079a"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136356,
+      "sha256": "e43a3859f57ea54a995f33284d2f7761f623df428bb8721f5148b4757dffdaea"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 149638,
+      "sha256": "fe3f2a8ec3617ea48d860ce23bd58a1c279a74a355cebde52e6d6df791a6f5fd"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 133586,
+      "sha256": "486205275316f0006c8e0057c6be0e7661b1d2a6ba54d7d0a9993dd32bbc4acd"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136774,
+      "sha256": "04eb10647432c9ae937cc9c6b5e89159319c2e28bd124baee2da7adb87a0e76d"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 131656,
+      "sha256": "7e825043c98850f4663c747a475bbd6e662076024d1840d4ce6b154ced7d9be6"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan-reverse__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 129398,
+      "sha256": "521421082546a4e4e711a8d027b02f2132c75a21d564d605c78cd4296dd8b54c"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 119590,
+      "sha256": "a7d88a0b36860d70c61ebd6d7d8c9e98cc7d4ee85402f5a4b76aa1da34758548"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 117138,
+      "sha256": "564a9d33f7986e276df2ae9244c57ef5f8f2a06748981ef72de6afef83bfa5a0"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 116574,
+      "sha256": "3dac38db5283288dc88190ee96e6a36db35460f0d26e903bf1b269c19134511c"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__active03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136430,
+      "sha256": "b5df9b03fe6e3fd820bf8e394026359ff44b526a9104aadc479c405c4924c2a0"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 135178,
+      "sha256": "56fd1e2d6b009f2b903fb63286404297964405aefd50216be7fc84a972e41b6e"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 144990,
+      "sha256": "82e36e0c9480610124aa7e571e2122c9677e29a038a9673ed269ff3ae9afa884"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 141032,
+      "sha256": "b05ecfa65d5678a59a219d8cee9aca6acc991f3c627071b2977cbbb653f52dc5"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 132296,
+      "sha256": "f3f79c181ebec0ef6bc11c4f494144bd940125a800a40e910aea2ea2cd1ab97e"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 138672,
+      "sha256": "07972ef6c54b66c1421463c18d44e5ba58d98d50904ccaf05bebb02a65508118"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tidalFan__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 124368,
+      "sha256": "3be9ecc5ed336135e67683a0b294fbcda3fb7dbab78656fd468fa815f8e75ca5"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 134780,
+      "sha256": "1106a6bb0d26ad9ef96f96c4e3172486bc4441945c9b095727275b629ad21e45"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 131260,
+      "sha256": "a3b62069f4df995c3e7e1f1d128ada899878e349f908094095ad39b178825c58"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 129166,
+      "sha256": "c9fbc86090f109da84c52b3e2a7f226f366138ee63959d1fb7087de34bc50eb0"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__neutral00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 135782,
+      "sha256": "d98f26e4606f7837b1dc52ef4bf7f9ddde39b35c712f2cec79c8aea3e41893fd"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 134758,
+      "sha256": "9a866f9ab9c70a41019fb9e8acddc64ad4d9f2d208cd3ac2f5bbca347fd32dba"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 132082,
+      "sha256": "7dd10dab997141aa5e4a7fe2f44f4aff0a2223ae348400afb347007f9ab4d5c1"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 132766,
+      "sha256": "8e9c718cdccc630258d5db1e1226ec57e80f2a4d3934d25af4f85e5622fd7227"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 117732,
+      "sha256": "42f2e1761929761112951747db184afb7c1874bb8ae1468cb67e1285479d5917"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__tide__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 117098,
+      "sha256": "32cdb0a3e7fb64757189e53dd1e5719369e8b9f9160facb48421df43d8886737"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 136606,
+      "sha256": "39fdadbaa29073f681ea4bba9060bea9435b7da3dd61756f996b806a9f06d099"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 141846,
+      "sha256": "5d280c56c87b8b8329f3e013592d30bc20c51a0409b7595573cd5f0a5dda70b4"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 137708,
+      "sha256": "63a23c8e45157030cc593c5e16fae4a9c4b9a0cb725c9804588e4a78692d5e1b"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 131770,
+      "sha256": "5f8eebc9dd19df54c855f46e20e9d8db7e1f3cb3693f0fe64e72374aecd8ef01"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 138322,
+      "sha256": "085be9f571fc9213c768cf48c8703ad5ef4285c148ffac9412b1b2d284062acd"
+    },
+    {
+      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 137692,
+      "sha256": "c73a0cb870db29871791402c476706e7395334534195b2f76de76b28e3045f72"
     },
     {
       "path": "assets/img/enemies/shooter/shooter__motion-sheet.webp",
@@ -7007,6 +8123,120 @@
       "sha256": "101369af1cf9e81eb73cb01ecea53e178300a6cd0bf61943fe6d83a0716537a7"
     },
     {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 193624,
+      "sha256": "ff39f0873cfe87591b1c2d8b8b881acf1f5b4593ab1a5ea884f4c7255955a600"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 162940,
+      "sha256": "1a54d2b4608136ebc3d7a941ee33e060215d8bab9684445ecba0c1ae05b46c12"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 174542,
+      "sha256": "a970bfb5a88586c531cf40d2bceaa99b01533bd4c31a82500cf10f1b8387928a"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 180080,
+      "sha256": "b54386f39d10110c6ef06209191017d347edb2342ca6cf6ab84c1254c4066a14"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 167242,
+      "sha256": "04e987edbcd7caf9d883a3d469a2baff504546d3bfb8e7eb47cf4d0ffa7c4043"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175138,
+      "sha256": "873825c5d6dc9d6d2bc1fc573d6c61da948499588c515a57be71cb234b23f4f3"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 171918,
+      "sha256": "aec5c828eb5e771bb194309d41f2173a8bfa8be5afebed22a536334d6c3ead39"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__blizzardClaws__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 191156,
+      "sha256": "1b964c4c3df8e94835f5890e3be5ef904ec0442604b96e92a074dd4a6dc0a755"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 179030,
+      "sha256": "c35b7ad387adb75fd2e33bd349afab419116a1b591d97eeedb4407d2e3e658f5"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 171534,
+      "sha256": "8f5a65ecf1298982d74f54556b7ff4b1d09e2176133081db562b490c7343a6c0"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 163216,
+      "sha256": "34200dcf9ae17a15af9785a6dc450b024c5ba9445851a2166f474d813350ae83"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 156570,
+      "sha256": "54a2865acdeaa01434868d4ae6265c19c48029a4aeb99fd2ab844fd45509342d"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 156582,
+      "sha256": "8dd8dcc6ef2a52279de3612ebe2876bc7ce563b4faf87f6108c68d3755ea317b"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 147592,
+      "sha256": "a619b7d1e99b95ff60d4cb1b9d0cfe8253f2c3050c5b2ce56b37d275cd952948"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 186554,
+      "sha256": "38d7abd421615952e12931d79affa126661b281f7f3755ce7770b1452b8d31ea"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 177200,
+      "sha256": "411ce47357026bc9af3864168a6a35388f1b5d1192930f7e87b7c3d3c9ce3a93"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 180792,
+      "sha256": "e976f0dc1ce1c07a338878a364602606c738f729740afe6455e908d3fb436f5d"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 182838,
+      "sha256": "753016bd94d53f3f98d78898067cbbb9809b8f3de4d5c33a082d9c2a36e73c45"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 178112,
+      "sha256": "1cf06a8bd00f3590e7f1d94279f6270a3888129312404f050007d7f636a08daa"
+    },
+    {
       "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__sprite__action.webp",
       "status": "trial_pending_review",
       "bytes": 45108,
@@ -7023,6 +8253,42 @@
       "status": "trial_pending_review",
       "bytes": 39292,
       "sha256": "94427bf9af6379aef53f11df09c8e8b756afbd4a2e417028b40430f8eb576982"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 170838,
+      "sha256": "c5bea91dfd1ea09c7611f8ee32202deae5878c491ca51cccdee4765b7c4d18f4"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 175732,
+      "sha256": "4e53a3388f626b375a41075eee7261650f94f00de0c5cee1877e0e3da8260ff3"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 176478,
+      "sha256": "26e05c673f866fe80671b7463ab6da73bee34b3976f5a4f6b666ff845abec36b"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 171672,
+      "sha256": "09f15460127a30c003c146ef5267baa9e367c9d196090d36db4f0d5ab896273f"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 178392,
+      "sha256": "e467ac40ee3469ebd73725f0b0fb6ad74291d6aa99a9e203c5070d8066e7ed39"
+    },
+    {
+      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 176962,
+      "sha256": "0908bebd5a15dbbbbd063d998f25617aba18809aa7b5267cd5349a7d28b4b281"
     },
     {
       "path": "assets/img/enemies/snow-rabbit/snow-rabbit__sprite__action.webp",
@@ -7109,6 +8375,120 @@
       "sha256": "83037174ed2bc6b10fc989bed521207438f5535d1ec2ace2cfd5e8e7736b582c"
     },
     {
+      "path": "assets/img/enemies/tide-crab/tide-crab__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 279064,
+      "sha256": "a40cde649b59e9c15dd1f120fd7993b9067a6bc85a16dbe8f36f6fa0f9935c89"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 260442,
+      "sha256": "0b6adc7afc45b38ffcc2bec28d37349ae040fea3b72d22abd857aeb292c9886e"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 251474,
+      "sha256": "500e405bbd8832388283143603bfcef5c4a9223deb8a5e01129cf9da1cb23d0b"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 240978,
+      "sha256": "04519a8d8c89501af03b016e36ee0769e04f7134ef5551e530546ee0f4bf1627"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 241412,
+      "sha256": "6a7f0898fee5cade6e1f570c660649d25098fbdaf8382d0860bf84e31b1af9b8"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 234890,
+      "sha256": "a73f3919d417172bef926a062c6aa4c6ce8cdf96cbc14b516264e136d7e0d96c"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__hurt__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 236406,
+      "sha256": "d1abb90dd622a8c2cca05b74faadaf60376393d17a21753adef003702f26314c"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 276764,
+      "sha256": "f155cb54c1f33599a8bc7929f827b34e506bf94d4004981d8295d76ff5e502cc"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 264428,
+      "sha256": "02aa137c3e10b3354acfa9bfe77b958c581a72a7cfc0b3b59218e23d06429985"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 279592,
+      "sha256": "d067c8fefb99250f1b2a431112b86e867ca4dc20774f145c17d77a809e98b415"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 275014,
+      "sha256": "e2a653d3d174f61ccdb975e68a48102f3e04061163600961a29c5c10b08697d0"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 273936,
+      "sha256": "fae2c35ff3561e520bcccce575414bd53554c5b96a2f7a989c1adc906d1e2e65"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 275196,
+      "sha256": "94024731f1c835ff1b86cf6201fc6f1f5c13f654cde13bb9d4ac7af8f0fba53a"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 279448,
+      "sha256": "c74c19d957c4042aa5c0b39894b29e26ed6456c154b4f1e8caf67178d3a5c1c3"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 280796,
+      "sha256": "eb4078f12666064b6b53ce340eb1474bf1c262a4a0560a0fda9c7d559df2ca49"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 256166,
+      "sha256": "0240c2cbda7e1c4283b2e90d07a2274adb27e6895fe63734a683f902c1ea4d60"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 277706,
+      "sha256": "f49f34144fd874bce5c09464666f7d30092a5bcdfa23c1e353e8b577208c1115"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 250166,
+      "sha256": "9d3e8c74a03ac21425d732cb051350cf5e57f8a239e0df303b8c41a0e09db405"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__rainVortex__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 238104,
+      "sha256": "8c83fbb412ba6b07a65657062c0f9730c9f67cdffbbbc63f6e88999dabb31fb2"
+    },
+    {
       "path": "assets/img/enemies/tide-crab/tide-crab__sprite__attack.webp",
       "status": "trial_pending_review",
       "bytes": 89860,
@@ -7119,6 +8499,198 @@
       "status": "trial_pending_review",
       "bytes": 84078,
       "sha256": "efb21b5adc129bc509ce66c12280ffc3b4abb3ec7d4c53a88687f2ee9dd8f949"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 234922,
+      "sha256": "27aef7e70717c368c6288477ab1a67d61c091e3658133c7339718ee667a5240e"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 231328,
+      "sha256": "bfae0a299679207b3e98796a9f7c1bf130be6e5b8d4d8e02e14f84669526f2ca"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 233806,
+      "sha256": "e17ef3934204f4d81025d252e600164d7c523d990589084e9606cceb33a9a51f"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__active03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 253042,
+      "sha256": "018a45f8bc77608198aca2dcbbca7017493365cd3b7ed03bb60d65229503d18c"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 260288,
+      "sha256": "6e4e20ee4372b0edce494230c7e0e4e5654766d199fc3136b7cad987ee064e91"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 264508,
+      "sha256": "cbb2a455aba23fe155118b668ec53eaf4cb898d27e26cc4858a048220ea6bc14"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271180,
+      "sha256": "ccde592bedf77cbd6a115877692e2393e72a3e1f509951d00e9609d103e17858"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 246074,
+      "sha256": "78a60430e72ade4c8c98c5b2501994b5a7b5a4d4487ab907e3583034a977d8ed"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan-reverse__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 235140,
+      "sha256": "8736b978a3a6620781ba50d3c57e264a742bf741c92df917888a970ff7c8cd8a"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271586,
+      "sha256": "1279de426cc2d09cf348c9cde7ffbab62213d6cc21803d6afb60a5c47c8b589f"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 268188,
+      "sha256": "a468ea99c3ef06ee4e0bca7f05204e080a3758525040a877b46f938cd1dde78f"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 246478,
+      "sha256": "1eabf3890454165a0ba9752570978496dd4b876fc33c76c6617d3a4bd5c7bb0a"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__active03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 253326,
+      "sha256": "312e78f835677197848491343528a3ff64144bb3ef3413b47d816bc3ef125c5a"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 255188,
+      "sha256": "db2be762d2cdd6724ca5779bff32fc15d9b2a6e4206ca2edb22d8bb8b4a171f6"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271330,
+      "sha256": "4f6d53ac34ceabb9943cf586c5b5a580c04718570ce1b273d82ab8f5748ee098"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271908,
+      "sha256": "22731914fbb57d597ce699d2aaad2af11281db4cde6cf3ed438e76dc27065b2d"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 258010,
+      "sha256": "b3beae2cfaab7eb09383bff5c9975e5fa77fc3917cfb0abbab2f44d92a81812a"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tidalFan__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 273380,
+      "sha256": "d9bf35b74ca7c28f0fcf877132dfa0a5a7e244a9bdbd6d142cb42fc3ec1bc228"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 277704,
+      "sha256": "aaa5593d1a8fc1355863ec0f699fb6ee15cfe49499abf9ebcb55d02a10591507"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 267736,
+      "sha256": "a6dd1a175fb2d7a609827d4b0196826f7b7b29a8cf5c6d3b377c1d07595b7c63"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 259466,
+      "sha256": "07c1471180399a96a84915ff6dacec697fa8b27c44b2b1b2da67423e3a43ada8"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 267116,
+      "sha256": "5bb4c463680d86626a0da46b678da40cdc9e1ef0e979b5c0e13de626f3a0b46b"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271278,
+      "sha256": "538d2e7f57544a6b1f8f737ec693124bf7eea49dcf2ee5b1e615cd6075b56481"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 261830,
+      "sha256": "725c89474265bafeb9a600acb20085e5cc145782f743a5b872ffec07c6ab38aa"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 250092,
+      "sha256": "df0446747421c8f0b1431515f2e7136cc8a28d6ae503e0b1a5c0d92681415632"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__tide__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 274020,
+      "sha256": "f39cecaefe1a000b359f81a1a65959996e0225757f4aba661ada79d9ab3302eb"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 258152,
+      "sha256": "e69b3d383e7709c2b51430163098375e72cb1f791d73884a5fdc0726b06e8f4c"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 255862,
+      "sha256": "c4108e24baceb09e8346b428b9a146ef99a3bd932f86c7bd9395487e13fea237"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 261244,
+      "sha256": "ff5115bc031455c0faa41e480287daca48738859233cb7a106c2375a86b95c0d"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 253774,
+      "sha256": "c011509b2be6d28cb264e4d3c81700446001046063168bec028a8696181c9b81"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 246938,
+      "sha256": "c4aee5afb33162f0dc75485d44e8bcf196d05f0f0799ed7e7985518e36f4ea0f"
+    },
+    {
+      "path": "assets/img/enemies/tide-crab/tide-crab__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 253904,
+      "sha256": "f59e9e1dd72997547d3026558b8effb4811e8ac721af243d7b01d6c471b7a6cb"
     },
     {
       "path": "assets/img/enemies/wet-net-imp/wet-net-imp__sprite__attack.webp",
@@ -7205,6 +8777,120 @@
       "sha256": "16413728f835b14223d366bb3366dd741898cb721156a49c1452a9ef768fc34d"
     },
     {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 206592,
+      "sha256": "58a4d470db10a2fed2b7d5b1848f6fd3c11294da1616d03281e2cad7bcbcff91"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 206476,
+      "sha256": "498aa99dd3db387492e30c6995739d1344429676f2bbc2b23201642d9e122dbb"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 177976,
+      "sha256": "ecb9f150a32e1c9d700a3cd32bbb6f55d2c4560a2565cf0559cc41ab537a96d2"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 156690,
+      "sha256": "36866b6a6bc925c5d558a1e0030a1710286dead31dcf6f6a4c466a9693342fd0"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 160002,
+      "sha256": "a7be60a9a9f662fd070dcc6ac6b6b79cc10b72582988f957b6c36f4c2e0ddbfc"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 174240,
+      "sha256": "2367c02843426ce134988b1a57a6e22fc269a6228a6cc4ff9e370ea291047c11"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 176510,
+      "sha256": "eba4ee589d93d9e35b2cbae875791546aec5fc33b9140c2d81a086e312cf5e0c"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 188820,
+      "sha256": "e3091bd0d1a05ce97a6ee38cea0fa8eef7d1c7c17eb18ab147afb4573bb76f04"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 189414,
+      "sha256": "48a09a47210eb97371e2b545360514c5c38ac50a38c4836ba5352d3584d8c1f5"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 213726,
+      "sha256": "13464c175c500819a066a0bfb86dc714010e357ba6c854058dd9db5d2bef0e6c"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 208766,
+      "sha256": "52eb85bf3f9637e370fd6a5deb4455b2b470e7a7759c8506d224c4a7ab31d1e8"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 220360,
+      "sha256": "912c74f7502f8cfdd69bbb770a445eeaa9d4c70bbed6c977f675039d7d44b45a"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__heavySlash__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 212352,
+      "sha256": "af74f76f5c4387cdd0a4db63f1e4bdd5228b88837a2b00812f48a28f4dbdeea4"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 212618,
+      "sha256": "7a36c974d9e3b5dca5081fdb63f38b45980ec1e0af0f4d569d6cb501787b9eeb"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 222210,
+      "sha256": "6fe55745648d148bb2ba7244f4c9cbe3cd0b57f078c7f89a96dd478a5a6d3185"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 218324,
+      "sha256": "df74600a7ac00756ccc8afe46154fbfc458d86bc0581ae036f4437538dfef3c2"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 211990,
+      "sha256": "3bdb54b8e51fb11e3d286013fcdb0ac61f46e8c00fc8c231a53919c5bc00c976"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 219002,
+      "sha256": "d59112c9ae49c1d5ffe4d65df7ac72677c41532e4c972c7b8bc747659102f0af"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 217834,
+      "sha256": "59710252989e66b89d653f4757c669af787ef48eb6417d315184cf6e034e8f91"
+    },
+    {
       "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__sprite__action.webp",
       "status": "trial_pending_review",
       "bytes": 47706,
@@ -7221,6 +8907,42 @@
       "status": "trial_pending_review",
       "bytes": 39704,
       "sha256": "2f84ffdfe9fd6ed8f5354909478a3a29a0c93fd1553b0312c448aabe4ee87fae"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 215182,
+      "sha256": "25cf40410b0e0b6b2d62fea87c0f0aae4a226c28f426ca7a43a5795b75c4d1f3"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 200564,
+      "sha256": "98df1b53b7f1498ff61b811d9df8a66422ec93edb660ba6cf27680f3e5ba90a5"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 210410,
+      "sha256": "2c213b96ef59fd123115e75fbd8feeab2d538aa15743908b87eacf3222460dd6"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 219816,
+      "sha256": "1fc8fdfbcd2e9fe6c8390924af8b7b775e2a52f02811e91f06d9065f09d70857"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 198296,
+      "sha256": "e9839020459b71c27606932fa30a24afa0bd2d3847a38a7f11c177a468f92e1b"
+    },
+    {
+      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 208546,
+      "sha256": "28f45ede0c134c0aef47190b324522ac7c48775eb924f87cf8373c8243e22f4a"
     },
     {
       "path": "assets/img/enemies/yomi-grave-serpent/yomi-grave-serpent__sprite__action.webp",
@@ -7259,6 +8981,168 @@
       "sha256": "48a2a5b25140a580269a444af782ea4bd22b346b1a7e7f38006536054ffd06fe"
     },
     {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 237818,
+      "sha256": "d837fb9674e1bb7af97317bcb3b046b76a53c19325246c8ad1b82e028b3716fc"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 267424,
+      "sha256": "ed58aa3508c0bfd67d51f069755d147b681036b6afdffe5341c7922449b227d6"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 253946,
+      "sha256": "8771affbade2012ce6b46a59da7cb18892560e37414358ac6862d7aa93ae00a4"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 230568,
+      "sha256": "15089fa074074e2b06e277f1202509db9fee28508c7f79573ea83def4af3961d"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 230568,
+      "sha256": "7fa89942512fffc5e225dfe277cfcbe0604c6487716c68e22f42937328cf1677"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 233040,
+      "sha256": "aa63f75f7ec0b2f303bf6cef2e2042dd45e7d2ff05abc779119c8632eaec310d"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 240128,
+      "sha256": "2b636d28aa56ec293f7cee18af47d1c73471f81a08557aa485500bdd6395d021"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__basicSwipe__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 239674,
+      "sha256": "243a4462622375a1fad05191db9ba49166ba4228bc3efc917447effe170937cf"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__death__collapse00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 240562,
+      "sha256": "72c2a5af69f52736267af710f7d92d8cd40346688d85bac56bf64b58656cd041"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__death__collapse01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 231712,
+      "sha256": "2b00d301f2a3ea44ca28f17a7e1e17d7f323d6a62aedc9f67c563af307e2356b"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__death__collapse02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 184074,
+      "sha256": "7be00d8c85d3d62ccb8fccdcbd0faee7d68caf210e1e38b93482b1c69c40bc30"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__death__collapse03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 167842,
+      "sha256": "03f0c96a89829a51025d27975651e2f7347ad3b4f5f21b3c24be547e8a42589f"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__death__collapse04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 172134,
+      "sha256": "b474ea68d5148b6055445ceeadf11c2743a8792dbb17fd94964a3e50bf400062"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__active00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271552,
+      "sha256": "c484e873707840f90c399880f63746544c10cef57cc60cdae90aef5e56638e7c"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__active01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 300412,
+      "sha256": "9f0f4ebd63338e58c69f146165daad310590282823ccdc3e23d5664a0386080d"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__active02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 305314,
+      "sha256": "afa56c433ff973415928382e3dfda49857ccef06ae6ef6e95bc2c6e637de466c"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__recovery00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 247312,
+      "sha256": "ccd02b3fe4d22a651a0705c45d751c6bf12732b7d0effe9e8018be834bf34f29"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__recovery01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 241258,
+      "sha256": "facba3a13e5ddbc36627d79e78964fe3ec9d91e9746e6e8b4d13870c048bfa49"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__windup00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 244266,
+      "sha256": "9ec0bbe49cdd52dc6fd3a770dcc839cc8f2151ee2bd699805f492168c9e49eee"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__windup01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 265298,
+      "sha256": "f21876dbcb18a981bd32454eeede6131f2d940a9740588fa65a3e5ce683784ea"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__eclipse__windup02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 271714,
+      "sha256": "5f16a79d1240d32e1d7c69cb8343ab9a06e08c8c7b03b1fb6405e7286886a584"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__hurt__hurt00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 235208,
+      "sha256": "d8506975a769c96c54b5ac7b7e2e839267b3b3948bfcae35300ab4a91de3a3bf"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__hurt__hurt01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 247756,
+      "sha256": "7b5ceee3e9f9cee06bbd7caf881aad8f0bb094227ed818e2808bcfa8dabb2e18"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__idle__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 247688,
+      "sha256": "31678ef3d84a9076624c841cc6f33e9a62abe1a6f6d05d09c1491405bc45dcd9"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__idle__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 242886,
+      "sha256": "21b058b8f597f82dcc9506570d3350d65f9122c6681f4d1a1424f72614957143"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__idle__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 234628,
+      "sha256": "bbae4276094c57406c7168b86383840357144321ba1fd5f083c6e105f63ad943"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__idle__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 245182,
+      "sha256": "acff5d83606b9473490c54f70f9ddc5836d28f2d382edf5a08fd6b232b8dca5e"
+    },
+    {
       "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__sprite__action.webp",
       "status": "trial_pending_review",
       "bytes": 47078,
@@ -7275,6 +9159,42 @@
       "status": "trial_pending_review",
       "bytes": 35132,
       "sha256": "169e00c36e05db360f5f3c752289b047affb20b8acd845fb359a47d0812bbca3"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__walk__loop00.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 231330,
+      "sha256": "752cb1675a58d8d8419904c1ae77f6c603fabf1645c2d179bc19995a473ce895"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__walk__loop01.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 223142,
+      "sha256": "1eced1c463f7d676bdbeba58a2c2b2f4286224b2e00392691663126df3b2b75c"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__walk__loop02.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 241004,
+      "sha256": "ab2515523769e1049776b5c085e52464ea21441c4a546e93abe5ff78cbda27b1"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__walk__loop03.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 235666,
+      "sha256": "0f4407bb761326be501b0904800e7d447e526911991250e601cc9ab64b9b5b5a"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__walk__loop04.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 225522,
+      "sha256": "70c364affca3dd3b0471282e61d138148cd39413de61e43c83906724378defc0"
+    },
+    {
+      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__walk__loop05.webp",
+      "status": "legacy_unmigrated",
+      "bytes": 227974,
+      "sha256": "46753b3d466c83fc94b0359b17fe9783e801a703c2138546f93121e87ffff81b"
     },
     {
       "path": "assets/img/map_night_town_v1.webp",
