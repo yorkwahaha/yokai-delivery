@@ -305,6 +305,39 @@ test('route prop art is translucent only when it covers an active answer',()=>{
  r.drawRouteProp(prop,null,null,1,[{x:200,y:500}]);assert.equal(images.at(-1)[0],.16);
  main.ctx.globalAlpha=1;r.drawRouteProp(prop,null,null);assert.equal(images.at(-1)[0],1);
 });
+test('J1 HD panel mounts only in exact DEV labs; public/utm/canvas routes keep it detached',async()=>{
+  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
+  const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
+  const html=fs.readFileSync('index.html','utf8');
+  // Dependency adjustment for this release tree: its only lab version is
+  // v07 (v08-v12 lab routing is unreleased V08 work not in HEAD), so the
+  // exact-lab gate is portReview. The behavioral assertions below (public,
+  // utm/tracking and explicit-Canvas routes keep the panel detached; the
+  // exact v07 lab mounts it) are the J1 contract, unchanged.
+  assert.match(runtime,/const showPanel=portReview;/);
+  assert.match(runtime,/if\(showPanel\)document\.body\.append\(panel\)/);
+  assert.doesNotMatch(runtime,/if\(!publicMode\)document\.body\.append\(panel\)/,
+    'panel must not mount merely because publicMode is false');
+  // Internal configuration stays available on the detached panel in public play.
+  assert.match(runtime,/const mode=panel\.querySelector\('#hd2d-mode'\)/);
+  assert.match(entry,/runtime\.mjs\?v=20261215-public-panel/);
+  assert.match(html,/hd2d-entry\.mjs\?v=20261215-public-panel/);
+  // Public, tracking-parameter and explicit-Canvas routes: no lab version (panel
+  // stays detached in public HD; Canvas routes never even mount the runtime).
+  for(const search of ['','?renderer=hd2d','?utm_source=class','?utm_source=class&renderer=hd2d','?fbclid=share']){
+    const loc={hostname:'school.example',search,port:'443',pathname:'/yokai-delivery/'};
+    assert.equal(gate.hd2dLabVersion(loc),null,search);
+    assert.equal(gate.isPublicHD2D(loc),true,search);
+  }
+  assert.equal(shouldUseHD2D({hostname:'school.example',search:'?renderer=canvas&utm_source=class',port:'443',pathname:'/'},gate),false,
+    'explicit Canvas never mounts HD runtime (hence no panel)');
+  // The exact DEV lab route is the only one that mounts the visible panel.
+  const labLoc={hostname:'127.0.0.1',port:'8857',search:'?dev=1&hd2d=v07',pathname:'/'};
+  assert.equal(gate.hd2dLabVersion(labLoc),'v07');
+  assert.equal(gate.isPublicHD2D(labLoc),false);
+  assert.equal(shouldUseHD2D(labLoc,gate),true);
+});
 test('static pinned Three build has isolated RNG and license, no lab imports',()=>{
   const pkg=require('../package.json'),lock=require('../package-lock.json');
   assert.equal(pkg.dependencies.three,'0.187.0');assert.equal(lock.packages['node_modules/three'].version,'0.187.0');

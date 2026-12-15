@@ -30,7 +30,14 @@ export function mountHD2D() {
     ((portReview||publicMode)?'<label>建築透視 <select id="hd2d-port-houses"><option value="original">五棟正式定稿</option><option value="trial" disabled>手動候選比較</option></select></label><label>載入兩棟或五棟候選圖 <input id="hd2d-port-house-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-house-status">使用 Canvas 共用正式圖</small>':'')+
     ((portReview||publicMode)?'<label>建築融合 <select id="hd2d-port-house-finish"><option value="off">A 原畫</option><option value="on" selected>B HD-2D 墨光・接地</option></select></label>':'')+
     '<button type="button">匯出效能 JSON</button><p id="hd2d-status" aria-live="off"></p></div>';
-  document.body.append(panel);
+  // J1 hardening: mount only for an exact HD-2D lab version — never for
+  // public/utm/mobile/pause routes, and never merely because publicMode is
+  // false (e.g. an explicit Canvas route must not resurrect the panel).
+  // This release tree's only lab version is v07 (other lab versions belong
+  // to the unreleased V08 work), so portReview is the exact lab gate here.
+  // Internal select/status queries on the detached panel work as before.
+  const showPanel=portReview;
+  if(showPanel)document.body.append(panel);
   if(!portReview)for(const control of panel.querySelectorAll('[id^="hd2d-port-"]')){
     (control.closest('label')||control).hidden=true;
   }

@@ -12,7 +12,7 @@ function mount(doc) {
       const hidden = parcel?.mode !== "listening";
       if (status.hidden !== hidden) status.hidden = hidden;
       if (hidden) return;
-      const mode = parcel.review ? "聽辨複習" : "聽辨配送";
+      const mode = "密封貨箱";
       let topic = mode + (parcel.audioHeard ? "・前往收件處" : "・聆聽語音");
       if (parcel.fallback) topic = "一般配送・本次不蓋印";
       else if (parcel.crossRevealed) topic = mode + "・本次不蓋印";
@@ -55,7 +55,7 @@ function labSettings(doc, params, wordsFor, actions) {
         actions.start(stage.value, word.value, Number(marks.value), fault.value);
       });
       const instructions = doc.createElement("p");
-      instructions.textContent = "聽辨題取貨時播放一次。踩圖提交後會顯示正解並播放發音。";
+      instructions.textContent = "密封貨箱取貨時播放一次。踩圖提交後會顯示正解並播放發音。";
       panel.hidden = false;
       panel.append(word, marks, fault, start, instructions);
       const quick = doc.createElement("div");

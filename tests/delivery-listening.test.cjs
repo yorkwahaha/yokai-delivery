@@ -19,15 +19,120 @@ test("a delivery takes its format from the same marks snapshot as the draw", () 
   }
 });
 
-test("pickup labels separate collected marks from the mark being attempted", () => {
+test("pickup labels are unified sealed titles with only mark/attempt semantics", () => {
   const { pickupProgress } = require("../js/delivery-listening.js");
   const expected = [
-    ["", 1], ["", 2], ["聽辨貨箱・第 3 印", 3],
-    ["聽辨貨箱・第 4 印", 4], ["聽辨貨箱・複習", null]
+    ["", 1], ["", 2], ["密封貨箱", 3],
+    ["密封貨箱", 4], ["密封貨箱", null]
   ];
   expected.forEach(([title, attempt], marks) => {
-    assert.deepEqual(pickupProgress(marks), { title, collected: `目前收藏 ${marks}/4`, marks, attempt });
+    const progress = pickupProgress(marks);
+    assert.deepEqual(progress, { title, marks, attempt });
+    assert.equal("collected" in progress, false);
+    for (const value of Object.values(progress)) {
+      assert.doesNotMatch(String(value), /複習|目前收藏|第\s*[34]\s*印|\d+\s*\/\s*4/);
+    }
   });
+  for (const source of ["js/delivery-listening.js", "js/ui.js", "js/ui-delivery-listening.js"]) {
+    const text = fs.readFileSync(path.join(__dirname, "..", source), "utf8");
+    assert.doesNotMatch(text, /聽辨貨箱|目前收藏|聽辨複習|聽辨配送/);
+  }
+});
+
+test("listening status uses the sealed label without review wording or numbers", () => {
+  require("../js/ui-delivery-listening.js");
+  const elements = [];
+  const doc = {
+    createElement: () => {
+      const el = { hidden: false, textContent: "", setAttribute() {} };
+      elements.push(el);
+      return el;
+    },
+    body: { appendChild() {} }
+  };
+  const mount = globalThis.UI_DELIVERY_LISTENING.mount(doc);
+  const status = elements[0];
+  mount.sync({ mode: "listening", review: true, audioHeard: false }, false);
+  assert.equal(status.hidden, false);
+  assert.equal(status.textContent, "密封貨箱・聆聽語音");
+  mount.sync({ mode: "listening", review: true, audioHeard: true }, false);
+  assert.equal(status.textContent, "密封貨箱・前往收件處");
+  mount.sync({ mode: "listening", review: false, audioHeard: true, crossRevealed: true }, false);
+  assert.equal(status.textContent, "密封貨箱・本次不蓋印");
+  mount.sync({ mode: "listening", fallback: "audio", audioHeard: true }, false);
+  assert.equal(status.textContent, "一般配送・本次不蓋印");
+  mount.sync({ mode: "listening", audioHeard: true }, true);
+  assert.equal(status.textContent, "走到符合語音的圖片地墊");
+  mount.sync({ mode: "text" }, false);
+  assert.equal(status.hidden, true);
+  assert.doesNotMatch(status.textContent, /複習|\d+\s*\/\s*4/);
+});
+
+test("pickup float draws only the sealed title or cargo name plus four diamonds", () => {
+  const vm = require("node:vm");
+  const listening = require("../js/delivery-listening.js");
+  const ops = { texts: [], fills: [], strokes: [], crates: 0 };
+  const gradient = { addColorStop() {} };
+  const ctx = {
+    fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "start", textBaseline: "alphabetic",
+    save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+    measureText: text => ({ width: String(text).length * 10, actualBoundingBoxAscent: 12, actualBoundingBoxDescent: 3 }),
+    fillText(text) { ops.texts.push(String(text)); },
+    strokeText(text) { ops.texts.push(String(text)); },
+    beginPath() { ops.path = []; },
+    moveTo(x, y) { ops.path?.push([x, y]); },
+    lineTo(x, y) { ops.path?.push([x, y]); },
+    closePath() {},
+    fill() { ops.fills.push({ style: this.fillStyle, path: [...(ops.path || [])] }); },
+    stroke() { ops.strokes.push({ style: this.strokeStyle, width: this.lineWidth, path: [...(ops.path || [])] }); },
+    fillRect() {}, strokeRect() {}, arc() {}, roundRect() {}, drawImage() {},
+    createLinearGradient: () => gradient, createRadialGradient: () => gradient,
+    setTransform() {}, clearRect() {}
+  };
+  const image = class { set src(value) { this._src = value; this.naturalWidth = 10; this.naturalHeight = 10; } get src() { return this._src; } };
+  const window = {
+    Image: image, location: { hostname: "127.0.0.1", search: "" }, ART: {}, FX: { glow() {} },
+    VIEWPORT: { get: () => ({ scale: 1, width: 900, height: 600, offsetX: 0, offsetY: 0 }), bounds: () => ({ left: 0, top: 0, right: 900, bottom: 600, width: 900, height: 600 }) },
+    matchMedia: () => ({ matches: false }), DELIVERY_LISTENING: listening
+  };
+  const document = {
+    fonts: { check: () => true, load: () => Promise.resolve() },
+    createElement: () => ({ width: 0, height: 0, getContext: () => ctx }),
+    addEventListener() {}
+  };
+  const env = { window, document, location: window.location, URLSearchParams, Date, Math, console };
+  env.globalThis = env;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../js/ui.js"), "utf8"), env);
+  const draw = window.UI.drawPickupOrder;
+  assert.equal(typeof draw, "function");
+  const originalCrate = listening.drawCrate;
+  listening.drawCrate = () => { ops.crates++; return true; };
+  try {
+    for (let marks = 0; marks <= 4; marks++) {
+      ops.texts = []; ops.fills = []; ops.strokes = []; ops.crates = 0;
+      const sealed = marks >= 2;
+      draw(ctx, {
+        mode: sealed ? "listening" : "text", marksAtDispatch: marks,
+        word: { zh: "測試貨物", jp: "ほん", cue: "text" }
+      }, 0, 0);
+      const titles = ops.texts.filter(text => text === "密封貨箱" || text === "測試貨物");
+      assert.ok(titles.length >= 1, `marks ${marks} keeps its necessary title`);
+      assert.ok(ops.texts.every(text => !/複習|目前收藏|第\s*[34]\s*印|\d+\s*\/\s*4/.test(text)),
+        `marks ${marks} draws no teaching or score text: ${ops.texts.join(",")}`);
+      assert.ok(!ops.texts.includes("ほん"), `marks ${marks} never reveals the sealed word`);
+      assert.equal(ops.fills.length, marks, `marks ${marks} filled diamonds`);
+      assert.equal(ops.strokes.length, 4 - marks, `marks ${marks} empty diamonds`);
+      if (marks < 3) {
+        assert.notEqual(ops.strokes[0].width, ops.strokes.at(-1).width,
+          `marks ${marks} highlights the next diamond`);
+      } else if (marks === 3) {
+        assert.equal(ops.strokes[0].width, 1.65, "marks 3 sole empty diamond is the highlighted next mark");
+      }
+      if (sealed) assert.equal(ops.crates, 1, `marks ${marks} keeps the crate picture`);
+    }
+  } finally {
+    listening.drawCrate = originalCrate;
+  }
 });
 
 test("journal reload preserves four stages, eligibility and event deduplication", () => {

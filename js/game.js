@@ -959,7 +959,7 @@
   }
 
   const bossEncounterComplete = () => bossSchedule.isComplete();
-  const checkVictoryCondition = () => bossEncounterComplete() && !(oniDuel && job);
+  const checkVictoryCondition = () => bossEncounterComplete();
   const BOSS_READING_RADIUS = 380;
   function isBossBarVisible(e) {
     const fixtureBoss = expansionLabRound && e.skillLabBoss;
@@ -2648,6 +2648,8 @@ if (isRainPort) {
         rarity: isNew ? "new" : nextLvl >= 5 ? "max" : "up",
         ...(WI[k].artPath ? { artPath: WI[k].artPath } : {}),
         lv: nextLvl,
+        currentStacks: WL[k] || 0,
+        maxStacks: 5,
         d: descText,
         revision: scopeRevision,
         ok: checkWeaponEligibility,
@@ -2740,6 +2742,10 @@ if (isRainPort) {
         s: meta.s,
         cat: meta.cat,
         levelText: meta.levelText,
+        mutationCurrent: getSkillMutations(skillId).length,
+        mutationMax: MUTATION_SLOTS_PER_SKILL,
+        currentStacks: getSkillMutations(skillId).length,
+        maxStacks: MUTATION_SLOTS_PER_SKILL,
         rarity: "mutation",
         d: meta.d,
         requirementText: meta.requirementText,
@@ -3577,10 +3583,7 @@ if (isRainPort) {
       if (isOfficialBoss) {
         if (e.final) {
           finalBossDefeated = true;
-          if (oniDuel?.boss === e) {
-            clearOniBattle(e);
-            if (job) pushBossBanner(oniDuel.harbor ? "港王已倒下・送達最後一單" : "大妖鬼已倒下・送達最後一單","#ffe2ac");
-          }
+          if (oniDuel?.boss === e) clearOniBattle(e);
           if (oniBreachWall && oniBreachWall.collapsedAt === undefined) {
             oniBreachWall = null;
             syncWorld(true);
@@ -7028,8 +7031,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       elapsed += dt;
       bossT = bossSchedule.nextSpawnRemaining(elapsed);
       if(formalOni && bossStage===BOSS_TIMES.length-1 && bossT>0 && bossT<=6)formalOniMotion?.prepareOpening();
-      if (!(oniDuel && job && bossEncounterComplete()))
-        oil = Math.min(maxOil, oil - dt * 0.43 + (b.oilRegen || 0) * dt);
+      oil = Math.min(maxOil, oil - dt * 0.43 + (b.oilRegen || 0) * dt);
       if (oil <= 0) {
         oil = 0;
         if (checkVictoryCondition()) { startVictorySequence(); return; }

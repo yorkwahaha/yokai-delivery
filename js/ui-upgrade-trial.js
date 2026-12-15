@@ -104,6 +104,7 @@
     ink_trail:"粉紫毒霧",seal_nail:"踩踏陷阱",shikigami:"召喚夥伴"};
   window.__YOKAI_UPGRADE_PHASE42={framePath,centerPath,artworkBox,titlePoint,classPoint,
     sharedCardIds:[...approvedSharedCards],
+    choiceCategory,choiceProgress,shortEffectText,
     cardCacheStats:()=>({retained:cardCenterUse.size,limit:maxCardCenters})};
   UI.upgradeTrialEnabled=()=>true;
   const image=(src,fallback)=>{
@@ -203,21 +204,109 @@
     cached.lines.forEach((line,i)=>ctx.fillText(line,x,y+i*lineHeight,width));
     return cached;
   };
+  // ── J1 分類色帶＋真實進度格（顯示層）──────────────────────────────
+  // 不改卡池/選擇資格/數值：只依既有 type/id 與 game 提供的真實 stacks 呈現。
+  // 主動靛青藍・被動紫・變異朱紅・補油翡翠綠；其餘類別各有短標與色，
+  // 辨識不只靠顏色（短標文字＋進度格形狀共同傳達）。
+  const CATEGORY_STYLE={
+    weapon:{label:"主動",bg:"#1d4ed8",fg:"#ffffff",pip:"#2563eb",nextFill:"#bfdbfe"},
+    passive:{label:"被動",bg:"#6d28d9",fg:"#ffffff",pip:"#7c3aed",nextFill:"#ddd6fe"},
+    consumable:{label:"消耗",bg:"#5b21b6",fg:"#ffffff",pip:"#7c3aed",nextFill:"#ddd6fe"},
+    mutation:{label:"變異",bg:"#b91c1c",fg:"#ffffff",pip:"#dc2626",nextFill:"#fecaca"},
+    oil:{label:"補油",bg:"#047857",fg:"#ffffff",pip:"#059669",nextFill:"#a7f3d0"},
+    late:{label:"精進",bg:"#92400e",fg:"#fff8e1",pip:"#b45309",nextFill:"#fde68a"},
+    charm:{label:"御守",bg:"#9d174d",fg:"#ffffff",pip:"#be185d",nextFill:"#fbcfe8"},
+    coins:{label:"金幣",bg:"#a16207",fg:"#ffffff",pip:"#ca8a04",nextFill:"#fef08a"},
+    duo:{label:"共鳴",bg:"#334155",fg:"#ffffff",pip:"#475569",nextFill:"#cbd5e1"},
+    fusion:{label:"合武",bg:"#7f1d1d",fg:"#ffffff",pip:"#991b1b",nextFill:"#fecaca"},
+    fallback:{label:"修行",bg:"#475569",fg:"#ffffff",pip:"#64748b",nextFill:"#cbd5e1"}
+  };
+  function choiceCategory(c){
+    const id=String(c?.id||"");
+    const base=id.startsWith("late_")?id.slice(5):id;
+    let key="fallback";
+    if(c?.type==="coins"||id==="night_coins"||c?.choiceId==="coins:postcap")key="coins";
+    else if(id==="oil_heal"||id==="late_oil_heal"||base==="oil_heal"&&c?.type==="late"||c?.choiceId==="late:oil_heal")key="oil";
+    else if(c?.type==="weapon")key="weapon";
+    else if(c?.type==="mutation"||mutationCards.has(id))key="mutation";
+    else if(c?.type==="late")key="late";
+    else if(c?.type==="charm"||id.startsWith("charm_"))key="charm";
+    else if(c?.type==="duo")key="duo";
+    else if(c?.type==="fusion"||id.startsWith("fusion_"))key="fusion";
+    else if(c?.type==="passive"){
+      key=(c.consumable||id==="shield")?"consumable":"passive";
+    }
+    else if(passiveCards.has(id))key=(id==="shield")?"consumable":"passive";
+    return {key,...CATEGORY_STYLE[key]};
+  }
+  // 真實進度：主動 5 級（lv-1/currentStacks）、常駐被動 current/max（通常 3）、
+  // 變異每技能 2 槽（game 提供 mutationCurrent）。其餘類別無永久格→null；
+  // 變異若無可靠槽數資料→single 單次菱格標記，絕不假畫多格。
+  function choiceProgress(c){
+    const finite=v=>Number.isFinite(v)?v:null;
+    if(c?.type==="weapon"){
+      const max=finite(c.maxStacks)??5;
+      const current=finite(c.currentStacks)??(finite(c.lv)!=null?Math.max(0,c.lv-1):null);
+      if(current!=null&&max>0)return{current:Math.max(0,Math.min(max,Math.round(current))),max:Math.round(max)};
+      return null;
+    }
+    if(c?.type==="mutation"||mutationCards.has(String(c?.id||""))){
+      const current=finite(c.mutationCurrent)??finite(c.currentStacks);
+      const max=finite(c.mutationMax)??finite(c.maxStacks);
+      if(current!=null&&max!=null&&max>0)return{current:Math.max(0,Math.min(max,Math.round(current))),max:Math.round(max)};
+      return{current:0,max:1,single:true};
+    }
+    if(c?.type==="passive"&&!c.consumable&&String(c.id)!=="shield"&&String(c.id)!=="oil_heal"){
+      const current=finite(c.currentStacks),max=finite(c.maxStacks)??3;
+      if(current!=null&&max>0)return{current:Math.max(0,Math.min(max,Math.round(current))),max:Math.round(max)};
+    }
+    return null;
+  }
+  // 三選一簡明顯示層：優先既有 UI.cardBrief（被動）/UI.cardShort（變異・御守），
+  // 主動與精進用卡上既有的本次變化文字（c.d）。去除重複的目前層數後綴；
+  // 完整原文仍留在 game 資料與圖鑑，不任意截斷。
+  function shortEffectText(c){
+    if(!c)return"";
+    const baseId=String(c.id||"").replace(/^late_/,"");
+    const brief=typeof UI.cardBrief==="function"?UI.cardBrief(baseId):null;
+    const short=typeof UI.cardShort==="function"?UI.cardShort(c.id,c.n):null;
+    let text="";
+    if(c.type==="weapon"||c.type==="late")text=String(c.d||brief?.e||short?.s||"");
+    else if(brief?.e)text=String(brief.e);
+    else if(short?.s)text=String(short.s);
+    else text=String(c.d||"");
+    if(choiceProgress(c))text=text
+      .replace(/（目前\s*[\d/ ]+層）/g,"")
+      .replace(/\(目前\s*[\d/ ]+層\)/g,"")
+      .replace(/（最多\s*\d+\s*層）/g,"")
+      .replace(/\(最多\s*\d+\s*層\)/g,"");
+    return text.trim();
+  }
+  function criticalNote(c){
+    // 只保留影響決策且無法由分類/格子傳達的一行短注；其餘限制查圖鑑。
+    const meta=window.GAME_CATALOG?.MUTATION_CONFIG?.[c?.id];
+    if(meta?.family)return"同類效果擇一";
+    return"";
+  }
   UI.levelUpLayout=(count=3)=>{
     const n=Math.max(0,Math.min(3,Math.round(Number.isFinite(count)?count:3)));
     const scale=window.VIEWPORT?.get?.().scale||1;
-    const w=160,h=238,gap=39,y=142;
+    // 卡框維持原插畫與金框比例區；分類列（caption）位在卡框下方，
+    // 計入整張卡的命中矩形，讓觸控/鍵盤/手把點列也能選卡。
+    const w=168,frameH=222,captionH=30,gap=36,y=100;
+    const h=frameH+captionH;
     const x=Math.round((900-(w*n+gap*Math.max(0,n-1)))/2);
-    const cards=Array.from({length:n},(_,i)=>({x:x+i*(w+gap),y,w,h,index:i}));
+    const cards=Array.from({length:n},(_,i)=>({x:x+i*(w+gap),y,w,h,frameH,captionH,index:i}));
     const bh=Math.min(88,Math.max(50,Math.ceil(44/scale)));
     return {
-      trial:true,scale,count:n,pad:8,cards,card:{x,y,w,h,gap,count:n},
+      trial:true,scale,count:n,pad:8,cards,
+      card:{x,y,w,h,frameH,captionH,gap,count:n},
       panel:{x:26,y:20,w:848,h:557},
-      titleBar:{x:254,y:15,w:392,h:84},
-      summaryBar:{x:240,y:102,w:420,h:27},
-      details:{x:123,y:385,w:654,h:124},
-      reroll:{x:345,y:Math.min(525,599-bh),w:210,h:bh},
-      footer:{y:510,h:66}
+      titleBar:{x:254,y:12,w:392,h:80},
+      summaryBar:{x:240,y:96,w:420,h:0},
+      details:{x:110,y:y+h+10,w:680,h:122},
+      reroll:{x:345,y:Math.min(518,599-bh),w:210,h:bh},
+      footer:{y:492,h:66}
     };
   };
   function backdrop(ctx,L,activeCount){
@@ -252,14 +341,53 @@
     // Figure-2 approved title crop already contains the gold calligraphy.
     // The older blank plaque still needs its dynamic text fallback.
     if(!approvedTitle)write(ctx,"能力提升",450,t.y+t.h/2+2,240,38,"center",palette.light);
-    const slots=activeCount===4?"已滿，仍可強化":"新招佔一格";
-    write(ctx,"主動技能 "+activeCount+"／4 · "+slots,450,115,500,20);
+    // J1：上方不再顯示主動槽數說明（分類與進度改由卡下色帶列傳達）。
   }
   const formalArt=new Set(["katana","fire","needle","barrier","boom","thunder",
     "shield","dmg","rate","crit","spd","dash","oil_max","oil_heal","mag",
     "mut_return","mut_pulse","mut_seek","mut_frost","mut_pierce",
     "mut_crosscut","mut_branch","mut_orbit","mut_splitblast"]);
+  function drawCaption(ctx,c,r,num){
+    const captionH=r.captionH||0;
+    if(!captionH)return;
+    const frameH=r.frameH??r.h;
+    const cy=r.y+frameH+2,ch=Math.max(18,captionH-4);
+    const cat=choiceCategory(c);
+    const label=num?String(num)+" "+cat.label:cat.label;
+    ctx.save();
+    ctx.font=textFont(15);tracking(ctx,.2);
+    const textW=ctx.measureText(label).width;
+    const pillW=Math.ceil(textW)+24;
+    paint(ctx,r.x,cy,pillW,ch,cat.bg,7);
+    write(ctx,label,r.x+pillW/2,cy+ch/2,textW+18,15,"center",cat.fg);
+    const prog=choiceProgress(c);
+    const midY=cy+ch/2;
+    if(prog?.single){
+      const cx=r.x+r.w-9;
+      ctx.beginPath();
+      ctx.moveTo(cx,midY-8);ctx.lineTo(cx+8,midY);ctx.lineTo(cx,midY+8);ctx.lineTo(cx-8,midY);
+      ctx.closePath();ctx.fillStyle=cat.pip;ctx.fill();
+      ctx.beginPath();ctx.arc(cx,midY,2.6,0,6.2832);ctx.fillStyle="#fff8e1";ctx.fill();
+    }else if(prog){
+      const pipW=16,pipH=12,gap=4;
+      const total=prog.max*pipW+(prog.max-1)*gap;
+      let px=r.x+r.w-total;
+      const py=midY-pipH/2;
+      for(let i=0;i<prog.max;i++,px+=pipW+gap){
+        if(i<prog.current)paint(ctx,px,py,pipW,pipH,cat.pip,3);
+        else if(i===prog.current){
+          paint(ctx,px,py,pipW,pipH,cat.nextFill,3);
+          ctx.strokeStyle=cat.pip;ctx.lineWidth=2;round(ctx,px,py,pipW,pipH,3);ctx.stroke();
+        }else{
+          paint(ctx,px,py,pipW,pipH,"rgba(255,248,225,.10)",3);
+          ctx.strokeStyle="rgba(255,248,225,.55)";ctx.lineWidth=1.2;round(ctx,px,py,pipW,pipH,3);ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
   function drawChoice(ctx,c,r,focused,num,time=0){
+    const f={x:r.x,y:r.y,w:r.w,h:r.frameH??r.h};
     ctx.save();ctx.shadowColor=focused?"#f6bd58":"rgba(0,0,0,.65)";
     ctx.shadowBlur=focused?22:7;
     const companion=c.id==="shikigami";
@@ -271,65 +399,65 @@
     const frame=shared?image(framePath,frameFallback):null;
     const center=candidate ? expansion.artImage(c.id) :
       shared?(c.artPath?image(c.artPath):image(centerPath(artId),centerPath(artId,false))):null;
-    const cardClass=c.type==="late" ? "精進 "+c.amountText : skillClasses[c.id] ||
+    const cardClass=c.type==="late" ? (choiceCategory(c).key==="oil"?"補油 ":"精進 ")+c.amountText : skillClasses[c.id] ||
       (candidate && c.type==="weapon" ? candidate.category :
         passiveCards.has(c.id)?"被動":mutationCards.has(c.id)?"變異":"修行");
     if(c.type==="coins"){
       // Post-cap reward is currency, not an uncapped passive. Reuse the
       // approved card base and lettering, without fake pictorial artwork.
       const board=image("assets/img/ui/upgrade/card_dark.webp");
-      if(board)ctx.drawImage(board,r.x,r.y,r.w,r.h);
-      else paint(ctx,r.x,r.y,r.w,r.h,"#1c2436",10);
+      if(board)ctx.drawImage(board,f.x,f.y,f.w,f.h);
+      else paint(ctx,f.x,f.y,f.w,f.h,"#1c2436",10);
       ctx.shadowBlur=0;
-      write(ctx,"夜行賞金",r.x+r.w/2,r.y+r.h*.28,r.w-24,20,"center",palette.light);
-      write(ctx,"金幣",r.x+r.w/2,r.y+r.h*.49,r.w-20,36,"center",palette.paper);
-      write(ctx,"+100",r.x+r.w/2,r.y+r.h*.65,r.w-20,30,"center",palette.light);
-      write(ctx,"永久留存",r.x+r.w/2,r.y+r.h*.86,r.w-24,16,"center",palette.dim);
+      write(ctx,"夜行賞金",f.x+f.w/2,f.y+f.h*.28,f.w-24,20,"center",palette.light);
+      write(ctx,"金幣",f.x+f.w/2,f.y+f.h*.49,f.w-20,36,"center",palette.paper);
+      write(ctx,"+100",f.x+f.w/2,f.y+f.h*.65,f.w-20,30,"center",palette.light);
+      write(ctx,"永久留存",f.x+f.w/2,f.y+f.h*.86,f.w-24,16,"center",palette.dim);
     }
     else if(shared && frame && center){
       // The center image sits beneath the shared raster frame.
       // Crop only the illustration opening specified by the approved manifest.
-      const sx=r.w/1024,sy=r.h/1536,a=artworkBox;
+      const sx=f.w/1024,sy=f.h/1536,a=artworkBox;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(r.x+a.clipX*sx,r.y+a.clipY*sy,a.clipW*sx,a.clipH*sy);
+      ctx.rect(f.x+a.clipX*sx,f.y+a.clipY*sy,a.clipW*sx,a.clipH*sy);
       ctx.clip();
       if (candidate) {
         const w=a.clipW*sx,h=a.clipH*sy;
         const scale=Math.max(w/center.naturalWidth,h/center.naturalHeight);
         const iw=center.naturalWidth*scale, ih=center.naturalHeight*scale;
-        ctx.drawImage(center,r.x+a.clipX*sx+(w-iw)/2,r.y+a.clipY*sy+(h-ih)/2,iw,ih);
+        ctx.drawImage(center,f.x+a.clipX*sx+(w-iw)/2,f.y+a.clipY*sy+(h-ih)/2,iw,ih);
       } else if (companion) {
         const bw = a.w * sx, bh = a.h * sy;
         const scale = Math.min(bw / center.naturalWidth, bh / center.naturalHeight);
         const w = center.naturalWidth * scale, h = center.naturalHeight * scale;
-        ctx.drawImage(center, r.x + a.x * sx + (bw - w) / 2, r.y + a.y * sy + (bh - h) / 2, w, h);
-      } else ctx.drawImage(center,r.x+a.x*sx,r.y+a.y*sy,a.w*sx,a.h*sy);
+        ctx.drawImage(center, f.x + a.x * sx + (bw - w) / 2, f.y + a.y * sy + (bh - h) / 2, w, h);
+      } else ctx.drawImage(center,f.x+a.x*sx,f.y+a.y*sy,a.w*sx,a.h*sy);
       ctx.restore();
-      ctx.drawImage(frame,r.x,r.y,r.w,r.h);
+      ctx.drawImage(frame,f.x,f.y,f.w,f.h);
       ctx.shadowBlur=0;
     }
     else if(shared){
       // A missing shipped asset is a build error, not a ZIP import prompt.
-      paint(ctx,r.x,r.y,r.w,r.h,"#192236",10);
-      if(frame)ctx.drawImage(frame,r.x,r.y,r.w,r.h);
+      paint(ctx,f.x,f.y,f.w,f.h,"#192236",10);
+      if(frame)ctx.drawImage(frame,f.x,f.y,f.w,f.h);
       ctx.shadowBlur=0;
-      if(!companion)write(ctx,candidate ? "候選插畫待審" : "卡片素材載入中",r.x+r.w/2,r.y+r.h*.4,r.w-12,14);
+      if(!companion)write(ctx,candidate ? "候選插畫待審" : "卡片素材載入中",f.x+f.w/2,f.y+f.h*.4,f.w-12,14);
     }
     else{
       const card=image("assets/img/ui/upgrade/card_dark.webp");
-      if(card)ctx.drawImage(card,r.x,r.y,r.w,r.h);
+      if(card)ctx.drawImage(card,f.x,f.y,f.w,f.h);
       else{
-        paint(ctx,r.x,r.y,r.w,r.h,"#192236",10);
-        ctx.strokeStyle=palette.gold;ctx.lineWidth=2;round(ctx,r.x,r.y,r.w,r.h,10);ctx.stroke();
+        paint(ctx,f.x,f.y,f.w,f.h,"#192236",10);
+        ctx.strokeStyle=palette.gold;ctx.lineWidth=2;round(ctx,f.x,f.y,f.w,f.h,10);ctx.stroke();
       }
       const src=formalArt.has(c.id)
         ?"assets/img/ui/upgrade/illustrations/"+c.id+".webp"
         :(c.id||"").startsWith("charm_")
-          ?"assets/img/ui/charm-passive/b11/omamori_"+c.id.slice(6)+".webp":"";
+          ?(window.UI?.charmCardSrc?.(c.id)||"assets/img/ui/charm-passive/b11/omamori_"+c.id.slice(6)+".webp"):"";
       const art=image(src);
       if(art){
-        const a={x:r.x+13,y:r.y+26,w:r.w-26,h:136};
+        const a={x:f.x+13,y:f.y+26,w:f.w-26,h:136};
         ctx.save();round(ctx,a.x,a.y,a.w,a.h,5);ctx.clip();
         const z=Math.max(a.w/art.naturalWidth,a.h/art.naturalHeight);
         ctx.drawImage(art,a.x+(a.w-art.naturalWidth*z)/2,
@@ -337,36 +465,35 @@
         ctx.restore();
       } else if(UI.drawEmblem) {
         // Only a fallback marker, never presented as final painted art.
-        UI.drawEmblem(ctx,c.id,r.x+r.w/2,r.y+95,36);
+        UI.drawEmblem(ctx,c.id,f.x+f.w/2,f.y+95,36);
       }
       ctx.shadowBlur=0;
-      paint(ctx,r.x+12,r.y+172,r.w-24,36,"rgba(247,232,204,.95)",6);
-      writeCardTitle(ctx,c.n||"",r.x+r.w/2,r.y+190,r.w-31,
+      paint(ctx,f.x+12,f.y+172,f.w-24,36,"rgba(247,232,204,.95)",6);
+      writeCardTitle(ctx,c.n||"",f.x+f.w/2,f.y+190,f.w-31,
         mutationCards.has(c.id));
-      const type=({weapon:"主動",passive:"被動",mutation:"變異",
-        charm:"御守",duo:"共鳴",fusion:"合武"})[c.type]||"修行";
-      write(ctx,type,r.x+r.w/2,r.y+219,r.w-24,16,"center",palette.light);
+      // J1：卡內不再重複類型字（改由卡下色帶列顯示）。
     }
     if(shared && c.type!=="coins"){
-      const sx=r.w/1024,sy=r.h/1536;
+      const sx=f.w/1024,sy=f.h/1536;
       const names=window.GAME_CATALOG?.mutationCardNames(c.id);
-      const titleX=r.x+titlePoint.x*sx,titleY=r.y+titlePoint.y*sy;
-      const classX=r.x+classPoint.x*sx,classY=r.y+classPoint.y*sy;
+      const titleX=f.x+titlePoint.x*sx,titleY=f.y+titlePoint.y*sy;
+      const classX=f.x+classPoint.x*sx,classY=f.y+classPoint.y*sy;
       if(names){
-        writeMutationPlaque(ctx,names.title,r,titlePoint,"#34251c");
-        writeMutationPlaque(ctx,names.subtitle,r,classPoint,palette.light);
+        writeMutationPlaque(ctx,names.title,f,titlePoint,"#34251c");
+        writeMutationPlaque(ctx,names.subtitle,f,classPoint,palette.light);
       }else{
-        writeCardTitle(ctx,c.n||"",titleX,titleY,r.w*.66,mutationCards.has(c.id),"#34251c",!!candidate);
-        write(ctx,cardClass,classX,classY,r.w*.42,16,"center",palette.light);
+        writeCardTitle(ctx,c.n||"",titleX,titleY,f.w*.66,mutationCards.has(c.id),"#34251c",!!candidate);
+        write(ctx,cardClass,classX,classY,f.w*.42,16,"center",palette.light);
       }
     }
     ctx.restore();
+    drawCaption(ctx,c,r,num);
     if(c.type==="weapon" && c.lv===5 && typeof ctx.createLinearGradient==="function"){
       // Short mirror sweep over the Lv5 artwork, preserving the approved card.
       // It repeats every 4.8s, never as a permanent opaque overlay.
       const phase=((Number(time)||0)%4.8+4.8)%4.8;
       if(phase<.82){
-        const a={x:r.x+r.w*.11,y:r.y+r.h*.15,w:r.w*.78,h:r.h*.61};
+        const a={x:f.x+f.w*.11,y:f.y+f.h*.15,w:f.w*.78,h:f.h*.61};
         const sweep=a.x-75+(a.w+150)*(phase/.82);
         ctx.save();
         ctx.beginPath();ctx.rect(a.x,a.y,a.w,a.h);ctx.clip();
@@ -386,10 +513,9 @@
     if(focused){
       ctx.save();ctx.shadowColor="#f3af39";ctx.shadowBlur=15;
       ctx.strokeStyle=palette.light;ctx.lineWidth=3;
-      round(ctx,r.x-4,r.y-4,r.w+8,r.h+8,10);ctx.stroke();ctx.restore();
+      round(ctx,f.x-4,f.y-4,f.w+8,f.h+8,10);ctx.stroke();ctx.restore();
     }
-    if(num)write(ctx,String(num),r.x+r.w/2,r.y+r.h-4,r.w,14,
-      "center",focused?palette.light:palette.dim);
+    // J1：鍵盤序號併入卡下分類色帶（見 drawCaption），不再在卡底重寫。
   }
   UI.drawMutationCard=(ctx,card,rect)=>drawChoice(ctx,{id:card.emblem,n:card.name,type:"mutation"},rect,false,0);
   function drawDetails(ctx,L,c){
@@ -405,29 +531,19 @@
     }else paint(ctx,d.x,d.y,d.w,d.h,"rgba(243,228,200,.98)",9);
     const ink="#362016",muted="#45271d";
     if(!c){write(ctx,"目前沒有可選技能",450,d.y+d.h/2,300,22,"center",ink);return;}
-    const tag=image("assets/img/ui/phase42/title_plaque.webp");
-    if(tag){
-      ctx.drawImage(tag,d.x+23,d.y+7,132,27);
-      ctx.drawImage(tag,d.x+276,d.y+7,136,27);
-      write(ctx,"選定技能",d.x+89,d.y+21,110,15,"center",palette.light);
-      write(ctx,"術式效果",d.x+344,d.y+21,114,15,"center",palette.light);
-    } else {
-      write(ctx,"選定技能",d.x+26,d.y+24,205,14,"left",muted);
-      write(ctx,"術式效果",d.x+259,d.y+24,d.w-285,14,"left",muted);
-    }
+    // J1：詳情區不再畫「選定技能/術式效果」題籤，也不重複層數（levelText）；
+    // 左欄只留名稱＋分類短標，右欄顯示簡明本次變化，完整說明仍在圖鑑/原始資料。
+    const cat=choiceCategory(c);
     // The lower-left blossoms cover the first 48px of the parchment.
-    write(ctx,c.n||"",d.x+57,d.y+67,189,24,"left",ink);
-    // Dark ink rather than background-colored pale brown; never let the
-    // dynamic level transition vanish into the lower parchment floral art.
-    write(ctx,c.levelText||(c.lv?"Lv."+c.lv:""),d.x+57,d.y+103,186,17,"left",muted);
+    write(ctx,c.n||"",d.x+57,d.y+38,189,24,"left",ink);
+    write(ctx,cat.label,d.x+57,d.y+70,189,16,"left",cat.key==="coins"?"#7c4a03":cat.bg);
     ctx.strokeStyle="rgba(119,75,46,.40)";ctx.lineWidth=1.1;
     ctx.beginPath();ctx.moveTo(d.x+260,d.y+14);ctx.lineTo(d.x+260,d.y+d.h-14);ctx.stroke();
-    const brief=UI.cardShort?.(c.id,c.n);
-    const desc=(c.type==="weapon"||c.type==="late"?c.d:brief?.s||c.d)||"技能效果";
+    const desc=shortEffectText(c)||"技能效果";
     const x=d.x+280,w=d.w-310;
-    const note=[c.requirementText,c.limitText].filter(Boolean).join(" · ");
-    paragraphFit(ctx,desc,x,d.y+56,w,note?3:4,19,11,ink,note?17:18);
-    if(note)paragraphFit(ctx,note,x,d.y+113,w,1,13,10,muted,16);
+    const note=criticalNote(c);
+    paragraphFit(ctx,desc,x,d.y+38,w,note?3:4,19,11,ink,note?18:19);
+    if(note)paragraphFit(ctx,note,x,d.y+104,w,1,14,10,muted,16);
   }
   function drawReroll(ctx,L,amount,mode,hovered){
     const r=L.reroll;
@@ -459,8 +575,7 @@
       "center",amount?palette.light:"#aaa0a0");
     const hint=mode==="gamepad"?"← → 選卡 · A 確認 · Y 重抽":
       mode==="touch"?"輕觸預覽・再點選取":"← → 選卡 · Enter 確認 · R 重抽";
-    const rerollHint=amount?"重抽會換一批選項":"本局重抽已用完";
-    write(ctx,rerollHint,r.x-18,r.y+r.h/2,222,16,"right",palette.dim);
+    // J1：只留重抽按鈕（重抽（n））與裝置操作提示，不再說明重抽效果。
     write(ctx,hint,r.x+r.w+18,r.y+r.h/2,274,L.scale<.8?17:15,"left",palette.dim);
   }
 

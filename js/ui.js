@@ -2648,16 +2648,11 @@ window.UI = (() => {
     const font = localCalligraphy ? pauseInkFont : cargoFont;
     ctx.fillStyle = "#2c202a";
     ctx.font = font(17, "900");
-    const title = sealed ? progress?.title || "聽辨貨箱" : order.word.zh;
+    const title = sealed ? progress?.title || "密封貨箱" : order.word.zh;
     drawCenteredResultInk(ctx, title, x + 120, y + (progress ? 17 : 27), 137);
     if (!progress) return;
-    ctx.font = font(13, "700");
-    const width = Math.min(ctx.measureText(progress.collected).width, 98);
-    const left = x + 120 - (width + 39) / 2;
-    ctx.fillStyle = "#5e4038";
-    drawCenteredResultInk(ctx, progress.collected, left + width / 2, y + 37, 98);
 
-    const start = left + width + 9;
+    const start = x + 120 - 13.5;
     for (let i = 0; i < 4; i++) {
       const cx = start + i * 9, cy = y + 37;
       const obtained = i < progress.marks, attempt = i + 1 === progress.attempt;
@@ -2704,7 +2699,7 @@ window.UI = (() => {
       ctx.textAlign = "left";
       const ty = midY + fontPx(ctx.font) * 0.35;
       ctx.shadowColor="rgba(15,9,23,.92)";ctx.shadowBlur=hudShadow(6);
-      inkText(ctx, sealed ? "聽辨貨箱" : o.word.zh, x + (hasCue ? 54 : 30), ty, w - (hasCue ? 118 : 94));
+      inkText(ctx, sealed ? "密封貨箱" : o.word.zh, x + (hasCue ? 54 : 30), ty, w - (hasCue ? 118 : 94));
       ctx.textAlign = "right";
       ctx.fillStyle = urgent ? "#ffc2b0" : "#e6f9fc";
       inkText(ctx, `${Math.ceil(o.life)}s`, x + w - 8, ty);
@@ -2946,7 +2941,7 @@ window.UI = (() => {
         const remaining = Math.round(Math.hypot(P.x - job.to.x, P.y - job.to.y) / 10) * 10;
         ctx.fillStyle = useQuestBoard ? '#43291d' : '#fff3ca';
         ctx.font = cargoFont(18, '900');
-        const label = sealed ? window.DELIVERY_LISTENING.pickupProgress(job.marksAtDispatch).title || "聽辨貨箱" : job.word.zh;
+        const label = sealed ? window.DELIVERY_LISTENING.pickupProgress(job.marksAtDispatch).title || "密封貨箱" : job.word.zh;
         const labelX = taskX + (!sealed && job.word.cue === "text" ? 16 : 48);
         if (sealed) window.DELIVERY_LISTENING.drawCrate(ctx, taskX + 27, taskY + 16, 24);
         else if (job.word.cue !== 'text') drawWordCue(ctx, job.word, taskX + 27, taskY + 16, 24);
@@ -3931,15 +3926,15 @@ window.UI = (() => {
   // 未登錄的卡不做字串替換、不截斷、不縮字級：直接顯示遊戲原文，並在下方只補一條不重複的條件/限制行。
   const CARD_BRIEF = {
     // ── 體質修行（被動）──
-    oil_max:   { e: "燈油上限 +30、立刻回 30；每秒額外回油 +0.06", c: "", l: "最多 2 層" },
-    oil_heal:  { e: "回 50% 燈油並震退周圍妖怪", c: "", l: "每場最多 3 次" },
-    shield:    { e: "護盾擋 2 次受傷", c: "", l: "最多疊 6 次" },
-    dmg:       { e: "基礎傷害係數 +0.30（加算）", c: "", l: "最多 4 層" },
-    rate:      { e: "妖刀、結界、靈針冷卻縮短", c: "", l: "最多 4 層" },
-    crit:      { e: "妖刀／天雷爆擊率 +15%、結界 +10%", c: "", l: "爆擊率上限 50%、倍率 1.8" },
-    spd:       { e: "移動速度 +15%", c: "", l: "最多 3 層" },
-    dash:      { e: "衝刺冷卻縮短，衝刺帶無敵", c: "", l: "最多 3 層" },
-    mag:       { e: "靈玉吸取範圍 +80", c: "", l: "最多 3 層" },
+    oil_max:   { e: "燈油上限 +30並補 30；每秒回油 +0.06", c: "", l: "" },
+    oil_heal:  { e: "恢復 50% 燈油，並震退周圍妖怪（每場最多 3 次）", c: "", l: "" },
+    shield:    { e: "獲得 2 次護盾抵擋（最多存 6 次）", c: "", l: "" },
+    dmg:       { e: "整體傷害係數 +0.30", c: "", l: "" },
+    rate:      { e: "妖刀、靈陣、靈針、神弓、妖絲、妖毬、風穴冷卻縮短（各有下限）", c: "", l: "" },
+    crit:      { e: "妖刀、天狐雷暴擊率 +15 個百分點；靈陣、神弓、妖毬 +10 個百分點；暴傷 ×1.8，上限 50%", c: "", l: "" },
+    spd:       { e: "移動速度約 +15%", c: "", l: "" },
+    dash:      { e: "衝刺冷卻大幅縮短，衝刺附加無敵突進", c: "", l: "" },
+    mag:       { e: "靈玉吸取範圍 +80", c: "", l: "" },
     // ── 御守（最多 3 款）──
     charm_power:  { e: "每層基礎傷害係數 +0.20（加算）", c: "御守未滿 3 款", l: "" },
     charm_step:   { e: "每層移動速度 +28", c: "御守未滿 3 款", l: "" },
@@ -5210,7 +5205,7 @@ function fusionLayout(customViewport, model) {
     { name: "添燈香油", jp: "かいふく", type: "被動", desc: "恢復 50% 燈油，並震退周圍妖怪（每場最多 3 次）", emblem: "oil_heal" },
     { name: "修羅破軍", jp: "こうげき", type: "被動", desc: "整體傷害係數 +0.30（最多 4 層）", emblem: "dmg" },
     { name: "神樂疾奏", jp: "れんぞく", type: "被動", desc: "妖刀、結界、靈針冷卻縮短", emblem: "rate" },
-    { name: "心眼一閃", jp: "かいしん", type: "被動", desc: "妖刀/天雷暴擊率 +15%，結界 +10%", emblem: "crit" },
+    { name: "心眼一閃", jp: "かいしん", type: "被動", desc: "妖刀、天狐雷暴擊率 +15個百分點，靈陣、神弓、妖毬 +10個百分點；暴傷 ×1.8，上限 50%", emblem: "crit" },
     { name: "神足草履", jp: "いどう", type: "被動", desc: "每層移動速度 +35", emblem: "spd" },
     { name: "縮地瞬步", jp: "ダッシュ", type: "被動", desc: "衝刺冷卻大幅縮短，衝刺附加無敵突進", emblem: "dash" },
     { name: "招財勾玉", jp: "じしゃく", type: "被動", desc: "靈玉吸取範圍 +80", emblem: "mag" }
@@ -6341,6 +6336,7 @@ function fusionLayout(customViewport, model) {
   // P1-MUTATION-CARDS：圖鑑與升級選卡共用的單一短句／示意圖來源（供測試與後續維護直接引用）
   CARD_SHORT,
   cardShort,
+  cardBrief,
   drawCardIcon,
   CARD_ICON_R,
     drawEmblem,
