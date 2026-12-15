@@ -10297,7 +10297,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
         if (raster) raster.kind = 4;
         const paintPlayer=target=>RENDERER.drawPlayer(P, dashT > 0, combatBlink, pAnimElapsed,
-          movement,b.shield||0,playerAttackPoseT>0,playerHurtPoseT>0,effSpeed,target);
+          movement,b.shield||0,playerAttackPoseT>0,playerHurtPoseT>0,effSpeed,target,
+          {suppress: afterVictory || state === "won" || state === "lost", hurtStrength: lanternHitStrength});
         if (spatial && !RENDERER.spatialPlayerNeedsSheet(dashT>0,b.shield)) paintPlayer(spatial);
         else local("player-detail",pass?.actor,P,P.x,P.y,P.y,[-220,-200,440,260],
           ()=>upright(P.x,P.y,()=>paintPlayer(null)));

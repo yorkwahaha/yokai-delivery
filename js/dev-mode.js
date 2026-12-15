@@ -223,12 +223,23 @@ function isBambooEnabled(loc) {
   return globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true || isStageLab(loc);
 }
 
+// V3 player candidate animation: exact DEV opt-in (?dev=1&playerV3=1 on
+// loopback). Visual selection only (js/player-v3-anim.js); grants no
+// rules/save/balance change and uses its own isolated DEV save key below.
+// Off everywhere else: zero candidate requests, current V2 path unchanged.
+function playerV3Motion(loc) {
+  if (!isLoopback(loc) || !isDevMode(loc)) return false;
+  const p = searchParams(loc);
+  return p.getAll("playerV3").length === 1 && p.get("playerV3") === "1";
+}
+
 function isShikigamiEnabled(loc) {
   return isStageLab(loc) || (!isFusionLab(loc) &&
     (usesStandardSkillPool(loc) || globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true));
 }
 
 function sessionKey(loc) {
+  if (playerV3Motion(loc)) return 'yokai-delivery-dev-playerv3-v1';
   if (hd2dLabVersion(loc) === 'v04r') return loc.pathname==='/fixed-lab.html'?(/^#profile(?:\/|$)/.test(loc.hash)?'yokai-hd2d-profile-v1':/^#stress(?:\/[ABCD])?$/.test(loc.hash)?'yokai-hd2d-stress-v1':'yokai-hd2d-fixed-v1'):'yokai-hd2d-v04r-v1';
   if (hd2dLabVersion(loc) === 'v07') return 'yokai-hd2d-v07-rain-port-v1';
   if (isHd2dLab(loc)) return 'yokai-hd2d-a2-v1';
@@ -471,6 +482,7 @@ const api = {
   isFusionLab,
   isSakuraPlaytest,
   isBambooEnabled,
+  playerV3Motion,
   isShikigamiEnabled,
   sessionKey,
   acceptStage,

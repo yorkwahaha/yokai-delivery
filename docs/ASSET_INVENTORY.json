@@ -1643,10 +1643,10 @@
     }
   ],
   "totals": {
-    "files": 1601,
+    "files": 1661,
     "by_status": {
       "trial_pending_review": 763,
-      "canonical": 436,
+      "canonical": 496,
       "legacy_unmigrated": 286,
       "legacy_review_required": 41,
       "legacy_source_pending_renderer": 47,
@@ -4647,6 +4647,366 @@
       "status": "legacy_review_required",
       "bytes": 327574,
       "sha256": "4fc3763d236ee06281f5ae8e42c2af63352d5f97a36f4741e2c61f71b272546d"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f01.webp",
+      "status": "canonical",
+      "bytes": 321984,
+      "sha256": "52608d64ea28cb857d16a1dd93c4e93293c3796b57d2e182b620688f873558cc"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f02.webp",
+      "status": "canonical",
+      "bytes": 309082,
+      "sha256": "ed2eede7b705134a82f5fc07864abe995d713bd51230fb444fb039641a02a3a0"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f03.webp",
+      "status": "canonical",
+      "bytes": 331610,
+      "sha256": "a6c7a25fc875897efad145d6d21926d1ce849a359626bbbeee36592757709b3d"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f04.webp",
+      "status": "canonical",
+      "bytes": 335518,
+      "sha256": "0d584515723684171a056903bd41a08e3111b0ed7309eab81290837b315a6c35"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f05.webp",
+      "status": "canonical",
+      "bytes": 332736,
+      "sha256": "2e29d40644ede12844b1597475ad615a7c2e12804ea42551ce1afd7896f1176b"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f06.webp",
+      "status": "canonical",
+      "bytes": 317586,
+      "sha256": "1a9bac07d40e07b386c30ba985c6483a0918543e992c19902c50ac8dbdccc8c9"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f07.webp",
+      "status": "canonical",
+      "bytes": 316334,
+      "sha256": "0cea7ddf32a30eaa7e32f56f024d859a4e88965588bdd75769321a1774577427"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__attack__f08.webp",
+      "status": "canonical",
+      "bytes": 322024,
+      "sha256": "73fba5a0ac34002be02df9f4b5a9e5c55ca8bbca1271f3d2ca6412c2265007ed"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__dash__f01.webp",
+      "status": "canonical",
+      "bytes": 276222,
+      "sha256": "caa5ccc699025afeef35d565bd5602338c199d873acbe1b59f112d220e1aa8e9"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__dash__f02.webp",
+      "status": "canonical",
+      "bytes": 275424,
+      "sha256": "dbe11aefcbd68057c1bc9b8c5c8a3b6cc1fc8f1aa0b944cecd373fb410e928f0"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__dash__f03.webp",
+      "status": "canonical",
+      "bytes": 290138,
+      "sha256": "9168b5d4e2b6bc2e33c5729aea6decf467ce22d25c7cabefc47c9e48f3bf01cb"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__dash__f04.webp",
+      "status": "canonical",
+      "bytes": 283968,
+      "sha256": "0ab9fcb2b63af5d953b730677fe7ad444aaa678fb248fa6a447faf26e7915a18"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f01.webp",
+      "status": "canonical",
+      "bytes": 291002,
+      "sha256": "73d7e88fca69387feb0b56d639ee58fa7521f767d8f798ae1fd8f72d1ea9118e"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f02.webp",
+      "status": "canonical",
+      "bytes": 307758,
+      "sha256": "28d2b9df43be2ad6ffc25061efc5605fc9e530d4d0fecd64813346a8c568f204"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f03.webp",
+      "status": "canonical",
+      "bytes": 329554,
+      "sha256": "8e13209cc22ae2d82512fe7cc5554808b09a8854f9ebbb6fe57bb131fc72003d"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f04.webp",
+      "status": "canonical",
+      "bytes": 346356,
+      "sha256": "423feeabee13b8367870908c594e4ac4ec94f8b59d2b483fc30523ea995dadbd"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f05.webp",
+      "status": "canonical",
+      "bytes": 346318,
+      "sha256": "2e7ed03995af9b74a7328366e7d2814c390b230ee0f74d0e470ac256b4ef25b5"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f06.webp",
+      "status": "canonical",
+      "bytes": 297606,
+      "sha256": "57d07f7035c670e8d2b8412904c200bf22a9a3cd7d301245a249fe15fc1918eb"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f07.webp",
+      "status": "canonical",
+      "bytes": 293072,
+      "sha256": "599765a50cdcbe0a02873f54876ccc1996ef91fea9fe7947f5abae29433c0dad"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f08.webp",
+      "status": "canonical",
+      "bytes": 304832,
+      "sha256": "17d5ff04f61d14f76adf86b58268293447229a1ede74e02791e2ed0092fe85e9"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f01.webp",
+      "status": "canonical",
+      "bytes": 304202,
+      "sha256": "1ddabb47b856cc7e167681bdcb15c4bb8a0fbe7cad0ecce72b9db1cad9b59b25"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f02.webp",
+      "status": "canonical",
+      "bytes": 307872,
+      "sha256": "f37ea690f8da9f0b27e759a07e4a5592493fe8574bb1711148f28be9226e70df"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f03.webp",
+      "status": "canonical",
+      "bytes": 307930,
+      "sha256": "a4e14fe5fa85f99b93ddcdc1092a80089f7a3e7c153d006013cc27bcca8d3bcd"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f04.webp",
+      "status": "canonical",
+      "bytes": 305544,
+      "sha256": "d4d3de07ac9f2d5b25957429ea52dfe26f2c4cad67a35070d3850ff6d694522f"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f05.webp",
+      "status": "canonical",
+      "bytes": 291510,
+      "sha256": "8cb826aba350d8e940d431ba2ef0a42fabd027fa8297121e7fd371f352767e40"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f06.webp",
+      "status": "canonical",
+      "bytes": 304724,
+      "sha256": "3187e7ed7bf07cd558eac727f8ca722d43cce0f5342801bdd6b501bd6fbfdfb2"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f07.webp",
+      "status": "canonical",
+      "bytes": 306340,
+      "sha256": "38279ce29d92b7371242a6d2bc2ded5b3ebd8ace2a43ff6f16ee07c9a105d7c5"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f08.webp",
+      "status": "canonical",
+      "bytes": 315564,
+      "sha256": "1b01be31c3d049f1df880226e5530efcc201b656c7f674e0d51f7cf8193129f5"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__idle__f01.webp",
+      "status": "canonical",
+      "bytes": 356172,
+      "sha256": "2b23dcc5766f3d8b4b25142b7ab3bce88c12a3afdfa4ca0d28e61dd1c70b4980"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__idle__f02.webp",
+      "status": "canonical",
+      "bytes": 338978,
+      "sha256": "e79197081bec06083b340daf1758ff0df5ac14a7dfc6fcd221f29a88a9ee149a"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__idle__f03.webp",
+      "status": "canonical",
+      "bytes": 344598,
+      "sha256": "a7325a8f6b019ccee5c5175ab32a106ace96140c64489448746e8d0b09643166"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__idle__f04.webp",
+      "status": "canonical",
+      "bytes": 335820,
+      "sha256": "780bbad4f5656a56c18821a034c332e7467f2799b370fd0bd8fbde81e9ad72fd"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__idle__f05.webp",
+      "status": "canonical",
+      "bytes": 343838,
+      "sha256": "7909fd9cf3e87ebcca676f29711eb428ef48663739d52ff7543e72325f060f02"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__idle__f06.webp",
+      "status": "canonical",
+      "bytes": 332094,
+      "sha256": "652e3f659a4c984f102821bac17574ab1338652b33c9e3f103e49b414c44f18d"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f01.webp",
+      "status": "canonical",
+      "bytes": 400372,
+      "sha256": "a8bc0c5fc1d7fdffa1472de47c89fa134576c9bfb3ecf302d9b2bbd5c98b3757"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f02.webp",
+      "status": "canonical",
+      "bytes": 406334,
+      "sha256": "2824f2c26cbace6b05fa80ab5dcf68d2029bd8923441982ba8f085a246408c85"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f03.webp",
+      "status": "canonical",
+      "bytes": 397734,
+      "sha256": "fbce8706877044dccbd71555816a3f1e68fc797a383465f6835f0c47d1e82b89"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f04.webp",
+      "status": "canonical",
+      "bytes": 377016,
+      "sha256": "55e0b01851a8937a67571e9b63942deb98997090f2fc9728692234faec67b0f4"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f05.webp",
+      "status": "canonical",
+      "bytes": 391898,
+      "sha256": "adad5bbc8710205e3bb0f6d82245d3543b55afdd8887494d316ed35c2b3a6194"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f06.webp",
+      "status": "canonical",
+      "bytes": 394470,
+      "sha256": "8bd4f034d37816f90dba46a64762c21d119f582cb0ded779bbfa077388a5a04c"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f07.webp",
+      "status": "canonical",
+      "bytes": 386480,
+      "sha256": "5d4aa79832c491239c9f9d098c4ebb062ee6cf05feefea2471f24684806ac509"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__run__f08.webp",
+      "status": "canonical",
+      "bytes": 349914,
+      "sha256": "0c281aaf2e58fc179851882d55ac095df7aaa2693ce65bd06e0c69d68dc3d0a3"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__stop__f01.webp",
+      "status": "canonical",
+      "bytes": 298454,
+      "sha256": "0e448d1fb0a71c65c953320dfdc3e43077f01934364222145f60ccd78339ab11"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__stop__f02.webp",
+      "status": "canonical",
+      "bytes": 297772,
+      "sha256": "cfafd5f120e844a98a766b49b64433054935846267756029ddec5b2fc1d69cb9"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__stop__f03.webp",
+      "status": "canonical",
+      "bytes": 308106,
+      "sha256": "ef3a69abc16abca0c3019d439a2277f0d7416a2b1e507be35f04531980974af9"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__stop__f04.webp",
+      "status": "canonical",
+      "bytes": 299866,
+      "sha256": "2251e65a9b66430c3ffe5778aaaf895921729fde49cce8e6965143bb3961b427"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__stop__f05.webp",
+      "status": "canonical",
+      "bytes": 293238,
+      "sha256": "a1e4a2b97f630580925b2d00d187cc1ea7e17ef1dbaa090536bcc88c20d9a8a9"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__takeoff__f01.webp",
+      "status": "canonical",
+      "bytes": 317904,
+      "sha256": "bdd97ce23f4cf14c4e24f68a893b38d601f0762dee93d369a11fb169bcecd1e1"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__takeoff__f02.webp",
+      "status": "canonical",
+      "bytes": 303186,
+      "sha256": "0683c0ce0bbcfb5b7726a6982d21396993aa0c065ce9143fabec7c5fbf8322ac"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__takeoff__f03.webp",
+      "status": "canonical",
+      "bytes": 297470,
+      "sha256": "b84ed5d39715c2c3801aa58b3d9144823ed9d72b047576ae2d3657bf1ae0326f"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__takeoff__f04.webp",
+      "status": "canonical",
+      "bytes": 298052,
+      "sha256": "922648299228a79759a81c08fd410067eb3b1446c2054ed82361c739a1a2a1d8"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__takeoff__f05.webp",
+      "status": "canonical",
+      "bytes": 297476,
+      "sha256": "b8732f8eba3879967f0ca73932c40aed9ac1bc20484e8cdaafc55f01fdd7212e"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f01.webp",
+      "status": "canonical",
+      "bytes": 320936,
+      "sha256": "e40df5b93d8e6f10847ec35c986c6f1ff523f7941b7d4d62ce1a7ac9742dcaf4"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f02.webp",
+      "status": "canonical",
+      "bytes": 287028,
+      "sha256": "00a9379f7de32d2f0397f402431fb4dbf37a63ff4e977a35e0171728493de6c4"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f03.webp",
+      "status": "canonical",
+      "bytes": 297120,
+      "sha256": "e2de3a855671a91f80e9c9972a1b45077f62503353a025c60fc9685e9d4dcb1d"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f04.webp",
+      "status": "canonical",
+      "bytes": 319164,
+      "sha256": "533e3530b3b926a8b164676b454592461388926ad0662cd35e50e170a3148fdc"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f05.webp",
+      "status": "canonical",
+      "bytes": 326364,
+      "sha256": "915beaacae40c429ddaac10fb5c36d966a4b941d78b4999dfe782ad543cbc230"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f06.webp",
+      "status": "canonical",
+      "bytes": 314152,
+      "sha256": "eeceb1d3e011d8de842ea80e8b8180d0bfd1e9c65b5db3e7f05f0f340911d11a"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f07.webp",
+      "status": "canonical",
+      "bytes": 313740,
+      "sha256": "fa637cc39823b63dd0667123bc1b86f4af96582eed6419ecd787bf5bcfc6b3fc"
+    },
+    {
+      "path": "assets/img/characters/player/player__sprite__walk__f08.webp",
+      "status": "canonical",
+      "bytes": 298660,
+      "sha256": "37aae631d0b8d1ff52bec3553b0d31d09d6e837d8771808fe3f8264f5d401a59"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-awakened-bite__f01.webp",

@@ -1,0 +1,1357 @@
+{
+  "schema": 1,
+  "character": "player",
+  "status": "STUDENT_PLAYTEST_AUTHORIZED_20261215_PENDING_PLAYER_REVIEW",
+  "authorization": "Player authorized student-trial release of basic player animation (2026-12-15, V3-H 07); not a claim of final art approval, per-frame review, real-iPad or natural-clear verification.",
+  "logical_canvas": [
+    832,
+    1024
+  ],
+  "bottom_y": 989,
+  "center_x": 416,
+  "production_actions": [
+    "idle",
+    "walk",
+    "run-r1",
+    "attack",
+    "hurt-light",
+    "hurt-heavy-r1",
+    "dash",
+    "takeoff",
+    "stop"
+  ],
+  "fallback_actions": {
+    "knockdown": {
+      "mode": "fallback-current-performance",
+      "reason": "no player knockdown gameplay event exists (player is never knocked down except run end); respects existing death/finale performance; wide1280 candidate remains DEV-only (V3-G 04 verified unclipped, not wired)"
+    },
+    "victory": {
+      "mode": "fallback-current-performance",
+      "reason": "victory sequence (13.1s, peace-world free movement) is authoritative; won/victory suppresses candidates; no safe one-shot trigger in draw contract this slice"
+    },
+    "cast": {
+      "mode": "future",
+      "reason": "13-skill cast deferred per player instruction; no frames"
+    },
+    "ultimate": {
+      "mode": "future",
+      "reason": "13-skill ultimate deferred per player instruction; no frames"
+    }
+  },
+  "frames": [
+    {
+      "action": "idle",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__idle__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/idle/player__sprite__idle__f01.webp",
+      "sha256": "2b23dcc5766f3d8b4b25142b7ab3bce88c12a3afdfa4ca0d28e61dd1c70b4980",
+      "bytes": 356172,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        171,
+        76,
+        753,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 69
+    },
+    {
+      "action": "idle",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__idle__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/idle/player__sprite__idle__f02.webp",
+      "sha256": "e79197081bec06083b340daf1758ff0df5ac14a7dfc6fcd221f29a88a9ee149a",
+      "bytes": 338978,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        170,
+        77,
+        757,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 72
+    },
+    {
+      "action": "idle",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__idle__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/idle/player__sprite__idle__f03.webp",
+      "sha256": "a7325a8f6b019ccee5c5175ab32a106ace96140c64489448746e8d0b09643166",
+      "bytes": 344598,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        172,
+        78,
+        760,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 75
+    },
+    {
+      "action": "idle",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__idle__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/idle/player__sprite__idle__f04.webp",
+      "sha256": "780bbad4f5656a56c18821a034c332e7467f2799b370fd0bd8fbde81e9ad72fd",
+      "bytes": 335820,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        172,
+        76,
+        764,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 78
+    },
+    {
+      "action": "idle",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__idle__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/idle/player__sprite__idle__f05.webp",
+      "sha256": "7909fd9cf3e87ebcca676f29711eb428ef48663739d52ff7543e72325f060f02",
+      "bytes": 343838,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        173,
+        75,
+        770,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 81
+    },
+    {
+      "action": "idle",
+      "frame": 6,
+      "path": "assets/img/characters/player/player__sprite__idle__f06.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/idle/player__sprite__idle__f06.webp",
+      "sha256": "652e3f659a4c984f102821bac17574ab1338652b33c9e3f103e49b414c44f18d",
+      "bytes": 332094,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        174,
+        72,
+        775,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 84
+    },
+    {
+      "action": "walk",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__walk__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f01.webp",
+      "sha256": "e40df5b93d8e6f10847ec35c986c6f1ff523f7941b7d4d62ce1a7ac9742dcaf4",
+      "bytes": 320936,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        184,
+        91,
+        736,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 69
+    },
+    {
+      "action": "walk",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__walk__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f02.webp",
+      "sha256": "00a9379f7de32d2f0397f402431fb4dbf37a63ff4e977a35e0171728493de6c4",
+      "bytes": 287028,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        187,
+        98,
+        743,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 71
+    },
+    {
+      "action": "walk",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__walk__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f03.webp",
+      "sha256": "e2de3a855671a91f80e9c9972a1b45077f62503353a025c60fc9685e9d4dcb1d",
+      "bytes": 297120,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        191,
+        83,
+        753,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 73
+    },
+    {
+      "action": "walk",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__walk__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f04.webp",
+      "sha256": "533e3530b3b926a8b164676b454592461388926ad0662cd35e50e170a3148fdc",
+      "bytes": 319164,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        191,
+        81,
+        761,
+        985
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 75
+    },
+    {
+      "action": "walk",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__walk__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f05.webp",
+      "sha256": "915beaacae40c429ddaac10fb5c36d966a4b941d78b4999dfe782ad543cbc230",
+      "bytes": 326364,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        193,
+        72,
+        764,
+        985
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 77
+    },
+    {
+      "action": "walk",
+      "frame": 6,
+      "path": "assets/img/characters/player/player__sprite__walk__f06.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f06.webp",
+      "sha256": "eeceb1d3e011d8de842ea80e8b8180d0bfd1e9c65b5db3e7f05f0f340911d11a",
+      "bytes": 314152,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        192,
+        64,
+        774,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 79
+    },
+    {
+      "action": "walk",
+      "frame": 7,
+      "path": "assets/img/characters/player/player__sprite__walk__f07.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f07.webp",
+      "sha256": "fa637cc39823b63dd0667123bc1b86f4af96582eed6419ecd787bf5bcfc6b3fc",
+      "bytes": 313740,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        190,
+        64,
+        782,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 81
+    },
+    {
+      "action": "walk",
+      "frame": 8,
+      "path": "assets/img/characters/player/player__sprite__walk__f08.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-player-motion/candidates/walk/player__sprite__walk__f08.webp",
+      "sha256": "37aae631d0b8d1ff52bec3553b0d31d09d6e837d8771808fe3f8264f5d401a59",
+      "bytes": 298660,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        189,
+        65,
+        775,
+        985
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 83
+    },
+    {
+      "action": "run-r1",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__run__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f01.webp",
+      "sha256": "a8bc0c5fc1d7fdffa1472de47c89fa134576c9bfb3ecf302d9b2bbd5c98b3757",
+      "bytes": 400372,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        41,
+        78,
+        808,
+        985
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 102
+    },
+    {
+      "action": "run-r1",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__run__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f02.webp",
+      "sha256": "2824f2c26cbace6b05fa80ab5dcf68d2029bd8923441982ba8f085a246408c85",
+      "bytes": 406334,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        13,
+        51,
+        777,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 104
+    },
+    {
+      "action": "run-r1",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__run__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f03.webp",
+      "sha256": "fbce8706877044dccbd71555816a3f1e68fc797a383465f6835f0c47d1e82b89",
+      "bytes": 397734,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        72,
+        74,
+        785,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 106
+    },
+    {
+      "action": "run-r1",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__run__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f04.webp",
+      "sha256": "55e0b01851a8937a67571e9b63942deb98997090f2fc9728692234faec67b0f4",
+      "bytes": 377016,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        109,
+        99,
+        814,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 108
+    },
+    {
+      "action": "run-r1",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__run__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f05.webp",
+      "sha256": "adad5bbc8710205e3bb0f6d82245d3543b55afdd8887494d316ed35c2b3a6194",
+      "bytes": 391898,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        102,
+        85,
+        830,
+        985
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 110
+    },
+    {
+      "action": "run-r1",
+      "frame": 6,
+      "path": "assets/img/characters/player/player__sprite__run__f06.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f06.webp",
+      "sha256": "8bd4f034d37816f90dba46a64762c21d119f582cb0ded779bbfa077388a5a04c",
+      "bytes": 394470,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        47,
+        54,
+        831,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 112
+    },
+    {
+      "action": "run-r1",
+      "frame": 7,
+      "path": "assets/img/characters/player/player__sprite__run__f07.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f07.webp",
+      "sha256": "5d4aa79832c491239c9f9d098c4ebb062ee6cf05feefea2471f24684806ac509",
+      "bytes": 386480,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        93,
+        52,
+        831,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 114
+    },
+    {
+      "action": "run-r1",
+      "frame": 8,
+      "path": "assets/img/characters/player/player__sprite__run__f08.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-A-R1-run/candidates/run-r1/player__sprite__run__f08.webp",
+      "sha256": "0c281aaf2e58fc179851882d55ac095df7aaa2693ce65bd06e0c69d68dc3d0a3",
+      "bytes": 349914,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        132,
+        94,
+        831,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 116
+    },
+    {
+      "action": "attack",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__attack__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f01.webp",
+      "sha256": "52608d64ea28cb857d16a1dd93c4e93293c3796b57d2e182b620688f873558cc",
+      "bytes": 321984,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        247,
+        75,
+        1034,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 1,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "attack",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__attack__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f02.webp",
+      "sha256": "ed2eede7b705134a82f5fc07864abe995d713bd51230fb444fb039641a02a3a0",
+      "bytes": 309082,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        411,
+        81,
+        1041,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 17,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "attack",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__attack__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f03.webp",
+      "sha256": "a6c7a25fc875897efad145d6d21926d1ce849a359626bbbeee36592757709b3d",
+      "bytes": 331610,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        301,
+        194,
+        1172,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 33,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "attack",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__attack__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f04.webp",
+      "sha256": "0d584515723684171a056903bd41a08e3111b0ed7309eab81290837b315a6c35",
+      "bytes": 335518,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        313,
+        195,
+        1179,
+        988
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 41,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "attack",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__attack__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f05.webp",
+      "sha256": "2e29d40644ede12844b1597475ad615a7c2e12804ea42551ce1afd7896f1176b",
+      "bytes": 332736,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        312,
+        196,
+        1178,
+        988
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 49,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "attack",
+      "frame": 6,
+      "path": "assets/img/characters/player/player__sprite__attack__f06.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f06.webp",
+      "sha256": "1a9bac07d40e07b386c30ba985c6483a0918543e992c19902c50ac8dbdccc8c9",
+      "bytes": 317586,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        350,
+        153,
+        1065,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 57,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "attack",
+      "frame": 7,
+      "path": "assets/img/characters/player/player__sprite__attack__f07.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f07.webp",
+      "sha256": "0cea7ddf32a30eaa7e32f56f024d859a4e88965588bdd75769321a1774577427",
+      "bytes": 316334,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        227,
+        76,
+        1149,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 65,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "attack",
+      "frame": 8,
+      "path": "assets/img/characters/player/player__sprite__attack__f08.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/attack/candidates/attack/player__sprite__attack__f08.webp",
+      "sha256": "73fba5a0ac34002be02df9f4b5a9e5c55ca8bbca1271f3d2ca6412c2265007ed",
+      "bytes": 322024,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        246,
+        75,
+        1034,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 121,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f01.webp",
+      "sha256": "1ddabb47b856cc7e167681bdcb15c4bb8a0fbe7cad0ecce72b9db1cad9b59b25",
+      "bytes": 304202,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        379,
+        76,
+        961,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 1,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f02.webp",
+      "sha256": "f37ea690f8da9f0b27e759a07e4a5592493fe8574bb1711148f28be9226e70df",
+      "bytes": 307872,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        379,
+        76,
+        961,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 9,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f03.webp",
+      "sha256": "a4e14fe5fa85f99b93ddcdc1092a80089f7a3e7c153d006013cc27bcca8d3bcd",
+      "bytes": 307930,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        353,
+        130,
+        1147,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 17,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f04.webp",
+      "sha256": "d4d3de07ac9f2d5b25957429ea52dfe26f2c4cad67a35070d3850ff6d694522f",
+      "bytes": 305544,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        367,
+        118,
+        924,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 25,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f05.webp",
+      "sha256": "8cb826aba350d8e940d431ba2ef0a42fabd027fa8297121e7fd371f352767e40",
+      "bytes": 291510,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        381,
+        110,
+        900,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 33,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 6,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f06.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f06.webp",
+      "sha256": "3187e7ed7bf07cd558eac727f8ca722d43cce0f5342801bdd6b501bd6fbfdfb2",
+      "bytes": 304724,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        364,
+        98,
+        971,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 49,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 7,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f07.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f07.webp",
+      "sha256": "38279ce29d92b7371242a6d2bc2ded5b3ebd8ace2a43ff6f16ee07c9a105d7c5",
+      "bytes": 306340,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        374,
+        79,
+        987,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 57,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-light",
+      "frame": 8,
+      "path": "assets/img/characters/player/player__sprite__hurt-light__f08.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/02-c-combat/hurt-light/candidates/hurt-light/player__sprite__hurt-light__f08.webp",
+      "sha256": "1b01be31c3d049f1df880226e5530efcc201b656c7f674e0d51f7cf8193129f5",
+      "bytes": 315564,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        379,
+        78,
+        960,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 121,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f01.webp",
+      "sha256": "73d7e88fca69387feb0b56d639ee58fa7521f767d8f798ae1fd8f72d1ea9118e",
+      "bytes": 291002,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        392,
+        75,
+        1027,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 1,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f02.webp",
+      "sha256": "28d2b9df43be2ad6ffc25061efc5605fc9e530d4d0fecd64813346a8c568f204",
+      "bytes": 307758,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        243,
+        164,
+        1038,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 17,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f03.webp",
+      "sha256": "8e13209cc22ae2d82512fe7cc5554808b09a8854f9ebbb6fe57bb131fc72003d",
+      "bytes": 329554,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        210,
+        260,
+        1070,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 25,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f04.webp",
+      "sha256": "423feeabee13b8367870908c594e4ac4ec94f8b59d2b483fc30523ea995dadbd",
+      "bytes": 346356,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        372,
+        240,
+        1039,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 41,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f05.webp",
+      "sha256": "2e7ed03995af9b74a7328366e7d2814c390b230ee0f74d0e470ac256b4ef25b5",
+      "bytes": 346318,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        373,
+        241,
+        1040,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 49,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 6,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f06.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f06.webp",
+      "sha256": "57d07f7035c670e8d2b8412904c200bf22a9a3cd7d301245a249fe15fc1918eb",
+      "bytes": 297606,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        379,
+        163,
+        1008,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 73,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 7,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f07.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f07.webp",
+      "sha256": "599765a50cdcbe0a02873f54876ccc1996ef91fea9fe7947f5abae29433c0dad",
+      "bytes": 293072,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        379,
+        76,
+        1040,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 81,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "hurt-heavy-r1",
+      "frame": 8,
+      "path": "assets/img/characters/player/player__sprite__hurt-heavy__f08.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/hurt-heavy-r1/candidates/hurt-heavy-r1/player__sprite__hurt-heavy__f08.webp",
+      "sha256": "17d5ff04f61d14f76adf86b58268293447229a1ede74e02791e2ed0092fe85e9",
+      "bytes": 304832,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        392,
+        76,
+        1028,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 121,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "stop",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__stop__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/stop/candidates/stop/player__sprite__stop__f03.webp",
+      "sha256": "0e448d1fb0a71c65c953320dfdc3e43077f01934364222145f60ccd78339ab11",
+      "bytes": 298454,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        287,
+        235,
+        962,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 17,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "stop",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__stop__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/stop/candidates/stop/player__sprite__stop__f04.webp",
+      "sha256": "cfafd5f120e844a98a766b49b64433054935846267756029ddec5b2fc1d69cb9",
+      "bytes": 297772,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        324,
+        292,
+        981,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 21,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "stop",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__stop__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/stop/candidates/stop/player__sprite__stop__f05.webp",
+      "sha256": "ef3a69abc16abca0c3019d439a2277f0d7416a2b1e507be35f04531980974af9",
+      "bytes": 308106,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        367,
+        217,
+        1022,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 25,
+      "processing": "wide1280 pad-exact from 832 candidate (same scale/anchor, dx+224)"
+    },
+    {
+      "action": "stop",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__stop__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/stop/candidates/stop/player__sprite__stop__f04.webp",
+      "sha256": "2251e65a9b66430c3ffe5778aaaf895921729fde49cce8e6965143bb3961b427",
+      "bytes": 299866,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        362,
+        98,
+        1089,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 29,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "stop",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__stop__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/stop/candidates/stop/player__sprite__stop__f05.webp",
+      "sha256": "a1e4a2b97f630580925b2d00d187cc1ea7e17ef1dbaa090536bcc88c20d9a8a9",
+      "bytes": 293238,
+      "size": [
+        1280,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        390,
+        76,
+        1125,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 640,
+      "master_src_frame": 33,
+      "processing": "wide1280 re-placed from raw rembg cut (same scale/bottom989, dx+224); orig 832 frame was edge-clipped"
+    },
+    {
+      "action": "dash",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__dash__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/dash/candidates/dash/player__sprite__dash__f03.webp",
+      "sha256": "caa5ccc699025afeef35d565bd5602338c199d873acbe1b59f112d220e1aa8e9",
+      "bytes": 276222,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        145,
+        292,
+        746,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 29,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "dash",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__dash__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/dash/candidates/dash/player__sprite__dash__f04.webp",
+      "sha256": "dbe11aefcbd68057c1bc9b8c5c8a3b6cc1fc8f1aa0b944cecd373fb410e928f0",
+      "bytes": 275424,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        127,
+        282,
+        741,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 37,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "dash",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__dash__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/dash/candidates/dash/player__sprite__dash__f05.webp",
+      "sha256": "9168b5d4e2b6bc2e33c5729aea6decf467ce22d25c7cabefc47c9e48f3bf01cb",
+      "bytes": 290138,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        47,
+        222,
+        724,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 49,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "dash",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__dash__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-BD-free-continuation/01-b-stop-dash/dash/candidates/dash/player__sprite__dash__f06.webp",
+      "sha256": "0ab9fcb2b63af5d953b730677fe7ad444aaa678fb248fa6a447faf26e7915a18",
+      "bytes": 283968,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        170,
+        295,
+        752,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 65,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "takeoff",
+      "frame": 1,
+      "path": "assets/img/characters/player/player__sprite__takeoff__f01.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/takeoff-repair/candidates/takeoff/player__sprite__takeoff__f02.webp",
+      "sha256": "bdd97ce23f4cf14c4e24f68a893b38d601f0762dee93d369a11fb169bcecd1e1",
+      "bytes": 317904,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        182,
+        76,
+        770,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 25,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "takeoff",
+      "frame": 2,
+      "path": "assets/img/characters/player/player__sprite__takeoff__f02.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/takeoff-repair/candidates/takeoff/player__sprite__takeoff__f03.webp",
+      "sha256": "0683c0ce0bbcfb5b7726a6982d21396993aa0c065ce9143fabec7c5fbf8322ac",
+      "bytes": 303186,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        139,
+        213,
+        756,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 33,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "takeoff",
+      "frame": 3,
+      "path": "assets/img/characters/player/player__sprite__takeoff__f03.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/takeoff-repair/candidates/takeoff/player__sprite__takeoff__f04.webp",
+      "sha256": "b84ed5d39715c2c3801aa58b3d9144823ed9d72b047576ae2d3657bf1ae0326f",
+      "bytes": 297470,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        152,
+        268,
+        738,
+        987
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 37,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "takeoff",
+      "frame": 4,
+      "path": "assets/img/characters/player/player__sprite__takeoff__f04.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/takeoff-repair/candidates/takeoff/player__sprite__takeoff__f05.webp",
+      "sha256": "922648299228a79759a81c08fd410067eb3b1446c2054ed82361c739a1a2a1d8",
+      "bytes": 298052,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        87,
+        253,
+        768,
+        988
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 40,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    },
+    {
+      "action": "takeoff",
+      "frame": 5,
+      "path": "assets/img/characters/player/player__sprite__takeoff__f05.webp",
+      "source_scratch": "scratch/muse-night-20261214/V3-G-base-polish-integration/04-hurt-takeoff-polish/takeoff-repair/candidates/takeoff/player__sprite__takeoff__f06.webp",
+      "sha256": "b8732f8eba3879967f0ca73932c40aed9ac1bc20484e8cdaafc55f01fdd7212e",
+      "bytes": 297476,
+      "size": [
+        832,
+        1024
+      ],
+      "alpha_bbox_gt10": [
+        151,
+        202,
+        765,
+        986
+      ],
+      "bottom_y": 989,
+      "center_x": 416,
+      "master_src_frame": 48,
+      "processing": "byte-identical subset copy of verified scratch candidate"
+    }
+  ],
+  "total_bytes": 19317216,
+  "decoded_bytes_all": 257687552,
+  "notes": [
+    "Byte-identical copies of verified scratch candidates (SHA256 asserted vs 05 manifest per frame); scratch masters/videos NOT copied.",
+    "No recompression or crop: logical 832x1024 canvas, bottom_y=989, center_x=416 preserved exactly so world scale/anchor/mirror match frameBoxV3.",
+    "Run-r1 art was player-approved (art only, prior slices); idle/walk remain pending player visual review, released only as student trial under 2026-12-15 authorization."
+  ],
+  "wired_notes_20261215_v3i09": {
+    "attack": "wide1280 (center640): f03-f07 orig832 edge-clipped restored from raw cuts; unclipped frames pad-exact; on attackPose rising edge (existing skill pose only, no normal-attack gameplay), 0.56s lock",
+    "hurt-light": "wide1280: f03 orig right-edge clip restored; pads exact elsewhere; hurt signal (strength<0.75), 0.44s lock = existing pose window",
+    "hurt-heavy-r1": "wide1280: s03 both-edge ~16px restored; pads exact elsewhere; only via real lanternHitStrength=actualDamage/20>=0.75 (game->renderer->live), 0.6s lock; below threshold hurt-light candidate serves instead (no faked split beyond this documented damage rule)",
+    "dash": "832 subset src[29,37,49,65] byte-identical, retimed to existing dashT 0.22s window (dash speed/behavior unchanged)",
+    "takeoff": "832 subset src[25,33,37,40,48] byte-identical from G04 repair; on idle->moving edge after >=0.7s idle + >=1.0s cooldown, 0.45s; DIRECTION FLIPS DO NOT RETRIGGER (moving bool unchanged); disclosed micro-gap src40->src48 (f041 ghost/f042 soft/f043-47 stub in master; no clean push-off frame exists; f042 inspected this slice, soft airborne, not inserted)",
+    "stop": "wide1280 subset src[17,21,25,29,33]: orig f06/f07 right-edge clips restored; on moving->idle edge after >=0.5s moving + >=1.0s cooldown, 0.4s",
+    "knockdown_victory": "fallback-current-performance (see fallback_actions); DEV trigger() in player-v3-anim unchanged"
+  }
+}

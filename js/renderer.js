@@ -2576,7 +2576,7 @@ window.RENDERER = (() => {
   function triggerShieldHit() { shieldCrackUntil = shieldClock() + 620; }
 
   // 繪製主角（高解析度 Chibi + 步伐彈跳 + 衝刺殘影）
-  function drawPlayer(P, isDashing, inv, elapsed, moveDir, shield = 0, isSlashing = false, isHurt = false, moveSpeed = 230, present = null) {
+  function drawPlayer(P, isDashing, inv, elapsed, moveDir, shield = 0, isSlashing = false, isHurt = false, moveSpeed = 230, present = null, liveOpts = null) {
     if (!present) ctx.save();
     const isMoving = Math.hypot(moveDir.x, moveDir.y) > 0.1;
     const motion = allowsMotion();
@@ -2586,7 +2586,7 @@ window.RENDERER = (() => {
     const spriteAtlasReady = !!(atlasKind && window.SPRITECOOK_DEV?.ready?.(atlasKind));
     const speedScale = Math.max(0.8, Math.min(2.0, (moveSpeed || 230) / 230));
     const strideFreq = 12 * speedScale;
-    const walkBob = spriteAtlasReady ? 0 : isMoving && motion && !isHurt ? Math.abs(Math.sin(elapsed * strideFreq)) * 1.5 : 0;
+    let walkBob = spriteAtlasReady ? 0 : isMoving && motion && !isHurt ? Math.abs(Math.sin(elapsed * strideFreq)) * 1.5 : 0;
 
     // 2. 彈性骨骼與次級動態 (Squash & Stretch, Lean Tilt, Secondary Inertial Shear)
     let squash = 1, stretch = 1, leanAng = 0, shearX = 0;
@@ -2614,6 +2614,16 @@ window.RENDERER = (() => {
     else if (moveDir.x > 0.05) P.faceX = 1;
     const flipX = P.faceX < 0 ? -1 : 1;
 
+    // V3-H/I basic player animation shared by Canvas and HD: same pick()
+    // for both backends (locomotion + hurt/dash/attack/takeoff/stop);
+    // suppress (finales) and every not-yet-loaded/failed action stay on
+    // the V2 pose below. hurtStrength is game.js lanternHitStrength
+    // (actualDamage/20), forwarded read-only via liveOpts.
+    const v3Pick = (!spriteAtlasReady && window.PLAYER_V3_LIVE?.pick)
+      ? window.PLAYER_V3_LIVE.pick({ now: elapsed, moving: isMoving, moveSpeed, poseHeight: 114, dashing: isDashing, attackPose: isSlashing, hurt: isHurt, hurtStrength: (liveOpts && liveOpts.hurtStrength) || 0, suppress: !!(liveOpts && liveOpts.suppress) })
+      : null;
+    if (v3Pick) { walkBob = 0; squash = 1; stretch = 1; leanAng = 0; shearX = 0; }
+
     // 只採用核准 V2 主角；動作尚未載入時使用同角色待機／步行圖。
     let pKey = window.ART.player_idle_v2 ? "player_idle_v2" : window.ART.player_walk_left_v2 ? "player_walk_left_v2" : "player_walk_right_v2";
     let pImg = window.ART[pKey];
@@ -2634,14 +2644,15 @@ window.RENDERER = (() => {
     const poseHeight = 114;
     if (present) {
       const frame = window.SPRITECOOK_DEV?.frame(atlasKind, elapsed, motion, moveSpeed);
-      const image = frame?.image || pImg;
+      const image = frame?.image || v3Pick?.image || pImg;
       if (!image?.naturalWidth) return present.unsupported("player art loading");
       const box = frame
         ? {sx:frame.index*640,sy:0,sw:640,sh:640,dx:-poseHeight/2,
           dy:-poseHeight+frame.footPad*poseHeight/640,dw:poseHeight,dh:poseHeight}
+        : v3Pick ? v3Pick.box
         : frameBox(image,pKey,0,0,20,poseHeight);
       present.sprite(P,P.x,P.y-walkBob/tiltK(),P.y,image,spriteUV(image,box),{
-        kind:"player",phase:atlasKind || pKey,alpha:inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
+        kind:"player",phase:v3Pick && !frame ? `player-v3-${v3Pick.action}` : atlasKind || pKey,alpha:inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
         scaleX:flipX*squash,scaleY:stretch,angle:leanAng
       });
       if (frame && atlasKind==="attack") present.drawImages("player-blade",present.Pass.actor,P.y,target=>{
@@ -2655,7 +2666,7 @@ window.RENDERER = (() => {
 
     // Foot contact shadow belongs to drawPlayerShadow(), in ground space.
     // 衝刺時加入殘影
-    if (isDashing && motion && (window.HD2D_V04R?.visualRandom || window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
+    if (isDashing && motion && !v3Pick && (window.HD2D_V04R?.visualRandom || window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
       addGhostTrail(pImg, P.x, P.y - walkBob, flipX, 1.0, 0.45, pKey, poseHeight);
     }
 
@@ -2689,6 +2700,10 @@ window.RENDERER = (() => {
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(devFrame.image, devFrame.index*640, 0, 640, 640, -poseHeight/2, -poseHeight + devFrame.footPad*poseHeight/640, poseHeight, poseHeight);
       if (devKind === "attack") devSprites.drawSlash(ctx, devFrame.index);
+    } else if (v3Pick) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(v3Pick.image, v3Pick.box.sx, v3Pick.box.sy, v3Pick.box.sw, v3Pick.box.sh, v3Pick.box.dx, v3Pick.box.dy, v3Pick.box.dw, v3Pick.box.dh);
     } else if (pImg) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
