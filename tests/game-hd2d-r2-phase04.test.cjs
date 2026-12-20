@@ -31,6 +31,8 @@ const probe = `
     },
     tideArt(h) { return usesHarborTideArt(h); },
     paintTide(h,owner) { drawBossHazard(h,owner); },
+    nativeWave(h,picture,sink) { return publishHarborWave(sink,h,picture); },
+    wavePicture(h) { return harborWavePicture(h); },
     harborDuel() { return oniDuel && {harbor:oniDuel.harbor,armor:oniDuel.armor,move:oniDuel.boss.harborMove,motion:oniDuel.boss.harborMotion}; },
     resetDrops() { oilDrops.length=0; },
     finisherReady() { finisherImage={complete:true,naturalWidth:1670,naturalHeight:942}; },
@@ -218,6 +220,25 @@ test('rain-port waves 1-4 preload and render the same animated tide without chan
   }
   game.start('night-town');
   assert.equal(p.tideArt(h),false,'other stages do not inherit the rain-port renderer');
+});
+test('V0.7.1 native atlas wave uses bounded crops and unchanged hazard state',()=>{
+ const {game,p}=setup('classroom.example','rain-port');
+ p.tideArtReady();
+ const wave=game.env.HARBOR_TSUNAMI=require('../js/boss-harbor-tsunami.js');
+ const rows=[];const c={translate(){},rotate(){},globalAlpha:1,drawImage(img,...args){rows.push({img,args,alpha:this.globalAlpha});}};
+ const sink={Pass:{warning:2},drawImages(kind,pass,depth,draw){assert.equal(kind,'port-wave');assert.equal(pass,2);draw(c);}};
+ const tide={kind:'tide',phase:'active',x:900,y:600,angle:.4,safeOffset:100,safeWidth:130,progress:0,t:.125,duration:1};
+ for(const direction of wave.DIRECTIONS){
+  const h=wave.create(direction,{x0:0,x1:1400,y0:0,y1:900},[{x0:600,x1:700,y0:300,y1:400}]);
+  h.phase='active';h.t=.125;h.front=h.to-200;
+  const before=JSON.stringify(h);rows.length=0;
+  assert.ok(p.nativeWave(h,p.wavePicture(h),sink));
+  assert.ok(rows.length>0&&rows.length<=256);assert.equal(JSON.stringify(h),before);
+  for(const row of rows){const [sx,sy,sw,sh]=row.args;assert.ok(sx>=768-1e-7&&sx+sw<=1536+1e-7&&sy>=-1e-7&&sy+sh<=512+1e-7&&sw>0&&sh>0);}
+ }
+ rows.length=0;assert.ok(p.nativeWave(tide,undefined,sink));assert.ok(rows.length>1);
+ for(const row of rows){const [, , , , ,y,,height]=row.args;assert.ok(y+height<=35+1e-7||y>=165-1e-7);}
+ rows.length=0;assert.ok(p.nativeWave({...tide,phase:'recovery',t:.8},undefined,sink));assert.equal(rows.length,0);
 });
 test('public rain-port final kill triggers the selected two-second cut-in',()=>{
   const {game,p}=setup('classroom.example','rain-port');game.stepFrame(16.7);p.finisherReady();p.finisherKill();

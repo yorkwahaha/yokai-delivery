@@ -27,7 +27,7 @@ window.RENDERER = (() => {
   function currentStageId() { return depthStageId || (typeof window !== "undefined" && window.STAGE?.id) || ""; }
 
   // 取得當前關卡的怪物/Boss sprite key（從 STAGE_ASSET_SLOTS 解析，缺圖回落通用）
-  function getStageSpriteKey(e, spriteType) {
+  function getStageSpriteKey(e, spriteType, nativeSakuraBoss = false) {
     // 雨港專用敵人由 PORT_ENEMIES 處理
     if (currentStageId() === "rain-port" && (e.type === "shiome" || e.umibozu)) {
       return null;
@@ -37,7 +37,7 @@ window.RENDERER = (() => {
       const ids = {runner:"hanakage-fox",tank:"moss-tanuki",shooter:"stone-lantern-kid",mis:"paper-umbrella-spirit",boss:bossArt};
       if (!e.sakuraArtId) e.sakuraArtId = ids[e.type] || (e.wob > Math.PI ? "paper-umbrella-spirit" : "sakura-kodama");
       const key = window.SAKURA_ART_DATA?.characters[e.sakuraArtId]?.[spriteType]?.key;
-      if (key && window.ART[key]?.naturalWidth) {
+      if (key && (nativeSakuraBoss && window.sakuraNativeBossImage?.(key)?.naturalWidth || window.ART[key]?.naturalWidth)) {
         e.artStatus = "USER_SELECTED_RUNTIME";
         return key;
       }
@@ -89,7 +89,8 @@ window.RENDERER = (() => {
       FRAME_BOUNDS[key] || [[0,0,image.naturalWidth,image.naturalHeight,image.naturalWidth/2]];
     const r = frames[index] || frames[0], scale = height / (image.stageBaseHeight || image.sakuraBaseHeight || frames[0][3]);
     const source = FRAME_SOURCE_SIZE[key], rx = source ? image.naturalWidth/source[0] : 1, ry = source ? image.naturalHeight/source[1] : 1;
-    return {sx:r[0]*rx,sy:r[1]*ry,sw:r[2]*rx,sh:r[3]*ry,dx:x+(r[0]-r[4])*scale,dy:y-(r[5] ?? r[3])*scale,dw:r[2]*scale,dh:r[3]*scale};
+    const [sx,sy,sw,sh] = image.sakuraNativeFrame || [r[0]*rx,r[1]*ry,r[2]*rx,r[3]*ry];
+    return {sx,sy,sw,sh,dx:x+(r[0]-r[4])*scale,dy:y-(r[5] ?? r[3])*scale,dw:r[2]*scale,dh:r[3]*scale};
   }
   function drawFrame(c, image, key, index, x, y, height) {
     const box = frameBox(image,key,index,x,y,height);
@@ -258,6 +259,25 @@ window.RENDERER = (() => {
 
   function bounds() { return window.VIEWPORT?.bounds() || { left:0, top:0, right:W, bottom:H, width:W, height:H }; }
   function tiltK() { return window.VIEWPORT?.tiltScale?.() || 1; }
+  function isBatchCStage12() {
+    const st = currentStageId();
+    return (st === "night-town" || st === "rain-port") &&
+      window.DEV_MODE?.isBatchCCandidate?.(window.location, st) === true;
+  }
+  let c1OccludeScratch = null;
+  function getC1OccludeScratch(w, h) {
+    if (typeof document === "undefined" || !document.createElement) return null;
+    if (!c1OccludeScratch) {
+      const canvas = document.createElement("canvas");
+      const g = canvas.getContext?.("2d");
+      if (!g) return null;
+      c1OccludeScratch = { canvas, g };
+    }
+    const pw = Math.max(1, Math.ceil(w)), ph = Math.max(1, Math.ceil(h));
+    if (c1OccludeScratch.canvas.width < pw) c1OccludeScratch.canvas.width = pw;
+    if (c1OccludeScratch.canvas.height < ph) c1OccludeScratch.canvas.height = ph;
+    return c1OccludeScratch;
+  }
   let groundCacheBuilds = 0;
   function depthMode() { return window.VIEWPORT?.depthMode?.() || "default"; }
   function sakuraDepthOn() {
@@ -437,12 +457,21 @@ window.RENDERER = (() => {
     const camDx = camX - prevCamX, camDy = camY - prevCamY;
     prevCamX = camX; prevCamY = camY;
 
-    for (const p of SAKURA) {
+    for (let i = 0; i < SAKURA.length; i++) {
+      const p = SAKURA[i];
       if (allowsMotion()) {
         const depthGain = sakuraDepthOn() ? (depthMode() === "enhanced" ? 2.2 : 1.75) : 1;
-        p.x += p.vx * dt - camDx * ((p.depth || 1) - 1) * depthGain;
-        p.y += p.vy * dt - camDy * ((p.depth || 1) - 1) * depthGain;
-        p.rot += p.vRot * dt;
+        if (sakuraPetalBoost) {
+          const speed = 0.82 + (i % 7) * 0.16;
+          const spin = 0.7 + (i % 5) * 0.32;
+          p.x += p.vx * dt * speed - camDx * ((p.depth || 1) - 1) * depthGain;
+          p.y += p.vy * dt * speed - camDy * ((p.depth || 1) - 1) * depthGain;
+          p.rot += p.vRot * dt * spin;
+        } else {
+          p.x += p.vx * dt - camDx * ((p.depth || 1) - 1) * depthGain;
+          p.y += p.vy * dt - camDy * ((p.depth || 1) - 1) * depthGain;
+          p.rot += p.vRot * dt;
+        }
       }
       if (p.x > area.right + 40) p.x = area.left - 40;
       else if (p.x < area.left - 40) p.x = area.right + 40;
@@ -1689,6 +1718,7 @@ window.RENDERER = (() => {
 
       const rippleImg = window.PORT_ART?.ripple;
       if (rippleImg?.naturalWidth && motion) {
+        const rippleMaxAlpha = isBatchCStage12() ? 0.22 : 0.40;
         ctx.save();
         // 海面特有漣漪（嚴格僅 y > maxY 海面，不侵入陸地石板或碼頭）
         for (let r = 0; r < 4; r++) {
@@ -1696,7 +1726,7 @@ window.RENDERER = (() => {
           const ry = maxY + 35 + ((r * 37) % 85);
           const rPhase = ((elapsed * 0.65 + r * 0.28 + chunk.x * 0.003) % 1);
           const rSize = 20 + rPhase * 32;
-          ctx.globalAlpha = (1 - rPhase) * 0.40;
+          ctx.globalAlpha = (1 - rPhase) * rippleMaxAlpha;
           ctx.drawImage(rippleImg, rx - rSize / 2, ry - rSize * 0.24, rSize, rSize * 0.48);
         }
         ctx.restore();
@@ -1724,6 +1754,61 @@ window.RENDERER = (() => {
       }
     }
     c.restore();
+
+    // V0.9-BR homestead plots (candidate revision only, visual ground only):
+    // seven stations sit on a trail centreline, so the road visibly passes
+    // under the foundation. Paint a pattern-aligned forest-duff yard over
+    // the trail segment under each house (same texture/origin as the floor
+    // tiles, so texels match), a packed-earth inner yard, then a short
+    // earth-track spur from the yard to the nearest trail point outside
+    // the plot. Stations, collision, pads and trail topology never change.
+    if (window.BAMBOO_ART?.groundingActive?.()) {
+      const duff = window.BAMBOO_ART.image("forest-duff");
+      const duffPattern = duff && c.createPattern(duff, "repeat");
+      const trackPattern = texture && c.createPattern(texture, "repeat");
+      const { left: rLeft, top: rTop, width: rWidth, height: rHeight } = region;
+      if (duffPattern && trackPattern) {
+        c.save();
+        layout.stations.forEach(([sx, sy], index) => {
+          const footY = sy * spacing + 48;
+          const bType = index % 2 === 0 ? "bamboo_tea_house" : "bamboo_produce_house";
+          const placed = window.BAMBOO_ART.houseLayout?.({ bType, x: sx, y: sy * spacing });
+          const cx = sx + (placed?.dx || 0), cy = footY - 18, rx = 112, ry = 54;
+          if (cx + rx * 1.3 < rLeft || cx - rx * 1.3 > rLeft + rWidth ||
+              cy + ry * 1.3 < rTop || cy - ry * 1.3 > rTop + rHeight) return;
+          // R2: many low-alpha rings soften the edge; no contrasting circular platform.
+          for (const [scale, alpha] of [[1.38,.035],[1.31,.055],[1.24,.08],[1.17,.12],[1.10,.18],[1.03,.28],[.96,.40],[.89,.56],[.82,.78]]) {
+            c.globalAlpha = alpha;
+            c.fillStyle = duffPattern;
+            c.beginPath();
+            c.ellipse(cx, cy, rx * scale, ry * scale, 0, 0, 6.283);
+            c.fill();
+          }
+          // The approved building already contains stone and vegetation at its base.
+          const door = [cx, footY + 3];
+          let target = null, best = Infinity;
+          for (const { points } of layout.trails) for (const [px, py] of points) {
+            const wy = py * spacing;
+            const e = ((px - cx) / (rx * 1.25)) ** 2 + ((wy - cy) / (ry * 1.25)) ** 2;
+            if (e < 1) continue;
+            const d = (px - door[0]) ** 2 + (wy - door[1]) ** 2;
+            if (d < best) { best = d; target = [px, wy]; }
+          }
+          if (!target) return;
+          c.lineCap = c.lineJoin = "round";
+          c.strokeStyle = trackPattern;
+          c.beginPath();
+          c.moveTo(door[0], door[1]);
+          c.lineTo(target[0], target[1]);
+          for (const [w, alpha] of [[54, .3], [42, .5], [30, .68]]) {
+            c.globalAlpha = alpha;
+            c.lineWidth = w;
+            c.stroke();
+          }
+        });
+        c.restore();
+      }
+    }
 
     const { left, top, width, height } = region;
     const { minX, maxX, minY, maxY } = layout.bounds;
@@ -1909,7 +1994,8 @@ window.RENDERER = (() => {
           return `${img?.currentSrc || img?.src || ""}:${img?.naturalWidth || 0}`;
         }).join("|")
       : "";
-    const assetsChanged = !cached || cached.key !== groundKey || cached.stageId !== stageId || cached.portStamp !== portStamp || cached.sakuraStamp !== sakuraStamp || cached.routeStamp !== routeStamp || cached.image !== groundImg || cached.imageWidth !== (groundImg?.naturalWidth || 0) || cached.courtImage !== courtImg || cached.bambooPath !== bambooPath ||
+    const bambooMode = stageId === "bamboo-maze" ? (window.BAMBOO_ART?.mode?.() || "") : "";
+    const assetsChanged = !cached || cached.key !== groundKey || cached.stageId !== stageId || cached.portStamp !== portStamp || cached.sakuraStamp !== sakuraStamp || cached.routeStamp !== routeStamp || cached.bambooMode !== bambooMode || cached.image !== groundImg || cached.imageWidth !== (groundImg?.naturalWidth || 0) || cached.courtImage !== courtImg || cached.bambooPath !== bambooPath ||
       cached.pixelScale !== pixelScale || cached.scaleY !== scaleY ||
       // Camera transition varies visible world height on every frame.
       // Cache coverage below, not viewport height equality, governs rebuilds.
@@ -1980,7 +2066,7 @@ window.RENDERER = (() => {
       }
       groundCacheBuilds++;
       surfaceCounts.terrainPaints++;
-      terrainState = {left,top,width:pw/pixelScale,height:ph/scaleY,key:groundKey,stageId,portStamp,sakuraStamp,routeStamp,image:groundImg,
+      terrainState = {left,top,width:pw/pixelScale,height:ph/scaleY,key:groundKey,stageId,portStamp,sakuraStamp,routeStamp,bambooMode,image:groundImg,
         imageWidth:groundImg?.naturalWidth || 0, courtImage:courtImg,bambooPath,pixelScale,scaleY,viewW:area.width,viewH:area.height,
         chunks:chunksInRegion(chunks,left,top,pw/pixelScale,ph/scaleY)};
     }
@@ -2067,10 +2153,11 @@ window.RENDERER = (() => {
       const frame=portShoreFrameEnds.findIndex(end=>age<end);
       const z=shore-43+65*smooth01(age/.68)-10*smooth01((age-.78)/.22);
       if(z<view.top||z-height/tilt>view.bottom)continue;
-      const alpha=.84*smooth01(age/.11)*(1-smooth01((age-.77)/.23));
+      const mutedSplash = isBatchCStage12();
+      const alpha=(mutedSplash ? .50 : .84)*smooth01(age/.11)*(1-smooth01((age-.77)/.23));
       sink.sprite(null,x,z,shore-18,atlas,{dx:-width/2,dy:-height,dw:width,dh:height,
         u:(frame%3)/3,v:Math.floor(frame/3)/2,uw:1/3,vh:1/2},
-        {pass:sink.Pass.actor,kind:'port-shore-splash',alpha,scaleX:seed%2?-1:1});
+        {pass:sink.Pass.actor,kind:'port-shore-splash',alpha,scaleX:seed%2?-1:1,mutedSplash});
       if(age>=.22&&age<.36)sink.portShoreImpact?.(slot+':'+Math.floor((elapsed-start)/period),x,shore);
     }
   }
@@ -2128,6 +2215,542 @@ window.RENDERER = (() => {
     }
     if(water&&sink.portShoreSplash&&allowsMotion())publishPortShoreSplash(sink,view,bounds.minY,elapsed);
     drawS2BuildingsAndProps(ctx,chunks,view.left-240,view.right+240,bounds.minY,bounds.maxY,elapsed,allowsMotion(),world,sink);
+  }
+  // Stage 3 HD-2D floor uses the existing dirt tile and stone-path decals.
+  // A missing file falls back; a file still loading waits without locking Canvas.
+  function publishSakuraFloor(sink, view, groundKey, chunks) {
+    const dirt = window.SAKURA_ART?.dirt;
+    if (!dirt?.naturalWidth) {
+      const status = window.SAKURA_ART_STATUS?.dirt;
+      if (status === "candidate_not_imported" || status === "ASSET_PENDING") sink.unsupported("sakura-pass floor missing");
+      return;
+    }
+    const size = 512, pad = 12;
+    const stamp = ["dirt", ...SAKURA_PATH_ROLES].map(role => {
+      const img = window.SAKURA_ART?.[role];
+      return `${img?.currentSrc || img?.src || ""}:${img?.naturalWidth || 0}`;
+    }).join("|");
+    for (let z = Math.floor(view.top / size) * size; z < view.bottom; z += size) {
+      for (let x = Math.floor(view.left / size) * size; x < view.right; x += size) {
+        const region = {left: x - pad, top: z - pad, width: size + 2 * pad, height: size + 2 * pad};
+        sink.tile(`sakura-floor:${x},${z}`, x, z, size, `sakura-floor|${stamp}|${x},${z}`, c => {
+          c.fillStyle = "#111420";
+          c.fillRect(region.left, region.top, region.width, region.height);
+          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "sakura-pass", null);
+        }, pad);
+      }
+    }
+  }
+  // V0.9 S5 hyakki-kyoto DEV floor: the bounded 3x3 market reuses the Canvas
+  // terrain painter (per-chunk ground tiles, ground props, perimeter ground
+  // outside the 3x3 grid). Missing art waits silently like the sakura floor;
+  // it never substitutes another stage's floor.
+  function publishKyotoFloor(sink, view, groundKey, chunks) {
+    const art = window.KYOTO_SCENE_ART;
+    const stamp = art?.terrainStamp?.() || 0;
+    if (!stamp) return;
+    const size = 512, pad = 12;
+    const chunkStamp = (chunks || []).map(c => `${c.x},${c.y}:${c.routeTerrain}`).join(';');
+    for (let z = Math.floor(view.top / size) * size; z < view.bottom; z += size) {
+      for (let x = Math.floor(view.left / size) * size; x < view.right; x += size) {
+        const region = {left: x - pad, top: z - pad, width: size + 2 * pad, height: size + 2 * pad};
+        sink.tile(`kyoto-floor:${x},${z}`, x, z, size, `kyoto-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
+          c.fillStyle = "#111420";
+          c.fillRect(region.left, region.top, region.width, region.height);
+          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "hyakki-kyoto", null);
+        }, pad);
+      }
+    }
+  }
+  // V0.10 S6 snow-temple DEV floor: unbounded seeded chunks reuse the same
+  // Canvas terrain painter (per-chunk snow variants + steps/ice-patch ground
+  // props). Missing art waits silently like the kyoto floor.
+  function publishSnowFloor(sink, view, groundKey, chunks) {
+    const art = window.SNOW_TEMPLE_ART;
+    const stamp = art?.terrainStamp?.() || 0;
+    if (!stamp) return;
+    const size = 512, pad = 12;
+    const chunkStamp = (chunks || []).map(c => `${c.x},${c.y}:${c.routeTerrain}`).join(';');
+    for (let z = Math.floor(view.top / size) * size; z < view.bottom; z += size) {
+      for (let x = Math.floor(view.left / size) * size; x < view.right; x += size) {
+        const region = {left: x - pad, top: z - pad, width: size + 2 * pad, height: size + 2 * pad};
+        sink.tile(`snow-floor:${x},${z}`, x, z, size, `snow-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
+          c.fillStyle = "#c4c3c5";
+          c.fillRect(region.left, region.top, region.width, region.height);
+          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "snow-temple", null);
+        }, pad);
+      }
+    }
+  }
+  // V0.11 S7 spirit-ferry DEV floor: unbounded seeded chunks reuse the same
+  // Canvas terrain painter as snow/kyoto (per-chunk ferry ground variants,
+  // reeds/shore-ridge/floating-deck ground props, ferry-water corners baked
+  // into the terrain tiles). This deliberately does NOT use the rain-port
+  // bounded-terrain/sea-band/wave machinery; riverbank shores and the ferry
+  // path stay exactly as Canvas paints them. Missing art waits silently.
+  function publishFerryFloor(sink, view, groundKey, chunks) {
+    const art = window.LATE_STAGE_ART?.forStage("spirit-ferry");
+    const stamp = art?.terrainStamp?.() || 0;
+    if (!stamp) return;
+    const size = 512, pad = 12;
+    const chunkStamp = (chunks || []).map(c => `${c.x},${c.y}:${c.routeTerrain}`).join(';');
+    for (let z = Math.floor(view.top / size) * size; z < view.bottom; z += size) {
+      for (let x = Math.floor(view.left / size) * size; x < view.right; x += size) {
+        const region = {left: x - pad, top: z - pad, width: size + 2 * pad, height: size + 2 * pad};
+        sink.tile(`ferry-floor:${x},${z}`, x, z, size, `ferry-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
+          c.fillStyle = "#24302c";
+          c.fillRect(region.left, region.top, region.width, region.height);
+          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "spirit-ferry", null);
+        }, pad);
+      }
+    }
+  }
+  // V0.12 S8 yomi DEV floor: unbounded seeded chunks reuse the same Canvas
+  // terrain painter (per-chunk basalt/ash ground variants + stone-bridge /
+  // spider-lilies / broken-flagstone ground props baked into the tiles), so
+  // the readable dark ground stays pixel-identical to Canvas. The tile base
+  // is dark ink so seams never flash bright. Missing art waits silently.
+  function publishYomiFloor(sink, view, groundKey, chunks) {
+    const art = window.LATE_STAGE_ART?.forStage("yomi");
+    const stamp = art?.terrainStamp?.() || 0;
+    if (!stamp) return;
+    const size = 512, pad = 12;
+    const chunkStamp = (chunks || []).map(c => `${c.x},${c.y}:${c.routeTerrain}`).join(';');
+    for (let z = Math.floor(view.top / size) * size; z < view.bottom; z += size) {
+      for (let x = Math.floor(view.left / size) * size; x < view.right; x += size) {
+        const region = {left: x - pad, top: z - pad, width: size + 2 * pad, height: size + 2 * pad};
+        sink.tile(`yomi-floor:${x},${z}`, x, z, size, `yomi-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
+          c.fillStyle = "#15161d";
+          c.fillRect(region.left, region.top, region.width, region.height);
+          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "yomi", null);
+        }, pad);
+      }
+    }
+  }
+  const SAKURA_HOUSE_VARIANTS = Object.freeze({
+    shrine_pavilion: ["pavilion", "神社"],
+    s3_tea_house: ["teaHouse", "山道茶屋"],
+    s3_mountain_house: ["mountainHouse", "山宿"],
+    s3_storehouse: ["storehouse", "山倉"],
+    s3_worship_hall: ["worshipHall", "拜殿"]
+  });
+  function sakuraImageBox(img, w, h) {
+    const rect = img.sakuraSourceRect;
+    const box = {dx: -w / 2, dy: -h, dw: w, dh: h};
+    if (rect?.sw > 0 && rect?.sh > 0 && img.naturalWidth && img.naturalHeight) {
+      box.u = rect.sx / img.naturalWidth;
+      box.v = rect.sy / img.naturalHeight;
+      box.uw = rect.sw / img.naturalWidth;
+      box.vh = rect.sh / img.naturalHeight;
+    }
+    return box;
+  }
+  function sakuraHouseMetrics(img) {
+    const rect = img.sakuraSourceRect;
+    const aspect = rect?.sw ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth;
+    const tiltFactor = clamp((1 - (tiltK() || 1)) / 0.4, 0, 1);
+    const bw = Math.min(166, 175 / aspect);
+    const bh = bw * aspect * (1 + tiltFactor * 0.06);
+    return {bw, bh};
+  }
+  function publishSakuraHouse(sink, h) {
+    const [role, title] = SAKURA_HOUSE_VARIANTS[h.bType] || SAKURA_HOUSE_VARIANTS.shrine_pavilion;
+    const img = window.SAKURA_ART?.[role]?.naturalWidth ? window.SAKURA_ART[role] : window.SAKURA_ART?.pavilion;
+    if (!img?.naturalWidth) return {title, pending: true};
+    const {bw, bh} = sakuraHouseMetrics(img);
+    const foot = h.y + 48;
+    sink.shadow(h.x, foot, Math.round(bw * 0.42), 12, .38);
+    sink.sprite(h, h.x, foot, foot, img, sakuraImageBox(img, bw, bh), {
+      kind: "sakura-house", key: `${h.bType}:${h.x},${h.y}`
+    });
+    return {title, foot, bw, bh};
+  }
+  function publishSakuraScenery(sink, actor, pads) {
+    if (actor.forest) {
+      const tree = actor.forest, img = window.SAKURA_ART?.[tree.role];
+      if (!img?.naturalWidth) return;
+      const rect = img.sakuraSourceRect;
+      const w = tree.width, h = w * (rect?.sw ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth);
+      if (coversAnswerPads(pads, tree.x, tree.y, w + Math.abs(Math.sin(tree.lean || 0)) * h * 2, h, 0)) return;
+      sink.shadow(tree.x, tree.y, Math.round(w * 0.22), 10, .28);
+      sink.sprite(null, tree.x, tree.y, tree.y, img, sakuraImageBox(img, w, h), {
+        kind: "sakura-forest", scaleX: tree.flip ? -1 : 1, angle: tree.lean || 0,
+        key: `${tree.role}:${Math.round(tree.x)},${Math.round(tree.y)}`
+      });
+      return;
+    }
+    if (actor.ancient) {
+      const tree = actor.ancient, img = window.SAKURA_ART?.ancientSakura;
+      if (!img?.naturalWidth) return;
+      const dw = 156, rect = img.sakuraSourceRect;
+      const dh = dw * (rect?.sw ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth);
+      if (coversAnswerPads(pads, tree.x, tree.y, dw, dh, 0)) return;
+      sink.shadow(tree.x, tree.y, 34, 12, .28);
+      sink.sprite(tree, tree.x, tree.y, tree.y, img, sakuraImageBox(img, dw, dh), {
+        kind: "sakura-ancient", key: `ancient:${tree.x},${tree.y}`
+      });
+      return;
+    }
+    if (actor.sakuraProp) {
+      const prop = actor.sakuraProp, img = window.SAKURA_ART?.[prop.kind];
+      if (!img?.naturalWidth) return;
+      const widths = {stoneLantern: 55, torii: 142, fence: 118, marker: 60, mossRocks: 98};
+      const bw = widths[prop.kind] || 84, rect = img.sakuraSourceRect;
+      const height = bw * (rect?.sw ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth);
+      if (coversAnswerPads(pads, prop.x, prop.y, bw, height, 0)) return;
+      sink.shadow(prop.x, prop.y, bw * 0.24, 9, .24);
+      sink.sprite(prop, prop.x, prop.y, prop.y, img, sakuraImageBox(img, bw, height), {
+        kind: "sakura-prop", key: `${prop.kind}:${prop.x},${prop.y}`
+      });
+    }
+  }
+  // V0.9 S5: kyoto market houses keep the Canvas foot anchor (h.y+48), the
+  // KYOTO_HOUSE_ART widths and the upright sign placement; the body is a lit
+  // solid so paper-lantern point lights and the sun shade fall on it.
+  function publishKyotoHouse(sink, h, viewer = null, opts = {}) {
+    const style = KYOTO_HOUSE_ART[h.bType];
+    if (!style) return null;
+    const [role, width] = style;
+    const foot = h.footY ?? h.y + 48;
+    const title = ROUTE_HOUSE_NAMES[h.bType];
+    const img = window.KYOTO_SCENE_ART?.image(role);
+    if (!img?.naturalWidth) return {title, foot, bw: width, pending: true};
+    const bh = width * img.naturalHeight / img.naturalWidth;
+    sink.shadow(h.x, foot, Math.round(width * .42), 12, .38);
+    // S5 R2 candidate (opt-in): tighter grounding shadow + local fade punch when
+    // the viewer stands behind this house, mirroring the generic house logic.
+    // Default (no opts.candidate) keeps the original single shadow and alpha 1.
+    // Muse A refinement: the R2 punch (ru 78, strength .72) still left the
+    // viewer's lower body reading as standing on the eave; widen/strengthen
+    // the same candidate-only punch (ru 96, strength .85). Formula otherwise
+    // identical, so default and front-viewer rows are unchanged.
+    const candidate = opts.candidate === true && viewer && Number.isFinite(viewer.x) && Number.isFinite(viewer.y);
+    let alpha = 1, localFade = null;
+    if (candidate) {
+      sink.shadow(h.x, foot, Math.round(width * .30), 7, .48);
+      const behind = (foot - viewer.y) * tiltK();
+      const overlapAmt = clamp(Math.min((width * .5 - Math.abs(h.x - viewer.x)) / 22,
+        (bh + 18 - behind) / 24, behind / 12), 0, 1);
+      if (overlapAmt > 0) localFade = {u: .5 + (viewer.x - h.x) / width, v: (behind + 40) / bh,
+        ru: 96 / width, aspect: bh / width, strength: .85 * overlapAmt};
+    }
+    sink.sprite(h, h.x, foot, foot, img, {dw: width, dh: bh}, candidate
+      ? {kind: "building", key: `${role}:${h.x},${h.y}`, alpha, localFade}
+      : {kind: "building", key: `${role}:${h.x},${h.y}`});
+    return candidate ? {title, foot, bw: width, bh, alpha, localFade} : {title, foot, bw: width, bh};
+  }
+  const KYOTO_LANTERN_KINDS = new Set(["kyoto-stone-lantern", "kyoto-double-lantern", "kyoto-lantern-stand"]);
+  function kyotoLanternProp(prop) {
+    return !!prop && KYOTO_LANTERN_KINDS.has(prop.kind);
+  }
+  // Mirrors drawRouteProp: same raster, foot anchor and translucency when a
+  // tall prop covers the viewer/boss or an active answer pad. Lantern props
+  // reuse the shared prop_lantern glow hook in the HD-2D runtime.
+  const KYOTO_WIDE_FADE_KINDS = new Set(["kyoto-block-frontage", "kyoto-block-wall", "kyoto-rear-townhouses"]);
+  function publishKyotoProp(sink, prop, viewer, bosses, answerPads = null, opts = {}) {
+    if (!prop?.kind?.startsWith("kyoto-")) return false;
+    const image = routePropImage(prop.kind);
+    if (!image?.naturalWidth) return false;
+    // S5 R2 candidate (opt-in): wide street frontages fade like tall props when
+    // the viewer/boss is behind them. Default behaviour is unchanged.
+    const tall = prop.kind === "kyoto-three-tier-pagoda" ||
+      (opts.wideFade === true && KYOTO_WIDE_FADE_KINDS.has(prop.kind)) ||
+      image.naturalHeight > image.naturalWidth * 1.7;
+    const projectedHeight = prop.width * image.naturalHeight / image.naturalWidth / tiltK();
+    const behind = actor => actor && Math.abs(actor.x - prop.x) < prop.width * .54 &&
+      actor.y < prop.y && prop.y - actor.y < projectedHeight;
+    let alpha = 1;
+    if (coversAnswerPads(answerPads, prop.x, prop.y, prop.width, projectedHeight * tiltK(), projectedHeight * tiltK() * .04)) alpha = .16;
+    else if (tall && (behind(viewer) || bosses?.some(behind))) alpha = .36;
+    // Muse A candidate refinement: wide street frontages published no
+    // grounding shadow at all, so the facade/street seam read as a flat
+    // cut-out. Under the existing wideFade opt-in only, add the same tight
+    // contact shadow houses/lanterns use. Default publishes none.
+    if (opts.wideFade === true && KYOTO_WIDE_FADE_KINDS.has(prop.kind))
+      sink.shadow(prop.x, prop.y, Math.round(prop.width * .42), 10, .40);
+    const h = prop.width * image.naturalHeight / image.naturalWidth;
+    sink.sprite(prop, prop.x, prop.y, prop.y, image, {dw: prop.width, dh: h}, {
+      kind: "scenery", alpha,
+      key: `${kyotoLanternProp(prop) ? "prop_lantern" : prop.kind}:${prop.x},${prop.y}`
+    });
+    return true;
+  }
+  // V0.10 S6: snow-temple shrine/temple keep the Canvas foot anchor (h.y+48)
+  // and SNOW_HOUSE_ART widths; lit solid body like kyoto houses.
+  function publishSnowHouse(sink, h, viewer = null, opts = {}) {
+    const style = SNOW_HOUSE_ART[h.bType];
+    if (!style) return null;
+    const [role, width] = style;
+    const foot = h.footY ?? h.y + 48;
+    const title = ROUTE_HOUSE_NAMES[h.bType];
+    const img = window.SNOW_TEMPLE_ART?.image(role);
+    if (!img?.naturalWidth) return {title, foot, bw: width, pending: true};
+    const bh = width * img.naturalHeight / img.naturalWidth;
+    sink.shadow(h.x, foot, Math.round(width * .42), 12, .38);
+    // S6 R2 candidate (opt-in): tighter grounding shadow + local fade punch when
+    // the viewer stands behind this shrine/temple eaves, mirroring the S5 R2
+    // kyoto house logic. Default (no opts.candidate) keeps the original v10.
+    const candidate = opts.candidate === true && viewer && Number.isFinite(viewer.x) && Number.isFinite(viewer.y);
+    let alpha = 1, localFade = null;
+    if (candidate) {
+      sink.shadow(h.x, foot, Math.round(width * .30), 7, .48);
+      const behind = (foot - viewer.y) * tiltK();
+      const overlapAmt = clamp(Math.min((width * .5 - Math.abs(h.x - viewer.x)) / 22,
+        (bh + 18 - behind) / 24, behind / 12), 0, 1);
+      if (overlapAmt > 0) localFade = {u: .5 + (viewer.x - h.x) / width, v: (behind + 40) / bh,
+        ru: 78 / width, aspect: bh / width, strength: .72 * overlapAmt};
+    }
+    sink.sprite(h, h.x, foot, foot, img, {dw: width, dh: bh}, candidate
+      ? {kind: "building", key: `${role}:${h.x},${h.y}`, alpha, localFade}
+      : {kind: "building", key: `${role}:${h.x},${h.y}`});
+    return candidate ? {title, foot, bw: width, bh, alpha, localFade} : {title, foot, bw: width, bh};
+  }
+  const SNOW_LANTERN_KINDS = new Set(["snow-stone-lantern", "snow-paper-lantern"]);
+  function snowLanternProp(prop) {
+    return !!prop && SNOW_LANTERN_KINDS.has(prop.kind);
+  }
+  // Mirrors drawRouteProp for snow- props: same raster, foot anchor and
+  // translucency (tall octagonal shrine .36, answer-pad .16). Lantern props
+  // reuse the shared prop_lantern glow hook in the HD-2D runtime.
+  // S6 R2 candidate (opt-in): wide temple gates/landmarks occlude like tall
+  // props, and stone/paper lanterns gain a tight grounding shadow on snow.
+  const SNOW_WIDE_FADE_KINDS = new Set(["snow-torii", "snow-bridge", "snow-ice-cliff"]);
+  function publishSnowProp(sink, prop, viewer, bosses, answerPads = null, opts = {}) {
+    if (!prop?.kind?.startsWith("snow-")) return false;
+    const image = routePropImage(prop.kind);
+    if (!image?.naturalWidth) return false;
+    const tall = prop.kind === "snow-octagonal-shrine" ||
+      (opts.wideFade === true && SNOW_WIDE_FADE_KINDS.has(prop.kind)) ||
+      image.naturalHeight > image.naturalWidth * 1.7;
+    const projectedHeight = prop.width * image.naturalHeight / image.naturalWidth / tiltK();
+    const behind = actor => actor && Math.abs(actor.x - prop.x) < prop.width * .54 &&
+      actor.y < prop.y && prop.y - actor.y < projectedHeight;
+    let alpha = 1;
+    if (coversAnswerPads(answerPads, prop.x, prop.y, prop.width, projectedHeight * tiltK(), projectedHeight * tiltK() * .04)) alpha = .16;
+    else if (tall && (behind(viewer) || bosses?.some(behind))) alpha = .36;
+    if (opts.candidate === true && snowLanternProp(prop))
+      sink.shadow(prop.x, prop.y, Math.round(prop.width * .30), 6, .45);
+    const h = prop.width * image.naturalHeight / image.naturalWidth;
+    sink.sprite(prop, prop.x, prop.y, prop.y, image, {dw: prop.width, dh: h}, {
+      kind: "scenery", alpha,
+      key: `${snowLanternProp(prop) ? "prop_lantern" : prop.kind}:${prop.x},${prop.y}`
+    });
+    return true;
+  }
+  // V0.11 S7: ferry houses (ticket/mail/shelter/boathouse/inn) keep the Canvas
+  // foot anchor (h.y+48) and LATE_STAGE_ART house widths; lit solid body.
+  function publishFerryHouse(sink, h, viewer = null, opts = {}) {
+    const art = window.LATE_STAGE_ART?.forStage("spirit-ferry");
+    const style = art?.house?.(h.bType);
+    if (!style) return null;
+    const [role, width] = style;
+    const foot = h.footY ?? h.y + 48;
+    const title = ROUTE_HOUSE_NAMES[h.bType];
+    const img = art.image(role);
+    if (!img?.naturalWidth) return {title, foot, bw: width, pending: true};
+    const bh = width * img.naturalHeight / img.naturalWidth;
+    sink.shadow(h.x, foot, Math.round(width * .42), 12, .38);
+    // S7 R2 candidate (opt-in): tighter grounding shadow + local fade punch when
+    // the viewer stands behind this riverbank house, mirroring the S5/S6 R2
+    // house logic. Default (no opts.candidate) keeps the original v11.
+    const candidate = opts.candidate === true && viewer && Number.isFinite(viewer.x) && Number.isFinite(viewer.y);
+    let alpha = 1, localFade = null;
+    if (candidate) {
+      sink.shadow(h.x, foot, Math.round(width * .30), 7, .48);
+      const behind = (foot - viewer.y) * tiltK();
+      const overlapAmt = clamp(Math.min((width * .5 - Math.abs(h.x - viewer.x)) / 22,
+        (bh + 18 - behind) / 24, behind / 12), 0, 1);
+      if (overlapAmt > 0) localFade = {u: .5 + (viewer.x - h.x) / width, v: (behind + 40) / bh,
+        ru: 78 / width, aspect: bh / width, strength: .72 * overlapAmt};
+    }
+    sink.sprite(h, h.x, foot, foot, img, {dw: width, dh: bh}, candidate
+      ? {kind: "building", key: `${role}:${h.x},${h.y}`, alpha, localFade}
+      : {kind: "building", key: `${role}:${h.x},${h.y}`});
+    return candidate ? {title, foot, bw: width, bh, alpha, localFade} : {title, foot, bw: width, bh};
+  }
+  const FERRY_LANTERN_KINDS = new Set(["ferry-lantern-post", "ferry-spirit-lantern", "ferry-caged-lamp"]);
+  function ferryLanternProp(prop) {
+    return !!prop && FERRY_LANTERN_KINDS.has(prop.kind);
+  }
+  // Mirrors drawRouteProp for ferry- props: same raster, foot anchor and
+  // translucency (ferry tall props are width>=100 or aspect>1.7 -> .36,
+  // answer-pad -> .16). Lantern props reuse the shared prop_lantern glow hook.
+  // S7 R2 candidate (opt-in): boats gain a grounding shadow on water/bank so
+  // hull and ground separate; default publishes no added shadow (Canvas parity).
+  // S7 R3 candidate only: plank stacks on the bank get the same grounding
+  // shadow so the wood/bank seam separates; the baked deck-band terrain and
+  // floating-deck ground prop stay exactly as Canvas paints them.
+  const FERRY_BOAT_KINDS = new Set(["ferry-covered-ferry", "ferry-empty-boat", "ferry-plank-stack"]);
+  function publishFerryProp(sink, prop, viewer, bosses, answerPads = null, opts = {}) {
+    if (!prop?.kind?.startsWith("ferry-")) return false;
+    const image = routePropImage(prop.kind);
+    if (!image?.naturalWidth) return false;
+    const tall = (/^ferry-/.test(prop.kind) && prop.width >= 100) ||
+      image.naturalHeight > image.naturalWidth * 1.7;
+    const projectedHeight = prop.width * image.naturalHeight / image.naturalWidth / tiltK();
+    const behind = actor => actor && Math.abs(actor.x - prop.x) < prop.width * .54 &&
+      actor.y < prop.y && prop.y - actor.y < projectedHeight;
+    let alpha = 1;
+    if (coversAnswerPads(answerPads, prop.x, prop.y, prop.width, projectedHeight * tiltK(), projectedHeight * tiltK() * .04)) alpha = .16;
+    else if (tall && (behind(viewer) || bosses?.some(behind))) alpha = .36;
+    if (opts.candidate === true && FERRY_BOAT_KINDS.has(prop.kind))
+      sink.shadow(prop.x, prop.y, Math.round(prop.width * .42), 9, .42);
+    const h = prop.width * image.naturalHeight / image.naturalWidth;
+    sink.sprite(prop, prop.x, prop.y, prop.y, image, {dw: prop.width, dh: h}, {
+      kind: "scenery", alpha,
+      key: `${ferryLanternProp(prop) ? "prop_lantern" : prop.kind}:${prop.x},${prop.y}`
+    });
+    return true;
+  }
+  // V0.12 S8: yomi houses (pavilion/palace) keep the Canvas foot anchor
+  // (h.y+48) and LATE_STAGE_ART house widths; lit solid body.
+  function publishYomiHouse(sink, h, viewer = null, opts = {}) {
+    const art = window.LATE_STAGE_ART?.forStage("yomi");
+    const style = art?.house?.(h.bType);
+    if (!style) return null;
+    const [role, width] = style;
+    const foot = h.footY ?? h.y + 48;
+    const title = ROUTE_HOUSE_NAMES[h.bType];
+    const img = art.image(role);
+    if (!img?.naturalWidth) return {title, foot, bw: width, pending: true};
+    const bh = width * img.naturalHeight / img.naturalWidth;
+    sink.shadow(h.x, foot, Math.round(width * .42), 12, .38);
+    // S8 R2 candidate (opt-in): tighter grounding shadow + local fade punch when
+    // the viewer stands behind this pavilion/palace, mirroring the S5 R2 house.
+    // Default (no opts.candidate) keeps the original lit solid body (no fade).
+    const candidate = opts.candidate === true && viewer && Number.isFinite(viewer.x) && Number.isFinite(viewer.y);
+    let alpha = 1, localFade = null;
+    if (candidate) {
+      sink.shadow(h.x, foot, Math.round(width * .30), 7, .48);
+      const behind = (foot - viewer.y) * tiltK();
+      const overlapAmt = clamp(Math.min((width * .5 - Math.abs(h.x - viewer.x)) / 22,
+        (bh + 18 - behind) / 24, behind / 12), 0, 1);
+      if (overlapAmt > 0) localFade = {u: .5 + (viewer.x - h.x) / width, v: (behind + 40) / bh,
+        ru: 78 / width, aspect: bh / width, strength: .72 * overlapAmt};
+    }
+    sink.sprite(h, h.x, foot, foot, img, {dw: width, dh: bh}, candidate
+      ? {kind: "building", key: `${role}:${h.x},${h.y}`, alpha, localFade}
+      : {kind: "building", key: `${role}:${h.x},${h.y}`});
+    return candidate ? {title, foot, bw: width, bh, alpha, localFade} : {title, foot, bw: width, bh};
+  }
+  const YOMI_LANTERN_KINDS = new Set(["yomi-lantern-post", "yomi-brazier"]);
+  function yomiLanternProp(prop) {
+    return !!prop && YOMI_LANTERN_KINDS.has(prop.kind);
+  }
+  // Mirrors drawRouteProp for yomi- props: same raster, foot anchor and
+  // translucency (yomi tall props are width>=100 or aspect>1.7 -> .36,
+  // answer-pad -> .16). The blood moon keeps the Canvas direct-draw rule
+  // (.48 * victory-dawn fade, drawn with no viewer/pads so it never
+  // occludes or dims for answer pads). Lantern posts and braziers reuse
+  // the shared prop_lantern glow hook.
+  function publishYomiProp(sink, prop, viewer, bosses, answerPads = null, opacity = 1, opts = {}) {
+    if (!prop?.kind?.startsWith("yomi-")) return false;
+    const image = routePropImage(prop.kind);
+    if (!image?.naturalWidth) return false;
+    const h = prop.width * image.naturalHeight / image.naturalWidth;
+    if (prop.kind === "yomi-moon") {
+      if (opacity <= 0) return true;
+      // Canvas draws the moon before every actor (a sky backdrop), so its
+      // sort depth sits behind all actors while its footprint stays put.
+      // S8 R2 candidate only: .58 compensates the HD lit-sprite dimming that
+      // made the disc read paler than Canvas; sort depth/footprint unchanged.
+      sink.sprite(prop, prop.x, prop.y, prop.y - 100000, image, {dw: prop.width, dh: h}, {
+        kind: "scenery", alpha: (opts.candidate === true ? .58 : .48) * opacity,
+        key: `${prop.kind}:${prop.x},${prop.y}`
+      });
+      return true;
+    }
+    const tall = prop.width >= 100 || image.naturalHeight > image.naturalWidth * 1.7;
+    const projectedHeight = h / tiltK();
+    const behind = actor => actor && Math.abs(actor.x - prop.x) < prop.width * .54 &&
+      actor.y < prop.y && prop.y - actor.y < projectedHeight;
+    let alpha = 1;
+    if (coversAnswerPads(answerPads, prop.x, prop.y, prop.width, projectedHeight * tiltK(), projectedHeight * tiltK() * .04)) alpha = .16;
+    else if (tall && (behind(viewer) || bosses?.some(behind))) alpha = .36;
+    sink.sprite(prop, prop.x, prop.y, prop.y, image, {dw: prop.width, dh: h}, {
+      kind: "scenery", alpha,
+      key: `${yomiLanternProp(prop) ? "prop_lantern" : prop.kind}:${prop.x},${prop.y}`
+    });
+    return true;
+  }
+  // S4 V0.9-AB HD-2D DEV floor: reuse the Canvas terrain painter (forest-duff
+  // tiles + earth-track trails via paintTerrainRegion) so the candidate
+  // ground stays pixel-identical to Canvas. Missing art waits silently.
+  function publishBambooFloor(sink, view, groundKey, chunks) {
+    const ground = window.BAMBOO_ART?.image("forest-duff");
+    if (!ground?.naturalWidth) return;
+    const track = window.BAMBOO_ART?.image("earth-track");
+    const stamp = [ground, track].map(img =>
+      `${img?.currentSrc || img?.src || ""}:${img?.naturalWidth || 0}`).join("|") +
+      `|${window.BAMBOO_ART?.mode?.() || ""}`;
+    const size = 512, pad = 12;
+    for (let z = Math.floor(view.top / size) * size; z < view.bottom; z += size) {
+      for (let x = Math.floor(view.left / size) * size; x < view.right; x += size) {
+        const region = {left: x - pad, top: z - pad, width: size + 2 * pad, height: size + 2 * pad};
+        sink.tile(`bamboo-floor:${x},${z}`, x, z, size, `bamboo-floor|${stamp}|${x},${z}`, c => {
+          c.fillStyle = "#16211a";
+          c.fillRect(region.left, region.top, region.width, region.height);
+          paintTerrainRegion(c, region, chunks, groundKey, ground, null, false, null, false, "bamboo-maze", track);
+        }, pad);
+      }
+    }
+  }
+  // S4 houses keep the Canvas foot anchor (h.y+48) and widths (tea 178 /
+  // produce 170); the V0.9-AB candidate rotates five equal-ratio buildings
+  // over the existing stations (sign text still from bType).
+  function publishBambooHouse(sink, h) {
+    if (h.bType !== "bamboo_tea_house" && h.bType !== "bamboo_produce_house") return null;
+    const foot = h.footY ?? h.y + 48;
+    const title = ROUTE_HOUSE_NAMES[h.bType];
+    const layout = window.BAMBOO_ART?.houseLayout?.(h);
+    let img, width, dx = 0, role;
+    if (layout) { img = layout.image; width = layout.width; dx = layout.dx; role = layout.role; }
+    else {
+      role = h.bType === "bamboo_tea_house" ? "tea-house" : "produce-house";
+      width = role === "tea-house" ? 178 : 170;
+      img = window.BAMBOO_ART?.image(role);
+    }
+    if (!img?.naturalWidth) return {title, foot, bw: width, pending: true};
+    const bh = width * img.naturalHeight / img.naturalWidth;
+    const grounding = !!window.BAMBOO_ART?.groundingActive?.();
+    // R2: player rejected the artificial dark oval beneath the house.
+    // Candidate uses the painted stone foundation alone; AB remains unchanged.
+    if (!grounding) sink.shadow(h.x, foot, Math.round(width * .42), 12, .38);
+    sink.sprite(h, h.x + dx, foot, foot, img, {dw: width, dh: bh}, {
+      kind: "building", key: `${role}:${h.x},${h.y}`
+    });
+    return {title, foot, bw: width, bh, ...(grounding ? {centerX: h.x + dx} : {})};
+  }
+  const BAMBOO_PROP_KINDS = new Set(["bamboo-column", "bamboo-thicket", "bamboo-fork",
+    "bamboo-fence", "stone-lantern", "shoot-baskets", "moss-rocks"]);
+  function bambooLanternProp(prop) {
+    return !!prop && prop.kind === "stone-lantern";
+  }
+  // Mirrors drawRouteProp for bamboo props: candidate equal-ratio width and
+  // foot-centre shift are visual only (collision stays in world.js/layout).
+  function publishBambooProp(sink, prop, viewer, bosses, answerPads = null) {
+    if (!prop || !BAMBOO_PROP_KINDS.has(prop.kind)) return false;
+    const image = routePropImage(prop.kind);
+    if (!image?.naturalWidth) return false;
+    const layout = window.BAMBOO_ART?.propLayout?.(prop.kind, prop.width);
+    const width = layout?.width ?? prop.width;
+    const drawX = prop.x + (layout?.dx ?? 0);
+    const tall = image.naturalHeight > image.naturalWidth * 1.7;
+    const projectedHeight = width * image.naturalHeight / image.naturalWidth / tiltK();
+    const behind = actor => actor && Math.abs(actor.x - prop.x) < prop.width * .54 &&
+      actor.y < prop.y && prop.y - actor.y < projectedHeight;
+    let alpha = 1;
+    if (coversAnswerPads(answerPads, drawX, prop.y, width, projectedHeight * tiltK(), projectedHeight * tiltK() * .04)) alpha = .16;
+    else if (tall && (behind(viewer) || bosses?.some(behind))) alpha = .36;
+    // C background clusters far north of the viewer recede (HD depth profile
+    // adds the pale tint; this alpha keeps the Canvas/HD read close).
+    if (prop.background && viewer && prop.y < viewer.y - 300) alpha *= .85;
+    const h = width * image.naturalHeight / image.naturalWidth;
+    sink.sprite(prop, drawX, prop.y, prop.y, image, {dw: width, dh: h}, {
+      kind: "scenery", alpha, background: prop.background === true,
+      key: `${bambooLanternProp(prop) ? "prop_lantern" : prop.kind}:${prop.x},${prop.y}`
+    });
+    return true;
   }
   // Identical outlined sign typography in Canvas and the HD-2D raster bridge.
   function paintHouseSign(text,x,y,maxWidth=124) {
@@ -2211,11 +2834,32 @@ window.RENDERER = (() => {
     ctx.beginPath();ctx.ellipse(l.x,l.y+8,16,6,0,0,6.28);ctx.fill();
     ctx.restore();
   }
+  function drawB3ContactShadow(x, footZ, wideRx, wideRy, coreRx, coreRy, spatial = null) {
+    if (spatial?.shadow) {
+      spatial.shadow(x, footZ, wideRx, wideRy, .34);
+      spatial.shadow(x, footZ, coreRx, coreRy, .44);
+      return;
+    }
+    if (window.HD2D_A2?.sink?.shadow(x, footZ, wideRx, wideRy, 14, 13, 18, .34)) return;
+    ctx.save();
+    ctx.fillStyle = "rgba(14, 13, 18, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(x, footZ, wideRx, wideRy, 0, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = "rgba(10, 10, 14, 0.44)";
+    ctx.beginPath();
+    ctx.ellipse(x, footZ, coreRx, coreRy, 0, 0, 6.283);
+    ctx.fill();
+    ctx.restore();
+  }
   function drawHouseShadow(h) {
     // Subtle contact shadow only - no large floating ellipse.
     // Keep material's baked-in shadows; add only a thin grounding line at building base.
     const bw = h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" ? 175 : h.bType === "house_shrine" ? 158 : h.bType === "house_shop" ? 166 : 0;
     if (bw === 0) return;
+    if (isBatchCStage12()) {
+      return drawB3ContactShadow(h.x, h.y + 48, Math.round(bw * 0.46), 13, Math.round(bw * 0.35), 7.5);
+    }
     const rx = Math.round(bw * 0.42);
     const ry = 12;
     if (window.HD2D_A2?.sink?.shadow(h.x,h.y+48,rx,ry,12,15,21,.38)) return;
@@ -2226,13 +2870,27 @@ window.RENDERER = (() => {
     ctx.fill();
     ctx.restore();
   }
+  function drawPillarShadow(pillar, spatial = null) {
+    if (!pillar || !Number.isFinite(pillar.x) || !Number.isFinite(pillar.y)) return;
+    // Pillar raster (144x328 @ 0.48) plants its stone base at y + 3.08 in upright space,
+    // which projects to y + 3 / tiltK() on the floor plane.
+    const footZ = pillar.y + 3 / tiltK();
+    const wideRx = pillar.broken ? 34 : 36, wideRy = pillar.broken ? 12 : 13;
+    const coreRx = pillar.broken ? 26 : 27, coreRy = 7.5;
+    drawB3ContactShadow(pillar.x, footZ, wideRx, wideRy, coreRx, coreRy, spatial);
+  }
   function drawPlayerShadow(P, elapsed, moveDir = {x:0,y:0}, moveSpeed = 230) {
     const moving=Math.hypot(moveDir.x||0,moveDir.y||0)>0.1 && allowsMotion();
     const speedScale = Math.max(0.8, Math.min(2.0, (moveSpeed || 230) / 230));
     const strideFreq = 12 * speedScale;
     const bob=moving?Math.abs(Math.sin(elapsed*strideFreq))*1.5:0;
-    const spritecook = !!window.SPRITECOOK_DEV?.ready?.(moving ? "run" : "idle");
+    const spritecook = !!(window.PLAYER_V3_LIVE?.isReady?.(moving ? "run-r1" : "idle") || window.SPRITECOOK_DEV?.ready?.(moving ? "run" : "idle"));
     const size=spritecook ? 1 : 1-bob/18;
+    if (isBatchCStage12()) {
+      const footZ = P.y + (spritecook ? 2 : 22);
+      return drawB3ContactShadow(P.x, footZ, spritecook ? 24 : 28 * size, spritecook ? 8.5 : 11 * size,
+        spritecook ? 17 : 20 * size, spritecook ? 5 : 6.5 * size);
+    }
     if (window.HD2D_A2?.sink?.shadow(P.x,P.y+(spritecook?2:22),spritecook?22:28*size,
         spritecook?7:11*size,0,0,0,spritecook?.32:.39)) return;
     ctx.save();ctx.fillStyle=spritecook ? "rgba(0,0,0,0.32)" : "rgba(0,0,0,0.39)";
@@ -2249,6 +2907,9 @@ window.RENDERER = (() => {
     // Convert that offset back to floor space; the ellipse itself stays flat.
     const harborSprite = e.umibozu && !window.BOSS_ROSTER_TRIAL?.sprite(e);
     const foot = e.type === "shiome" || harborSprite ? radius * .85 : monsterFootOffset(e) / tiltK();
+    if (isBatchCStage12()) {
+      return drawB3ContactShadow(e.x, e.y + foot, radius * 1.06, radius * 0.40, radius * 0.72, radius * 0.24);
+    }
     if (window.HD2D_A2?.sink?.shadow(e.x,e.y+foot,radius,radius*.4,32,26,31,.33)) return;
     ctx.save();ctx.fillStyle="rgba(32,26,31,0.33)";
     ctx.beginPath();ctx.ellipse(e.x,e.y+foot,radius,radius*0.4,0,0,6.28);ctx.fill();
@@ -2275,9 +2936,9 @@ window.RENDERER = (() => {
     });
   }
 
-  function drawRouteRaster(image, x, y, width) {
+  function drawRouteRaster(image, x, y, width, anchorY = .96) {
     const height = width * image.naturalHeight / image.naturalWidth;
-    ctx.drawImage(image, x - width / 2, y - height * .96, width, height);
+    ctx.drawImage(image, x - width / 2, y - height * anchorY, width, height);
   }
 
   function drawStageLabHazard(hazard, image) {
@@ -2345,7 +3006,27 @@ window.RENDERER = (() => {
     if (prop.kind === "yomi-moon") ctx.globalAlpha *= .48 * opacity;
     if (coversAnswerPads(answerPads,prop.x,prop.y,prop.width,projectedHeight*tiltK(),projectedHeight*tiltK()*.04)) ctx.globalAlpha *= .16;
     else if (obscures) ctx.globalAlpha *= .36;
-    window.VIEWPORT.upright(ctx, prop.x, prop.y, () => drawRouteRaster(image, prop.x, prop.y, prop.width));
+    // S4 V0.9-AB candidate: equal-ratio height restore + foot-centre shift
+    // (visual only; prop.x/prop.width collision footprint above is unchanged).
+    const bambooLayout = window.BAMBOO_ART?.propLayout?.(prop.kind, prop.width);
+    const drawWidth = bambooLayout?.width ?? prop.width;
+    const drawX = prop.x + (bambooLayout?.dx ?? 0);
+    // C: far background clusters recede; D (full mode): warm stone-lantern
+    // glow on Canvas, matching the HD lantern-glow/lamp light at low alpha.
+    if (prop.background && viewer && prop.y < viewer.y - 300) ctx.globalAlpha *= .85;
+    const bambooLight = prop.kind === "stone-lantern" &&
+      window.BAMBOO_ART?.modeFeatures?.()?.light === true;
+    if (bambooLight) {
+      const lampH = drawWidth * image.naturalHeight / image.naturalWidth;
+      const glow = ctx.createRadialGradient(drawX, prop.y - lampH * .48, 2, drawX, prop.y - lampH * .48, drawWidth * 1.1);
+      glow.addColorStop(0, "rgba(255,183,94,0.20)");
+      glow.addColorStop(1, "rgba(255,183,94,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(drawX, prop.y - lampH * .48, drawWidth * 1.1, 0, 6.283);
+      ctx.fill();
+    }
+    window.VIEWPORT.upright(ctx, drawX, prop.y, () => drawRouteRaster(image, drawX, prop.y, drawWidth, bambooLayout?.anchorY ?? .96));
     ctx.restore();
   }
 
@@ -2361,11 +3042,11 @@ window.RENDERER = (() => {
     ferry_ticket:'渡船券亭',ferry_mail:'渡口郵便屋',ferry_shelter:'河畔神社',ferry_boathouse:'船屋',ferry_inn:'渡口旅籠',
     yomi_pavilion:'黃泉亭',yomi_palace:'黃泉御殿'
   });
-  function drawNamedRouteHouse(image,h,width) {
+  function drawNamedRouteHouse(image,h,width,opts={}) {
     const foot=h.footY??h.y+48,height=width*image.naturalHeight/image.naturalWidth;
-    drawRouteRaster(image,h.x,foot,width);
+    drawRouteRaster(image,opts.centerX??h.x,foot,width,opts.anchorY??.96);
     const label=ROUTE_HOUSE_NAMES[h.bType];
-    if(label)paintHouseSign(label,h.x,foot+23-Math.round(height*(12/174)));
+    if(label)paintHouseSign(label,opts.signX??h.x,foot+23-Math.round(height*(12/174)));
   }
 
   // 繪製配送屋，依腳底對齊真圖與門口。
@@ -2392,6 +3073,17 @@ window.RENDERER = (() => {
     }
     const bambooRole = h.bType === "bamboo_tea_house" ? "tea-house" :
       h.bType === "bamboo_produce_house" ? "produce-house" : null;
+    // S4 V0.9-AB: five candidate buildings rotate over the existing stations
+    // (bType, delivery name/id and footprint unchanged; sign stays at h.x).
+    const bambooCandidate = bambooRole ? window.BAMBOO_ART?.houseLayout?.(h) : null;
+    if (bambooCandidate) {
+      const grounding = !!window.BAMBOO_ART?.groundingActive?.();
+      // R2: no artificial contact ellipse in the S4 candidate, matching HD-2D.
+      drawNamedRouteHouse(bambooCandidate.image,h,bambooCandidate.width,
+        {centerX: h.x + bambooCandidate.dx, anchorY: bambooCandidate.anchorY,
+          ...(grounding ? {signX: h.x + bambooCandidate.dx} : {})});
+      return;
+    }
     const bambooHouse = bambooRole && window.BAMBOO_ART?.image(bambooRole);
     if (bambooHouse) {
       drawNamedRouteHouse(bambooHouse,h,bambooRole === "tea-house" ? 178 : 170);
@@ -2411,6 +3103,11 @@ window.RENDERER = (() => {
         ? window.SAKURA_ART[role] : window.SAKURA_ART?.pavilion;
       const signY = h.y + 36;
       if (img?.naturalWidth) {
+        if (portPresentation === "sign") {
+          paintHouseSign(title, h.x, signY + 23);
+          ctx.restore();
+          return;
+        }
         const depth = sceneryDepth(h.y, viewerY);
         const rect = img.sakuraSourceRect;
         const aspect = rect ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth;
@@ -2507,27 +3204,95 @@ window.RENDERER = (() => {
       const behind = (h.y + 48 - viewerY) * tilt;
       const overlap = viewerX === null ? 0 :
         Math.min((bw * .50 - Math.abs(h.x - viewerX)) / 22, (bh + 18 - behind) / 24, behind / 12);
-      let roofAlpha = 1 - .58 * clamp(overlap, 0, 1);
+      const overlapAmt = clamp(overlap, 0, 1);
+      let roofAlpha = 1 - .58 * overlapAmt;
+      let bossBehind = 0, bossAmt = 0;
       if (recoveryBoss && h.y+48>recoveryBoss.y+44) {
-        const bossBehind=(h.y+48-recoveryBoss.y)*tilt;
+        bossBehind=(h.y+48-recoveryBoss.y)*tilt;
         const bossOverlap=Math.min((bw/2+72-Math.abs(h.x-recoveryBoss.x))/22,(bh+48-bossBehind)/24);
-        roofAlpha=Math.min(roofAlpha,1-.77*clamp(bossOverlap,0,1));
+        bossAmt = clamp(bossOverlap, 0, 1);
+        roofAlpha=Math.min(roofAlpha,1-.77*bossAmt);
+      }
+      const batchC = isBatchCStage12();
+      let localFade = null;
+      if (batchC && (overlapAmt > 0 || bossAmt > 0)) {
+        const useBoss = bossAmt > overlapAmt;
+        const fx = useBoss ? recoveryBoss.x : viewerX;
+        const fb = useBoss ? bossBehind : behind;
+        localFade = {
+          u: 0.5 + (fx - h.x) / bw,
+          v: (fb + (useBoss ? 56 : 40)) / bh,
+          ru: (useBoss ? 96 : 78) / bw,
+          aspect: bh / bw,
+          strength: useBoss ? 0.77 * bossAmt : 0.72 * overlapAmt
+        };
       }
       if (s2Building && houseSprite?.naturalWidth) {
         // 透明 RGBA 建築原圖直貼：不走遠景模糊／風格暗化，避免整棟發暗。
         if(typeof portPresentation==='function'){
-          portPresentation(houseSprite,bw,bh,roofAlpha);
+          if (localFade) portPresentation(houseSprite,bw,bh,1,localFade);
+          else portPresentation(houseSprite,bw,bh,roofAlpha);
           ctx.restore();return true;
         }
         if(portPresentation!=='sign'){
-          const alpha = ctx.globalAlpha;
-          ctx.globalAlpha *= roofAlpha;
-          ctx.drawImage(houseSprite, h.x - bw / 2, top, bw, bh);
-          ctx.globalAlpha = alpha;
+          const scratch = batchC && (overlapAmt > 0 || bossAmt > 0) ? getC1OccludeScratch(bw, bh) : null;
+          if (scratch) {
+            const { canvas, g } = scratch;
+            const pw = Math.ceil(bw), ph = Math.ceil(bh);
+            g.save();
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.globalCompositeOperation = "source-over";
+            g.globalAlpha = 1;
+            g.clearRect(0, 0, pw, ph);
+            g.drawImage(houseSprite, 0, 0, bw, bh);
+            g.globalCompositeOperation = "destination-out";
+            const punch = (lx, ly, r, str) => {
+              const grad = g.createRadialGradient(lx, ly, 0, lx, ly, r);
+              grad.addColorStop(0, `rgba(0,0,0,${str})`);
+              grad.addColorStop(0.55, `rgba(0,0,0,${str * 0.6})`);
+              grad.addColorStop(1, "rgba(0,0,0,0)");
+              g.fillStyle = grad;
+              g.beginPath(); g.arc(lx, ly, r, 0, 6.283); g.fill();
+            };
+            if (overlapAmt > 0) punch(bw / 2 + (viewerX - h.x), bh - behind - 40, 78, 0.72 * overlapAmt);
+            if (bossAmt > 0) punch(bw / 2 + (recoveryBoss.x - h.x), bh - bossBehind - 56, 96, 0.77 * bossAmt);
+            g.restore();
+            ctx.drawImage(canvas, 0, 0, pw, ph, h.x - bw / 2, top, bw, bh);
+          } else {
+            const alpha = ctx.globalAlpha;
+            ctx.globalAlpha *= roofAlpha;
+            ctx.drawImage(houseSprite, h.x - bw / 2, top, bw, bh);
+            ctx.globalAlpha = alpha;
+          }
         }
       } else {
-        drawStyledSceneryImage(ctx,houseSprite,h.x-bw/2,top,bw,bh,roofAlpha,h.bType,
-          focus*2.25, candidateSourceRect);
+        const scratch = batchC && (overlapAmt > 0 || bossAmt > 0) && portPresentation !== 'sign' ? getC1OccludeScratch(bw, bh) : null;
+        if (scratch) {
+          const { canvas, g } = scratch;
+          const pw = Math.ceil(bw), ph = Math.ceil(bh);
+          g.save();
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.globalCompositeOperation = "source-over";
+          g.globalAlpha = 1;
+          g.clearRect(0, 0, pw, ph);
+          drawStyledSceneryImage(g, houseSprite, 0, 0, bw, bh, 1, h.bType, focus * 2.25, candidateSourceRect);
+          g.globalCompositeOperation = "destination-out";
+          const punch = (lx, ly, r, str) => {
+            const grad = g.createRadialGradient(lx, ly, 0, lx, ly, r);
+            grad.addColorStop(0, `rgba(0,0,0,${str})`);
+            grad.addColorStop(0.55, `rgba(0,0,0,${str * 0.6})`);
+            grad.addColorStop(1, "rgba(0,0,0,0)");
+            g.fillStyle = grad;
+            g.beginPath(); g.arc(lx, ly, r, 0, 6.283); g.fill();
+          };
+          if (overlapAmt > 0) punch(bw / 2 + (viewerX - h.x), bh - behind - 40, 78, 0.72 * overlapAmt);
+          if (bossAmt > 0) punch(bw / 2 + (recoveryBoss.x - h.x), bh - bossBehind - 56, 96, 0.77 * bossAmt);
+          g.restore();
+          ctx.drawImage(canvas, 0, 0, pw, ph, h.x - bw / 2, top, bw, bh);
+        } else {
+          drawStyledSceneryImage(ctx,houseSprite,h.x-bw/2,top,bw,bh,roofAlpha,h.bType,
+            focus*2.25, candidateSourceRect);
+        }
       }
     } else {
       // 缺料不畫幾何房子。
@@ -2576,17 +3341,19 @@ window.RENDERER = (() => {
   function triggerShieldHit() { shieldCrackUntil = shieldClock() + 620; }
 
   // 繪製主角（高解析度 Chibi + 步伐彈跳 + 衝刺殘影）
-  function drawPlayer(P, isDashing, inv, elapsed, moveDir, shield = 0, isSlashing = false, isHurt = false, moveSpeed = 230, present = null) {
+  function drawPlayer(P, isDashing, inv, elapsed, moveDir, shield = 0, isSlashing = false, isHurt = false, moveSpeed = 230, present = null, liveOpts = null) {
     if (!present) ctx.save();
     const isMoving = Math.hypot(moveDir.x, moveDir.y) > 0.1;
     const motion = allowsMotion();
     if (!motion) ghostTrails = [];
     // 1. 步伐彈跳物理 (Procedural Spring Step Bob)
-    const atlasKind = isHurt || isDashing ? null : isSlashing ? "attack" : isMoving ? "run" : "idle";
+    const modernAttack = !!window.PLAYER_V3_LIVE?.enabled;
+    // If S is not decoded yet, show unarmed locomotion instead of a long sword.
+    const atlasKind = isHurt || isDashing ? null : isSlashing && !modernAttack ? "attack" : isMoving ? "run" : "idle";
     const spriteAtlasReady = !!(atlasKind && window.SPRITECOOK_DEV?.ready?.(atlasKind));
     const speedScale = Math.max(0.8, Math.min(2.0, (moveSpeed || 230) / 230));
     const strideFreq = 12 * speedScale;
-    const walkBob = spriteAtlasReady ? 0 : isMoving && motion && !isHurt ? Math.abs(Math.sin(elapsed * strideFreq)) * 1.5 : 0;
+    let walkBob = spriteAtlasReady ? 0 : isMoving && motion && !isHurt ? Math.abs(Math.sin(elapsed * strideFreq)) * 1.5 : 0;
 
     // 2. 彈性骨骼與次級動態 (Squash & Stretch, Lean Tilt, Secondary Inertial Shear)
     let squash = 1, stretch = 1, leanAng = 0, shearX = 0;
@@ -2614,6 +3381,23 @@ window.RENDERER = (() => {
     else if (moveDir.x > 0.05) P.faceX = 1;
     const flipX = P.faceX < 0 ? -1 : 1;
 
+    // V3-H/I basic player animation shared by Canvas and HD: same pick()
+    // for both backends (locomotion + hurt/dash/attack/takeoff/stop);
+    // suppress (finales) and every not-yet-loaded/failed action stay on
+    // the V2 pose below. hurtStrength is game.js lanternHitStrength
+    // (actualDamage/20), forwarded read-only via liveOpts.
+    // Every production V3 action shares a fixed body scale and ground
+    // line. A ready V3 candidate always wins over the legacy atlas —
+    // including finale knockdown/victory, which arrive while the player
+    // is stationary (atlasKind idle, atlas ready) — in both backends.
+    // Old atlases remain fallback only when V3 has no candidate.
+    const v3Candidate = window.PLAYER_V3_LIVE?.pick
+      ? window.PLAYER_V3_LIVE.pick({ now: elapsed, moving: isMoving, moveSpeed, poseHeight: 114, dashing: isDashing, attackPose: isSlashing, hurt: isHurt, hurtStrength: (liveOpts && liveOpts.hurtStrength) || 0, runOnly: true, suppress: !!(liveOpts && liveOpts.suppress), knockdownT: (liveOpts && liveOpts.knockdownT != null) ? liveOpts.knockdownT : null, victoryT: (liveOpts && liveOpts.victoryT != null) ? liveOpts.victoryT : null })
+      : null;
+    const useV3 = !!v3Candidate && ["idle","walk","run-r1","attack","hurt-light","hurt-heavy-r1","dash","takeoff","stop","knockdown","victory"].includes(v3Candidate.action);
+    const v3Pick = !spriteAtlasReady || useV3 ? v3Candidate : null;
+    if (v3Pick) { walkBob = 0; squash = 1; stretch = 1; leanAng = 0; shearX = 0; }
+
     // 只採用核准 V2 主角；動作尚未載入時使用同角色待機／步行圖。
     let pKey = window.ART.player_idle_v2 ? "player_idle_v2" : window.ART.player_walk_left_v2 ? "player_walk_left_v2" : "player_walk_right_v2";
     let pImg = window.ART[pKey];
@@ -2625,7 +3409,7 @@ window.RENDERER = (() => {
         pKey = newKey;
       }
     }
-    if (isSlashing && window.ART.player_attack_v2) { pKey = "player_attack_v2"; pImg = window.ART[pKey]; }
+    if (isSlashing && !modernAttack && window.ART.player_attack_v2) { pKey = "player_attack_v2"; pImg = window.ART[pKey]; }
     if (isDashing && window.ART.player_dash_v2) {
       pKey = "player_dash_v2";
       pImg = window.ART[pKey];
@@ -2633,15 +3417,16 @@ window.RENDERER = (() => {
     if (isHurt && window.ART.player_hurt_v2) { pKey = "player_hurt_v2"; pImg = window.ART[pKey]; }
     const poseHeight = 114;
     if (present) {
-      const frame = window.SPRITECOOK_DEV?.frame(atlasKind, elapsed, motion, moveSpeed);
-      const image = frame?.image || pImg;
+      const frame = useV3 ? null : window.SPRITECOOK_DEV?.frame(atlasKind, elapsed, motion, moveSpeed);
+      const image = frame?.image || v3Pick?.image || pImg;
       if (!image?.naturalWidth) return present.unsupported("player art loading");
       const box = frame
         ? {sx:frame.index*640,sy:0,sw:640,sh:640,dx:-poseHeight/2,
           dy:-poseHeight+frame.footPad*poseHeight/640,dw:poseHeight,dh:poseHeight}
+        : v3Pick ? v3Pick.box
         : frameBox(image,pKey,0,0,20,poseHeight);
       present.sprite(P,P.x,P.y-walkBob/tiltK(),P.y,image,spriteUV(image,box),{
-        kind:"player",phase:atlasKind || pKey,alpha:inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
+        kind:"player",phase:v3Pick && !frame ? `player-v3-${v3Pick.action}` : atlasKind || pKey,alpha:inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
         scaleX:flipX*squash,scaleY:stretch,angle:leanAng
       });
       if (frame && atlasKind==="attack") present.drawImages("player-blade",present.Pass.actor,P.y,target=>{
@@ -2655,7 +3440,7 @@ window.RENDERER = (() => {
 
     // Foot contact shadow belongs to drawPlayerShadow(), in ground space.
     // 衝刺時加入殘影
-    if (isDashing && motion && (window.HD2D_V04R?.visualRandom || window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
+    if (isDashing && motion && !v3Pick && (window.HD2D_V04R?.visualRandom || window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
       addGhostTrail(pImg, P.x, P.y - walkBob, flipX, 1.0, 0.45, pKey, poseHeight);
     }
 
@@ -2683,12 +3468,16 @@ window.RENDERER = (() => {
 
     const devSprites = window.SPRITECOOK_DEV;
     const devKind = atlasKind;
-    const devFrame = devSprites?.frame(devKind, elapsed, motion, moveSpeed);
+    const devFrame = useV3 ? null : devSprites?.frame(devKind, elapsed, motion, moveSpeed);
     if (devFrame) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(devFrame.image, devFrame.index*640, 0, 640, 640, -poseHeight/2, -poseHeight + devFrame.footPad*poseHeight/640, poseHeight, poseHeight);
       if (devKind === "attack") devSprites.drawSlash(ctx, devFrame.index);
+    } else if (v3Pick) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(v3Pick.image, v3Pick.box.sx, v3Pick.box.sy, v3Pick.box.sw, v3Pick.box.sh, v3Pick.box.dx, v3Pick.box.dy, v3Pick.box.dw, v3Pick.box.dh);
     } else if (pImg) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
@@ -2772,8 +3561,9 @@ window.RENDERER = (() => {
     const r1 = (85 * scale + surgePulse * 0.5) * (1 + 0.08 * Math.sin(waveT));
     const r2 = (125 * scale + surgePulse) * (1 + 0.06 * Math.sin(waveT + 1.6));
 
+    const muted = isBatchCStage12();
     // 外環水花虛線
-    targetCtx.strokeStyle = "rgba(180, 228, 245, 0.35)";
+    targetCtx.strokeStyle = muted ? "rgba(96, 152, 186, 0.24)" : "rgba(180, 228, 245, 0.35)";
     targetCtx.lineWidth = 2.2;
     targetCtx.setLineDash([8, 6]);
     targetCtx.beginPath();
@@ -2782,11 +3572,11 @@ window.RENDERER = (() => {
     targetCtx.setLineDash([]);
 
     // 內圈湧浪薄暈
-    targetCtx.fillStyle = "rgba(38, 92, 138, 0.22)";
+    targetCtx.fillStyle = muted ? "rgba(24, 62, 98, 0.18)" : "rgba(38, 92, 138, 0.22)";
     targetCtx.beginPath();
     targetCtx.ellipse(0, 0, r1, r1 * 0.44, 0, 0, 6.2831853);
     targetCtx.fill();
-    targetCtx.strokeStyle = "rgba(220, 245, 255, 0.55)";
+    targetCtx.strokeStyle = muted ? "rgba(130, 184, 216, 0.34)" : "rgba(220, 245, 255, 0.55)";
     targetCtx.lineWidth = 1.6;
     targetCtx.stroke();
     targetCtx.restore();
@@ -2794,7 +3584,7 @@ window.RENDERER = (() => {
 
   // 繪製妖怪怪物（修正面向問題！根據各 Sprite 原生朝向計算正確鏡像）
   // Phase2：使用 e.faceAng（真移動方向）與 e.walking，停/凍結維持末方向，初始無方向安全回落
-  function drawStage2Actor(e, P, elapsed) {
+  function drawStage2Actor(e, P, elapsed, present=null, shakeX=0) {
     const spec = e.type === "shiome"
       ? { idle: "shiomeIdle", attack: "shiomeAttack", w: 250, h: 220, ax: 125, ay: 205, scale: 0.48, nativeFacing: -1 }
       : { idle: "bossIdle", attack: "bossAttack", w: 350, h: 330, ax: 175, ay: 320,
@@ -2808,6 +3598,25 @@ window.RENDERER = (() => {
     const hasFaceAng = typeof e.faceAng === "number" && isFinite(e.faceAng);
     const dir = hasFaceAng ? (Math.cos(e.faceAng) < 0 ? -1 : 1) : (P.x < e.x ? -1 : 1);
     const nativeFacing = spec.nativeFacing ?? 1;
+
+    // Shiome's earlier direct Canvas draw skipped the upright projection
+    // in the native HD-2D enemy pass. Submit the original raster as a sprite.
+    if(present && e.type==="shiome"){
+      if(!img?.naturalWidth)return present.unsupported("shiome art loading");
+      const cadence=elapsed*8.5+(e.wob||0);
+      const breath=motion?Math.sin(elapsed*2.4+(e.wob||0))*.035:0;
+      const stride=motion&&e.walking?Math.sin(cadence):0;
+      const hitScale=motion&&e.flash>0?1+e.flash*.15:1;
+      const sx=(1+breath+stride*.07)*hitScale,sy=(1-breath*.5-stride*.055)/hitScale;
+      const recoil=motion&&e.hitReactT>0?(e.hitReactDir||1)*8*Math.sin(Math.PI*Math.min(1,e.hitReactT/.14)):0;
+      const mirror=dir*nativeFacing;
+      const w=img.naturalWidth*spec.scale,h=img.naturalHeight*spec.scale;
+      const ax=spec.ax/spec.w*w,ay=spec.ay/spec.h*h;
+      present.sprite(e,e.x+shakeX+recoil,e.y,e.y+monsterFootOffset(e),img,
+        {dx:-ax,dy:-ay,dw:w,dh:h,u:0,v:0,uw:1,vh:1},
+        {kind:"enemy",phase:e.pose||"idle",scaleX:mirror*sx,scaleY:sy,alpha:e.vanish??1});
+      return;
+    }
 
     ctx.save();
     ctx.translate(e.x, e.y);
@@ -2925,7 +3734,7 @@ window.RENDERER = (() => {
     ctx.restore();
   }
 
-  function drawMonster(e, P, elapsed, present = null, chargeLight = null, shakeX = 0) {
+  function drawMonster(e, P, elapsed, present = null, chargeLight = null, shakeX = 0, sakuraBoss = false, sakuraPose = null) {
     // The final harbor boss also has roster trial art. Real B6 motion takes
     // precedence over both legacy branches in Canvas and spatial fallback.
     const harborPose=window.HARBOR_BOSS_MOTION?.frame(e,elapsed);
@@ -2935,12 +3744,104 @@ window.RENDERER = (() => {
       const foot=harborPose.move==="stalk"?0:monsterFootOffset(e);
       ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?-1:1,1);
       ctx.drawImage(img,col*512,row*512,512,512,-ax,-ay,size,size);
-      ctx.restore();return;
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV tide-crab candidate: real extracted frames only, fail-closed to the
+    // approved roster idle above when the gate/module/clip is unavailable.
+    const tidePose = !present && window.TIDE_CRAB_MOTION?.frame(e,elapsed);
+    if(tidePose){
+      const foot=monsterFootOffset(e);
+      const box=window.TIDE_CRAB_MOTION.box(tidePose,e.trialBoss?.height||208,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(tidePose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV shipwreck-princess candidate: same fail-closed pattern as tide-crab.
+    const princessPose = !present && window.SHIPWRECK_PRINCESS_MOTION?.frame(e,elapsed);
+    if(princessPose){
+      const foot=monsterFootOffset(e);
+      const box=window.SHIPWRECK_PRINCESS_MOTION.box(princessPose,e.trialBoss?.height||155,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(princessPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV bamboo-boar candidate: same fail-closed pattern as tide-crab.
+    const boarPose = !present && window.BAMBOO_BOAR_MOTION?.frame(e,elapsed);
+    if(boarPose){
+      const foot=monsterFootOffset(e);
+      const box=window.BAMBOO_BOAR_MOTION.box(boarPose,e.trialBoss?.height||206,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(boarPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV ink-bamboo-witch candidate: same fail-closed pattern as tide-crab.
+    const witchPose = !present && window.INK_BAMBOO_WITCH_MOTION?.frame(e,elapsed);
+    if(witchPose){
+      const foot=monsterFootOffset(e);
+      const box=window.INK_BAMBOO_WITCH_MOTION.box(witchPose,e.trialBoss?.height||147,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(witchPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV kyoto-crossroads-boss candidate: same fail-closed pattern.
+    const spiderPose = !present && window.KYOTO_CROSSROADS_MOTION?.frame(e,elapsed);
+    if(spiderPose){
+      const foot=monsterFootOffset(e);
+      const box=window.KYOTO_CROSSROADS_MOTION.box(spiderPose,e.trialBoss?.height||219,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(spiderPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV snow-mountain-lion (white biped bear) candidate: same pattern.
+    const bearPose = !present && window.SNOW_BEAR_MOTION?.frame(e,elapsed);
+    if(bearPose){
+      const foot=monsterFootOffset(e);
+      const box=window.SNOW_BEAR_MOTION.box(bearPose,e.trialBoss?.height||259,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(bearPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV ferry-shore-lion (river turtle-lion) candidate: same pattern.
+    // Display height 240 matches the stageSpriteHeight override.
+    const lionPose = !present && window.FERRY_LION_MOTION?.frame(e,elapsed);
+    if(lionPose){
+      const foot=monsterFootOffset(e);
+      const box=window.FERRY_LION_MOTION.box(lionPose,240,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(lionPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV yomi-grave-samurai (lantern warrior) candidate: same pattern.
+    const samuraiPose = !present && window.YOMI_GRAVE_SAMURAI_MOTION?.frame(e,elapsed);
+    if(samuraiPose){
+      const foot=monsterFootOffset(e);
+      const box=window.YOMI_GRAVE_SAMURAI_MOTION.box(samuraiPose,e.trialBoss?.height||154,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(samuraiPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
+    }
+    // DEV yomi-word-soul-core (underworld final lord) candidate: same pattern.
+    const lordPose = !present && window.YOMI_WORD_SOUL_CORE_MOTION?.frame(e,elapsed);
+    if(lordPose){
+      const foot=monsterFootOffset(e);
+      const box=window.YOMI_WORD_SOUL_CORE_MOTION.box(lordPose,e.trialBoss?.height||184,foot);
+      const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
+      ctx.save();ctx.translate(e.x,e.y+foot);ctx.scale(facing?1:-1,1);ctx.globalAlpha*=e.vanish??1;
+      ctx.drawImage(lordPose.img,box.dx,box.dy-foot,box.dw,box.dh);
+      ctx.restore();if(e.shield&&!e.dying)drawBossSeal(e,elapsed);return;
     }
     if(e.harborHidden)return;
     const rosterSprite = e.trialBoss && window.BOSS_ROSTER_TRIAL?.sprite(e);
     if (e.type === "shiome" || (e.umibozu && !rosterSprite)) {
-      drawStage2Actor(e, P, elapsed);
+      drawStage2Actor(e, P, elapsed, present, shakeX);
       // The default Rain Port boss still needs the same quiz shield.
       if (e.umibozu && !e.dying) drawBossSeal(e, elapsed);
       return;
@@ -2951,7 +3852,7 @@ window.RENDERER = (() => {
     const pilot = isBoss && window.NIGHT_TOWN_BOSS_MOTION;
     const motionFrame = pilot && pilot.frame(e,elapsed);
     const motion = allowsMotion();
-    const bob = motion ? Math.sin(elapsed * 5 + (e.wob || 0)) * 2 : 0;
+    const bob = motion && !sakuraPose ? Math.sin(elapsed * 5 + (e.wob || 0)) * 2 : 0;
 
     // Phase2：真移動方向 faceAng（game.js 移動時寫入 atan2(dy,dx)，停/凍結/擊退/揭露保持末值）
     // 初始無 faceAng 時，安全回落玩家相對方向
@@ -2963,7 +3864,7 @@ window.RENDERER = (() => {
     // 程序化次級彈性骨骼與果凍軟體物理 —— 依實際 e.walking 與 faceAng 做 bounded 軟骨
     // 不只全身位移漂浮：腳底 pivot 與 shadow/排序錨點保持
     let sX = 1, sY = 1, tilt = 0;
-    if (motion) {
+    if (motion && !sakuraPose) {
       const walking = !!e.walking;
       const time = elapsed + (e.wob || 0);
       if (isBoss) {
@@ -3027,14 +3928,17 @@ window.RENDERER = (() => {
     }
 
     // 取得當前關卡對應的 sprite（優先 STAGE_ASSET_SLOTS，缺圖回落通用）
-    const idleKey = getStageSpriteKey(e, "idle");
+    const idleKey = getStageSpriteKey(e, "idle", sakuraBoss);
     const portMob = currentStageId() === "rain-port" && window.ART[idleKey]?.portMobHeight;
     const useAttack = (!e.shield || e.sealedBasicT>0) && (e.pose === "attack" ||
       (portMob && !e.dying && e.attackT > 0) ||
-      (currentStageId() === "sakura-pass" && window.isSakuraCandidateEnabled?.() && (e.attackT > 0 || e.hazard?.phase === "active")));
+      (currentStageId() === "sakura-pass" && window.isSakuraCandidateEnabled?.() &&
+        (e.attackT > 0 || e.hazard?.phase === "active" && e.hazard.kind !== "tenguCombo" ||
+          e.hazard?.tengu && e.hazard.phase === "windup" ||
+          e.hazard?.princess && e.hazard.phase === "telegraph" && e.hazard.leg === "out")));
     let spriteKey = idleKey;
     if (useAttack) {
-      const attackKey = getStageSpriteKey(e, "attack");
+      const attackKey = getStageSpriteKey(e, "attack", sakuraBoss);
       // A stage pose that is still loading keeps the matching idle raster.
       if (attackKey && (!portMob || window.ART[attackKey]?.portMobHeight)) spriteKey = attackKey;
     } else if (portMob && e.type === "runner" && e.walking && motion && !e.dying && !e.revealT && !e.burning) {
@@ -3046,7 +3950,10 @@ window.RENDERER = (() => {
     const kyotoSprite = currentStageId() === "hyakki-kyoto" && window.KYOTO_SCENE_ART?.monster(e, P, elapsed, motion);
     const snowSprite = currentStageId() === "snow-temple" && window.SNOW_TEMPLE_ART?.monster(e, elapsed, motion);
     const lateSprite = window.LATE_STAGE_ART?.forStage(currentStageId())?.monster(e, elapsed, motion);
-    let sprite = motionFrame?.img || rosterSprite || bambooSprite || kyotoSprite || snowSprite || lateSprite || (spriteKey ? window.ART[spriteKey] : null);
+    const nativeSakura = sakuraBoss && window.sakuraNativeBossImage?.(spriteKey);
+    let sprite = sakuraPose?.img || motionFrame?.img || rosterSprite || bambooSprite || kyotoSprite || snowSprite || lateSprite || nativeSakura ||
+      (spriteKey ? window.ART[spriteKey] : null);
+    if (present && sakuraBoss && !sakuraPose && !sprite?.sakuraFrame) return false;
     let sw = 50;
 
     // 依類型決定基礎寬度
@@ -3100,7 +4007,8 @@ window.RENDERER = (() => {
     if (sprite) {
       const aspect = (sprite.naturalWidth && sprite.naturalHeight) ? (sprite.naturalHeight / sprite.naturalWidth) : 1;
       const kind = isBoss ? "boss" : isMis ? "mis" : ["runner","tank","shooter"].includes(e.type) ? e.type : "ghost";
-      let actualH = sprite.rosterBossHeight || sprite.bambooHeight || sprite.kyotoHeight || sprite.stageSpriteHeight || sprite.portMobHeight || sw * aspect;
+      let actualH = sprite.rosterBossHeight || sprite.bambooHeight || sprite.kyotoHeight || sprite.stageSpriteHeight || sprite.portMobHeight ||
+        (sprite.sakuraNativeFrame ? sw : sw * aspect);
       if (!isBoss && sprite.sakuraFrame && currentStageId() === "sakura-pass") {
         const source = NIGHT_MONSTER_SOURCE_SIZE[kind], reference = FRAME_BOUNDS[kind][0];
         const idle = window.SAKURA_ART_DATA?.characters[e.sakuraArtId]?.idle?.frame || sprite.sakuraFrame;
@@ -3121,8 +4029,19 @@ window.RENDERER = (() => {
       // 腳底對齊深度排序與接地陰影基準點 (Boss 44, Mis 27, 一般怪 19)，消除素材懸空與遮擋穿透
       const footY = monsterFootOffset(e);
       if (motionFrame) artIndex = motionFrame.row*8+motionFrame.col;
+      // Sakura motion packs share the Guardian atlas-to-sole registration.
+      const sakuraBox = sakuraPose && window.SAKURA_GUARDIAN_MOTION.box(sakuraPose,sw,footY);
+      if (sakuraPose) artIndex = sakuraPose.index;
       if (present) {
         if (!sprite.naturalWidth) return present.unsupported("enemy art loading");
+        if (sakuraBox) {
+          const groundFoot = e.y+footY/tiltK();
+          present.sprite(e,e.x+shakeX,groundFoot,groundFoot,sprite,
+            spriteUV(sprite,{...sakuraBox,dy:sakuraBox.dy-footY}),{
+              kind:"boss",phase:sakuraPose.clip.move,scaleX,alpha:e.vanish??1,white:e.flash>0?.7:0
+            });
+          return true;
+        }
         const box = frameBox(sprite,artKey,artIndex,0,footY,actualH);
         if (isBoss && rosterSprite) {
           present.sprite(e,e.x,e.y+bob/tiltK(),e.y+footY,sprite,spriteUV(sprite,box),{
@@ -3136,16 +4055,19 @@ window.RENDERER = (() => {
         present.sprite(e,e.x+shakeX+recoilX-Math.sin(tilt)*footY*scaleX*sX,
           e.y+(bob+Math.cos(tilt)*footY*sY)/tiltK(),e.y+footY,sprite,
           spriteUV(sprite,{...box,dy:box.dy-footY}),{
-          kind:"enemy",phase:useAttack?"attack":e.walking?"walk":"idle",
+          kind:sakuraBoss?"boss":"enemy",phase:useAttack?"attack":e.walking?"walk":"idle",
           alpha:e.vanish==null?1:clamp(e.vanish,0,1),scaleX:scaleX*sX,scaleY:sY,angle:tilt,
           white:e.flash>0?.7:0
         });
-        return;
+        return sakuraBoss || undefined;
       }
       const raster = window.HD2D_A2?.sink;
       if (raster) raster.kind = 2;
-      const box = motionFrame ? pilot.draw(ctx,e,motionFrame,footY,scaleX,tiltK(),elapsed,motion) :
-        drawFrame(ctx,sprite,artKey,artIndex,0,footY,actualH);
+      if (sakuraBox)
+        ctx.drawImage(sprite,sakuraBox.sx,sakuraBox.sy,sakuraBox.sw,sakuraBox.sh,
+          sakuraBox.dx,sakuraBox.dy,sakuraBox.dw,sakuraBox.dh);
+      const box = sakuraBox || (motionFrame ? pilot.draw(ctx,e,motionFrame,footY,scaleX,tiltK(),elapsed,motion) :
+        drawFrame(ctx,sprite,artKey,artIndex,0,footY,actualH));
       spriteTop = box.dy;
       if (e.flash > 0) {
         let masks = hitSilhouettes.get(sprite);
@@ -3153,7 +4075,8 @@ window.RENDERER = (() => {
         let mask = masks.get(artIndex);
         if (!mask) {
           mask = document.createElement("canvas");
-          mask.width = 128; mask.height = Math.max(1, Math.round(128 * box.sh/box.sw));
+          mask.width = sprite.sakuraNativeFrame ? box.sw : 128;
+          mask.height = Math.max(1, Math.round(mask.width * box.sh/box.sw));
           const mc = mask.getContext("2d");
           mc.drawImage(sprite,box.sx,box.sy,box.sw,box.sh,0,0,mask.width,mask.height);
           mc.globalCompositeOperation = "source-in";
@@ -3177,30 +4100,31 @@ window.RENDERER = (() => {
     // Boss 身上的結界保留，但血量統一由 UI 中下方王戰血條呈現。
     if (isBoss && !e.dying) drawBossSeal(e, elapsed);
 
-    // 誤配妖怪頭頂名牌（持久顯示假名與中文：例如 🐱 ねこ＝貓）
-    if (isMis && e.w) {
-      ctx.save();
-      ctx.textAlign = "center";
-      const badgeText = `${e.w.jp}＝${e.w.zh}`;
-      ctx.font = UI.readableFont(20, "700");
-      const bw = ctx.measureText(badgeText).width + 46;
-      const badgeY = e.y - 108;
-      const badgeTop = currentStageId() === "sakura-pass" && sprite?.sakuraFrame
-        ? Math.min(badgeY, e.y + spriteTop - 40) : badgeY;
-      ctx.fillStyle = "rgba(35, 14, 52, 0.88)";
-      ctx.beginPath();
-      ctx.roundRect(e.x - bw / 2, badgeTop, bw, 32, 6);
-      ctx.fill();
-      ctx.strokeStyle = "#e1bee7";
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+    if (isMis && e.w) drawMisBadge(ctx, e, sprite?.sakuraFrame ? spriteTop : 0);
+  }
+  function drawMisBadge(targetCtx, e, spriteTop = 0) {
+    if (!e?.w) return;
+    targetCtx.save();
+    targetCtx.textAlign = "center";
+    const badgeText = `${e.w.jp}＝${e.w.zh}`;
+    targetCtx.font = UI.readableFont(20, "700");
+    const bw = targetCtx.measureText(badgeText).width + 46;
+    const badgeY = e.y - 108;
+    const badgeTop = currentStageId() === "sakura-pass" && spriteTop
+      ? Math.min(badgeY, e.y + spriteTop - 40) : badgeY;
+    targetCtx.fillStyle = "rgba(35, 14, 52, 0.88)";
+    targetCtx.beginPath();
+    targetCtx.roundRect(e.x - bw / 2, badgeTop, bw, 32, 6);
+    targetCtx.fill();
+    targetCtx.strokeStyle = "#e1bee7";
+    targetCtx.lineWidth = 1.4;
+    targetCtx.stroke();
 
-      if (typeof UI.drawWordCue === "function") UI.drawWordCue(ctx, e.w, e.x - bw / 2 + 22, badgeTop + 16, 22);
-      ctx.fillStyle = "#f5d4ff";
-      ctx.textAlign = "center";
-      ctx.fillText(badgeText, e.x + 12, badgeTop + 23);
-      ctx.restore();
-    }
+    if (typeof UI.drawWordCue === "function") UI.drawWordCue(targetCtx, e.w, e.x - bw / 2 + 22, badgeTop + 16, 22);
+    targetCtx.fillStyle = "#f5d4ff";
+    targetCtx.textAlign = "center";
+    targetCtx.fillText(badgeText, e.x + 12, badgeTop + 23);
+    targetCtx.restore();
   }
 
   // 提亮琉璃核心與金邊：小量固定輪廓光代替昂貴的逐珠模糊濾鏡。
@@ -3450,15 +4374,22 @@ window.RENDERER = (() => {
   const damageFontFamily = "'Zen Maru Gothic', sans-serif";
   const damageCellW = 128, damageCellH = 64, damageTileScale = 2, damageColumns = 8, damageRows = 12;
   const damageTiles = new Map(), damageSlotKeys = [];
-  let damageAtlas, damageCursor = 0;
-  window.document?.fonts?.addEventListener?.("loadingdone",() => {
+  let damageAtlas, damageCursor = 0, damageAudit = null;
+  const damageCapacity=damageColumns*damageRows;
+  function clearDamageAtlas() {
+    if (damageAtlas) damageAtlas.canvas.width=damageAtlas.canvas.height=0;
+    damageAtlas=undefined;
     damageTiles.clear();
-    damageSlotKeys.length = damageCursor = 0;
+    damageSlotKeys.length=damageCursor=0;
+  }
+  window.document?.fonts?.addEventListener?.("loadingdone",() => {
+    clearDamageAtlas();
   });
 
-  function drawCachedDamage(d, tilt, alpha, fontSize) {
-    const message = String(d.val);
-    if (!/^[+-]?\d{1,5}(?:\.\d)?$/.test(message)) return false;
+  function drawCachedDamage(d, message, tilt, alpha, fontSize) {
+    // Direct stroke and fill each blend at fractional alpha. Keep that path
+    // for fades, where blitting a precomposited tile would change the outline.
+    if (alpha!==1 || fontSize<=0) return false;
     if (!damageAtlas) {
       const canvas = document.createElement("canvas");
       canvas.width = damageCellW*damageColumns;
@@ -3468,16 +4399,19 @@ window.RENDERER = (() => {
       damageAtlas = {canvas,context};
     }
     const {canvas,context} = damageAtlas;
-    const key = `${fontSize}/${d.color}/${message}`;
+    const key = `${fontSize}/${d.color}/${ctx.textBaseline}/${ctx.lineJoin}/${ctx.miterLimit}/${message}`;
     let tile = damageTiles.get(key);
     if (!tile) {
       context.font = `900 ${fontSize*damageTileScale}px ${damageFontFamily}`;
+      context.textAlign = "center";
+      context.textBaseline = ctx.textBaseline;
       const metrics = context.measureText(message);
-      const width = Math.ceil(metrics.width+12);
+      const width = 2*Math.ceil(Math.max(metrics.actualBoundingBoxLeft,metrics.actualBoundingBoxRight)+6);
       const height = Math.ceil(metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent+12);
       if (!(width > 0 && height > 0) || width > damageCellW || height > damageCellH) return false;
-      const slot = damageCursor++ % (damageColumns*damageRows);
-      damageTiles.delete(damageSlotKeys[slot]);
+      const slot = damageCursor;
+      damageCursor=(damageCursor+1)%damageCapacity;
+      const evicted=damageTiles.delete(damageSlotKeys[slot]);
       damageSlotKeys[slot] = key;
       const x = slot % damageColumns * damageCellW, y = Math.floor(slot/damageColumns)*damageCellH;
       const baseline = Math.ceil(metrics.actualBoundingBoxAscent)+6;
@@ -3485,12 +4419,19 @@ window.RENDERER = (() => {
       context.textAlign = "center";
       context.strokeStyle = "#211b20";
       context.lineWidth = 3.5*damageTileScale;
+      context.lineJoin=ctx.lineJoin;
+      context.miterLimit=ctx.miterLimit;
       context.strokeText(message,x+width/2,y+baseline);
       context.fillStyle = d.color;
       context.fillText(message,x+width/2,y+baseline);
       tile = {x,y,width,height,baseline};
       damageTiles.set(key,tile);
-    }
+      if (damageAudit) {
+        damageAudit.builds++;
+        damageAudit.evictions+=Number(evicted);
+        damageAudit.peakEntries=Math.max(damageAudit.peakEntries,damageTiles.size);
+      }
+    } else if (damageAudit) damageAudit.hits++;
     ctx.globalAlpha = alpha;
     ctx.drawImage(canvas,tile.x,tile.y,tile.width,tile.height,
       d.x-tile.width/(2*damageTileScale),d.y-tile.baseline/(damageTileScale*tilt),
@@ -3517,12 +4458,20 @@ window.RENDERER = (() => {
       if (d.isCrit && !d.boss && critical-- <= 0) continue;
       const alpha = clamp(d.life / 0.3, 0, 1) * (dense && ordinary ? .74 : 1);
       const fontSize = Math.round(20*d.scale);
-      if (useAtlas && drawCachedDamage(d,k,alpha,fontSize)) continue;
+      const message=String(d.val);
+      const numeric=(useAtlas || damageAudit) && /^[+-]?\d{1,5}(?:\.\d)?$/.test(message);
+      if (useAtlas && numeric && drawCachedDamage(d,message,k,alpha,fontSize)) {
+        if (damageAudit) damageAudit.atlasDraws++;
+        continue;
+      }
+      if (numeric && damageAudit) {
+        damageAudit.originalDraws++;
+        if (useAtlas) damageAudit.fallbacks++;
+      }
       ctx.save();
       if(k!==1){ctx.translate(d.x,d.y);ctx.scale(1,1/k);ctx.translate(-d.x,-d.y);}
       ctx.globalAlpha = alpha;
       ctx.textAlign = "center";
-      const message=String(d.val);
       if (message.includes("燈油")) {
         // 貼在畫面上的短御札／朱印警示：仍跟隨原世界座標及生命週期。
         // 不改數值傷害、Boss label 的繪法與更新頻率。
@@ -3777,8 +4726,12 @@ window.RENDERER = (() => {
     targetCtx.save();
     targetCtx.lineCap = "round";
 
+    const mutedRain = isBatchCStage12();
     // 1. 分層細雨 (front/back 細雨)：總共 46 條，清晰可見且完全在 60 FPS 預算內
-    const layers = [
+    const layers = mutedRain ? [
+      { count: 24, speed: 480, len: 16, width: 1.0, alpha: 0.18, color: "112, 148, 178" },
+      { count: 22, speed: 700, len: 24, width: 1.3, alpha: 0.26, color: "130, 168, 198" }
+    ] : [
       // Back layer (後層較細、較淡)
       { count: 24, speed: 480, len: 16, width: 1.1, alpha: 0.30, color: "172, 214, 238" },
       // Front layer (前層稍長、稍亮)
@@ -3823,8 +4776,8 @@ window.RENDERER = (() => {
       const dbY = (dSeed * 251) % spanY;
       const dx = area.left + (((dbX + camDriftX * 0.8) % spanX + spanX) % spanX) - 20;
       const dy = area.top + (((dbY + camDriftY * 0.8) % spanY + spanY) % spanY) - 20;
-      const dAlpha = (1.0 - dFrac) * 0.38;
-      targetCtx.strokeStyle = `rgba(195, 235, 255, ${dAlpha})`;
+      const dAlpha = (1.0 - dFrac) * (mutedRain ? 0.20 : 0.38);
+      targetCtx.strokeStyle = `rgba(${mutedRain ? "122, 160, 190" : "195, 235, 255"}, ${dAlpha})`;
       targetCtx.beginPath();
       // 微小橢圓水波弧 (半徑 1.5 ~ 3.5px)
       const rad = 1.5 + dFrac * 2.2;
@@ -3835,7 +4788,11 @@ window.RENDERER = (() => {
     targetCtx.restore();
   }
 
-  function drawAtmosphere(elapsed, petalCount = 50, fireflyCount = FIREFLIES.length, rainTime = elapsed) {
+  let sakuraPetalBoost = false;
+  let lastAtmosphere = {petals:0, fireflies:0, boost:false, drawn:false};
+  function setSakuraPetalBoost(on) { sakuraPetalBoost = on === true; }
+  function drawAtmosphere(elapsed, petalCount = 50, fireflyCount = FIREFLIES.length, rainTime = elapsed, rasterPetals = null) {
+    lastAtmosphere = {petals:petalCount, fireflies:fireflyCount, boost:sakuraPetalBoost, drawn:allowsMotion()};
     if (!allowsMotion()) return;
     const area = bounds();
     ctx.save();
@@ -3852,6 +4809,16 @@ window.RENDERER = (() => {
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate(p.rot);
+      const radius = p.size;
+      if (rasterPetals) {
+        const art = rasterPetals[i % rasterPetals.length];
+        const width = Math.min(23, Math.max(5, radius * (1 + (i % 4) * .08)));
+        const height = width * art.naturalHeight / art.naturalWidth;
+        ctx.globalAlpha *= Math.min(.9,p.alpha*(.55+p.depth*.2));
+        ctx.drawImage(art,-width/2,-height/2,width,height);
+        ctx.restore();
+        continue;
+      }
       if (p.depth > 1.2) {
         ctx.fillStyle = `rgba(192, 151, 166, ${p.alpha * 0.72})`;
       } else if (p.depth < 0.8) {
@@ -3860,7 +4827,7 @@ window.RENDERER = (() => {
         ctx.fillStyle = `rgba(181, 137, 155, ${p.alpha * 0.70})`;
       }
       ctx.beginPath();
-      ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, 6.28);
+      ctx.ellipse(0, 0, radius, radius * 0.55, 0, 0, 6.28);
       ctx.fill();
       ctx.restore();
     }
@@ -4099,9 +5066,9 @@ window.RENDERER = (() => {
     return n;
   }
 
-  // Rain-port alert safety overlay. This SECOND pass is intentionally called
-  // after the sanctuary canopy in game.js, keeping warnings readable even
-  // when the player's large floral shield is active. Hitboxes remain in AI.
+  // Rain-port alert safety overlay. Called from the pre-actor ground pass
+  // in game.js (Canvas order / HD warning sheet), after the sanctuary canopy
+  // but below every actor body. Hitboxes remain in AI.
   const telegraphRasters = new WeakMap();
   function brightTelegraph(ctx, image, filter) {
     if (window.PORT_PERF?.config?.bossRaster === false || typeof document === "undefined" || !document.createElement || !("filter" in Object.getPrototypeOf(ctx))) return null;
@@ -4661,13 +5628,34 @@ window.RENDERER = (() => {
       {pass:sink.Pass.warning,kind:"slam-floor",phase:h.phase,alpha:p.fade});
     return true;
   }
-  function drawNightBossImage(c,h,elapsed,pass) {
+  const rockTiles=[];
+  function paintRock(c,i,sz) {
+    c.fillStyle = i % 3 === 0 ? "#d4b181" : i % 3 === 1 ? "#6e4b35" : "#a5734c";
+    c.strokeStyle = "rgba(41,31,29,.65)"; c.lineWidth = 1;
+    c.beginPath();c.moveTo(-sz,-sz*.6);c.lineTo(sz*.25,-sz);
+    c.lineTo(sz,sz*.45);c.lineTo(-sz*.6,sz);c.closePath();c.fill();c.stroke();
+  }
+  function rockTile(i) {
+    // Four base sizes × three ink colours, sharing one padded particle atlas.
+    if(!rockTiles.length){
+      const atlas=document.createElement("canvas");
+      atlas.width=384;atlas.height=288;
+      const g=atlas.getContext("2d");
+      for(let n=0;n<12;n++){
+        const x=n%4,y=Math.floor(n/4);
+        g.setTransform(4,0,0,4,x*96+48,y*96+48);
+        paintRock(g,n,3.4+(n%4)*2.1);
+        rockTiles.push({atlas,box:{dx:-12,dy:-12,dw:24,dh:24,u:x/4,v:y/3,uw:.25,vh:1/3}});
+      }
+    }
+    return rockTiles[i%12];
+  }
+  function drawNightBossImage(c,h,elapsed,pass,sink) {
     const kind = h.kind || "";
     if (kind === "slam") {
       const {r,warning,trial,image:raster,age,fade,size,top}=nightSlamVisual(h);
       if (raster) {
-        c.save();
-        c.globalAlpha *= fade;
+        if (!sink) {c.save();c.globalAlpha *= fade;}
         if (pass!=="spatial-debris")
           c.drawImage(raster,h.x-size*.5,h.y+top,size,size);
         if (pass!=="spatial-ground" && !warning && trial && allowsMotion() && age < .72) {
@@ -4681,16 +5669,19 @@ window.RENDERER = (() => {
             const px = h.x + Math.cos(a) * travel;
             const py = h.y + Math.sin(a) * travel * .52 - arcHeight;
             const sz = (3.4 + (i % 4) * 2.1) * (1 - t*.45);
+            if(sink){
+              const {atlas,box}=rockTile(i), scale=1-t*.45;
+              sink.sprite(null,px,py,h.y,atlas,box,{kind:"slam-debris",pass:sink.Pass.air,
+                angle:a+t*2.3,alpha:fade*Math.min(1,(1-t)*2),scaleX:scale,scaleY:scale*tiltK()});
+              continue;
+            }
             c.save(); c.translate(px, py); c.rotate(a + t * 2.3);
             c.globalAlpha *= Math.min(1, (1-t)*2);
-            c.fillStyle = i % 3 === 0 ? "#d4b181" : i % 3 === 1 ? "#6e4b35" : "#a5734c";
-            c.strokeStyle = "rgba(41,31,29,.65)"; c.lineWidth = 1;
-            c.beginPath();c.moveTo(-sz,-sz*.6);c.lineTo(sz*.25,-sz);
-            c.lineTo(sz,sz*.45);c.lineTo(-sz*.6,sz);c.closePath();c.fill();c.stroke();
+            paintRock(c,i,sz);
             c.restore();
           }
         }
-        c.restore();
+        if (!sink) c.restore();
         bossHazardPass = trial ? "BOSS_NIGHT_COMFY_TRIAL" : "BOSS_NIGHT_APPROVED_RASTER";
         return true;
       }
@@ -4868,15 +5859,59 @@ window.RENDERER = (() => {
     return true;
   }
 
-  function fillSakuraWarningAreas(c, h) {
+  function sakuraWarningLanes(h) {
+    if (h.kind === "sakuraRush") return [{angle:h.angle, length:h.length}];
+    return (h.shots || []).map(shot => ({angle:shot.angle, length:shot.limit ?? h.reach}));
+  }
+
+  function sakuraWarningBounds(h) {
+    // Candidate lab hazards (tenguLab) carry complete world shapes but no
+    // h.r/h.tengu: sector r is the clipped limit, storm reach bounds every
+    // stepped limit, and lane endpoints come from endX/endY (or length).
+    // Bounds are a conservative superset of every shape, never NaN.
+    if ((h.guardian || h.princess || h.tengu || h.tenguLab ||
+        h.bossMechanicsCandidate === "sakuraTenguLab" ||
+        (Array.isArray(h.shapes) && h.shapes.length)) && Array.isArray(h.shapes) && h.shapes.length) {
+      const boxes = h.shapes.filter(s=>Number.isFinite(s.x)&&Number.isFinite(s.y)).map(s=>{
+        const x2 = Number.isFinite(s.endX) ? s.endX
+          : s.x+(s.length ? Math.cos(s.angle||0)*s.length : 0);
+        const y2 = Number.isFinite(s.endY) ? s.endY
+          : s.y+(s.length ? Math.sin(s.angle||0)*s.length : 0);
+        const reach = Number.isFinite(s.r) ? s.r
+          : Number.isFinite(s.reach) ? s.reach
+          : Number.isFinite(s.length) ? Math.abs(s.length) : 0;
+        const r = reach+3;
+        return [Math.min(s.x,x2)-r,Math.min(s.y,y2)-r,Math.max(s.x,x2)+r,Math.max(s.y,y2)+r];
+      });
+      if (boxes.length && boxes.every(b=>b.every(Number.isFinite))) {
+        const x=Math.min(...boxes.map(b=>b[0])), y=Math.min(...boxes.map(b=>b[1]));
+        return [x-h.x,y-h.y,Math.max(...boxes.map(b=>b[2]))-x,Math.max(...boxes.map(b=>b[3]))-y];
+      }
+    }
+    const points = h.kind === "sakuraBloom" ? h.marks : sakuraWarningLanes(h).filter(lane=>lane.length>0)
+      .map(({angle,length})=>({x:h.x+Math.cos(angle)*length,y:h.y+Math.sin(angle)*length}));
+    const xs=[h.x,...points.map(point=>point.x)], ys=[h.y,...points.map(point=>point.y)];
+    const pad=Math.max(42,(Number.isFinite(h.r)?h.r:0)+22);
+    const left=Math.min(...xs)-pad, top=Math.min(...ys)-pad;
+    return [left-h.x,top-h.y,Math.max(...xs)+pad-left,Math.max(...ys)+pad-top];
+  }
+
+  function fillSakuraWarningAreas(c, h, matchCollision = false) {
     const warning = h.phase === 'telegraph';
     if (!warning && !(h.kind === 'sakuraBloom' && h.phase === 'active')) return;
+    // The hit check sweeps the hazard radius against an 18-unit player radius.
+    const r = h.r + (matchCollision ? 18 : 0);
     const lane = (angle, length) => {
       if (length <= 0) return;
       c.save();
       c.translate(h.x, h.y);
       c.rotate(angle);
-      c.rect(0, -h.r, length, h.r * 2);
+      if (matchCollision) {
+        c.moveTo(0,r);
+        c.arc(0,0,r,Math.PI/2,Math.PI*1.5);
+        c.arc(length,0,r,-Math.PI/2,Math.PI/2);
+        c.closePath();
+      } else c.rect(0, -r, length, r * 2);
       c.restore();
     };
     c.save();
@@ -4884,22 +5919,188 @@ window.RENDERER = (() => {
     c.shadowBlur = 0;
     c.fillStyle = 'rgba(187,57,73,.73)';
     c.beginPath();
-    if (h.kind === 'sakuraRush') {
-      lane(h.angle, h.length);
-    } else if (h.kind === 'sakuraFan') {
-      for (const shot of h.shots) lane(shot.angle, shot.limit ?? h.reach);
+    if (h.kind !== 'sakuraBloom') {
+      for (const {angle,length} of sakuraWarningLanes(h)) lane(angle,length);
     } else {
       for (const mark of h.marks) {
         if (!warning && (h.activeTime ?? h.t) >= mark.delay) continue;
-        c.moveTo(mark.x + h.r, mark.y);
-        c.arc(mark.x, mark.y, h.r, 0, Math.PI * 2);
+        c.moveTo(mark.x + r, mark.y);
+        c.arc(mark.x, mark.y, r, 0, Math.PI * 2);
       }
     }
     c.fill();
     c.restore();
   }
 
+  function traceGuardianShape(c,shape) {
+    c.beginPath();
+    if (shape.type === "circle") {
+      c.arc(shape.x,shape.y,shape.r,0,Math.PI*2);
+    } else if (shape.type === "sector") {
+      c.moveTo(shape.x,shape.y);
+      c.arc(shape.x,shape.y,shape.r,shape.angle-shape.half,shape.angle+shape.half);
+    } else {
+      c.save();
+      c.translate(shape.x,shape.y);
+      c.rotate(shape.angle);
+      c.arc(0,0,shape.r,Math.PI/2,Math.PI*1.5);
+      c.arc(shape.length,0,shape.r,-Math.PI/2,Math.PI/2);
+      c.restore();
+    }
+    c.closePath();
+  }
+
+  function drawGuardianHazard(c,h,pass) {
+    const warning = h.phase === "telegraph";
+    if (h.phase === "recovery" || pass === (warning ? "impact" : "warning")) return true;
+    const art = window.SAKURA_ART;
+    const stamp = warning ? art?.rootWarning : art?.earthBreak;
+    const roots = art?.rootBloom;
+    bossHazardPass = stamp?.naturalWidth ? "SAKURA_CANDIDATE_RASTER" : "TECH_SAFETY_ONLY";
+    for (const s of h.shapes) {
+      const lane = s.type === "lane";
+      const sector = s.type === "sector";
+      c.save();
+      traceGuardianShape(c,s);
+      if (warning) {
+        // The clipping edge doubles as the safety fallback when the raster is unavailable.
+        c.fillStyle = "rgba(171,48,58,.76)";
+        c.fill();
+      }
+      c.save();
+      c.clip();
+      if (stamp?.naturalWidth) {
+        c.save();
+        c.translate(s.x,s.y);
+        if (lane) c.rotate(s.angle);
+        c.globalAlpha *= warning ? .87 : .80*(1-h.t/h.duration*.55);
+        if (lane) {
+          const n = Math.ceil(s.length/(s.r*2));
+          for (let i=0;i<=n;i++) {
+            c.drawImage(stamp,s.length*i/n-s.r,-s.r,s.r*2,s.r*2);
+          }
+        } else c.drawImage(stamp,-s.r,-s.r,s.r*2,s.r*2);
+        c.restore();
+      }
+      if (warning) {
+        c.lineWidth=4;
+        c.strokeStyle="#ffc17c";
+        c.stroke();
+      }
+      c.restore();
+      if (!warning && !sector && h.kind !== "guardianSweep" && roots?.naturalWidth) {
+        const fade = Math.min(1,.55+h.t*9)*Math.min(1,(1-h.t/h.duration)*2.3);
+        const count = lane ? Math.max(1,Math.ceil(s.length/100)) : 1;
+        for (let i=0;i<count;i++) {
+          const along = lane ? s.length*(i+.5)/count : 0;
+          const x=s.x+Math.cos(s.angle || 0)*along, y=s.y+Math.sin(s.angle || 0)*along;
+          const w=lane ? 58 : 124, height=w*roots.naturalHeight/roots.naturalWidth;
+          window.VIEWPORT.upright(c,x,y,()=>{
+            c.save();
+            c.globalAlpha*=fade;
+            c.drawImage(roots,x-w/2,y-height,w,height);
+            c.restore();
+          });
+        }
+      }
+      c.restore();
+    }
+    return true;
+  }
+
+  const princessRasters = new WeakMap();
+  function princessBlade(image, returning) {
+    if (!image?.naturalWidth) return null;
+    if (!princessRasters.has(image)) princessRasters.set(image,[false,true].map(cool=>{
+      const bitmap = document.createElement("canvas");
+      const r = image.sakuraSourceRect || {sx:0,sy:0,sw:image.naturalWidth,sh:image.naturalHeight};
+      bitmap.width = r.sw;
+      bitmap.height = r.sh;
+      const ink = bitmap.getContext("2d");
+      ink.drawImage(image,r.sx,r.sy,r.sw,r.sh,0,0,r.sw,r.sh);
+      ink.globalCompositeOperation = "source-atop";
+      ink.fillStyle = cool ? "rgba(154,204,255,.63)" : "rgba(255,137,185,.58)";
+      ink.fillRect(0,0,r.sw,r.sh);
+      return bitmap;
+    }));
+    return princessRasters.get(image)[+returning];
+  }
+
+  function drawPrincessHazard(c,h,pass) {
+    const art = window.SAKURA_ART;
+    const returning = h.leg === "return";
+    const blade = princessBlade(art?.windBlade,returning);
+    const stamp = art?.rootWarning;
+    const petals = window.sakuraRasterPetals?.();
+    const color = returning ? "#c8e8ff" : "#ffd0dc";
+    bossHazardPass = (pass === "warning" ? stamp?.naturalWidth || blade : blade || petals?.length)
+      ? "SAKURA_CANDIDATE_RASTER" : "TECH_SAFETY_ONLY";
+    const raster = (image,x,y,w,angle=0,alpha=1) => {
+      if (!image) return;
+      const height = w*(image.naturalHeight || image.height)/(image.naturalWidth || image.width);
+      c.save();
+      c.globalAlpha *= alpha;
+      c.translate(x,y);
+      c.rotate(angle);
+      c.drawImage(image,-w/2,-height/2,w,height);
+      c.restore();
+    };
+    if (pass === "warning" && h.phase === "telegraph") {
+      for (const lane of h.shapes) {
+        c.save();
+        traceGuardianShape(c,lane);
+        // The capsule is the ground hit boundary, including when the borrowed art is loading.
+        c.fillStyle = returning ? "rgba(61,83,147,.72)" : "rgba(155,46,86,.69)";
+        c.fill();
+        c.clip();
+        const count = Math.max(2,Math.ceil(lane.length/66));
+        for (let i=0;i<count;i++) {
+          const d = lane.length*(i+.5)/count;
+          const x = lane.x+Math.cos(lane.angle)*d, y = lane.y+Math.sin(lane.angle)*d;
+          if (stamp?.naturalWidth) raster(stamp,x,y,70,0,.58);
+          raster(blade,x,y,46,lane.angle,.90);
+        }
+        c.strokeStyle = color;
+        c.lineWidth = 4;
+        if (returning) c.setLineDash([11,7]);
+        c.stroke();
+        c.restore();
+      }
+    }
+    if (pass === "impact") {
+      if (h.phase === "active") {
+        for (const shot of h.shots) if (!shot.done) {
+          if (blade) raster(blade,shot.x,shot.y,72,shot.angle);
+          else {
+            c.save();
+            c.strokeStyle = color;
+            traceGuardianShape(c,{...shot,type:"circle"});
+            c.stroke();
+            c.restore();
+          }
+        }
+      } else if (returning && h.phase === "telegraph") {
+        const lane = h.shapes[0];
+        raster(blade,lane.x,lane.y,88,lane.angle,.95);
+      }
+      if (petals?.length && (h.phase === "vanish" || h.arrived && h.phase === "telegraph" && h.t<.30)) {
+        const departing = h.phase === "vanish";
+        const progress = h.t / (departing ? h.duration : .30);
+        for (let i=0;i<8;i++) {
+          const angle = i*Math.PI/4+progress;
+          const r = (departing ? 18+progress*55 : 64-progress*42);
+          raster(petals[i%petals.length],h.x+Math.cos(angle)*r,h.y+Math.sin(angle)*r,
+            19+(i%3)*5,angle,1-progress*.85);
+        }
+      }
+    }
+    return true;
+  }
+
   function drawSakuraBossHazard(c, h, owner, pass) {
+    if (h.guardian) return drawGuardianHazard(c,h,pass);
+    if (h.princess) return drawPrincessHazard(c,h,pass);
+    if (h.tengu) return drawTenguHazard(c,h,pass);
     if (!['sakuraRush','sakuraFan','sakuraBloom'].includes(h.kind)) return false;
     const wind = window.SAKURA_ART?.windBlade, roots = window.SAKURA_ART?.rootBloom;
     const ready = (h.kind === 'sakuraBloom' ? roots : wind)?.naturalWidth > 0;
@@ -4919,13 +6120,15 @@ window.RENDERER = (() => {
       c.restore();
     };
     if (paintWarning) {
+      const groundWarning = window.DEV_MODE?.hd2dLabVersion?.(window.location) === "v08";
       const warningArt = window.SAKURA_ART?.rootWarning;
+      if (groundWarning) fillSakuraWarningAreas(c,h,true);
       if (h.kind === 'sakuraBloom' && warningArt?.naturalWidth) {
         for (const mark of h.marks) {
           if (warning || (h.phase === 'active' && (h.activeTime ?? h.t) < mark.delay))
             raster(warningArt, mark.x, mark.y, h.r * 2, 0, .95);
         }
-      } else {
+      } else if (!groundWarning) {
         fillSakuraWarningAreas(c, h);
       }
     }
@@ -4970,6 +6173,268 @@ window.RENDERER = (() => {
       }
     }
     c.restore();return true;
+  }
+
+  function drawTenguHazard(c,h,pass) {
+    const warning = pass === "warning" && h.phase === "telegraph";
+    const impact = pass === "impact" && h.kind === "tenguSweep" && h.phase === "active";
+    if (!warning && !impact) return true;
+    const blade = window.SAKURA_ART?.windBlade;
+    const ready = blade?.naturalWidth > 0;
+    const shape = h.shapes[0];
+    bossHazardPass = impact && ready ? "SAKURA_CANDIDATE_RASTER" : "TECH_SAFETY_ONLY";
+    c.save();
+    if (warning) {
+      // A cast tell around the fan, with a clear inner pocket. Aim is set at release.
+      c.beginPath();
+      c.arc(h.x,h.y,shape.r,0,Math.PI*2);
+      c.moveTo(h.x+h.inner,h.y);
+      c.arc(h.x,h.y,h.inner,0,Math.PI*2,true);
+      c.fillStyle = "rgba(138,71,44,.37)";
+      c.fill("evenodd");
+      c.strokeStyle = "#ffcc92";
+      c.lineWidth = 3;
+      c.setLineDash([9,7]);
+      c.stroke();
+    } else if (ready) {
+      traceGuardianShape(c,shape);
+      c.clip();
+      const {sx,sy,sw,sh} = blade.sakuraSourceRect ||
+        {sx:0,sy:0,sw:blade.naturalWidth,sh:blade.naturalHeight};
+      const width = shape.r*.58, height = width*sh/sw;
+      const distance = shape.r*.78;
+      c.globalAlpha *= 1-.58*h.t/h.duration;
+      for (const fraction of [-.62,0,.62]) {
+        const angle = shape.angle+shape.half*fraction;
+        c.save();
+        c.translate(shape.x+Math.cos(angle)*distance,shape.y+Math.sin(angle)*distance);
+        c.rotate(angle+Math.PI/2);
+        c.drawImage(blade,sx,sy,sw,sh,-width/2,-height/2,width,height);
+        c.restore();
+      }
+    }
+    c.restore();
+    return true;
+  }
+
+  function tenguArcPicture(h,shot) {
+    const inner=Math.max(h.inner,shot.front-h.depth);
+    const bands=[];
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for (const {start,end,limit} of shot.sections) {
+      const outer=Math.min(limit,shot.front);
+      if (outer<=inner) continue;
+      const band=bands[bands.length-1];
+      if (band?.outer===outer && Math.abs(band.end-start)<1e-9) band.end=end;
+      else bands.push({start,end,outer});
+      const quarter=Math.PI/2, angles=[start,end];
+      for(let i=Math.ceil(start/quarter);i*quarter<end;i++) angles.push(i*quarter);
+      for (const a of angles) for (const r of [inner,outer]) {
+        const x=Math.cos(a)*r,y=Math.sin(a)*r;
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+      }
+    }
+    if (!bands.length) return null;
+    const pad=4;
+    const bounds=[minX-pad,minY-pad,maxX-minX+pad*2,maxY-minY+pad*2];
+    return {inner,bands,bounds};
+  }
+
+  function drawTenguArc(c,h,shot,{inner,bands}) {
+    const blade=window.SAKURA_ART?.windBlade;
+    const ready=blade?.naturalWidth>0;
+    bossHazardPass=ready ? "SAKURA_CANDIDATE_RASTER" : "TECH_SAFETY_ONLY";
+    c.save();
+    c.translate(h.x,h.y);
+    c.beginPath();
+    for (const {start,end,outer} of bands) {
+      c.moveTo(outer*Math.cos(start),outer*Math.sin(start));
+      c.arc(0,0,outer,start,end);
+      c.arc(0,0,inner,end,start,true);
+      c.closePath();
+    }
+    c.clip();
+    if (ready) {
+      const {sx,sy,sw,sh}=blade.sakuraSourceRect ||
+        {sx:0,sy:0,sw:blade.naturalWidth,sh:blade.naturalHeight};
+      for (const {start,end,outer} of bands) {
+        const radius=(inner+outer)/2;
+        const count=Math.max(1,Math.ceil(radius*(end-start)/24));
+        for(let i=0;i<=count;i++) {
+          const a=start+(end-start)*i/count;
+          c.save();
+          c.translate(radius*Math.cos(a),radius*Math.sin(a));
+          c.rotate(a+Math.PI/2);
+          c.drawImage(blade,sx,sy,sw,sh,-32,-h.depth,64,h.depth*2);
+          c.restore();
+        }
+      }
+    } else {
+      c.fillStyle=shot.last ? "rgba(255,224,160,.8)" : "rgba(255,204,146,.7)";
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // DEV bossMechanics candidate diagnostic shapes (never formal art): paints
+  // the exact world zones BOSS_MECHANICS.renderZones reports — the same data
+  // the judgement and the autoplay snapshot consume — through the caller's
+  // single tilt=.60 projection. Snow-lion candidates keep the shipped
+  // snowTemple raster path, so they return false here.
+  function drawBossMechanicsHazard(targetCtx, h, elapsed = 0, pass) {
+    const mech = window.BOSS_MECHANICS;
+    if (!h || !mech?.isCandidateHazard?.(h) || h.bossMechanicsCandidate === "snowLion") {
+      bossHazardPass = "UNHANDLED";
+      return false;
+    }
+    const c = targetCtx || ctx;
+    if (!c) return false;
+    const phase = h.phase || "telegraph";
+    if (pass === "impact" && phase === "telegraph") { bossHazardPass = "TECH_SAFETY_ONLY"; return true; }
+    if (pass === "warning" && phase !== "telegraph") { bossHazardPass = "TECH_SAFETY_ONLY"; return true; }
+    if (phase === "recovery") { bossHazardPass = "TECH_SAFETY_ONLY"; return true; }
+    const zones = mech.renderZones(h);
+    const active = phase === "active";
+    let drew = false;
+    const dangerFill = active ? "rgba(214,69,42,.55)" : "rgba(214,69,42,.30)";
+    const dangerStroke = active ? "#ffb59d" : "#ffd9a8";
+    function paint(pathFn, z, fill, stroke, dashed) {
+      c.save();
+      c.beginPath();
+      pathFn();
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) {
+        c.strokeStyle = stroke;
+        c.lineWidth = 2.5;
+        if (dashed) c.setLineDash([8, 7]);
+        c.stroke();
+      }
+      c.restore();
+      drew = true;
+    }
+    const capsule = (x, y, ex, ey, r) => {
+      c.moveTo(x, y); c.lineTo(ex, ey);
+      c.lineWidth = r * 2; c.lineCap = "round";
+    };
+    for (const z of zones) {
+      const decoy = z.preview || z.visual === "decoy" || z.phantom === true;
+      const safe = !decoy && z.safe === true;
+      const fill = z.paintShape === "wallRect" ? "rgba(116,84,52,.85)"
+        : decoy ? null : safe ? "rgba(84,190,140,.16)" : dangerFill;
+      const stroke = z.paintShape === "wallRect" ? "#2c1d10"
+        : decoy ? "rgba(190,200,220,.75)" : safe ? "#9fe8c0" : dangerStroke;
+      const dashed = decoy || safe;
+      if (z.type === "storm") {
+        const samples = z.samples || 16, stepA = Math.PI * 2 / samples;
+        const bandIn = active ? Math.max(z.inner || 0, (z.front || 0) - 64) : (z.inner || 0);
+        for (let i = 0; i < samples; i++) {
+          const a0 = i * stepA - stepA / 2, a1 = i * stepA + stepA / 2;
+          const mid = i * stepA;
+          let gapDiff = Math.abs(Math.atan2(Math.sin(mid - (z.gapAngle || 0)), Math.cos(mid - (z.gapAngle || 0))));
+          if (gapDiff < (z.gapHalf || 0)) continue;
+          const limit = z.limits ? z.limits[i] : z.reach;
+          const outer = active ? Math.min(limit, z.front || limit) : limit;
+          if (outer <= bandIn) continue;
+          paint(() => {
+            c.arc(z.x, z.y, outer, a0, a1);
+            c.arc(z.x, z.y, bandIn, a1, a0, true);
+            c.closePath();
+          }, z, dangerFill, dangerStroke, false);
+        }
+        continue;
+      }
+      if (z.type === "sector") {
+        paint(() => {
+          c.arc(z.x, z.y, z.r, z.angle - z.half, z.angle + z.half);
+          if (z.inner > 0) c.arc(z.x, z.y, z.inner, z.angle + z.half, z.angle - z.half, true);
+          else c.lineTo(z.x, z.y);
+          c.closePath();
+        }, z, decoy ? null : dangerFill, stroke, decoy);
+        continue;
+      }
+      if (z.type === "ring") {
+        paint(() => {
+          c.arc(z.x, z.y, z.rOuter, 0, Math.PI * 2);
+          c.arc(z.x, z.y, z.rInner, 0, Math.PI * 2, true);
+        }, z, decoy ? null : dangerFill, stroke, decoy);
+        continue;
+      }
+      if (z.type === "bar") {
+        paint(() => {
+          c.save();
+          c.translate(z.x, z.y); c.rotate(z.angle);
+          c.rect(-(z.halfLengthNeg || 0), -(z.halfWidth || 0),
+            (z.halfLengthPos || 0) + (z.halfLengthNeg || 0), (z.halfWidth || 0) * 2);
+          c.restore();
+        }, z, decoy ? null : dangerFill, stroke, decoy);
+        continue;
+      }
+      if (z.type === "strip" || z.type === "lane") {
+        c.save(); c.beginPath(); capsule(z.x, z.y, z.endX, z.endY, z.r || z.paintR || 18);
+        c.strokeStyle = decoy ? "rgba(190,200,220,.55)" : (active ? "rgba(214,69,42,.55)" : "rgba(214,69,42,.30)");
+        c.lineWidth = (z.r || z.paintR || 18) * 2; c.lineCap = "round";
+        if (decoy) c.setLineDash([8, 7]);
+        c.stroke(); c.restore(); drew = true;
+        continue;
+      }
+      if (z.paintShape === "capsule" || (z.shape === "capsule" && Number.isFinite(z.endX))) {
+        c.save(); c.beginPath(); capsule(z.x, z.y, z.endX, z.endY, z.paintR || z.r || 18);
+        c.strokeStyle = dangerFill; c.lineWidth = (z.paintR || z.r || 18) * 2; c.lineCap = "round";
+        c.stroke(); c.restore(); drew = true;
+        continue;
+      }
+      if (z.paintShape === "wallRect") {
+        const rx = z.paintRx || z.rx || 0, ry = z.paintRy || z.ry || 0;
+        paint(() => c.rect(z.x - rx, z.y - ry, rx * 2, ry * 2), z, fill, stroke, false);
+        continue;
+      }
+      const rx = z.paintRx || z.rx || z.r || 0, ry = z.paintRy || z.ry || z.r || rx;
+      if (z.paintShape === "roundedRect" || z.shape === "rect" && z.paintCornerR) {
+        const cr = Math.min(z.paintCornerR || 18, rx, ry);
+        paint(() => {
+          c.moveTo(z.x - rx + cr, z.y - ry);
+          c.lineTo(z.x + rx - cr, z.y - ry); c.arcTo(z.x + rx, z.y - ry, z.x + rx, z.y - ry + cr, cr);
+          c.lineTo(z.x + rx, z.y + ry - cr); c.arcTo(z.x + rx, z.y + ry, z.x + rx - cr, z.y + ry, cr);
+          c.lineTo(z.x - rx + cr, z.y + ry); c.arcTo(z.x - rx, z.y + ry, z.x - rx, z.y + ry - cr, cr);
+          c.lineTo(z.x - rx, z.y - ry + cr); c.arcTo(z.x - rx, z.y - ry, z.x - rx + cr, z.y - ry, cr);
+          c.closePath();
+        }, z, fill, stroke, dashed);
+      } else if (z.round || z.paintShape === "disc" || z.type === "circle" || rx === ry) {
+        const r = z.paintShape === "disc" ? (z.paintR || rx) : rx;
+        paint(() => {
+          c.arc(z.x, z.y, r, 0, Math.PI * 2);
+          if (z.inner > 0) c.arc(z.x, z.y, z.inner, 0, Math.PI * 2, true);
+        }, z, fill, stroke, dashed);
+      } else {
+        paint(() => c.rect(z.x - rx, z.y - ry, rx * 2, ry * 2), z, fill, stroke, dashed);
+      }
+      if (z.glyph) {
+        c.save();
+        c.font = "bold 15px system-ui, sans-serif";
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillStyle = safe ? "#d9ffe9" : "#ffe9d9";
+        c.fillText(String(z.glyph), z.x, z.y);
+        c.restore();
+      }
+    }
+    // S3 phantom bodies: non-danger clone tells from describeClones cues
+    // (real = solid foot ring, decoys = broken ring; never colour alone).
+    if (h.tenguLab && Array.isArray(h.clones)) {
+      const cues = window.SAKURA_TENGU_LAB?.describeClones?.(h) || [];
+      for (const cue of cues) {
+        c.save();
+        c.beginPath();
+        c.arc(cue.x, cue.y, 30, 0, Math.PI * 2);
+        c.strokeStyle = cue.footRing === "solid" ? "#ffe9b8" : "rgba(190,200,220,.8)";
+        c.lineWidth = 3;
+        if (cue.footRing !== "solid") c.setLineDash([6, 8]);
+        c.stroke();
+        c.restore();
+        drew = true;
+      }
+    }
+    bossHazardPass = "TECH_SAFETY_ONLY";
+    return drew;
   }
 
   function drawPortBossHazard(targetCtx, h, elapsed = 0, owner = null, pass) {
@@ -6905,10 +8370,39 @@ window.RENDERER = (() => {
     },
     publishNightFloor,
     publishPortFloor,
+    publishSakuraFloor,
+    publishKyotoFloor,
+    publishKyotoHouse,
+    publishKyotoProp,
+    kyotoLanternProp,
+    publishSnowFloor,
+    publishSnowHouse,
+    publishSnowProp,
+    snowLanternProp,
+    publishFerryFloor,
+    publishFerryHouse,
+    publishFerryProp,
+    ferryLanternProp,
+    publishYomiFloor,
+    publishYomiHouse,
+    publishYomiProp,
+    yomiLanternProp,
+    publishBambooFloor,
+    publishBambooHouse,
+    publishBambooProp,
+    bambooLanternProp,
+    publishSakuraHouse,
+    publishSakuraScenery,
+    paintHouseSign,
     paintNightHouseSign,
     coversAnswerPads,portAnswerPads,portPropCoversAnswer,
     publishSpiritGems,
-    spatialPlayerNeedsSheet: (dash,shield) => dash || !!shield || shieldClock()<shieldCrackUntil || ghostTrails.length>0,
+    spatialPlayerNeedsSheet: (dash,shield) => {
+      if (dash || ghostTrails.length > 0 || shieldClock() < shieldCrackUntil) return true;
+      if (!shield) return false;
+      if (currentStageId() === "sakura-pass") return true;
+      return (shieldClock() % 2000) < 340;
+    },
     getCanvas: () => cv,
     triggerHitStop,
     triggerShake,
@@ -6935,7 +8429,7 @@ window.RENDERER = (() => {
     resetS2GroundKitDrawCounts,
     sceneryDepth,
     drawHouse,
-    drawHouseShadow, drawRouteProp, routePropImage, drawStageLabHazard,
+    drawHouseShadow, drawPillarShadow, drawB3ContactShadow, publishPortShoreSplash, drawRouteProp, routePropImage, drawStageLabHazard,
     drawLampShadow,
     drawPlayerShadow,
     drawBossSeal, drawMonsterShadow,
@@ -6950,10 +8444,17 @@ window.RENDERER = (() => {
     drawPlayer,
     drawFrame,
     drawMonster,
+    drawMisBadge,
     drawStage2Actor,
     drawUmibozuWaterBase,
     drawBossHazard: drawPortBossHazard,
+    drawBossMechanicsHazard,
+    sakuraWarningBounds,
+    tenguArcPicture,
+    drawTenguArc,
     publishNightSlam,
+    publishNightDebris(sink,h){return drawNightBossImage(null,h,0,"spatial-debris",sink);},
+    nightStampReady(kind){return (kind==="charge" || kind==="ring") && !!nightBossSpellImage(kind);},
     drawNightTownRushWarning,
     drawNightTownLeapImpact,
     drawPortBossTelegraphOverlay,
@@ -6971,8 +8472,20 @@ window.RENDERER = (() => {
     allowsMotion,
     renderLighting,
     drawDamageNumbers,
+    startDamageAudit(){
+      damageAudit={atlasDraws:0,originalDraws:0,fallbacks:0,hits:0,builds:0,evictions:0,peakEntries:damageTiles.size};
+    },
+    finishDamageAudit(){
+      const result=damageAudit && {...damageAudit,entries:damageTiles.size,capacity:damageCapacity,
+        bytes:damageAtlas ? damageAtlas.canvas.width*damageAtlas.canvas.height*4 : 0};
+      damageAudit=null;
+      return result;
+    },
+    clearDamageAtlas,
     drawSlashArcs,
     drawAtmosphere,
+    setSakuraPetalBoost,
+    sakuraAtmosphere: () => lastAtmosphere,
     drawPortAtmosphereRain,
     getShakeOffset(random = Math.random) {
       if (!allowsMotion() || shake === 0) return { x: 0, y: 0 };

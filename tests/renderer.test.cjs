@@ -126,6 +126,54 @@ test('SpriteCook developer flag cannot override the production player contact sh
   assert.equal(ellipses.at(-1)[3],11);
 });
 
+test('finale V3 knockdown/victory beat a ready legacy atlas in Canvas and HD present',()=>{
+  const r=loadRenderer(900,600);
+  const atlasImg={naturalWidth:3840,naturalHeight:640};
+  const kdImg={naturalWidth:1280,naturalHeight:1024};
+  const vicImg={naturalWidth:832,naturalHeight:1024};
+  const boxFor=(img)=>({sx:0,sy:0,sw:img.naturalWidth,sh:1024,dx:-(img.naturalWidth/2)*(114/1024),dy:-989*(114/1024),dw:img.naturalWidth*(114/1024),dh:114});
+  let atlasCalls=0;
+  r.env.SPRITECOOK_DEV={
+    enabled:true,
+    ready:(kind)=>kind==="idle"||kind==="run",
+    frame:()=>{atlasCalls++;return{image:atlasImg,index:3,footPad:20};},
+    drawSlash:()=>{throw new Error('legacy atlas blade must not draw over V3 finale');}
+  };
+  r.env.PLAYER_V3_LIVE={
+    enabled:true,
+    isReady:(a)=>a==="idle",
+    pick:(sig)=>{
+      if(sig.knockdownT!=null)return{action:"knockdown",frame:3,image:kdImg,box:boxFor(kdImg)};
+      if(sig.victoryT!=null)return{action:"victory",frame:2,image:vicImg,box:boxFor(vicImg)};
+      return null;
+    }
+  };
+  r.env.ART.player_idle_v2={naturalWidth:832,naturalHeight:1024};
+  const P={x:460,y:300,faceX:1};
+  for(const [opts,img,action] of [[{knockdownT:0.2},kdImg,"knockdown"],[{victoryT:0.2,suppress:true},vicImg,"victory"]]){
+    const before=r.images.length;
+    r.env.RENDERER.drawPlayer({...P},false,0,5,{x:0,y:0},0,false,false,230,null,opts);
+    const calls=r.images.slice(before);
+    assert.ok(calls.some(c=>c[0]===img),`Canvas draws V3 ${action} over ready atlas`);
+    assert.ok(!calls.some(c=>c[0]===atlasImg),`Canvas never draws legacy atlas for ${action}`);
+    const sprites=[];
+    const present={Pass:{actor:1},sprite:(...args)=>sprites.push(args),
+      drawImages:()=>{throw new Error('no legacy blade pass over V3 finale');},
+      unsupported:(m)=>{throw new Error(m);}};
+    r.env.RENDERER.drawPlayer({...P},false,0,5,{x:0,y:0},0,false,false,230,present,opts);
+    assert.equal(sprites.length,1,`HD present draws one sprite for ${action}`);
+    assert.equal(sprites[0][4],img,`HD present uses V3 ${action} image`);
+    assert.ok(sprites[0][6].phase.includes(`player-v3-${action}`),`HD phase telemetry names ${action}`);
+    const b=boxFor(img);
+    assert.ok(Math.abs(b.dy+989*(b.dh/1024))<1e-9,`${action} box bottom on shared ground`);
+  }
+  assert.equal(atlasCalls,0,'legacy atlas frame supplier never consulted when a V3 candidate wins');
+  const ellipses=[];
+  r.main.ctx.ellipse=(...a)=>ellipses.push(a);
+  r.env.RENDERER.drawPlayerShadow({x:460,y:300},0,{x:0,y:0});
+  assert.equal(ellipses.at(-1)[1],302,'V3-ready contact shadow at ground+2, under the grounded feet');
+});
+
 test('Boss world sprite keeps its seal ring but does not draw a duplicate local HP bar', () => {
   const r = loadRenderer(900,600);
   const localBars = [], rings = [];

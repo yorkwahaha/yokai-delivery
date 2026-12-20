@@ -54,6 +54,27 @@ test("V1.1 forms an unranked weapon at healthy oil and targets a required boss",
   const orders = [200, 300].map(x => ({ pickup: { x, y: 0 }, to: { x: x + 100, y: 0 }, life: 30 }));
   assert.equal(bot.decide({ ...scene, orders }).target, orders[0].pickup);
 });
+test("V1 coincident boss does not collapse the orbit target onto the boss (M3 P1-1 guard)", () => {
+  const bot = createPolicy(1201, presets.expert);
+  const boss = { x: 0, y: 0, hp: 100, type: "boss", required: true, wave: 1 };
+  const coincident = { ...scene, enemies: [boss] };
+  const decision = bot.decide(coincident);
+  assert.ok(decision.keys.length > 0, "expected an escape/orbit key, got " + JSON.stringify(decision));
+  assert.ok(decision.target && decision.target.x > 0, "orbit target east of boss, got " + JSON.stringify(decision.target));
+});
+
+test("V2 default ignores the boss-present gem detour; explicit v2-gems takes it only at healthy oil pre-Lv5", () => {
+  const { createV2, createV2Gems } = require("../tools/lab/autoplay-v2.cjs");
+  const bossScene = { ...scene, enemies: [{ x: 400, y: 0, hp: 100, type: "boss", required: true }],
+    gems: [{ x: 150, y: 0, v: 8 }], sword: { cooldown: 1, reach: 145 } };
+  assert.equal(createV2(1201, presets.expert).decide(bossScene).reason, "approach-boss");
+  const detour = createV2Gems(1201, presets.expert).decide({ ...bossScene });
+  assert.equal(detour.reason, "gem-detour");
+  assert.deepEqual(detour.target, { x: 150, y: 0 });
+  assert.equal(createV2Gems(1201, presets.expert).decide({ ...bossScene, oil: 40 }).reason, "approach-boss");
+  assert.equal(createV2Gems(1201, presets.expert).decide({ ...bossScene, weaponLevels: { katana: 5 } }).reason, "approach-boss");
+});
+
 test("A6 safe gem route preserves deliveries when oil is low or path crosses a wall", () => {
   const { createA6 } = require("../tools/lab/autoplay-a6.cjs");
   const bot = createA6(2524, presets.expert, "v1-gems");

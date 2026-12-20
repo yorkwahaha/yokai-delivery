@@ -7,13 +7,14 @@ window.SNOW_TEMPLE_ART = (() => {
     tank: ["snow-ice-badger", 107], shooter: ["snow-lantern-monk", 82]
   };
   const bosses = [
-    { id: "snow-frost-bell-guardian", title: "霜鐘石將", height: 226, attack: "frost-bell" },
-    { id: "snow-white-kimono", title: "雪衣姬", height: 232, attack: "ice-gale" },
-    { id: "snow-ice-pillar-boss", title: "冰柱法僧", height: 226, attack: "frost-bell",
+    { id: "snow-frost-bell-guardian", title: "霜鐘石將", height: 151, attack: "frost-bell" },
+    { id: "snow-white-kimono", title: "雪衣姬", height: 155, attack: "ice-gale" },
+    { id: "snow-ice-pillar-boss", title: "冰柱法僧", height: 151, attack: "frost-bell",
       poses: ["idle", "windup", "action"], audioId: "snow-frost-bell-guardian" },
     { id: "snow-mountain-lion", title: "雪嶺獅王", height: 259, attack: "blizzard-claws" }
   ];
   const images = new Map();
+  const approvedIdleFrames = {"snow-mountain-lion":[32,32,1024,999,544,999]};
 
   function load() {
     if (images.size || typeof Image !== "function") return;
@@ -21,7 +22,7 @@ window.SNOW_TEMPLE_ART = (() => {
       const img = new Image();
       img.decoding = "async";
       if (height) {
-        img.stageFrame = [0, 0, 384, 360, 192];
+        img.stageFrame = approvedIdleFrames[key.split(":")[0]] || [0, 0, 384, 360, 192];
         img.stageSpriteHeight = height;
         if (key === "snow-ice-pillar-boss:action") {
           img.stageFrame = [0, 0, 384, 384, 192, 350];
@@ -31,10 +32,12 @@ window.SNOW_TEMPLE_ART = (() => {
       images.set(key, img);
       img.src = root + path + ".webp";
     }
-    for (const role of props) request(role, `stages/snow-temple/scene/snow-temple__${role}`);
+    const buildings = new Set(["shrine","temple","octagonal-shrine"]);
+    for (const role of props) request(role, `stages/snow-temple/${buildings.has(role) ? "objects" : "scene"}/snow-temple__${role}`);
     for (let variant = 0; variant < 6; variant++) request(`ground-${variant}`, `stages/snow-temple/tiles/snow-temple__ground-${variant}`);
     const actors = [...Object.values(mobs), ...bosses.map(({id, height, poses}) => [id, height, poses])];
     for (const [id, height, poses] of actors) for (const pose of poses || ["idle", "windup", "action"]) {
+      if (pose !== "idle" && approvedIdleFrames[id]) { images.set(`${id}:${pose}`, images.get(`${id}:idle`)); continue; }
       const name = `${id}__sprite__${pose}`;
       if (poses) request(`${id}:${pose}`, name, height, `assets/img/enemies/${id}/`);
       else request(`${id}:${pose}`, `enemies/${id}/${name}`, height);

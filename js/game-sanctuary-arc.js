@@ -20,10 +20,12 @@
     ctx.scale(pulse,pulse);
     ctx.globalAlpha*=fade;
     const shell=ctx.createLinearGradient(0,-archHeight,0,groundY);
-    shell.addColorStop(0,"rgba(218,251,251,.30)");
-    shell.addColorStop(.48,"rgba(88,213,225,.17)");
-    shell.addColorStop(.80,"rgba(101,211,217,.12)");
-    shell.addColorStop(1,"rgba(244,211,139,.22)");
+    const soft = field.softCenter === true ||
+      (root.__ACTIVE_STAGE === "night-town" && root.DEV_MODE?.isBatchBCandidate?.(root.location, "night-town") === true);
+    shell.addColorStop(0, soft ? "rgba(218,251,251,.14)" : "rgba(218,251,251,.30)");
+    shell.addColorStop(.48, soft ? "rgba(88,213,225,.07)" : "rgba(88,213,225,.17)");
+    shell.addColorStop(.80, soft ? "rgba(101,211,217,.04)" : "rgba(101,211,217,.12)");
+    shell.addColorStop(1, soft ? "rgba(244,211,139,.10)" : "rgba(244,211,139,.22)");
     // Back-facing arch with a very faint glass-like filling. Keep the
     // lower center largely transparent so player/monsters remain readable.
     ctx.beginPath();
@@ -78,17 +80,20 @@
     if(fade<=0)return;
     const radius=field.r*.92, pad=44;
     const left=Math.ceil(radius+pad),top=Math.ceil(radius+pad);
-    let layers=shells.get(field.r);
+    const soft = field.softCenter === true ||
+      (root.__ACTIVE_STAGE === "night-town" && root.DEV_MODE?.isBatchBCandidate?.(root.location, "night-town") === true);
+    const cacheKey=soft ? `${field.r}:soft` : field.r;
+    let layers=shells.get(cacheKey);
     if(!layers){
       layers=Array.from({length:3},(_,i)=>{
         const c=document.createElement("canvas");
         c.width=2*left;c.height=top+Math.ceil(radius*.25+pad);
-        draw(c.getContext("2d"),{x:left,y:top,r:field.r,level:5,life:1,maxLife:2},0,.6,i);
+        draw(c.getContext("2d"),{x:left,y:top,r:field.r,level:5,life:1,maxLife:2,softCenter:soft},0,.6,i);
         root.HD2D_V04R?.notePaint("sanctuary-canopy",c.width*c.height);
         return c;
       });
-      if(shells.size>=4)shells.delete(shells.keys().next().value);
-      shells.set(field.r,layers);
+      if(shells.size>=8)shells.delete(shells.keys().next().value);
+      shells.set(cacheKey,layers);
     }
     const pulse=1+Math.sin(elapsed*2.5)*.025;
     ctx.save();ctx.translate(field.x,field.y);ctx.scale(pulse,pulse);ctx.globalAlpha*=fade;

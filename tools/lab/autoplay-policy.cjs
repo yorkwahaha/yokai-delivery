@@ -74,6 +74,53 @@ function hazardRisk(p, h) {
   const angle = h.angle || 0;
   const ahead = x * Math.cos(angle) + y * Math.sin(angle);
   const side = y * Math.cos(angle) - x * Math.sin(angle);
+  // Candidate zones (snapshot dangerZones) carry the exact render/judgement
+  // shape: safe/preview/visual-only/decoy annotations are never danger,
+  // capsules use both endpoints + paint radius, and paint extents already
+  // include the player radius where the module defines them.
+  if (h.candidate) {
+    if (h.safe === true || h.preview === true || h.visualOnly === true ||
+        h.visual === "decoy" || h.phantom === true) return 0;
+    if ((h.type === "lane" || h.type === "strip" || h.type === "capsule" ||
+         h.paintShape === "capsule" || h.shape === "capsule") &&
+        Number.isFinite(h.endX) && Number.isFinite(h.endY)) {
+      const r = h.paintR || h.r || 18;
+      const dx = h.endX - h.x, dy = h.endY - h.y;
+      const len2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, (x * dx + y * dy) / len2));
+      const d = Math.hypot(x - dx * t, y - dy * t);
+      return d <= r ? .95 : Math.max(0, 1 - (d - r) / 70) * .5;
+    }
+    if (h.type === "sector" && Number.isFinite(h.r)) {
+      const inner = Number.isFinite(h.inner) ? h.inner : 0;
+      if (radial < inner || radial > h.r) return 0;
+      const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(y, x) - angle), Math.cos(Math.atan2(y, x) - angle)));
+      return diff <= (h.half || Math.PI) ? .85 : 0;
+    }
+    if (h.type === "storm") {
+      if (radial <= (h.inner || 0) || radial > (h.reach || Infinity)) return 0;
+      const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(y, x) - (h.gapAngle || 0)), Math.cos(Math.atan2(y, x) - (h.gapAngle || 0))));
+      return diff < (h.gapHalf || 0) ? 0 : .75;
+    }
+    if (h.paintShape === "roundedRect" && Number.isFinite(h.paintRx) && Number.isFinite(h.paintRy)) {
+      const cr = Math.min(h.paintCornerR || 18, h.paintRx, h.paintRy);
+      const qx = Math.max(0, Math.abs(x) - (h.paintRx - cr));
+      const qy = Math.max(0, Math.abs(y) - (h.paintRy - cr));
+      const d = Math.hypot(qx, qy) - cr;
+      return d <= 0 ? .9 : Math.max(0, 1 - d / 50) * .45;
+    }
+    if (h.paintShape === "disc" && Number.isFinite(h.paintR)) {
+      return radial <= h.paintR ? .9 : Math.max(0, 1 - (radial - h.paintR) / 50) * .45;
+    }
+    if (h.type === "circle" && Number.isFinite(h.r)) {
+      const r = h.r + 18;
+      return radial <= r ? .9 : Math.max(0, 1 - (radial - r) / 50) * .45;
+    }
+    if (h.type === "rect" && Number.isFinite(h.rx) && Number.isFinite(h.ry)) {
+      const d = Math.hypot(Math.max(0, Math.abs(x) - h.rx), Math.max(0, Math.abs(y) - h.ry));
+      return d <= 18 ? .9 : Math.max(0, 1 - (d - 18) / 50) * .45;
+    }
+  }
   if (h.kind === "charge") return (ahead > -48 && ahead < (h.length || 400) + 45) ? Math.max(0, 1 - Math.abs(side) / ((h.r || 70) + 32)) : 0;
   if (h.kind === "ring") {
     if (angleDiff(Math.atan2(y, x) - (h.gapAngle || 0)) < (h.gapWidth || 1.5) * .43) return 0;
@@ -132,6 +179,16 @@ function createPolicy(seed, config, tactics, experiment) {
   const learned = new Map();
   let parcelWord = null, parcelIndex = null, bossWord = null, bossIndex = null;
   let lastKeys = "", orbit = seed % 2 ? 1 : -1;
+  // Last valid unit heading for the degenerate coincident case (d < 1):
+  // the orbit target must not collapse onto the enemy. Only exact-overlap
+  // frames take this path; every d >= 1 decision is bit-identical to
+  // before, so same-seed V1/V2 comparisons stay valid.
+  let lastUnit = null;
+  const unitFrom = (p, e) => {
+    const d = distance(p, e);
+    if (d >= 1) { lastUnit = { x: (p.x - e.x) / d, y: (p.y - e.y) / d }; return lastUnit; }
+    return lastUnit || { x: 1, y: 0 };
+  };
   const idle = reason => ({ keys: [], reason });
   const press = (key, reason) => ({ ...idle(reason), press: key });
   function guess(word, correct, available) {
@@ -248,10 +305,13 @@ function createPolicy(seed, config, tactics, experiment) {
       if (swing) return swing;
       const d = distance(p, boss);
       const x = (p.x - boss.x) / (d || 1), y = (p.y - boss.y) / (d || 1);
+      if (d >= 1) lastUnit = { x, y };
       const experimentRange = !boss.shield && experiment?.bossRange?.(scene);
       const range = boss.shield ? 140 : experimentRange || (tactics?.combatRange?.(scene, boss) ?? (scene.sword?.awakened ? 283 : (scene.sword?.reach || 145) * .76));
       if (d > range + (experimentRange ? 25 : 70)) return movement(scene, boss, "approach-boss");
       if (scene.bounds && !walkable(scene, at(p, -y, x, orbit * 100))) orbit *= -1;
+      if (d < 1) { const u = unitFrom(p, boss); return movement(scene,
+        { x: boss.x + range * u.x - u.y * orbit * 56, y: boss.y + range * u.y + u.x * orbit * 56 }, "orbit-boss"); }
       return movement(scene, { x: boss.x + range * x - y * orbit * 56, y: boss.y + range * y + x * orbit * 56 }, "orbit-boss");
     }
     const enemy = nearest(scene.enemies, e => distance(e, p));
@@ -265,6 +325,9 @@ function createPolicy(seed, config, tactics, experiment) {
       const d = distance(p, enemy);
       const range = tactics?.combatRange?.(scene, enemy) ?? 101;
       if (d > (tactics?.combatRange ? range + 45 : 130)) return movement(scene, enemy, "engage");
+      if (d >= 1) lastUnit = { x: (p.x - enemy.x) / d, y: (p.y - enemy.y) / d };
+      if (d < 1) { const u = unitFrom(p, enemy); return movement(scene,
+        { x: enemy.x + range * u.x - u.y * 68 * orbit, y: enemy.y + range * u.y + u.x * 68 * orbit }, "kite"); }
       const x = (p.x - enemy.x) / (d || 1), y = (p.y - enemy.y) / (d || 1);
       return movement(scene, { x: enemy.x + range * x - y * 68 * orbit, y: enemy.y + range * y + x * 68 * orbit }, "kite");
     }

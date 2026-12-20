@@ -98,6 +98,21 @@ function loadStage2RendererEnv(reducedMotion = false) {
   return { env, ctx, scales, translates, rotates, transforms, drawnImages };
 }
 
+test('V0.7.1 Shiome HD-2D uses original aspect and actor sprite, not flattened Canvas',()=>{
+ const {env,drawnImages}=loadStage2RendererEnv(true);
+ const rows=[];
+ const present={sprite:(...args)=>rows.push(args),unsupported:r=>assert.fail(r)};
+ for(const pose of ['idle','attack'])for(const faceAng of [0,Math.PI]){
+  const actor={type:'shiome',x:500,y:300,pose,faceAng,walking:false};
+  env.window.RENDERER.drawMonster(actor,{x:550,y:300},0,present);
+  const [owner,x,y,depth,img,box,options]=rows.at(-1);
+  assert.equal(owner,actor);assert.equal(x,500);assert.equal(y,300);
+  assert.equal(box.dw,120);assert.equal(box.dh,105.6);assert.equal(box.dw/box.dh,250/220);
+  assert.equal(options.kind,'enemy');assert.equal(options.scaleX,faceAng===0?-1:1);assert.equal(options.scaleY,1);
+  assert.equal(img,env.window.PORT_ENEMIES[pose==='attack'?'shiomeAttack':'shiomeIdle']);
+ }
+ assert.equal(drawnImages.length,0);
+});
 // ── 1. faceAng = 0 (朝右) -> scaleX = -1 (原圖朝左翻轉)；faceAng = PI (朝左) -> scaleX = +1 (原圖不翻轉) ──
 test('M2-HF-K-1: Shiome nativeFacing=-1: faceAng 0 -> scaleX -1, faceAng PI -> scaleX +1', () => {
   const { env, scales } = loadStage2RendererEnv(true); // reducedMotion to isolate primary facing scale

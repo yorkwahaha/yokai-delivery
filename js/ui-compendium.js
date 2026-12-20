@@ -179,7 +179,7 @@
       heading.id = "yc-detail-title";
       const content = el("section", "yc-detail-scroll");
       populate(content);
-      const back = control("detail-back", "關閉", closeDetail);
+      const back = control("detail-back", "關閉", closeDetail, "yc-control yc-detail-close");
       popup.replaceChildren(heading, content, back);
       popup.showModal();
       focus(content.querySelector("button:not(:disabled)") || back);
@@ -349,7 +349,7 @@
         }
         note.append(el("span", "yc-zh", card.zh));
         face.setAttribute("aria-label", "再聽 " + base + "，" + card.zh);
-        field.append(el("span", "yc-listen", "再聽"));
+        // Whole card is already a labeled audio button.
       } else {
         const showSeal = () => {
           const seal = el("span", "yc-seal", "封");

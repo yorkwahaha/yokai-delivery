@@ -249,6 +249,10 @@
 
   function start(e, player, options = {}) {
     if (!e || (e.hp || 0) <= 0 || e.hazard || e.shield) return false;
+    // S3-S8 boss mechanics lab candidates (DEV gate bossMechanics=1 only;
+    // undefined = not a candidate, shipped paths below stay unchanged).
+    const mechStart = root.BOSS_MECHANICS?.start(e, player, options);
+    if (mechStart !== undefined) return mechStart;
     if ((e.stageId === 'sakura-pass' || options.stageId === 'sakura-pass') && sakuraAI) return sakuraAI.start(e,player,options);
     if (root.BAMBOO_COMBAT?.isBamboo(e, options)) return root.BAMBOO_COMBAT.start(e, player, options);
     if (root.KYOTO_PROCESSION?.isKyoto(e, options)) return root.KYOTO_PROCESSION.startBoss(e, player, options);
@@ -444,6 +448,11 @@
   }
 
   function step(e, player, dt, options = {}) {
+    // Candidate-owned hazards (and candidate auto-starts) route here, before
+    // the v2 signature path, so a bossMechanics run can never silently play
+    // shipped signature moves. Returns null for foreign hazards / gate off.
+    const mech = root.BOSS_MECHANICS?.step(e, player, dt, options);
+    if (mech) return mech;
     const signature = root.C3A_V2_SIGNATURE?.step(e, player, dt, options);
     if (signature) return signature;
     if (options.earlyStagger) options = {...options, earlyGate};

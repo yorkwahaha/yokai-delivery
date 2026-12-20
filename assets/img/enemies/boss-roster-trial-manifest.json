@@ -123,88 +123,96 @@
       "source": "tide-crab",
       "pose": "idle",
       "size": [
-        640,
-        512
+        1088,
+        778
       ],
-      "sha256": "efb21b5adc129bc509ce66c12280ffc3b4abb3ec7d4c53a88687f2ee9dd8f949",
-      "visibleHeight": 385
-    },
-    {
-      "path": "assets/img/enemies/tide-crab/tide-crab__sprite__attack.webp",
-      "source": "tide-crab",
-      "pose": "attack",
-      "size": [
-        640,
-        512
+      "sha256": "c3e59a76ffd87333036f6c5fbe1e739c93e80b5db2f4e89b359221e5d547e06b",
+      "visibleHeight": 714,
+      "source_path": "art/boss-style-candidates/20261214/tide-crab.png",
+      "source_sha256": "f84f40671dc9d77c1780924cdc9a5981ded415173e5f180dbedaa233249585e6",
+      "approval": "USER_SELECTED_IDLE_STYLE",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        714,
+        544.0,
+        714
       ],
-      "sha256": "8b88cd2eae6863840e05eff0d0cedafaa32577789892dc1d270330492e2ffbba",
-      "visibleHeight": 406
+      "runtime_visible_height": 208,
+      "motion_status": "idle-only; matching poses pending"
     },
     {
       "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__sprite__idle.webp",
       "source": "shipwreck-princess",
       "pose": "idle",
       "size": [
-        640,
-        512
+        905,
+        1088
       ],
-      "sha256": "27aa434e4eaec485b36d55cc6035cc106895199b6205788249de5b56fe9acbca",
-      "visibleHeight": 389
-    },
-    {
-      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__sprite__attack.webp",
-      "source": "shipwreck-princess",
-      "pose": "attack",
-      "size": [
-        640,
-        512
+      "sha256": "795226116fa7ea0ab0d66cf342e56a1b3ce6e6dc0adb45f637852388e0e0e40c",
+      "visibleHeight": 1024,
+      "source_path": "art/boss-style-candidates/20261214/sunken-princess.png",
+      "source_sha256": "060bc8e8deca4a39542c0ba5a159f1e30f2505112316e9f2bbb4907a3d1e4ff8",
+      "approval": "USER_SELECTED_IDLE_STYLE",
+      "runtime_frame": [
+        32,
+        32,
+        841,
+        1024,
+        452.5,
+        1024
       ],
-      "sha256": "a7c64de3f695b5856b4f32b45ddf3788aa65cd374717945367e30c4825b41980",
-      "visibleHeight": 359
+      "runtime_visible_height": 232,
+      "motion_status": "idle-only; matching poses pending"
     },
     {
       "path": "assets/img/enemies/bamboo-boar/bamboo-boar__sprite__idle.webp",
       "source": "bamboo-boar",
       "pose": "idle",
       "size": [
-        640,
-        512
+        1088,
+        874
       ],
-      "sha256": "4e54f18c57d70258010688ddd237d7799c3186b75ac1e069ab955ba891859c7d",
-      "visibleHeight": 389
-    },
-    {
-      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__sprite__attack.webp",
-      "source": "bamboo-boar",
-      "pose": "attack",
-      "size": [
-        640,
-        512
+      "sha256": "09a8e7c6744841fe1beed9c99a28c9abb06b7cec5252d2443789bfee335343a8",
+      "visibleHeight": 810,
+      "source_path": "art/boss-style-candidates/20261214/bamboo-boar.png",
+      "source_sha256": "5d69a3f94fe8fff2bd348260a123f511c7b632047c3a7a6682e42398d446b86e",
+      "approval": "USER_SELECTED_IDLE_STYLE",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        810,
+        544.0,
+        810
       ],
-      "sha256": "b3cca70c178802cfaea9d3cf1416d736b9f8ac7b26e81eaa5e4269c5ca55502f",
-      "visibleHeight": 376
+      "runtime_visible_height": 206,
+      "motion_status": "idle-only; matching poses pending"
     },
     {
       "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__sprite__idle.webp",
       "source": "ink-bamboo-witch",
       "pose": "idle",
       "size": [
-        640,
-        512
+        1046,
+        1088
       ],
-      "sha256": "44d158890b279d0792fdd71c4982c992a68e42ad815b8cbcffc0f46592a97ce5",
-      "visibleHeight": 390
-    },
-    {
-      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__sprite__attack.webp",
-      "source": "ink-bamboo-witch",
-      "pose": "attack",
-      "size": [
-        640,
-        512
+      "sha256": "fe865e8ff0d57a5240a77e545b2749b3bb7ed44c58a26bbf1a6ab0a7b988f0e6",
+      "visibleHeight": 1024,
+      "source_path": "art/boss-style-candidates/20261214/bamboo-princess.png",
+      "source_sha256": "742c7b92da90649a776ab82cbe6f82071630604cfcde1b29c1348a74eaa648f1",
+      "approval": "USER_SELECTED_IDLE_STYLE",
+      "runtime_frame": [
+        32,
+        32,
+        982,
+        1024,
+        523.0,
+        1024
       ],
-      "sha256": "077ba1c39bb51ed5c457e06be7d61878322d9dcc321f40210824b3fe04717b61",
-      "visibleHeight": 345
+      "runtime_visible_height": 220,
+      "motion_status": "idle-only; matching poses pending"
     },
     {
       "path": "assets/img/enemies/night-town-oni/night-town-oni__sprite__idle.webp",

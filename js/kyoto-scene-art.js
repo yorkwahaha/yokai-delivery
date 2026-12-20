@@ -13,12 +13,13 @@ window.KYOTO_SCENE_ART = (() => {
     shooter: ["kyoto-box-bellows", 80]
   };
   const bosses = [
-    { id: "kyoto-taiko-warden", title: "太鼓門將", height: 219 },
-    { id: "kyoto-brocade-puppeteer", title: "錦幡伶", height: 230 },
+    { id: "kyoto-taiko-warden", title: "太鼓門將", height: 146 },
+    { id: "kyoto-brocade-puppeteer", title: "錦幡伶", height: 153 },
     { id: "kyoto-crossroads-boss", title: "十字街鬼將", height: 219, poses: ["idle", "windup", "action"], audioId: "kyoto-taiko-warden" },
-    { id: "kyoto-procession-marshal", title: "百鬼夜行主宰・酒吞", height: 252 }
+    { id: "kyoto-procession-marshal", title: "百鬼夜行主宰・酒吞", height: 168 }
   ];
   const frame = [0, 0, 512, 480, 256];
+  const approvedIdleFrames = {"kyoto-crossroads-boss":[32,32,1024,770,544,742]};
   const images = new Map();
 
   function load() {
@@ -27,13 +28,14 @@ window.KYOTO_SCENE_ART = (() => {
       const image = new Image();
       image.decoding = "async";
       if (height) {
-        image.stageFrame = frame;
+        image.stageFrame = approvedIdleFrames[key.split(":")[0]] || frame;
         image.kyotoHeight = height;
       }
       images.set(key, image);
       image.src = root + path + ".webp";
     }
-    for (const role of roles) request(role, `stages/hyakki-kyoto/${/^(?:perimeter-)?ground/.test(role) ? "tiles" : "scene"}/hyakki-kyoto__${role}`);
+    const buildings = new Set(["grocery","sweets-house","noodle-house","tea-house","three-tier-pagoda","cloth-merchant","market-shrine","rear-townhouses"]);
+    for (const role of roles) request(role, `stages/hyakki-kyoto/${/^(?:perimeter-)?ground/.test(role) ? "tiles" : buildings.has(role) ? "objects" : "scene"}/hyakki-kyoto__${role}`);
     for (let variant = 0; variant < 6; variant++) request(`ground-${variant}`, `stages/hyakki-kyoto/tiles/hyakki-kyoto__ground-${variant}`);
     for (const effect of effects) for (const phase of ["warning", "impact"])
       request(`${effect}:${phase}`, `vfx/enemies/kyoto-${effect}/kyoto-${effect}__${phase}`);
@@ -42,6 +44,7 @@ window.KYOTO_SCENE_ART = (() => {
     const characters = [...Object.values(mobs), ...bosses.map(({id, height, poses}) => [id, height, poses])];
     for (const [id, height, poses] of characters)
       for (const pose of poses || ["idle", "windup", "action"]) {
+        if (pose !== "idle" && approvedIdleFrames[id]) { images.set(`${id}:${pose}`, images.get(`${id}:idle`)); continue; }
         const name = `${id}__sprite__${pose}`;
         if (poses) request(`${id}:${pose}`, name, height, `assets/img/enemies/${id}/`);
         else request(`${id}:${pose}`, `enemies/${id}/${name}`, height);

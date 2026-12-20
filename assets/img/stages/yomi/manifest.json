@@ -1,7 +1,7 @@
 {
   "stage": "yomi",
   "status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-  "asset_count": 60,
+  "asset_count": 56,
   "assets": [
     {
       "path": "assets/img/stages/yomi/scene/yomi__torii.webp",
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/yomi/scene/yomi__palace.webp",
+      "path": "assets/img/stages/yomi/objects/yomi__palace.webp",
       "source": "yomi-props",
       "sha256": "914fa050abc298a6f1d1b86ea15bdb28033832184522cb1f24a0bb07c3b51a33",
       "bytes": 60722,
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/yomi/scene/yomi__pavilion.webp",
+      "path": "assets/img/stages/yomi/objects/yomi__pavilion.webp",
       "source": "yomi-props",
       "sha256": "ec845627805cd5b2c6bc55856a3828e66d3431ea3794c31bdccf58940e26b076",
       "bytes": 46708,
@@ -228,7 +228,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/yomi/scene/yomi__bell-tower.webp",
+      "path": "assets/img/stages/yomi/objects/yomi__bell-tower.webp",
       "source": "yomi-structures-v2",
       "sha256": "ce6ce48b0b34904b66599a0ba159fee2e4033b2b1ffcffd843e070d63be3bfac",
       "bytes": 67520,
@@ -425,44 +425,34 @@
     },
     {
       "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__sprite__idle.webp",
-      "source": "yomi-bosses",
-      "sha256": "aea3743763040082426f15b50de54a00b75815e4c5357a88d20e030d97de2b0d",
-      "bytes": 38592,
-      "width_px": 384,
-      "height_px": 384,
+      "source": "art/boss-style-candidates/20261214/underworld-lantern-warrior.png",
+      "sha256": "5aa6b308b348ff5e2a4e96bf8b3a570f08dc5849429f4ba62e8c44e777d0f8ba",
+      "bytes": 995280,
+      "width_px": 1088,
+      "height_px": 830,
       "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
+      "approval": "USER_SELECTED_IDLE_STYLE",
       "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__sprite__windup.webp",
-      "source": "yomi-bosses",
-      "sha256": "2f84ffdfe9fd6ed8f5354909478a3a29a0c93fd1553b0312c448aabe4ee87fae",
-      "bytes": 39704,
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/yomi-grave-samurai/yomi-grave-samurai__sprite__action.webp",
-      "source": "yomi-bosses",
-      "sha256": "dc238b2bb0b1bb3efce9bab6c07053bfbd8a3b6174dc69c825338fe768b36f2d",
-      "bytes": 47706,
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
+        544.0,
+        798
+      ],
+      "source_path": "art/boss-style-candidates/20261214/underworld-lantern-warrior.png",
+      "source_sha256": "e180f7609f015f6b57477aa1a537aea799a6d841ddc58ecc476c441e22931564",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        766,
+        544.0,
+        766
+      ],
+      "runtime_visible_height": 231,
+      "motion_status": "idle-only; matching poses pending",
+      "alpha_bounds": [
+        32,
+        32,
+        1056,
+        798
       ]
     },
     {
@@ -509,44 +499,34 @@
     },
     {
       "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__sprite__idle.webp",
-      "source": "yomi-bosses",
-      "sha256": "99ff67791bcce890869a08b226a9a7d260c8097f24889bc46e9d64a5c54e2870",
-      "bytes": 29888,
-      "width_px": 384,
-      "height_px": 384,
+      "source": "art/boss-style-candidates/20261214/underworld-final-lord.png",
+      "sha256": "66721bbae36c472ff750b9ef73eb0289120db8d251a3d5b483fb02a14a939e27",
+      "bytes": 1214750,
+      "width_px": 1088,
+      "height_px": 1026,
       "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
+      "approval": "USER_SELECTED_IDLE_STYLE",
       "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__sprite__windup.webp",
-      "source": "yomi-bosses",
-      "sha256": "169e00c36e05db360f5f3c752289b047affb20b8acd845fb359a47d0812bbca3",
-      "bytes": 35132,
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/yomi-word-soul-core/yomi-word-soul-core__sprite__action.webp",
-      "source": "yomi-bosses",
-      "sha256": "197d858df2ab2c0cef87af489a4fba2d4c062725483979ae8e37b0fc55631d84",
-      "bytes": 47078,
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
+        544.0,
+        994
+      ],
+      "source_path": "art/boss-style-candidates/20261214/underworld-final-lord.png",
+      "source_sha256": "9f95942bc3310fec35b30368d26fb53e707ebfad6749130704ddcee804093a06",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        962,
+        544.0,
+        962
+      ],
+      "runtime_visible_height": 276,
+      "motion_status": "idle-only; matching poses pending",
+      "alpha_bounds": [
+        32,
+        32,
+        1056,
+        994
       ]
     },
     {

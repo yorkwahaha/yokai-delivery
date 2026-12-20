@@ -23,7 +23,26 @@ test('19 original designs produce 27 runtime rasters; all 39 selected file hashe
   assert.equal(record.status,'canonical');
   assert.equal(a.status,'USER_SELECTED_RUNTIME');
  }
- for(const a of batch.assets)assert.ok(fs.existsSync(a.source));
+ assert.equal(batch.runtime_manifest,'assets/img/stages/sakura-pass/manifest.json');
+ assert.equal(new Set(batch.assets.map(a=>a.source)).size,19);
+ const haveSources=fs.existsSync('art/stage3-sakura-pass');
+ const outputs=[];
+ for(const design of batch.assets){
+  assert.match(design.source,/^art\/stage3-sakura-pass\/(?:scene|characters(?:\/boss-roster)?)\/[a-z0-9_-]+\.png$/);
+  if(haveSources)assert.ok(fs.existsSync(design.source),design.source);
+  const rows=manifest.assets.filter(a=>a.source===design.source);
+  assert.ok(rows.every(a=>a.id===design.id),design.id);
+  if(['scene','prop'].includes(design.kind)){
+   assert.equal(rows.length,1,design.id);
+   assert.equal(rows[0].path,data.scene[rows[0].role]?.path,design.id);
+  }else{
+   assert.ok(['enemy','boss'].includes(design.kind),design.kind);
+   assert.deepEqual(rows.map(a=>a.role).sort(),['attack','idle'],design.id);
+   for(const a of rows)assert.equal(a.path,data.characters[design.id]?.[a.role]?.path,design.id);
+  }
+  outputs.push(...rows.map(a=>a.path));
+ }
+ assert.equal(new Set(outputs).size,batch.runtime_count);
 });
 test('all character pairs carry bounded crops, shared scale and fixed foot pivot',()=>{
  for(const poses of Object.values(data.characters)){

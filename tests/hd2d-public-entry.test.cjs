@@ -52,6 +52,24 @@ test('rain-port HD-2D Boss Lab accepts only explicit local comparison routes',as
   assert.equal(shouldUseHD2D({hostname:'127.0.0.1',port:'8857',search:base+suffix},gate),false);
  }
 });
+test('V0.8 sakura-pass gate is exact, isolated, and does not enable public HD-2D',async()=>{
+ const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+ const nodes=[{id:'sakura-pass',type:'stage'},{id:'night-town',type:'stage'},{id:'rain-port',type:'stage'}];
+ for(const hostname of ['127.0.0.1','192.168.50.107','school.example'])for(const port of ['8858','8857'])for(const search of ['?dev=1&hd2d=v08','?dev=1&hd2d=v08&stage=sakura-pass','?hd2d=v08','?dev=1&stage=sakura-pass']){
+  const loc={hostname,port,search,pathname:'/'};
+  const enabled=hostname!=='school.example'&&port==='8858'&&search==='?dev=1&hd2d=v08';
+  assert.equal(gate.hd2dLabVersion(loc)==='v08',enabled);
+  assert.equal(shouldUseHD2D(loc,gate),enabled||gate.isPublicHD2D(loc));
+  assert.equal(gate.isPublicHD2D(loc),false);
+  assert.equal(gate.sessionKey(loc)==='yokai-hd2d-v08-sakura-pass-v1',enabled);
+  if(enabled){
+   assert.equal(gate.requestedStage(loc,nodes),'sakura-pass');
+   assert.notEqual(gate.sessionKey(loc),gate.OFFICIAL_KEY);
+  }
+ }
+ assert.equal(shouldUseHD2D({hostname:'school.example',search:'?renderer=hd2d',port:'443',pathname:'/'},gate),true);
+ assert.equal(gate.hd2dLabVersion({hostname:'127.0.0.1',port:'8857',search:'?dev=1&hd2d=v07',pathname:'/'}),'v07');
+});
 function labelRenderer(){
  const vm=require('node:vm'),strokes=[],fills=[],images=[],gradient={addColorStop(){}};
  const canvas=()=>{
@@ -69,6 +87,49 @@ function labelRenderer(){
  env.RENDERER.init(main);
  return {env,main,strokes,fills,images};
 }
+test('sakura HD-2D floor and actors use stage rasters without mirroring signs or props',()=>{
+ const {env}=labelRenderer();
+ const tiles=[];
+ let missing=null;
+ env.SAKURA_ART_STATUS={dirt:'loading'};
+ env.RENDERER.publishSakuraFloor({unsupported(r){missing=r;},tile(){throw new Error('early tile');}},
+  {left:0,top:0,right:600,bottom:600},'ground',[]);
+ assert.equal(missing,null);
+ env.SAKURA_ART_STATUS.dirt='candidate_not_imported';
+ env.RENDERER.publishSakuraFloor({unsupported(r){missing=r;},tile(){throw new Error('missing tile');}},
+  {left:0,top:0,right:600,bottom:600},'ground',[]);
+ assert.equal(missing,'sakura-pass floor missing');
+ env.SAKURA_ART={dirt:{naturalWidth:1254,naturalHeight:1254,src:'dirt.webp'}};
+ env.SAKURA_ART_STATUS.dirt='USER_SELECTED_RUNTIME';
+ env.WORLD={sakuraPathCenter:()=>1350};
+ env.RENDERER.publishSakuraFloor({
+  unsupported(r){throw new Error(r);},
+  tile(key,x,z,size,image,draw,pad){
+   tiles.push({key,x,z,size,pad});
+   draw(env.document.createElement('canvas').getContext('2d'));
+  }
+ },{left:1000,top:0,right:1600,bottom:700},'ground',[]);
+ assert.ok(tiles.length>=1);
+ assert.ok(tiles.every(t=>t.key.startsWith('sakura-floor:')&&t.size===512&&t.pad===12));
+ const sprites=[];
+ const house={naturalWidth:768,naturalHeight:767,sakuraSourceRect:{sx:8,sy:4,sw:700,sh:600}};
+ env.SAKURA_ART.pavilion=house;
+ const sink={shadow(){},sprite(...args){sprites.push(args);}};
+ const placed=env.RENDERER.publishSakuraHouse(sink,{bType:'shrine_pavilion',x:1400,y:400});
+ assert.equal(placed.title,'神社');
+ assert.equal(sprites[0][2],448);
+ assert.equal(sprites[0][6].scaleX,undefined);
+ assert.equal(sprites[0][5].u,8/768);
+ assert.equal(sprites[0][5].dx,-sprites[0][5].dw/2);
+ assert.equal(sprites[0][5].dy,-sprites[0][5].dh);
+ env.SAKURA_ART.torii={naturalWidth:100,naturalHeight:80};
+ env.RENDERER.publishSakuraScenery(sink,{sakuraProp:{kind:'torii',x:10,y:20}},null);
+ assert.equal(sprites.at(-1)[6].scaleX,undefined);
+ env.SAKURA_ART.forestLeft={naturalWidth:100,naturalHeight:120};
+ env.RENDERER.publishSakuraScenery(sink,{forest:{x:1,y:2,role:'forestLeft',width:200,flip:true,lean:0}},null);
+ assert.equal(sprites.at(-1)[6].scaleX,-1);
+ assert.equal(sprites.at(-1)[6].kind,'sakura-forest');
+});
 test('all eight stage house painters share the approved dark outline and cream letters',()=>{
  const {env,strokes,fills}=labelRenderer(),image={naturalWidth:100,naturalHeight:100},r=env.RENDERER;
  env.ART.house_shop=image;env.PORT_ART={fishmonger:image};env.SAKURA_ART={pavilion:image};
@@ -305,6 +366,36 @@ test('route prop art is translucent only when it covers an active answer',()=>{
  r.drawRouteProp(prop,null,null,1,[{x:200,y:500}]);assert.equal(images.at(-1)[0],.16);
  main.ctx.globalAlpha=1;r.drawRouteProp(prop,null,null);assert.equal(images.at(-1)[0],1);
 });
+test('J1 HD panel mounts only in exact DEV labs; public/utm/canvas routes keep it detached',async()=>{
+  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
+  const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
+  const html=fs.readFileSync('index.html','utf8');
+  assert.match(runtime,/const showPanel=portReview\|\|sakuraReview\|\|kyotoReview\|\|snowReview\|\|ferryReview\|\|yomiReview\|\|bambooReview/);
+  assert.match(runtime,/if\(showPanel\)document\.body\.append\(panel\)/);
+  assert.doesNotMatch(runtime,/if\(!publicMode\)document\.body\.append\(panel\)/,
+    'panel must not mount merely because publicMode is false');
+  // Internal configuration stays available on the detached panel in public play.
+  assert.match(runtime,/const mode=panel\.querySelector\('#hd2d-mode'\)/);
+  assert.match(entry,/runtime\.mjs\?v=20261215-public-panel/);
+  assert.match(html,/hd2d-entry\.mjs\?v=20261215-public-panel/);
+  // Public, tracking-parameter and explicit-Canvas routes: no lab version (panel
+  // stays detached in public HD; Canvas routes never even mount the runtime).
+  for(const search of ['','?renderer=hd2d','?utm_source=class','?utm_source=class&renderer=hd2d','?fbclid=share']){
+    const loc={hostname:'school.example',search,port:'443',pathname:'/yokai-delivery/'};
+    assert.equal(gate.hd2dLabVersion(loc),null,search);
+    assert.equal(gate.isPublicHD2D(loc),true,search);
+  }
+  assert.equal(shouldUseHD2D({hostname:'school.example',search:'?renderer=canvas&utm_source=class',port:'443',pathname:'/'},gate),false,
+    'explicit Canvas never mounts HD runtime (hence no panel)');
+  // Exact DEV lab routes are the only ones that mount the visible panel.
+  for(const [port,search,version] of [['8857','?dev=1&hd2d=v07','v07'],['8858','?dev=1&hd2d=v08','v08']]){
+    const loc={hostname:'127.0.0.1',port,search,pathname:'/'};
+    assert.equal(gate.hd2dLabVersion(loc),version);
+    assert.equal(gate.isPublicHD2D(loc),false);
+    assert.equal(shouldUseHD2D(loc,gate),true);
+  }
+});
 test('static pinned Three build has isolated RNG and license, no lab imports',()=>{
   const pkg=require('../package.json'),lock=require('../package-lock.json');
   assert.equal(pkg.dependencies.three,'0.187.0');assert.equal(lock.packages['node_modules/three'].version,'0.187.0');
@@ -341,4 +432,68 @@ test('formal pillar halo cache has 17 bounded phases and retains native impact w
     assert.ok(Math.abs(Math.sin(t*4)-Math.sin(s.sampleTime*4))<=1/16+1e-9);
   }
   assert.equal(bins.size,17);
+});
+test('approved reefs retry transient errors and a stalled load without applying partial or stale art', async () => {
+  const { createReefLoader }=await import('../js/hd2d/reef-loading.mjs');
+  let time=0, count=0, stalled, stalledSignal;
+  const modes=[],applied=[];
+  const complete=['shelf','fault','islets'];
+  const loader=createReefLoader({
+    readApproved(signal){
+      count++;
+      if(count===1)throw new Error('HTTP 503');
+      return complete;
+    },
+    decode:async (files,signal)=>{
+      if(count===2){stalledSignal=signal;return new Promise(resolve=>{stalled=resolve;});}
+      return files;
+    },
+    apply:(images,automatic)=>applied.push([images,automatic]),
+    status:mode=>modes.push(mode),now:()=>time,timeoutMs:10,retryMs:12
+  });
+  await loader.tick();
+  assert.deepEqual(modes,['loading','retrying']);
+  assert.equal(loader.tick(),undefined);
+  time=12;
+  const second=loader.tick();
+  assert.equal(loader.tick(),undefined);
+  await second;
+  assert.equal(stalledSignal.aborted,true);
+  assert.deepEqual(modes,['loading','retrying','loading','failed']);
+  assert.deepEqual(applied,[]);
+  await loader.retry();
+  stalled(['stale','stale','stale']);
+  assert.equal(loader.tick(),undefined);
+  assert.deepEqual(applied,[[complete,true]]);
+  assert.deepEqual(modes,['loading','retrying','loading','failed','loading','ready']);
+});
+
+test('approved reefs recover on their second automatic attempt and a manual set wins over an in-flight load', async () => {
+  const { createReefLoader }=await import('../js/hd2d/reef-loading.mjs');
+  let requests=0;
+  const applied=[],states=[];
+  const loader=createReefLoader({
+    readApproved(){
+      if(++requests===1)return ['incomplete'];
+      return ['shelf','fault','islets'];
+    },
+    decode:async files=>{assert.equal(files.length,3);return files;},
+    apply:(files,automatic)=>applied.push([files,automatic]),
+    status:state=>states.push(state),retryMs:0
+  });
+  await loader.tick();
+  assert.deepEqual(applied,[]);
+  await loader.tick();
+  assert.equal(requests,2);
+  assert.deepEqual(applied,[[['shelf','fault','islets'],true]]);
+  await loader.manual(['incomplete']);
+  assert.equal(states.at(-1),'failed');
+  assert.equal(applied.length,1);
+
+  const approved=loader.retry();
+  const manual=loader.manual(['manual-shelf','manual-fault','manual-islets']);
+  await Promise.all([approved,manual]);
+  assert.deepEqual(applied.at(-1),[['manual-shelf','manual-fault','manual-islets'],false]);
+  assert.equal(applied.length,2);
+  assert.equal(states.at(-1),'ready');
 });

@@ -7,7 +7,7 @@
 ## 唯一規則
 
 - DEV 現役圖片使用 `art/dev-runtime/img/`，其下分類和 `assets/img/` 完全一致：`stages/<id>/scene/`、`tiles/`、`props/`、`enemies/<id>/`、`vfx/enemies/<id>/`。原畫目錄 `art/stageN-ID/` 只保留生成來源／審核資料，不再輸出遊戲使用的 WebP 到該處。第五至八關 loader 與試玩清冊已遷移；前四關既有相容路徑仍須逐一驗證後才移除。
-- 未使用圖片統一封存至 `.cleanup-archive/images/<原始相對路徑>`，記錄 SHA256 及復原位置；不得納入 Git／部署或遊戲 URL。清理前須檢查動態檔名、fallback、清冊、生成工具與測試。過期且無引用的文件可移除。
+- 未使用圖片統一封存至 `.cleanup-archive/images/<原始相對路徑>`，記錄 SHA256 及復原位置；大量歷史 QA 圖片、影片或完整備份可移至專案外 `I:/Projects/_yokai-delivery-archive/<批次>/<原始相對路徑>`，專案內只留清冊索引與必要收據，不重複複製。不得納入 Git／部署或遊戲 URL。清理前須檢查動態檔名、fallback、清冊、生成工具與測試。過期且無引用的文件、可重製測試輸出可移除；現役及歷史測試契約保留。
 - 2026-12-11：已被玩家選定新版取代的舊畫風不得留作載入備援。主角六種 V2 姿勢只保留現役 WebP，待機為核心預載；其餘姿勢未就緒時使用同角色現役姿勢。旅路背景只保留 `overworld_approved_v2.webp`，缺圖時維持原有互動底圖與重試，不再請求舊旅路。勝利／敗北／休息及兩張雙幀旅路地標仍現役；保留 WebP，淘汰原 PNG 備援。現役場景物件／地面 WebP 不回退至舊 PNG。保留舊版本時必須能指出仍有實際用途，不因檔名歷史版本號而一律刪除。
 
 - **正式可執行資產：`assets/img/`、`assets/audio/`；候選／種子／試音／退件／歷史原稿：`art/`。** 已存在的舊路徑因相容保留時，稱為「legacy」，不得因此將它們解釋成新規範。不得因路徑看起來舊就刪除。
@@ -19,6 +19,12 @@
 - 2026-12-10：`assets/img/words` 舊教材圖片已由玩家核准退役，現行八關全部使用 `assets/img/delivery`，第八關複用前七關；不再設舊詞圖 fallback。原圖移至 `.cleanup-archive/images/assets/img/words/`，清冊記錄雜湊，禁止正式引用。`assets/audio/words` 舊教材音檔另依實際引用審核，不在本次清理範圍。主角／Boss 等已有動畫圖片仍按原圖使用，待資產語意審核後才轉新的統一分類。
 
 - 2026-12-10：被動 HUD 唯一現役 B13 `assets/img/ui/b13/passive_*.webp`（9）；御守 B11 `assets/img/ui/charm-passive/b11/`。原始、normalized、warm、B9、washi-v2 與 B7/B9/B10/clean 舊御守合計83張封存；washi-v2 `hud_passive_oil_heal.webp` 仍為續命油錯誤備援，保留。清理歷史測試須驗證現役圖及退役紀錄，不需將舊圖還原到正式路徑。
+
+## 八關一致路徑與清理守門（2026-12-14）
+
+- 八關共用 `docs/STAGE_PATHS.json` 的 `stage_layout_policy` 與每關 `boss_roster_index`、`canonical_buildings`、`current_buildings`。每關本機原稿查找入口固定為 `art/stageN-ID/characters/boss-roster/manifest.json`，列既有來源、SHA256、大小，不另複製原圖；新製 Boss 立繪直接入同層。已將索引內所有現存原稿實體歸位，S4 補入竹林守衛原稿；索引不代表每波王的原稿、完整動畫或玩家核准。
+- 新建築一律放 `assets/img/stages/<id>/objects/` 或 DEV 同構路徑；S1–S8 建築已遷至 `objects/`；S4 DEV 建築縮圖在 `objects/br/`，非建築的 player 縮圖仍為獨立歷史路徑。移檔須同步動態 loader、清冊、service worker、Canvas/HD-2D 和測試，先核對來源與目的 SHA256，通過才移除舊路徑，不以清理之名換圖。
+- 玩家 2026-12-14 明確指定：遊戲截圖、瀏覽器測試截圖及其可重製比較圖預設不封存，完成診斷後直接刪除，留精簡 JSON、測試計數與必要失敗文字證據；僅正在處理的視覺問題可暫存截圖。`lab:autoplay`、`lab:boss-duel` 預設不截圖，特定美術驗收才明確使用 `--screenshots`。舊版美術原稿、素材元件圖、影片母帶及必要來源仍按原路徑與 SHA256 封存，不得混入截圖清理。`.cleanup-archive/20261214-screenshot-purge-receipt.json` 記錄此次刪除（含上輪外部封存的測試截圖）及退役素材復原位置；舊截圖連結可能失效。技能候選包放 `art/skills/<skill-id>/`，禁止在專案根解包長期堆放。
 
 ## 建築與大型物件的 HD-2D 交付契約（2026-12-09）
 
@@ -68,6 +74,12 @@
 **2026-11-01 更新（以上 10/31 數量保留作歷史紀錄）：** 依現行第二關 Runtime Manifest，正式清單包含 **20 張場景圖（含新核准石板 `g_stone_01–04`）與 4 張敵人圖**。重新產生 Registry 與唯一 alias resolver 後，現況為 **151 筆映射、99 筆生效別名、855 個盤點媒體檔**。四張新石板補入相容 alias；不在 Runtime 核准選用清單的 `ground_mud_slab` 不再強制別名改接，原圖及正式副本仍保留。先前已刪除的三張舊 `ground_stone` 路徑從盤點移除，但未再對硬碟作任何刪除。另依使用者指示，以檔案最後修改時間選定的雨港四建物、兩道具最新版，已同步到正式路徑；被取代版保留在 `art/stage2-rain-port/archive/mtime-selection-20261101-six-pairs/`。未經審核的其他 UI 圖仍按原試用狀態盤點，不因同步清冊自動升格。
 
 `js/asset-paths.js` 是**由 Python 腳本生成**的路由表，正式程式的 `js/assets.js` 會在 BGM、SFX、第一關場景、第一關敵人、技能 raster VFX、HUD 的主要載入處使用，沒有匹配時原網址保持不變。音訊無法載入依原遊戲音效後備處理；宅配詞音仍使用 `js/delivery-media.js` 和 Google 日語 TTS 後備。
+
+## 主角影片動畫製程（2026-12-16，M1-A-R3 玩家核准）
+
+- 原生生成解析度基準 1024×768、24 fps、固定鏡位及角色比例；沿用已核准 V2 角色參考圖與 R3 本機 ComfyUI workflow，洋紅色鍵去背並保護白色狐耳、面具、衣紋。相關連續動作優先同一母帶，完整步態、首尾相位、原始時序與透明邊緣皆需真人驗收。不得以放大插值冒稱原生高解析度。
+- 主角首輪 seed 固定 **202612161**；記錄模型、參考圖 SHA256、prompt、seed、解析度、幀數、fps、sampler/scheduler/steps 與 workflow SHA256。固定 seed 是控制變因與重現起點，不保證不同 prompt／尺寸得到相同畫面。需要玩家選擇動作時，僅改 seed 做有界 A/B/C（普通攻擊已授權 202612161／202612162／202612163），其他生成參數固定；選定後記錄該動作自己的核准 seed，不自動覆蓋主角基準。原稿、核准母帶與必要來源證明保留；遊戲輸出解析度、幀數與記憶體預算另驗。
+- R3 來源 `scratch/muse-night-20261214/M1-A-R1-locomotion/R3/`（母帶、workflow、submission、keyed-manifest），尚未接入正式遊戲。走路、衝刺、戰鬥／終局動作仍待逐項驗收。
 
 ## 日後修改的唯一流程
 

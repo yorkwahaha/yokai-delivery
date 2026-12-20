@@ -74,13 +74,14 @@ test('B13 no previous mismatched gray-overlaid panel or old button renderer in t
 });
 test('B13 right-side order labels stay with high contrast ink outline and shadow',()=>{
  const order=segment(ui,'  function drawOrderList(','  // Each live Boss gets');
- assert.match(order,/inkText\(ctx, sealed \? "聽辨貨箱" : o\.word\.zh/);
+ assert.match(order,/inkText\(ctx, sealed \? "密封貨箱" : o\.word\.zh/);
  assert.match(order,/ctx\.shadowBlur\s*=\s*hudShadow\(6\)/);
  assert.match(order,/rgba\(15,9,23,\.92\)/);
 });
-test('B13 real 2/3/4 passive capacity light bar is narrow and softly glowing',()=>{
+test('B13 real three-rank permanent passive capacity light bar is narrow and softly glowing',()=>{
  const passive=segment(ui,'    const passives = [','    const hiddenPassives');
- assert.match(passive,/maxStacks=\{shield:3,dmg:4,rate:4,crit:3,spd:3/);
+ assert.match(passive,/maxStacks=\{dmg:3,rate:3,crit:3,spd:3,dash:3,oil_max:3,mag:3\}/);
+ assert.doesNotMatch(passive,/id: "shield"|id: "oil_heal"/,'consumable oil/shield have no permanent HUD stacks');
  assert.match(passive,/Math\.max\(2\.8,Math\.min\(4\.5,iconSize\*\.065\)\)/,
    'narrow passive stack segments scale with the approved icon, not the outer paper slot');
  assert.match(passive,/255,232,68/);

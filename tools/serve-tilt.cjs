@@ -47,7 +47,8 @@ const extraAudioPaths=[
 const privateHost=hostname=>devGate.isSakuraPlaytest({hostname,search:'?s3play=1'});
 if(host!=='0.0.0.0'&&!privateHost(host))throw new Error('Preview host must be loopback or private IPv4');
 const localHosts=['127.0.0.1','localhost'].map(name=>port===80?name:name+':'+port);
-const boundHost=port===80?host:host+':'+port;
+const hostHeader=host==='::1'?'[::1]':host;
+const boundHost=port===80?hostHeader:hostHeader+':'+port;
 const previewReferrer=(referer,requestHost)=>{
   if(!referer || !URL.canParse(referer))return null;
   const ref=new URL(referer);
@@ -108,9 +109,56 @@ const server=http.createServer((req,res)=>{
   const hostParts=requestHost.split(':');
   const lanHost=host==='0.0.0.0' && hostParts.length<3 &&
     (hostParts[1]||'80')===String(port) && privateHost(hostParts[0]);
-  const localRequest=localHosts.includes(requestHost) && peer==='127.0.0.1';
+  const localRequest=localHosts.includes(requestHost) && peer==='127.0.0.1' ||
+    host==='::1' && peer==='::1' && requestHost===boundHost;
   const boundRequest=host!=='0.0.0.0' && requestHost===boundHost;
   if(!localRequest&&!boundRequest&&!lanHost)return res.writeHead(403).end('Forbidden');
+  // Perf reports auto-return from iPad/desktop runs into scratch/perf-reports.
+  // Private-peer + host checks above already passed; cap size, require JSON.
+  if(req.method==='POST'&&req.url.startsWith('/__perf-report')){
+    // Server-side DEV gate: only the perf panel page (same-origin referer
+    // carrying perf=1) may upload; private-peer/host checks already passed.
+    const ref=previewReferrer(req.headers.referer,requestHost);
+    if(!ref||ref.searchParams.get('perf')!=='1')
+      return res.writeHead(403).end('DEV perf entry required');
+    const chunks=[];let size=0;
+    req.on('data',chunk=>{size+=chunk.length;if(size>8*1024*1024){res.writeHead(413).end('Too large');req.destroy();}else chunks.push(chunk);});
+    req.on('end',()=>{
+      let label='report';
+      try{label=new URL(req.url,'http://localhost').searchParams.get('label')||label;}catch{}
+      label=label.replace(/[^a-zA-Z0-9_-]/g,'').slice(0,48)||'report';
+      const body=Buffer.concat(chunks);
+      try{JSON.parse(body.toString('utf8'));}catch{return res.writeHead(400).end('Bad JSON');}
+      const dir=path.join(root,'scratch','perf-reports');
+      fs.mkdirSync(dir,{recursive:true});
+      const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+      // Atomic no-overwrite: wx flag + sequence suffix on collision.
+      let file=null;
+      for(let n=0;n<100&&!file;n++){
+        const candidate=path.join(dir,stamp+'-'+label+(n?'-'+n:'')+'.json');
+        try{fs.writeFileSync(candidate,body,{flag:'wx'});file=candidate;}
+        catch(err){if(err.code!=='EEXIST')return res.writeHead(500).end('Write failed');}
+      }
+      if(!file)return res.writeHead(409).end('Name collision');
+      // Capacity control (project 5GB hard cap): keep newest 50 reports
+      // and at most 64MiB total, pruning oldest first.
+      try{
+        const rows=fs.readdirSync(dir).filter(name=>name.endsWith('.json'))
+          .map(name=>{const st=fs.statSync(path.join(dir,name));
+            return {name,mtime:st.mtimeMs,size:st.size};})
+          .sort((a,b)=>b.mtime-a.mtime);
+        let total=rows.reduce((sum,row)=>sum+row.size,0);
+        for(const row of rows.slice(50)){fs.unlinkSync(path.join(dir,row.name));total-=row.size;}
+        for(let i=Math.min(50,rows.length)-1;i>=0&&total>64*1024*1024;i--){
+          if(rows[i].name===path.basename(file))continue;
+          fs.unlinkSync(path.join(dir,rows[i].name));total-=rows[i].size;
+        }
+      }catch{}
+      res.writeHead(200,{'content-type':'application/json'})
+        .end(JSON.stringify({ok:true,file:path.basename(file)}));
+    });
+    return;
+  }
   if(req.method!=='GET'&&req.method!=='HEAD')return res.writeHead(405).end('Method not allowed');
   let url;
   try { url=new URL(req.url,'http://localhost'); }
@@ -246,7 +294,75 @@ const server=http.createServer((req,res)=>{
   const harborTsunamiArt=harborPreview && /^\/art\/dev-runtime\/img\/vfx\/enemies\/ikari-umibozu\/ikari-umibozu__(?:four-way-tsunami|tsunami-loop-(?:grok|agy))\.webp$/.test(name);
   const harborMotion=harborPreview && /^\/art\/dev-runtime\/img\/enemies\/ikari-umibozu\/(?:motion-manifest\.json|ikari-umibozu__(?:idle|walk|sweep|slam|charge|tsunami|chase|pillars|tidal-fan|tide|submerge|stalk|emerge|hurt|exhausted|death)__(?:grok|agy)\.webp)$/.test(name);
   const harborFinisherArt=harborPreview && name==='/art/dev-runtime/img/stages/rain-port/scene/rain-port__finisher.webp';
-  const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch||harborTsunamiArt||harborMotion||harborFinisherArt
+  const sakuraTrial=ref && devGate.sakuraBossTrial(ref);
+  const sakuraPreview=port===8858 && !!ref && devGate.hd2dLabVersion(ref)==='v08' &&
+    (sakuraTrial!=='c2' && sakuraTrial!=='c3a' || localRequest);
+  const sakuraB3R2Art=sakuraPreview && (
+    /^\/art\/dev-runtime\/img\/enemies\/(sakura-tengu|night-sakura-princess|ancient-sakura-guardian)\/\1__sprite__(?:idle|attack)\.webp$/.test(name) ||
+    /^\/art\/dev-runtime\/img\/stages\/sakura-pass\/props\/sakura-pass__petal__f0[1-4]\.webp$/.test(name)
+  );
+  const guardianMotion=/^\/art\/dev-runtime\/img\/enemies\/ancient-sakura-guardian\/(?:motion-manifest\.json|ancient-sakura-guardian__motion__(?:idle|walk|root-burst|root-spread|wood-slam)\.webp)$/.test(name);
+  if(guardianMotion && !(localRequest && ref && devGate.sakuraGuardianMotion(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const princessMotion=/^\/art\/dev-runtime\/img\/enemies\/night-sakura-princess\/(?:motion-manifest\.json|night-sakura-princess__motion__(?:idle|drift|fan|blink)\.webp)$/.test(name);
+  if(princessMotion && !(localRequest && ref && devGate.sakuraPrincessMotion(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const tenguMotion=/^\/art\/dev-runtime\/img\/enemies\/sakura-tengu\/(?:motion-manifest\.json|sakura-tengu__motion__(?:idle|chase|fan)\.webp)$/.test(name);
+  if(tenguMotion && !(localRequest && ref && devGate.sakuraTenguMotion(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const tideCrabMotionArt=/^\/art\/dev-runtime\/img\/enemies\/tide-crab\/(?:motion-manifest\.json|tide-crab__(?:idle|walk|tidalFan|tidalFan-reverse|rainVortex|tide|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse)\d\d\.webp)$/.test(name);
+  if(tideCrabMotionArt && !(localRequest && ref && devGate.tideCrabMotion(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const shipwreckPrincessMotionArt=/^\/art\/dev-runtime\/img\/enemies\/shipwreck-princess\/(?:motion-manifest\.json|shipwreck-princess__(?:idle|walk|tidalFan|tidalFan-reverse|rainVortex|tide|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(shipwreckPrincessMotionArt && !(localRequest && ref && devGate.shipwreckPrincessMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  // A17 slice40 cropped sub-rects: separate exact opt-in — loopback DEV
+  // referer must carry BOTH rainCrop=1 and the per-boss motion gate.
+  // Without it (incl. public mode) these paths are never served; the
+  // original full-frame files above keep their existing gate unchanged.
+  const tideCrabCroppedArt=/^\/art\/dev-runtime\/img\/enemies\/tide-crab\/cropped\/(?:motion-cropped-manifest\.json|tide-crab__(?:idle|walk|tidalFan|tidalFan-reverse|rainVortex|tide|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse)\d\d\.webp)$/.test(name);
+  if(tideCrabCroppedArt && !(localRequest && ref && devGate.rainCropMotion?.(ref) && devGate.tideCrabMotion(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const shipwreckPrincessCroppedArt=/^\/art\/dev-runtime\/img\/enemies\/shipwreck-princess\/cropped\/(?:motion-cropped-manifest\.json|shipwreck-princess__(?:idle|walk|tidalFan|tidalFan-reverse|rainVortex|tide|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(shipwreckPrincessCroppedArt && !(localRequest && ref && devGate.rainCropMotion?.(ref) && devGate.shipwreckPrincessMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const bambooBoarMotionArt=/^\/art\/dev-runtime\/img\/enemies\/bamboo-boar\/(?:motion-manifest\.json|bamboo-boar__(?:idle|walk|bambooCut|bambooShoots|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(bambooBoarMotionArt && !(localRequest && ref && devGate.bambooBoarMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const inkBambooWitchMotionArt=/^\/art\/dev-runtime\/img\/enemies\/ink-bamboo-witch\/(?:motion-manifest\.json|ink-bamboo-witch__(?:idle|walk|bambooCut|bambooShoots|basicSlash|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp|(?:bambooCut|bambooShoots|basicSlash|idle|walk|hurt|death)\/ink-bamboo-witch__(?:idle|walk|bambooCut|bambooShoots|basicSlash|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(inkBambooWitchMotionArt && !(localRequest && ref && devGate.inkBambooWitchMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const kyotoCrossroadsMotionArt=/^\/art\/dev-runtime\/img\/enemies\/kyoto-crossroads-boss\/(?:motion-manifest\.json|kyoto-crossroads-boss__(?:idle|walk|crossing|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp|(?:crossing|idle|walk|hurt|death)\/kyoto-crossroads-boss__(?:idle|walk|crossing|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(kyotoCrossroadsMotionArt && !(localRequest && ref && devGate.kyotoCrossroadsMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const snowBearMotionArt=/^\/art\/dev-runtime\/img\/enemies\/snow-mountain-lion\/(?:motion-manifest\.json|snow-mountain-lion__(?:idle|walk|blizzardClaws|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp|(?:blizzardClaws|idle|walk|hurt|death)\/snow-mountain-lion__(?:idle|walk|blizzardClaws|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(snowBearMotionArt && !(localRequest && ref && devGate.snowBearMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const ferryLionMotionArt=/^\/art\/dev-runtime\/img\/enemies\/ferry-shore-lion\/(?:motion-manifest\.json|ferry-shore-lion__(?:idle|walk|soulSplash|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp|(?:soulSplash|idle|walk|hurt|death)\/ferry-shore-lion__(?:idle|walk|soulSplash|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(ferryLionMotionArt && !(localRequest && ref && devGate.ferryLionMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const yomiLanternMotionArt=/^\/art\/dev-runtime\/img\/enemies\/yomi-grave-samurai\/(?:motion-manifest\.json|yomi-grave-samurai__(?:idle|walk|heavySlash|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp|(?:heavySlash|idle|walk|hurt|death)\/yomi-grave-samurai__(?:idle|walk|heavySlash|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(yomiLanternMotionArt && !(localRequest && ref && devGate.yomiLanternMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  const yomiFinalLordMotionArt=/^\/art\/dev-runtime\/img\/enemies\/yomi-word-soul-core\/(?:motion-manifest\.json|yomi-word-soul-core__(?:idle|walk|eclipse|basicSwipe|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp|(?:eclipse|basicSwipe|idle|walk|hurt|death)\/yomi-word-soul-core__(?:idle|walk|eclipse|basicSwipe|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse|neutral)\d\d\.webp)$/.test(name);
+  if(yomiFinalLordMotionArt && !(localRequest && ref && devGate.yomiFinalLordMotion?.(ref)))
+    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  // S4 V0.9-AB DEV candidate art: only with the exact s4ab DEV referer
+  // (Canvas ?s4ab=1 or HD-2D ?hd2d=s4ab on 8860); never public.
+  const bambooABPreview=localRequest && !!ref && devGate.isBambooAB?.(ref);
+  const bambooABArt=bambooABPreview && (
+    /^\/art\/dev-runtime\/img\/stages\/bamboo-maze\/(?:tiles|props|scene|objects)\/bamboo-maze__[a-z0-9-]+\.webp$/.test(name) ||
+    name==='/art/dev-runtime/img/stages/bamboo-maze/manifest-s4ab.json');
+  // S4 V0.9-BR/C/D/E downscaled buildings + manifest: only the exact s4br
+  // DEV referer (Canvas ?s4br=1 or HD-2D ?hd2d=s4br on 8860); never public.
+  const bambooBrArt=localRequest && !!ref && devGate.isBambooBRCDE?.(ref) && (
+    /^\/art\/dev-runtime\/img\/stages\/bamboo-maze\/(?:objects\/br|scene-br)\/bamboo-maze__[a-z0-9-]+\.webp$/.test(name) ||
+    name==='/art/dev-runtime/img/stages/bamboo-maze/manifest-s4br.json');
+  // R4 B12 omamori candidate: only the six DEV-gated cards, only from the
+  // exact ?dev=1&omamori=b12 loopback referer; never public.
+  const omamoriB12Art=localRequest && !!ref && devGate.omamoriB12?.(ref) &&
+    /^\/art\/dev-runtime\/img\/ui\/charm-passive\/b12\/omamori_(?:power|step|gather|cadence|reach|guard)\.webp$/.test(name);
+  const publicPath=name==='/index.html'||name==='/service-worker.js'||!!cueMatch||harborTsunamiArt||harborMotion||harborFinisherArt||sakuraB3R2Art||guardianMotion||princessMotion||tenguMotion||tideCrabMotionArt||shipwreckPrincessMotionArt||tideCrabCroppedArt||shipwreckPrincessCroppedArt||bambooBoarMotionArt||inkBambooWitchMotionArt||kyotoCrossroadsMotionArt||snowBearMotionArt||ferryLionMotionArt||yomiLanternMotionArt||yomiFinalLordMotionArt||bambooABArt||bambooBrArt||omamoriB12Art
     || /^\/(?:js|assets|art\/(?:stage2-rain-port\/scene|fusion\/candidates|delivery-icons))\//.test(name)
     || metaAudio || c3aMedia || oniRecoveryArt || stageTrial || devStageArtPaths.has(name) || review || phaseFReview || oniHudReview
     || lateReview || expansionReview || localAudioReview || fontReview || devFont || repairAsset || combatReview || stageAudioPaths.has(name);
@@ -272,8 +388,9 @@ const server=http.createServer((req,res)=>{
 });
 server.on('error',e=>{console.error(e.message);process.exitCode=1;});
 server.listen(port,host,()=>{
-  console.log('YOKAI_LOCAL_PREVIEW_READY http://'+host+':'+port+'/');
-  console.log('0.60 + 20% Y spacing: http://'+host+':'+port+'/');
-  console.log('0.60 without spacing: http://'+host+':'+port+'/?tilt=0.6&spacing=1');
-  console.log('Original 2D: http://'+host+':'+port+'/?tilt=1');
+  const url='http://'+boundHost+'/';
+  console.log('YOKAI_LOCAL_PREVIEW_READY '+url);
+  console.log('0.60 + 20% Y spacing: '+url);
+  console.log('0.60 without spacing: '+url+'?tilt=0.6&spacing=1');
+  console.log('Original 2D: '+url+'?tilt=1');
 });

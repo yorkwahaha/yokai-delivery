@@ -98,7 +98,7 @@ test('京都場景與半 Q 敵人在試玩載入，戰鬥姿勢對齊同一腳�
   env.KYOTO_SCENE_ART.load();
   env.KYOTO_SCENE_ART.load();
   const manifest = JSON.parse(fs.readFileSync('assets/img/stages/hyakki-kyoto/manifest.json', 'utf8'));
-  assert.equal(loaded.length, 69);
+  assert.equal(loaded.length, 67); // accepted spider uses one idle instead of three legacy poses
   assert.equal(loaded.length, manifest.asset_count);
   assert.deepEqual(new Set(loaded),new Set(manifest.assets.map(item=>item.path)));
   for(const item of manifest.assets)assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(item.path)).digest('hex'),item.sha256);
@@ -131,8 +131,10 @@ test('京都場景與半 Q 敵人在試玩載入，戰鬥姿勢對齊同一腳�
       ? { hazard: { phase: 'active' } } : { attackT: .2 }]]) {
       RENDERER.drawMonster({ ...enemy, ...pose }, { x: 241, y: 200 }, 0);
       const [img, , , , , , dy, , dh] = drawn.at(-1);
-      assert.ok(img.path.endsWith(`${id}__sprite__${role}.webp`));
-      assert.equal(dy + dh, foot);
+      const spider=id==='crossroads-boss';
+      assert.ok(img.path.endsWith(`${id}__sprite__${spider ? 'idle' : role}.webp`));
+      if(spider) assert.ok(Math.abs(dy+dh-foot-8)<.2, 'approved ground sink');
+      else assert.equal(dy + dh, foot);
     }
   }
   const { KYOTO_SCENE_ART } = env;

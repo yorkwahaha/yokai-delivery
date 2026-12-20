@@ -59,6 +59,7 @@ const FIXTURE = `window.fixture = {
   failCount: () => failed,
   setState: next => { state=next; ended=false; },
   setOil: value => { oil=value; },
+  setShield: value => { b.shield=value; },
   setInvulnerability: value => { P.inv=value; },
   setElapsed: value => { elapsed=value; },
   // Read-only probes for stateful combat/frame contracts; injected into the
@@ -378,7 +379,9 @@ const FIXTURE = `window.fixture = {
   forcePostCapForTest: () => {
     // Test-only saturated build; no changes to production passive limits.
     for(const id of Object.keys(WL))WL[id]=['katana','boom','fire','needle'].includes(id)?5:0;
-    Object.assign(b,{shieldPicks:3,oilRegen:.12,heals:3,dmgUp:4,rate:4,crit:3,spd:3,dash:3,mag:3});
+    // New spec: seven permanent passives capped at 3; oil/shield consumables
+    // saturated by effect state (full shield store), not by pick counts.
+    Object.assign(b,{shield:6,shieldPicks:0,oilRegen:.18,heals:0,dmgUp:3,rate:3,crit:3,spd:3,dash:3,mag:3});
     buildMutations=Object.keys(MUTATION_CONFIG);
     buildDuos=Object.keys(DUO_CONFIG);
     buildRevision++;
@@ -387,9 +390,14 @@ const FIXTURE = `window.fixture = {
   lateDraftForTest: {
     caps: () => PASSIVE_MAX_STACKS,
     passiveTiersLeft: ids => {
-      const fields = {shield:"shieldPicks",dmg:"dmgUp",oil_heal:"heals"};
+      const fields = {dmg:"dmgUp"};
       for (const id of ids) {
-        if (id === "oil_max") b.oilRegen = .06;
+        // Consumables have no permanent stacks: shield headroom is storage
+        // room for one more pick; oil_heal eligibility is effect-based
+        // (lantern/enemies), so it sets no count here.
+        if (id === "shield") b.shield = 4;
+        else if (id === "oil_heal") {}
+        else if (id === "oil_max") b.oilRegen = .06;
         else b[fields[id] || id] = PASSIVE_MAX_STACKS[id]-1;
       }
     },

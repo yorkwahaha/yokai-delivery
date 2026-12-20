@@ -103,7 +103,7 @@ function boot() {
   return { env, requests, drawn };
 }
 
-test('本機首領繪出各自的待機、攻擊圖，腳底與共用結界對齊', () => {
+test('本機首領繪出核准待機圖，未重畫者保留獨立攻擊圖，腳底與結界對齊', () => {
   const { env, requests, drawn } = boot();
   env.location.hostname = 'localhost';
   for (const name of ['dev-mode','boss-roster-trial']) vm.runInContext(read(name),env);
@@ -116,20 +116,25 @@ test('本機首領繪出各自的待機、攻擊圖，腳底與共用結界對�
       const trialBoss=roster.wave(stage,index);
       if(!trialBoss.height)continue;
       tested.add(trialBoss.id);
-      for(const pose of ['idle','attack']){
+      const approved = ['tide-crab','shipwreck-princess','bamboo-boar','ink-bamboo-witch'].includes(trialBoss.id);
+      const idleMeta=JSON.parse(fs.readFileSync('assets/img/enemies/boss-roster-trial-manifest.json')).assets.find(row=>row.path===`assets/img/enemies/${trialBoss.id}/${trialBoss.id}__sprite__idle.webp`);
+      for(const pose of approved ? ['idle'] : ['idle','attack']){
         const url=`assets/img/enemies/${trialBoss.id}/${trialBoss.id}__sprite__${pose}.webp`;
         const image=requests.find(i=>i.src===url);
         assert.ok(image,url);
         assert.equal(fs.readFileSync(url).subarray(8,12).toString(),'WEBP');
-        image.naturalWidth=640; image.naturalHeight=512;
+        [image.naturalWidth,image.naturalHeight]=approved ? idleMeta.size : [640,512];
       }
+      if(approved) assert.ok(!requests.some(i=>i.src===`assets/img/enemies/${trialBoss.id}/${trialBoss.id}__sprite__attack.webp`));
       const enemy={type:'boss',x:0,y:0,umibozu:stage==='rain-port',shield:true,trialBoss};
       env.RENDERER.drawMonster(enemy,{x:1},0);
       assert.match(drawn.at(-1)[0].src,/__sprite__idle\.webp$/);
-      assert.deepEqual(drawn.at(-1).slice(1,5),[0,0,640,480]);
-      assert.equal(drawn.at(-1)[6]+drawn.at(-1)[8],44);
+      assert.deepEqual(drawn.at(-1).slice(1,5),approved ? idleMeta.runtime_frame.slice(0,4) : [0,0,640,480]);
+      assert.ok(Math.abs(drawn.at(-1)[6]+drawn.at(-1)[8]-44)<1e-7);
+      const idle=drawn.at(-1)[0];
       env.RENDERER.drawMonster({...enemy,shield:false,hazard:{phase:'telegraph'}},{x:1},0);
-      assert.match(drawn.at(-1)[0].src,/__sprite__attack\.webp$/);
+      if(approved) assert.equal(drawn.at(-1)[0],idle);
+      else assert.match(drawn.at(-1)[0].src,/__sprite__attack\.webp$/);
     }
   }
   assert.equal(tested.size,8);

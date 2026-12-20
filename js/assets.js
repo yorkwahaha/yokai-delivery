@@ -2790,8 +2790,51 @@ const SAKURA_SCENE_ASSETS = Object.freeze(Object.fromEntries(
 ));
 const sakuraSceneRequested = new Set();
 const sakuraCharacterRequested = new Set();
+const sakuraNativeBossArt = new Map();
+const sakuraPetals = new Map();
+// Player-selected hand-painted raster candidates; v08 DEV trial only.
+const sakuraPetalVariants = Object.freeze(["01", "02", "03", "04"]);
+window.sakuraNativeBossImage = key => sakuraNativeBossArt.get(key);
+let sakuraPetalImages;
+window.sakuraRasterPetals = () => sakuraPetalImages;
+
+function loadSakuraB3R2Image(path, onload) {
+  const img = new Image();
+  img.decoding = "async";
+  img.onload = () => onload(img);
+  img.src = `art/dev-runtime/img/${path}?v=20261212-v08-b3r2`;
+}
+
+function refreshSakuraB3R2Art() {
+  if (window.DEV_MODE?.hd2dLabVersion?.(window.location) !== "v08") return;
+  for (const id of new Set(window.SAKURA_ART_DATA?.bossWaves?.map(wave => wave.id))) {
+    for (const [pose, data] of Object.entries(window.SAKURA_ART_DATA.characters[id])) {
+      const key = `v08:${data.key}`;
+      if (sakuraCharacterRequested.has(key)) continue;
+      sakuraCharacterRequested.add(key);
+      loadSakuraB3R2Image(`enemies/${id}/${id}__sprite__${pose}.webp`, img => {
+        img.sakuraFrame = data.frame;
+        img.sakuraBaseHeight = data.baseHeight;
+        img.sakuraNativeFrame = [2, 2, img.naturalWidth - 4, img.naturalHeight - 4];
+        sakuraNativeBossArt.set(data.key, img);
+      });
+    }
+  }
+  for (const variant of sakuraPetalVariants) {
+    const name = `sakura-pass__petal__f${variant}.webp`;
+    if (sakuraSceneRequested.has(name)) continue;
+    sakuraSceneRequested.add(name);
+    loadSakuraB3R2Image(`stages/sakura-pass/props/${name}`, img => {
+      sakuraPetals.set(variant,img);
+      const ready = sakuraPetalVariants.map(id=>sakuraPetals.get(id)).filter(Boolean);
+      if (ready.length >= 2) sakuraPetalImages = ready;
+    });
+  }
+}
+
 window.refreshSakuraCharacters = () => {
   if (typeof Image !== "function" || !window.isSakuraCandidateEnabled()) return;
+  refreshSakuraB3R2Art();
   for (const poses of Object.values(window.SAKURA_ART_DATA?.characters || {})) {
     for (const data of Object.values(poses)) {
       if (sakuraCharacterRequested.has(data.key)) continue;

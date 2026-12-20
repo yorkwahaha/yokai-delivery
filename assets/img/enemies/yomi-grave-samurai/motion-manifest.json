@@ -1,0 +1,510 @@
+{
+  "boss": "yomi-grave-samurai",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 231,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "idle": {
+      "master_sha256": "79c049e06111a8dba115eddc322d9250fe507f2cc702beb98ac3d15ea584392c",
+      "seed": 2026407920,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "yomi-grave-samurai__idle__loop00.webp",
+          "sha256": "df74600a7ac00756ccc8afe46154fbfc458d86bc0581ae036f4437538dfef3c2",
+          "bytes": 218324,
+          "alpha_bbox": [
+            145,
+            182,
+            626,
+            539
+          ],
+          "bottom_y": 539,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 40,
+          "t": 1.667,
+          "file": "yomi-grave-samurai__idle__loop01.webp",
+          "sha256": "3bdb54b8e51fb11e3d286013fcdb0ac61f46e8c00fc8c231a53919c5bc00c976",
+          "bytes": 211990,
+          "alpha_bbox": [
+            145,
+            181,
+            621,
+            538
+          ],
+          "bottom_y": 538,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "yomi-grave-samurai__idle__loop02.webp",
+          "sha256": "d59112c9ae49c1d5ffe4d65df7ac72677c41532e4c972c7b8bc747659102f0af",
+          "bytes": 219002,
+          "alpha_bbox": [
+            142,
+            183,
+            630,
+            544
+          ],
+          "bottom_y": 544,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 92,
+          "t": 3.833,
+          "file": "yomi-grave-samurai__idle__loop03.webp",
+          "sha256": "59710252989e66b89d653f4757c669af787ef48eb6417d315184cf6e034e8f91",
+          "bytes": 217834,
+          "alpha_bbox": [
+            145,
+            182,
+            625,
+            539
+          ],
+          "bottom_y": 539,
+          "touches_edge": false
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "db2095d74a4b828d864d8ba202c0c6a9da04c31b2f85285b6027debfbea73988",
+      "seed": 2026415839,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "yomi-grave-samurai__walk__loop00.webp",
+          "sha256": "25cf40410b0e0b6b2d62fea87c0f0aae4a226c28f426ca7a43a5795b75c4d1f3",
+          "bytes": 215182,
+          "alpha_bbox": [
+            148,
+            179,
+            626,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "yomi-grave-samurai__walk__loop01.webp",
+          "sha256": "98df1b53b7f1498ff61b811d9df8a66422ec93edb660ba6cf27680f3e5ba90a5",
+          "bytes": 200564,
+          "alpha_bbox": [
+            134,
+            183,
+            606,
+            538
+          ],
+          "bottom_y": 538,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "yomi-grave-samurai__walk__loop02.webp",
+          "sha256": "2c213b96ef59fd123115e75fbd8feeab2d538aa15743908b87eacf3222460dd6",
+          "bytes": 210410,
+          "alpha_bbox": [
+            131,
+            163,
+            609,
+            538
+          ],
+          "bottom_y": 538,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "yomi-grave-samurai__walk__loop03.webp",
+          "sha256": "1fc8fdfbcd2e9fe6c8390924af8b7b775e2a52f02811e91f06d9065f09d70857",
+          "bytes": 219816,
+          "alpha_bbox": [
+            148,
+            174,
+            630,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "file": "yomi-grave-samurai__walk__loop04.webp",
+          "sha256": "e9839020459b71c27606932fa30a24afa0bd2d3847a38a7f11c177a468f92e1b",
+          "bytes": 198296,
+          "alpha_bbox": [
+            134,
+            177,
+            606,
+            539
+          ],
+          "bottom_y": 539,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 102,
+          "t": 4.25,
+          "file": "yomi-grave-samurai__walk__loop05.webp",
+          "sha256": "28f45ede0c134c0aef47190b324522ac7c48775eb924f87cf8373c8243e22f4a",
+          "bytes": 208546,
+          "alpha_bbox": [
+            130,
+            162,
+            611,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        }
+      ]
+    },
+    "heavySlash": {
+      "master_sha256": "a7ac791318eeed0bf3d59f3e38c59729894654bcc99e2a2b19b2885d5152f240",
+      "seed": 2026400001,
+      "frames": [
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "yomi-grave-samurai__heavySlash__windup00.webp",
+          "sha256": "52eb85bf3f9637e370fd6a5deb4455b2b470e7a7759c8506d224c4a7ab31d1e8",
+          "bytes": 208766,
+          "alpha_bbox": [
+            139,
+            163,
+            613,
+            541
+          ],
+          "bottom_y": 541,
+          "touches_edge": false,
+          "source": "heavySlash-repick frame24 from same master (heavySlash-scan)"
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 36,
+          "t": 1.5,
+          "file": "yomi-grave-samurai__heavySlash__windup01.webp",
+          "sha256": "912c74f7502f8cfdd69bbb770a445eeaa9d4c70bbed6c977f675039d7d44b45a",
+          "bytes": 220360,
+          "alpha_bbox": [
+            93,
+            49,
+            537,
+            538
+          ],
+          "bottom_y": 538,
+          "touches_edge": false,
+          "source": "heavySlash-repick frame36 from same master (heavySlash-scan)"
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "yomi-grave-samurai__heavySlash__windup02.webp",
+          "sha256": "af74f76f5c4387cdd0a4db63f1e4bdd5228b88837a2b00812f48a28f4dbdeea4",
+          "bytes": 212352,
+          "alpha_bbox": [
+            104,
+            91,
+            537,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false,
+          "source": "A18 slice46 repick frame51 from same master (heavySlash-scan scan051), replacing rejected glassy frame52; same full 768x576 canvas, bottom_y 537 unchanged"
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 58,
+          "t": 2.417,
+          "file": "yomi-grave-samurai__heavySlash__active00.webp",
+          "sha256": "2367c02843426ce134988b1a57a6e22fc269a6228a6cc4ff9e370ea291047c11",
+          "bytes": 174240,
+          "alpha_bbox": [
+            172,
+            189,
+            704,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false,
+          "source": "heavySlash-repick frame58 from same master (heavySlash-scanfine)"
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 66,
+          "t": 2.75,
+          "file": "yomi-grave-samurai__heavySlash__active01.webp",
+          "sha256": "eba4ee589d93d9e35b2cbae875791546aec5fc33b9140c2d81a086e312cf5e0c",
+          "bytes": 176510,
+          "alpha_bbox": [
+            169,
+            214,
+            708,
+            545
+          ],
+          "bottom_y": 545,
+          "touches_edge": false,
+          "source": "heavySlash-repick frame66 from same master (heavySlash-scan)"
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 81,
+          "t": 3.375,
+          "file": "yomi-grave-samurai__heavySlash__active02.webp",
+          "sha256": "e3091bd0d1a05ce97a6ee38cea0fa8eef7d1c7c17eb18ab147afb4573bb76f04",
+          "bytes": 188820,
+          "alpha_bbox": [
+            177,
+            221,
+            709,
+            546
+          ],
+          "bottom_y": 546,
+          "touches_edge": false,
+          "source": "heavySlash-repick frame81 from same master (heavySlash-scan)"
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 92,
+          "t": 3.833,
+          "file": "yomi-grave-samurai__heavySlash__recovery00.webp",
+          "sha256": "48a09a47210eb97371e2b545360514c5c38ac50a38c4836ba5352d3584d8c1f5",
+          "bytes": 189414,
+          "alpha_bbox": [
+            178,
+            220,
+            709,
+            546
+          ],
+          "bottom_y": 546,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 117,
+          "t": 4.875,
+          "file": "yomi-grave-samurai__heavySlash__recovery01.webp",
+          "sha256": "13464c175c500819a066a0bfb86dc714010e357ba6c854058dd9db5d2bef0e6c",
+          "bytes": 213726,
+          "alpha_bbox": [
+            144,
+            180,
+            620,
+            539
+          ],
+          "bottom_y": 539,
+          "touches_edge": false
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "6c28219441d96d83a869eb8e922a76b5976fc78673fb0e5ab51cb6a6c6a13bf1",
+      "seed": 2026423758,
+      "frames": [
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "yomi-grave-samurai__hurt__hurt00.webp",
+          "sha256": "7a36c974d9e3b5dca5081fdb63f38b45980ec1e0af0f4d569d6cb501787b9eeb",
+          "bytes": 212618,
+          "alpha_bbox": [
+            81,
+            165,
+            654,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "yomi-grave-samurai__hurt__hurt01.webp",
+          "sha256": "6fe55745648d148bb2ba7244f4c9cbe3cd0b57f078c7f89a96dd478a5a6d3185",
+          "bytes": 222210,
+          "alpha_bbox": [
+            81,
+            175,
+            624,
+            543
+          ],
+          "bottom_y": 543,
+          "touches_edge": false
+        }
+      ]
+    },
+    "death": {
+      "master_sha256": "fb7d5243a94b22540b31dd2739c7958918e587a1a4048ae97b8f576028d2baeb",
+      "seed": 2026431677,
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "yomi-grave-samurai__death__collapse00.webp",
+          "sha256": "58a4d470db10a2fed2b7d5b1848f6fd3c11294da1616d03281e2cad7bcbcff91",
+          "bytes": 206592,
+          "alpha_bbox": [
+            147,
+            188,
+            627,
+            540
+          ],
+          "bottom_y": 540,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "yomi-grave-samurai__death__collapse01.webp",
+          "sha256": "498aa99dd3db387492e30c6995739d1344429676f2bbc2b23201642d9e122dbb",
+          "bytes": 206476,
+          "alpha_bbox": [
+            151,
+            199,
+            638,
+            541
+          ],
+          "bottom_y": 541,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "yomi-grave-samurai__death__collapse02.webp",
+          "sha256": "ecb9f150a32e1c9d700a3cd32bbb6f55d2c4560a2565cf0559cc41ab537a96d2",
+          "bytes": 177976,
+          "alpha_bbox": [
+            164,
+            256,
+            693,
+            542
+          ],
+          "bottom_y": 542,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 3,
+          "frame": 92,
+          "t": 3.833,
+          "file": "yomi-grave-samurai__death__collapse03.webp",
+          "sha256": "36866b6a6bc925c5d558a1e0030a1710286dead31dcf6f6a4c466a9693342fd0",
+          "bytes": 156690,
+          "alpha_bbox": [
+            165,
+            248,
+            731,
+            546
+          ],
+          "bottom_y": 546,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 4,
+          "frame": 116,
+          "t": 4.833,
+          "file": "yomi-grave-samurai__death__collapse04.webp",
+          "sha256": "a7be60a9a9f662fd070dcc6ac6b6b79cc10b72582988f957b6c36f4c2e0ddbfc",
+          "bytes": 160002,
+          "alpha_bbox": [
+            165,
+            248,
+            731,
+            546
+          ],
+          "bottom_y": 546,
+          "touches_edge": false
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "excluded_frames": [
+    {
+      "clip": "heavySlash",
+      "file": "heavySlash__neutral00 (frame8)",
+      "reason": "staged neutral not in loader plan (idle covers neutral)"
+    },
+    {
+      "clip": "heavySlash",
+      "file": "extract windup00 frame21 / windup01 frame34 / windup02 frame51 / active00 frame50",
+      "reason": "superseded by repick frames 24/36/51 (lift -> raised-overhead peak -> raised hold; slot 2 was frame52 in A11, replaced by frame51 in A18 slice46 as glassy) and active 58/66/81 (impact arrival -> pressed -> pressed hold) from same master; frame50/51 active picks still showed the raised windup pose. Originals retained in scratch frames/heavySlash/"
+    },
+    {
+      "clip": "heavySlash",
+      "file": "windup02 former pick frame52 (A11 scanfine052) — REJECTED by A18 slice46",
+      "reason": "Player-reported glassy/smeared staff/hat/body artifact matched to this exact staged frame: raw master f52 already shows melted lantern/staff top, patterned ghosting on hat/robe (close-up verified slice46); f53-54 are worse. Replaced in same windup slot by clean frame51 (last crisp raised-overhead hold before transition; scan051, same master/canvas/bottom_y 537). Rejected webp + prior manifest retained as reversible evidence in A18 46-inspect/rejected/. A15 slice33 prep cropped windup02 derived from f52 is likewise superseded/rejected and must never be wired with stale offsets; regenerate from f51 if crop wiring is ever authorized (lantern has no cropped adapter wired today). No clean mid-swing frame exists in A11 or A12 slow masters (reaffirmed slice46)"
+    },
+    {
+      "clip": "heavySlash",
+      "file": "scan frames 53/54/55/56/57",
+      "reason": "EXCLUDED smeared/ghosted transition frames between raised peak (f52) and pressed arrival (f58): f54/f55 heavy motion ghosting, f53/f56/f57 patterned ghosting on robe/staff lanterns. Retained in frames/heavySlash-scanfine/ as evidence; not staged. Player flag: active00 (f58) is impact-arrival pressed pose, no clean mid-swing frame exists in this master"
+    },
+    {
+      "clip": "hurt",
+      "file": "hurtV1-free extract neutral00 frame8 / recovery00 frame66",
+      "reason": "staged neutral / recovery not in loader plan (hurt phase only); retained in scratch"
+    }
+  ],
+  "notes": "Frames from A11 slice12 local H3 clips (see scratch receipts). heavySlash windup/active re-picked from the same master (coarse scan receipts/heavySlash-scan.json + fine scan receipts/heavySlash-scanfine.json; frames 24/36/51 windup, 58/66/81 active) because extract active00 (f50) still showed the raised pose and scan f52-57 are smeared/glassy transitions (f52 formerly staged as windup02, rejected and replaced by f51 in A18 slice46 after player report + raw-master close-up: f44-51 crisp, f52 first ghost frame, f53-54 catastrophic, f58 crisp pressed arrival). Recovery keeps extract frames 92/117. Full 768x576 canvas preserved; no per-frame resize; bottom_y alignment only at one global scale (231/358); wide hat, prayer beads, medallion, staff and both hanging lanterns stay attached. Agent-review flags for player: no clean mid-swing active frame in A11 master or A12 slow candidate (f58 impact-arrival pose used; f53-57 transition frames intentionally not staged); walk steps are subtle in-place bobs; death collapse03/04 near-identical slumped holds with darkened lanterns. Player review pending.",
+  "frame_count": 25,
+  "total_bytes": 5046716,
+  "loader_plan_frames": 25,
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/yomi-grave-samurai/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

@@ -74,6 +74,32 @@ window.SKILLFX = (() => {
     artFx.push({key,max:life,life,...o});
   }
   function pushRankedArt(id,rank,legacyKey,o={}) { pushArt(rankedKey(id,rank,legacyKey),o); }
+  const softBarrierCache = new WeakMap();
+  function softBarrierArt(img) {
+    if (!img?.naturalWidth || !img?.naturalHeight) return img;
+    if (softBarrierCache.has(img)) return softBarrierCache.get(img);
+    if (typeof document === "undefined" || !document.createElement) return img;
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext("2d");
+    if (!g) return img;
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const cx = c.width * 0.5, cy = c.height * 0.5, R = Math.min(cx, cy);
+    const mask = g.createRadialGradient(cx, cy, 0, cx, cy, R);
+    mask.addColorStop(0.00, "rgba(0,0,0,0.74)");
+    mask.addColorStop(0.36, "rgba(0,0,0,0.70)");
+    mask.addColorStop(0.46, "rgba(0,0,0,0.34)");
+    mask.addColorStop(0.56, "rgba(0,0,0,0)");
+    mask.addColorStop(1.00, "rgba(0,0,0,0)");
+    g.save();
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = mask;
+    g.fillRect(0, 0, c.width, c.height);
+    g.restore();
+    softBarrierCache.set(img, c);
+    return c;
+  }
   function drawBarrierRaster(ctx,p,fade) {
     const image = window.barrierCoreArt?.(p.rank) || art(p.key);
     if (!image) return false;
@@ -85,21 +111,63 @@ window.SKILLFX = (() => {
     const size = p.r*2.18*tier.scale*(0.67+ease*0.33)*pulse;
     const intensity = tier.alpha*ease*fade;
     const angle = motion() ? progress*0.11 : 0;
-    return drawImageArt(ctx,image,{x:p.x,y:p.y,w:size,ang:angle,a:intensity});
+    const soft = window.__ACTIVE_STAGE === "night-town" &&
+      window.DEV_MODE?.isBatchBCandidate?.(window.location, "night-town") === true;
+    const paintImg = soft ? softBarrierArt(image) : image;
+    const h = image.naturalWidth > 0 ? size * image.naturalHeight / image.naturalWidth : size;
+    return drawImageArt(ctx,paintImg,{x:p.x,y:p.y,w:size,h,ang:angle,a:intensity});
   }
   const OFUDA_PROJECTILE_SCALE = Object.freeze([.92,.96,1,1.04,1.08]);
-  function drawOfudaProjectile(ctx,rank,p) {
-    const image = window.ofudaRasterArt?.("main");
-    if (!image) return false;
-    const t = p.age ?? (p.spin||0)/16;
-    const alpha = Math.max(0,Math.min(1,t/.09,(p.life??.3)/.18))*(p.exitAlpha??1);
-    const sway = motion() ? Math.sin(t*5.5)*.085 : 0;
-    // The caller's VIEWPORT.upright() anchors this floating paper above the floor.
-    return drawImageArt(ctx,image,{x:p.x,y:p.y-22,
-      w:104*OFUDA_PROJECTILE_SCALE[rank-1],ang:sway,
-      sx:motion()?1+Math.sin(t*7)*.025:1,a:alpha});
+  function ofudaProjectileSpec(level,p) {
+    const image=window.ofudaRasterArt?.("main");
+    if(!image?.naturalWidth||!image.naturalHeight)return null;
+    const rank=tierOf(level),t=p.age??(p.spin||0)/16,m=motion();
+    const w=104*OFUDA_PROJECTILE_SCALE[rank-1];
+    return {image,x:p.x,y:p.y-22,w,h:w*image.naturalHeight/image.naturalWidth,
+      ang:m?Math.sin(t*5.5)*.085:0,sx:m?1+Math.sin(t*7)*.025:1,
+      a:Math.max(0,Math.min(1,t/.09,(p.life??.3)/.18))*(p.exitAlpha??1)};
   }
-  function drawOfudaImpact(ctx,p) {
+  // Cache the existing five solid spark/smoke colors as one tiny texture.
+  // Only secondary motion uses this atlas; all authored burst art is unchanged.
+  const debrisColors=["#ffe8a4","#ff9c44","#f4562f","#b9a99d","#82766f"];
+  let debrisAtlas;
+  function ofudaDebrisAtlas(){
+    if(debrisAtlas)return debrisAtlas;
+    const c=document.createElement("canvas");c.width=320;c.height=64;
+    const g=c.getContext("2d");if(!g)return null;
+    for(let i=0;i<debrisColors.length;i++){
+      g.fillStyle=debrisColors[i];g.beginPath();g.arc(i*64+32,32,30,0,Math.PI*2);g.fill();
+    }
+    return debrisAtlas=c;
+  }
+  function ofudaDebrisParticles(fx){
+    const t=1-fx.life/fx.maxLife,fade=Math.max(0,1-t),rows=[];
+    for(let i=0;i<17;i++){
+      const a=i*2.3999632+.38,jump=fx.radius*(.12+(i%5)*.06)*t*1.8;
+      const radius=Math.max(.25,(2.3+i%4*.8)*fade);
+      rows.push({x:fx.x+Math.cos(a)*jump,y:fx.y+Math.sin(a)*jump*.58-60*4*t*(1-t),
+        rx:radius,ry:radius,angle:0,color:i%3,alpha:fade*(i%3===0?.94:.72)});
+    }
+    for(let i=0;i<5;i++){
+      const a=(i+.2)*6.283/5;
+      rows.push({x:fx.x+Math.cos(a)*fx.radius*.30*t,y:fx.y+Math.sin(a)*fx.radius*.20*t-32*t,
+        rx:10+22*t,ry:6+14*t,angle:a,color:i%2?4:3,alpha:.23*fade});
+    }
+    return rows;
+  }
+  function drawOfudaDebris(ctx,fx){
+    ctx.save();
+    for(const p of ofudaDebrisParticles(fx)){
+      ctx.globalAlpha=p.alpha;ctx.fillStyle=debrisColors[p.color];
+      ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,p.angle,0,6.283);ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawOfudaProjectile(ctx,rank,p) {
+    const spec=ofudaProjectileSpec(rank,p);
+    return spec?drawImageArt(ctx,spec.image,spec):false;
+  }
+  function drawOfudaImpact(ctx,p,emit) {
     const image = window.ofudaRasterArt?.(p.ofudaImpact);
     if (!image) return false;
     const age = Math.max(0,p.max-p.life),max = p.ofudaImpact==="max";
@@ -144,14 +212,16 @@ window.SKILLFX = (() => {
     }
     const anchorX = p.x;
     const anchorY = p.y;
-    const paint = () => drawImageArt(ctx, image, {
+    const data = {
       x: anchorX + jitterX,
       y: anchorY - (max ? 40 : 28) + jitterY,
       w: width,
       ang: ang,
       // The smaller Lv5 burst peaks at 97% opacity; entrance/fade remains.
       a: alphaEmerge * fade * (max ? 0.97 : 1)
-    });
+    };
+    if (emit) return emit(image, data);
+    const paint = () => drawImageArt(ctx, image, data);
     if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx,p.x,p.y,paint);
     else paint();
     return true;
@@ -220,7 +290,11 @@ window.SKILLFX = (() => {
       if (!!p.ground!==ground || p.delay>0) return;
       const radius=Math.max(64,p.r||0,(p.w||p.scale||0)*.5);
       if (p.thunderRaster && drawThunderRaster(null,p,(image,data)=>{present.thunder(p,image,data);return true;})) return;
+      if (p.ofudaImpact && present.ofuda && drawOfudaImpact(null,p,(image,data)=>{present.ofuda(p,image,data);return true;})) return;
       if(p.barrierRaster && (window.barrierCoreArt?.(p.rank) || art(p.key))) {
+        present.images(p,target=>drawEntry(p,target));return;
+      }
+      if(!p.onmyo && !p.ofudaImpact && !p.thunderRaster && !p.barrierRaster && art(p.key)) {
         present.images(p,target=>drawEntry(p,target));return;
       }
       present.raster(p,radius,target=>drawEntry(p,target));
@@ -263,7 +337,7 @@ window.SKILLFX = (() => {
   function play(id,event,level,params={}) {
     const rank=tierOf(level),fn=skills[id]?.[event];if(!fn)return;
     if (event==="cast" || event==="hit" || event==="strike" || event==="swing") window.HD2D_V04R?.skill(id,event,rank);
-    window.PORT_PERF?.skill?.(id);
+    window.PORT_PERF?.skill?.(id,event);
     if(id==='boom'&&event==='trail'&&window.ofudaRasterArt?.('main')){
       if(Math.random()<.4) emit('spark','#dfbba1',{x:params.x,y:params.y,
         life:.12,s0:4,s1:1,a:.36,vy:-12});
@@ -947,6 +1021,6 @@ window.SKILLFX = (() => {
     }
   }
   function reset() { burning.length=0;artFx.length=0; }
-  return {SQ,tier:tierOf,pick:(level,...values)=>values[Math.min(tierOf(level)-1,values.length-1)],define,play,paint,needleSprite,drawArtFx,drawBarrierRaster,update,reset,
+  return {SQ,tier:tierOf,pick:(level,...values)=>values[Math.min(tierOf(level)-1,values.length-1)],define,play,paint,needleSprite,ofudaProjectileSpec,ofudaDebrisAtlas,ofudaDebrisParticles,drawOfudaDebris,drawArtFx,drawBarrierRaster,softBarrierArt,update,reset,
     stats:()=>({artFx:artFx.length,burning:burning.length}), has:id=>!!skills[id]};
 })();

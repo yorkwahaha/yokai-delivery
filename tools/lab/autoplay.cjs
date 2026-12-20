@@ -8,13 +8,42 @@ const { parseArgs } = require("node:util");
 const { chromium } = require("playwright");
 const startPreview = require("./preview.cjs");
 const { createPolicy, presets } = require("./autoplay-policy.cjs");
-const { createV2, createV11 } = require("./autoplay-v2.cjs");
+const { createV2, createV2Gems, createV11 } = require("./autoplay-v2.cjs");
 const { createA6 } = require("./autoplay-a6.cjs");
 const { createBatchState, runKey, checkpoints: batchCheckpoints } = require("./batch-state.cjs");
 const stages = require("../../docs/STAGE_PATHS.json").stages.map(stage => stage.id);
 const replaySources = ["index.html", "js/game.js", "js/config.js", "js/world.js", "js/stage-route-layouts.js",
-  "js/game-combat-math.js", "js/game-skill-expansion.js", "docs/ASSET_INVENTORY.json",
+  "js/game-combat-math.js", "js/game-skill-expansion.js", "js/game-delivery-rules.js", "docs/ASSET_INVENTORY.json",
   "tools/lab/autoplay-policy.cjs", "tools/lab/autoplay-v2.cjs", "tools/lab/autoplay-a6.cjs", "tools/lab/autoplay.cjs"];
+
+// B-phase lab-only response overlays. Production js/config.js stays untouched.
+const portHpExperiments = {
+  "v1-port-core-b1": [900, .8666666666666667], // 3:00 93.3%, 4:00 86.7%
+  "v1-port-core-b2": [800, .85] // 3:00 92.5%, 4:00 85%
+};
+function portHpExperimentSource(source, variant) {
+  const [slope, floor] = portHpExperiments[variant];
+  const original = /if \(t <= 240\) return 1 - \(t - 120\) \/ 1200;\r?\n    if \(t <= 360\) return \.9;\r?\n    return Math\.min\(\.95, \.9 \+ \(t - 360\) \/ 2400\);/g;
+  if ([...source.matchAll(original)].length !== 1) throw new Error("Rain-port HP overlay source mismatch");
+  return source.replace(original, () => [
+    "if (t <= 240) return 1 - (t - 120) / " + slope + ";",
+    "    if (t <= 360) return " + floor + ";",
+    "    return Math.min(.95, " + floor + " + (t - 360) * (.95 - " + floor + ") / 120);"
+  ].join("\n"));
+}
+
+// D-phase: only rain-port Normal wave 4 HP; keep the game source on disk unchanged.
+const portFinalBossExperiments = {
+  "v1-port-core-d0": 1,
+  "v1-port-core-d1": 1.25,
+  "v1-port-core-d2": 1.5
+};
+function portFinalBossExperimentSource(source, variant) {
+  const original = "const harborNormalBossHps = [300, 650, 900, 1400];";
+  if (source.split(original).length !== 2) throw new Error("Rain-port final boss overlay source mismatch");
+  const hp = Math.round(1400 * portFinalBossExperiments[variant]);
+  return source.replace(original, "const harborNormalBossHps = [300, 650, 900, " + hp + "];");
+}
 
 const options = {
   stage: { type: "string", default: "1" },
@@ -26,9 +55,11 @@ const options = {
   config: { type: "string" },
   headed: { type: "boolean" },
   smoke: { type: "boolean" },
+  "boss-mechanics": { type: "boolean" },
   ordered: { type: "boolean" },
   resume: { type: "boolean" },
   quiet: { type: "boolean" },
+  screenshots: { type: "boolean" },
   "timeout-seconds": { type: "string" },
   "game-seconds": { type: "string" },
   out: { type: "string" },
@@ -94,10 +125,10 @@ function planRun(args) {
   if (requested.some(stage => !stages.includes(stage)) || new Set(requested).size !== requested.length) throw new Error("Invalid or duplicate --stage");
   const seed = integer(args.seed, "seed", 0, 0xffffffff);
   const runs = integer(args.runs, "runs", 1, 100);
-  const groups = { both: ["v1","v2"], a5: ["v1","v1.1"], "a6-kyoto": ["v1","v1-range","v1-retreat","v1-build"],
+  const groups = { "v072-d-boss": ["v1-port-core-d0","v1-port-core-d1","v1-port-core-d2"], "v072-b-hp": ["v1-port-core","v1-port-core-b1","v1-port-core-b2"], "v072-strategies": ["v1","v2","v1-port-core"], both: ["v1","v2"], a5: ["v1","v1.1"], "a6-kyoto": ["v1","v1-range","v1-retreat","v1-build"],
     "a6-core": ["v1","v1-retreat","v1-build","v1-core"], "a6-kyoto-recheck": ["v1","v1-retreat","v1-build"], "a6-ferry": ["v1","v1-gems"] };
   const variants = Object.hasOwn(groups, args.variant) ? groups[args.variant] : [args.variant];
-  if (variants.some(v => !["v1","v1.1","v2","v1-range","v1-retreat","v1-build","v1-gems","v1-core"].includes(v))) throw new Error("Invalid --variant");
+  if (variants.some(v => !["v1","v1.1","v2","v2-gems","v1-range","v1-retreat","v1-build","v1-gems","v1-core","v1-port-core",...Object.keys(portHpExperiments),...Object.keys(portFinalBossExperiments)].includes(v))) throw new Error("Invalid --variant");
   // Interleave stages for a partial batch to cover the full stage panel.
   return Array.from({ length: runs }, (_, index) =>
     requested.flatMap(stage => variants.map(variant => ({ stage, seed: (seed + index) >>> 0, index, variant, paired: variants.length > 1 })))).flat();
@@ -140,16 +171,40 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
   const errors = [], operations = [], checkpoints = [], images = [];
   const problems = new Set();
   const trackError = error => problems.add(String(error).slice(0, 1500));
-  const policy = task.variant.startsWith("v1-") ? createA6(task.seed, config, task.variant) :
-    { v1: createPolicy, "v1.1": createV11, v2: createV2 }[task.variant](task.seed, config);
+  const hpVariant = Object.hasOwn(portHpExperiments, task.variant);
+  const hpSource = hpVariant ? portHpExperimentSource(await fs.readFile("js/config.js", "utf8"), task.variant) : null;
+  const bossVariant = Object.hasOwn(portFinalBossExperiments, task.variant);
+  const bossSource = bossVariant ? portFinalBossExperimentSource(await fs.readFile("js/game.js", "utf8"), task.variant) : null;
+  let bossOverlayServed = 0;
+  if ((hpVariant || bossVariant) && task.stage !== "rain-port") throw new Error("Rain-port HP experiment requires stage 2");
+  const policy = task.variant.startsWith("v1-") ? createA6(task.seed, config, hpVariant || bossVariant ? "v1-port-core" : task.variant) :
+    { v1: createPolicy, "v1.1": createV11, v2: createV2, "v2-gems": createV2Gems }[task.variant](task.seed, config);
   let page, snapshot, outcome = "error", cause = null, perf = null, keys = [], tail = [];
   let lastClock = null, clockChange = 0, dashes = 0, dashObserved = false, startPoint = null, displacement = 0, lastStatus = 0;
+  let firstLv5 = null, exploration = null;
   let progress = null;
   const lateWindow = [], pace = [], diagnosis = [], growth = [];
+  const bossMechanicsEvidence = args["boss-mechanics"] ? {
+    requested: true, gateInPage: null, labGateInPage: null, modules: null,
+    hazardKindsSeen: [], candidateHazardsSeen: 0, candidateKindsAsserted: false,
+    candidateVerified: false, finalBossSeen: false, finalBossHazardsSeen: 0,
+    candidateCasts: 0, candidateContacts: 0, candidateOilHits: 0,
+    shieldBlocked: 0, invulnerableBlocked: 0, blockedNoDamage: 0, oilDamage: 0,
+    labSeen: null
+  } : null;
+  const bossMechanicsAllowedKinds = {
+    "sakura-pass": ["tenguSweep", "tenguCombo", "tenguPhantom", "tenguStorm", "tenguDash"],
+    "bamboo-maze": ["bambooDemonDraft"],
+    "hyakki-kyoto": ["shutenDraft"],
+    "snow-temple": ["snowTemple"],
+    "spirit-ferry": ["ferrySweep", "ferryGuide", "ferryRise", "ferryLantern", "ferryPull", "ferryCrossing"],
+    "yomi": ["yomiCore"]
+  };
   let lastTrace = -Infinity, lastDetail = -Infinity;
   const start = performance.now();
   const wall = () => rounded((performance.now() - start) / 1000);
   async function screenshot(event) {
+    if (!args.screenshots) return;
     try {
       const file = event + ".png";
       await page.screenshot({ path: path.join(dir, file), timeout: 5000 });
@@ -174,6 +229,12 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     await context.addInitScript(browserSetup, task.seed);
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
+      if (url.origin === origin && hpSource !== null && url.pathname === "/js/config.js")
+        return route.fulfill({ contentType: "application/javascript; charset=utf-8", body: hpSource });
+      if (url.origin === origin && bossSource !== null && url.pathname === "/js/game.js") {
+        bossOverlayServed++;
+        return route.fulfill({ contentType: "application/javascript; charset=utf-8", body: bossSource });
+      }
       if (url.origin === origin) return route.continue();
       if (url.hostname === "fonts.googleapis.com") return route.fulfill({ contentType: "text/css", body: "" });
       return route.abort("blockedbyclient");
@@ -186,8 +247,22 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
       const { errorText } = request.failure() || {};
       if (request.url().startsWith(origin) && errorText !== "net::ERR_ABORTED") trackError(errorText + " " + request.url());
     });
-    await page.goto(origin + "/?dev=1&deliveryTrial=1&autoplay=1&stage=" + task.stage, { waitUntil: "domcontentloaded" });
+    await page.goto(origin + "/?dev=1&deliveryTrial=1&autoplay=1&stage=" + task.stage +
+      (args["boss-mechanics"] ? "&bossMechanics=1" : ""), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!window.YOKAI_AUTOPLAY, { timeout: 15_000 });
+    if (bossMechanicsEvidence) {
+      const probe = await page.evaluate(() => ({
+        gate: window.DEV_MODE?.bossMechanicsEnabled?.(location) === true,
+        modules: window.BOSS_MECHANICS?.modulesLoaded?.() || null,
+        labGate: window.BOSS_MECHANICS_LAB?.gate === true
+      }));
+      bossMechanicsEvidence.gateInPage = probe.gate;
+      bossMechanicsEvidence.modules = probe.modules;
+      bossMechanicsEvidence.labGateInPage = probe.labGate;
+      if (!probe.gate || !probe.labGate || !probe.modules || !Object.values(probe.modules).every(Boolean))
+        throw new Error("boss-mechanics gate/modules not active in page");
+    }
+    if (bossVariant && bossOverlayServed !== 1) throw new Error("Expected exactly one final-boss overlay response");
     const picker = page.locator("#dev-stage-picker");
     await picker.getByRole("button", { name: "開發選關" }).click();
     await picker.getByRole("combobox").selectOption(task.stage);
@@ -201,6 +276,37 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
       snapshot = await sample();
       if (!snapshot?.standardRun || snapshot.stage !== task.stage) throw new Error("Expected isolated standard run for " + task.stage);
       const { state, player, elapsed, stats } = snapshot;
+      if (bossMechanicsEvidence) {
+        if (Array.isArray(snapshot.enemies) && snapshot.enemies.some(e => e.type === "boss" && e.final))
+          bossMechanicsEvidence.finalBossSeen = true;
+        if (Array.isArray(snapshot.hazards)) {
+          for (const hz of snapshot.hazards) {
+            // Verification is by final-boss ownership: a shipped (non-
+            // candidate) hazard from the final boss while the gate is on
+            // is a routing failure, never a pass. Short samples that never
+            // reach the final boss simply leave the flags false.
+            if (hz.final) {
+              bossMechanicsEvidence.finalBossHazardsSeen++;
+              if (!hz.candidate)
+                throw new Error("final boss hazard without candidate mark while boss-mechanics on: " + hz.kind + " (" + task.stage + ")");
+            }
+            if (!hz.candidate) continue;
+            bossMechanicsEvidence.candidateHazardsSeen++;
+            if (!bossMechanicsEvidence.hazardKindsSeen.includes(hz.kind)) bossMechanicsEvidence.hazardKindsSeen.push(hz.kind);
+            if (!bossMechanicsAllowedKinds[task.stage]?.includes(hz.kind)) {
+              bossMechanicsEvidence.candidateKindsAsserted = false;
+              throw new Error("non-candidate hazard kind while boss-mechanics on: " + hz.kind + " (" + task.stage + ")");
+            }
+            bossMechanicsEvidence.candidateKindsAsserted = true;
+          }
+        }
+      }
+      if (firstLv5 === null && Object.values(snapshot.weaponLevels).some(rank => rank >= 5)) firstLv5 = rounded(elapsed);
+      if (player && Number.isFinite(player.x) && Number.isFinite(player.y)) {
+        if (!exploration) exploration = {minX:player.x,maxX:player.x,minY:player.y,maxY:player.y};
+        exploration.minX = Math.min(exploration.minX,player.x); exploration.maxX = Math.max(exploration.maxX,player.x);
+        exploration.minY = Math.min(exploration.minY,player.y); exploration.maxY = Math.max(exploration.maxY,player.y);
+      }
       if (stats.gems && elapsed >= (growth.at(-1)?.elapsed ?? -1) + 1) {
         growth.push({ elapsed, oil: snapshot.oil, gemsXP: stats.gems.xp, hits: stats.hitCount, skills: stats.skills });
       }
@@ -330,6 +436,27 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     const heap = await session.send("Runtime.getHeapUsage").catch(() => null);
     await session.detach();
     perf = summarizePerf(await page.evaluate(() => window.__autoplayPerf), heap);
+    if (bossMechanicsEvidence) {
+      bossMechanicsEvidence.labSeen = await page.evaluate(() => window.BOSS_MECHANICS_LAB?.seen?.() ?? null).catch(() => null);
+      const rows = Array.isArray(bossMechanicsEvidence.labSeen) ? bossMechanicsEvidence.labSeen : [];
+      const sum = field => rows.reduce((total, row) => total + (Number(row?.[field]) || 0), 0);
+      bossMechanicsEvidence.candidateCasts = sum("casts");
+      bossMechanicsEvidence.candidateContacts = sum("contacts");
+      bossMechanicsEvidence.candidateOilHits = sum("hits");
+      bossMechanicsEvidence.shieldBlocked = sum("shieldBlocked");
+      bossMechanicsEvidence.invulnerableBlocked = sum("invulnerableBlocked");
+      bossMechanicsEvidence.blockedNoDamage = sum("blockedNoDamage");
+      bossMechanicsEvidence.oilDamage = sum("oilDamage");
+      const kindsAllowed = rows.every(row => bossMechanicsAllowedKinds[task.stage]?.includes(row.kind));
+      // Verified only by an actual candidate cast event (lab seen), with
+      // every observed kind inside the stage whitelist. Never having
+      // reached the final boss leaves both flags false, honestly.
+      bossMechanicsEvidence.candidateVerified = bossMechanicsEvidence.candidateCasts > 0 && kindsAllowed;
+      if (bossMechanicsEvidence.candidateVerified) bossMechanicsEvidence.candidateKindsAsserted = true;
+      if (!kindsAllowed) bossMechanicsEvidence.candidateKindsAsserted = false;
+      if (bossMechanicsEvidence.finalBossSeen && bossMechanicsEvidence.candidateCasts === 0)
+        bossMechanicsEvidence.candidateKindsAsserted = false;
+    }
   } catch (error) {
     errors.push(error.stack || error.message);
     outcome = "error";
@@ -351,10 +478,12 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     deliveryDistance: stats?.deliveryRoutes?.reduce((sum, row) => sum + row.distance, 0),
     bossQuizAccuracy: bossAttempts ? stats.answers.boss.correct / bossAttempts : null,
     strategy: args.strategy, benchmark: args.sampleGameSeconds || null,
-    stats, perf, errors: [...problems, ...errors], images, displacement, dashCommands: dashes, dashObserved, checkpoints, tail,
+    ...(bossVariant ? { finalBossHpMultiplier: portFinalBossExperiments[task.variant], finalBossBaseHp: Math.round(1400 * portFinalBossExperiments[task.variant]), bossOverlayServed } : {}),
+    ...(bossMechanicsEvidence ? { bossMechanics: bossMechanicsEvidence } : {}),
+    stats, perf, errors: [...problems, ...errors], images, displacement, firstLv5, exploration, dashCommands: dashes, dashObserved, checkpoints, tail,
     last30: lateWindow.filter(row => row.elapsed >= (snapshot?.elapsed ?? 0) - 30.01), pace, diagnosis, growth,
     artifacts: path.basename(dir) };
-  await fs.writeFile(path.join(dir, "inputs.json"), JSON.stringify({ seed: task.seed, stage: task.stage, variant: task.variant, config, sources, operations }));
+  await fs.writeFile(path.join(dir, "inputs.json"), JSON.stringify({ seed: task.seed, stage: task.stage, variant: task.variant, config, sources, operations, bossMechanics: !!args["boss-mechanics"] }));
   await fs.writeFile(path.join(dir, "result.tmp"), JSON.stringify(result, null, 2));
   await fs.rename(path.join(dir, "result.tmp"), path.join(dir, "result.json"));
   if (!args.quiet || outcome === "error") console.log(task.stage + "/" + task.seed + " " + outcome + " game=" + Math.round(snapshot?.elapsed ?? 0) +
@@ -365,8 +494,8 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
 async function main() {
   const { values: args } = parseArgs({ options });
   if (args.help) {
-    console.log("npm run lab:autoplay -- [--stage 1|all|2,3] [--seed 1201] [--runs 1] [--jobs 1] [--variant v1|v1.1|v2|both|a5] [--strategy beginner|normal|expert] [--config FILE] [--headed] [--smoke] [--ordered] [--game-seconds N] [--timeout-seconds 1080] [--quiet] [--out PATH] [--resume]");
-    console.log("A6 variants: v1-gems, v1-range, v1-retreat, v1-build, v1-core. Paired groups: a6-ferry, a6-kyoto, a6-core.");
+    console.log("npm run lab:autoplay -- [--stage 1|all|2,3] [--seed 1201] [--runs 1] [--jobs 1] [--variant v1|v1.1|v2|v2-gems|both|a5] [--strategy beginner|normal|expert] [--config FILE] [--headed] [--smoke] [--boss-mechanics] [--ordered] [--game-seconds N] [--timeout-seconds 1080] [--quiet] [--screenshots] [--out PATH] [--resume]");
+    console.log("A6 variants: v1-gems, v1-range, v1-retreat, v1-build, v1-core. Rain-port: v1-port-core. Paired groups: a6-ferry, a6-kyoto, a6-core, v072-strategies, v072-b-hp, v072-d-boss. v2-gems: LAB-only V2 with a boss-present short gem detour (pre-Lv5, healthy oil); V1/V2 unchanged.");
     return;
   }
   if (!Object.hasOwn(presets, args.strategy)) throw new Error("Unknown strategy " + args.strategy);
@@ -388,7 +517,7 @@ async function main() {
   }
   const sources = Object.fromEntries(await Promise.all(replaySources.map(async file =>
     [file, createHash("sha256").update(await fs.readFile(file)).digest("hex")])));
-  const plan = { tasks, strategy: args.strategy, config, headed: !!args.headed, smoke: !!args.smoke,
+  const plan = { tasks, strategy: args.strategy, config, headed: !!args.headed, smoke: !!args.smoke, bossMechanics: !!args["boss-mechanics"],
     sampleGameSeconds: args.sampleGameSeconds ?? null, maxSeconds, sources, port,
     chrome: process.env.YOKAI_LAB_CHROME ?? null };
   if (!args.resume) await batchCheckpoints(output, plan, false);
@@ -457,8 +586,10 @@ async function main() {
   await fs.writeFile(path.join(output, "summary.json"), JSON.stringify({ schema: 2, mode: args.headed ? "headed" : "headless",
     browserVersion, jobs, planned: tasks.length, reused: done.size, wallSeconds: rounded((performance.now() - startedAt) / 1000),
     sampleGameSeconds: args.sampleGameSeconds || null, variant: args.variant, smoke: !!args.smoke, strategy: args.strategy, config, sources, totals, byStage,
-    runs: results.map(({ stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, stats, errors, artifacts, perf }) => ({
-      stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, bosses: stats?.bosses, errors: errors.length, artifacts, perf
+    runs: results.map(({ stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, stats, errors, artifacts, perf, bossMechanics, firstLv5, cause }) => ({
+      stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, bosses: stats?.bosses, errors: errors.length, artifacts, perf,
+      firstLv5: firstLv5 ?? null, cause: cause ?? null,
+      ...(bossMechanics ? { bossMechanics } : {})
     })) }, null, 2));
   await fs.writeFile(path.join(output, "report.md"), "# Yokai AutoPlay Lab\n\n" + (args.headed ? "顯示視窗" : "無頭 Chrome") +
     " " + browserVersion + " · " + args.strategy + " · " + jobs + " Bot\n\n" +

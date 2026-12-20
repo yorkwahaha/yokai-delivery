@@ -76,7 +76,7 @@ for (const [w,h] of [[640,360],[844,390],[1280,720]]) {
     }
     for(let i=0;i<hits.length;i++) for(let j=i+1;j<hits.length;j++) assert.ok(disjoint(hits[i],hits[j]),hits[i].id+' 與 '+hits[j].id+' 重疊');
     const painted=text.map(c=>c.value).join('|');
-    for(const label of ['御守替換','風步守','力紋守 Lv1','遠霞守 Lv3','射程/爆炸半徑 +30%','有效攻速 +0.50','放棄'])
+    for(const label of ['御守替換','風步守','力紋守 Lv1','遠霞守 Lv3','射程/爆炸半徑 +30%','技能攻擊頻率提升・Lv2','放棄'])
       assert.ok(painted.includes(label),'漏畫文字：'+label);
     assert.ok(text.filter(c=>c.value.includes('射程/爆炸')).every(c=>c.maxWidth<=hits[1].w-8),'效果字寬沒有限制');
   });

@@ -1,11 +1,22 @@
 "use strict";
 
-const { createPolicy, chooseCard: chooseV1Card, moves, distance, at, walkable, clearLine, hazardRisk } = require("./autoplay-policy.cjs");
+const { createPolicy, chooseCard: chooseV1Card, moves, distance, at, walkable, clearLine, hazardRisk, danger } = require("./autoplay-policy.cjs");
 const { randomFor } = require("../../js/game-skill-expansion.js");
 
 const ranged = { thunder: 260, hamaya: 300, needle: 215, ice_ball: 190, boom: 175, shikigami: 170 };
 const area = new Set(["barrier", "fire", "wind_hole", "thunder", "ice_ball", "ink_trail", "spider_silk"]);
 const tempo = new Set(["katana", "barrier", "needle", "hamaya", "spider_silk", "ice_ball", "wind_hole"]);
+
+// v2-gems thresholds, anchored to the shipped v1-gems gates
+// (tools/lab/autoplay-a6.cjs: oil ratio .66, distance cap 235, clear-line
+// and mud checks) plus V2's own scales: endpoint pressure stays below the
+// crowd-escape limit (65 at expert accuracy) and hazard risk mirrors the
+// avoidMelee zone threshold. Time/cooldown bound the detour so neither a
+// gem loop nor a delivery loop can form.
+const GEM_DETOUR = Object.freeze({
+  maxDistance: 235, minOilRatio: .66, maxSeconds: 3, cooldownSeconds: 6,
+  arriveRadius: 40, maxEndpointPressure: 45, maxHazardRisk: .5
+});
 
 function combatRange(scene, enemy) {
   const levels = scene.weaponLevels || {};
@@ -122,9 +133,11 @@ function chooseCard(scene, config, random) {
     second.index : sorted[0].index;
 }
 
-function createV2(seed, config) {
+function createV2(seed, config, options = {}) {
   let positions = new Map(), velocities = new Map(), priorElapsed = null;
   let trail = [], trailAt = -Infinity, escapeUntil = -Infinity;
+  const gemDetourEnabled = options?.gemDetour === true;
+  let detour = null, detourCooldownUntil = -Infinity;
   const random = randomFor(seed ^ 0xca4ace21);
   const tactics = {
     card: scene => chooseCard(scene, config, random),
@@ -152,6 +165,76 @@ function createV2(seed, config) {
       const action = walkChoice(scene, escape ? null : goal, config, velocities, { escape, avoidPads, history: escape ? trail : [] });
       return { ...action, reason: escape ? "escape-terrain" : reason, target };
     }
+  };
+  // v2-gems only (explicit createV2Gems): while a boss is present and no
+  // weapon is Lv5 yet, a short detour to a nearby safe gem outranks the
+  // boss/delivery branches in createPolicy (escape runs after the job and
+  // boss-quiz branches, so reading and answer protection stay ahead).
+  // Crowd escape still wins; ending or cancelling starts the cooldown.
+  function endDetour(scene) {
+    if (detour) detourCooldownUntil = scene.elapsed + GEM_DETOUR.cooldownSeconds;
+    detour = null;
+  }
+  function moveToGem(scene, target) {
+    const planned = tactics.movement(scene, target, target, "gem-detour");
+    if (planned?.keys?.length) return { ...planned, target };
+    // tactics.movement declines in safe scenes (the base policy routes
+    // there); mirror its step scoring so the detour still moves.
+    const p = scene.player;
+    const step = Math.min((scene.speed || 190) * .29, Math.max(22, distance(p, target)));
+    let best = null;
+    for (const move of moves) {
+      const point = at(p, move.x, move.y, step);
+      if (!clearLine(scene, p, point)) continue;
+      const score = distance(p, target) - distance(point, target) -
+        danger(scene, point, .29, config.caution) - .45 * danger(scene, at(p, move.x, move.y, step * .55), .15, config.caution);
+      if (!best || score > best.score) best = { ...move, score };
+    }
+    if (!best?.keys.length) { endDetour(scene); return null; }
+    return { keys: best.keys, dash: false, reason: "gem-detour", target };
+  }
+  function gemDetour(scene) {
+    const t = scene.elapsed;
+    if (!Number.isFinite(t) || scene.job || scene.interact) { detour = null; return null; }
+    const p = scene.player;
+    const bossPresent = scene.enemies.some(enemy => enemy.type === "boss");
+    const healthyOil = scene.maxOil > 0 && scene.oil / scene.maxOil >= GEM_DETOUR.minOilRatio;
+    const preLv5 = !Object.values(scene.weaponLevels || {}).some(rank => rank >= 5);
+    const targetSafe = point =>
+      !scene.hazards.some(h => hazardRisk(point, h) > GEM_DETOUR.maxHazardRisk) &&
+      exposure(scene, point, .42, velocities).pressure <= GEM_DETOUR.maxEndpointPressure;
+    if (detour) {
+      const target = detour.target;
+      const mid = at(p, target.x - p.x, target.y - p.y, .5);
+      const stale = t > detour.until || distance(p, target) <= GEM_DETOUR.arriveRadius ||
+        !bossPresent || !healthyOil || !preLv5 || !clearLine(scene, p, target) ||
+        !scene.gems.some(gem => distance(p, gem) <= GEM_DETOUR.maxDistance) ||
+        !targetSafe(target) ||
+        exposure(scene, mid, .3, velocities).pressure > GEM_DETOUR.maxEndpointPressure;
+      if (stale) { endDetour(scene); return null; }
+      return moveToGem(scene, target);
+    }
+    if (!bossPresent || !healthyOil || !preLv5 || t < detourCooldownUntil) return null;
+    let best = null, bestScore = 0;
+    for (const gem of scene.gems) {
+      const d = distance(p, gem);
+      if (d < 1 || d > GEM_DETOUR.maxDistance || !(gem.v > 0)) continue;
+      if (scene.mud?.some(zone => distance(gem, zone) < zone.r)) continue;
+      if (!walkable(scene, gem) || !clearLine(scene, p, gem)) continue;
+      const mid = at(p, gem.x - p.x, gem.y - p.y, .5);
+      if (!targetSafe(gem) ||
+          exposure(scene, mid, .3, velocities).pressure > GEM_DETOUR.maxEndpointPressure) continue;
+      const score = gem.v / (42 + d);
+      if (score > bestScore) { bestScore = score; best = gem; }
+    }
+    if (!best) return null;
+    detour = { target: { x: best.x, y: best.y }, until: t + GEM_DETOUR.maxSeconds };
+    return moveToGem(scene, detour.target);
+  }
+  if (gemDetourEnabled) tactics.escape = scene => {
+    const crowd = crowdEscape(scene, config, velocities);
+    if (crowd) { endDetour(scene); return crowd; }
+    return gemDetour(scene);
   };
   const policy = createPolicy(seed, config, tactics);
   return {
@@ -203,4 +286,8 @@ function createV11(seed, config) {
   });
 }
 
-module.exports = { createV2, createV11, crowdEscape };
+function createV2Gems(seed, config) {
+  return createV2(seed, config, { gemDetour: true });
+}
+
+module.exports = { createV2, createV2Gems, createV11, crowdEscape, GEM_DETOUR };

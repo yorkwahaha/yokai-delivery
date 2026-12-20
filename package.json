@@ -9,6 +9,7 @@
     "test:list": "node tools/run-tests.cjs list",
     "lab:browser": "playwright test --config tools/lab/playwright.config.cjs",
     "lab:autoplay": "node tools/lab/autoplay.cjs",
+    "lab:boss-duel": "node tools/lab/boss-duel-autoplay.cjs",
     "lab:audit": "node tools/lab/balance-audit.cjs",
     "lab:monitor": "node tools/lab/monitor.cjs",
     "lab:balance": "node tools/lab/balance.cjs",

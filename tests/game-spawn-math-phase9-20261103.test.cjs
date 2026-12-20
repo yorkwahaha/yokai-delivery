@@ -71,6 +71,14 @@ test('Phase9 pure helper never mutates input or draws RNG',()=>{
  assert.match(game,/const r = Math\.random\(\);[\s\S]*?GAME_SPAWN_MATH\.enemySpec\(tier, r/);
  assert.match(game,/enemies\.push\(\{ \.\.\.position, flash: 0, wob: Math\.random\(\) \* 6/);
 });
+test('V0.7.2 HP curve affects only rain-port Normal ordinary spawn scaling',()=>{
+ const cfg=require('../js/config.js'),p=cfg.MOB_DIFFICULTY_PROFILES;
+ for(const [t,hp] of [[0,1],[60,1],[120,1],[150,.975],[180,.95],[240,.9],[360,.9],[420,.925],[480,.95],[600,.95]]){
+  assert.ok(Math.abs(cfg.mobHpScaleAt(p.rainPortNormal,t)-hp)<1e-9);
+  for(const profile of Object.values(p).filter(x=>x!==p.rainPortNormal))assert.equal(cfg.mobHpScaleAt(profile,t),profile.hpScale);
+ }
+ assert.equal(p.rainPortNormal.cap,95);assert.equal(p.rainPortNormal.speedScale,1);assert.equal(p.rainPortNormal.xpNeedScale,1.05);
+});
 test('Phase9 HTML loads changed module before game, preserves enemy config source',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const spawn=scriptUrl('game-spawn-math');

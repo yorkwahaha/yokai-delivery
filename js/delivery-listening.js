@@ -4,9 +4,9 @@
 // This wrapped parcel is excluded from picture questions (おみやげ).
 const CRATE_PATH = "assets/img/delivery/spirit-ferry/20.webp";
 const modeFor = marks => marks >= 2 ? "listening" : "text";
-const pickupLabels = ["", "", "聽辨貨箱・第 3 印", "聽辨貨箱・第 4 印", "聽辨貨箱・複習"];
-const pickupSteps = pickupLabels.map((title, marks) => Object.freeze({
-  title, collected: `目前收藏 ${marks}/4`, marks, attempt: marks < 4 ? marks + 1 : null
+const SEALED_PICKUP_TITLE = "密封貨箱";
+const pickupSteps = [0, 1, 2, 3, 4].map(marks => Object.freeze({
+  title: marks >= 2 ? SEALED_PICKUP_TITLE : "", marks, attempt: marks < 4 ? marks + 1 : null
 }));
 const pickupProgress = marks => pickupSteps[marks] || pickupSteps[0];
 const redraw = new Set(["くすり", "はみがきこ", "おみやげ"]);

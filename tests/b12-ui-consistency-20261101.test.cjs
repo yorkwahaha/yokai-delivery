@@ -38,10 +38,10 @@ test('B12 Boss HP draws one named lacquer bar with a single actual health fill',
  assert.match(fn,/ctx\.fillText\(tag\+"  "\+\(boss\.title\|\|"大妖"\)/);
  assert.doesNotMatch(fn,/drawWashiSlices\(/,'Boss HP bar has no second paper panel');
 });
-test('B12 true max passive stacks 2/3/4 are segment lights not multiplication badges',()=>{
+test('B12 seven permanent passives at three stacks are segment lights not multiplication badges; consumables are not on the permanent strip',()=>{
  const fn=area(ui,'    const passives = [','    const hiddenPassives');
- assert.match(fn,/maxStacks=\{shield:3,dmg:4,rate:4,crit:3,spd:3/);
- assert.match(fn,/oil_max:2,mag:3,oil_heal:3/);
+ assert.match(fn,/maxStacks=\{dmg:3,rate:3,crit:3,spd:3,dash:3,oil_max:3,mag:3\}/);
+ assert.doesNotMatch(fn,/id: "shield"|id: "oil_heal"/,'consumable oil/shield have no permanent HUD stacks');
  assert.match(fn,/for\(let seg=0;seg<cap;seg\+\+\)/);
  assert.doesNotMatch(fn,/badgeTxt|strokeText\(/);
 });

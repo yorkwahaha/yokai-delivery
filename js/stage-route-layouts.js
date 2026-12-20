@@ -89,7 +89,7 @@ window.STAGE_ROUTE_LAYOUTS = (() => {
     if (cx === grid.columns - 1) wall(false, bounds.maxX);
     return { houses, obstacles, props };
   }
-  Object.assign(bamboo, { grid, bounds, trails });
+  Object.assign(bamboo, { grid, bounds, trails, stations });
   const kyotoStreet = Object.freeze({ left: 330, right: 570, north: 170, south: 405 });
   const kyotoGrid = Object.freeze({ columns: 3, rows: 3 });
   const kyotoBounds = Object.freeze({ minX: 64, maxX: 2636, minY: 64, maxY: 1736 });

@@ -1,6 +1,10 @@
 // Sakura Pass only: locked tells, committed wind attacks and staggered roots.
 (() => {
   const root = typeof window !== 'undefined' ? window : globalThis;
+  const guardian = root.SAKURA_GUARDIAN || (typeof module !== 'undefined' && module.exports ? require('./boss-sakura-guardian.js') : null);
+  const princess = root.SAKURA_PRINCESS || (typeof module !== 'undefined' && module.exports ? require('./boss-sakura-princess.js') : null);
+  const tengu = root.SAKURA_TENGU || (typeof module !== 'undefined' && module.exports ? require('./boss-sakura-tengu.js') : null);
+  const tenguLab = root.SAKURA_TENGU_LAB || (typeof module !== 'undefined' && module.exports ? require('./boss-mechanics-s3-tengu.js') : null);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const enraged = e => !!e.final && e.hp <= e.max * .5;
@@ -50,6 +54,16 @@
 
   function start(e, p, options = {}, follow = null) {
     if (!e || e.hp <= 0 || e.shield || e.hazard || !p) return false;
+    if (guardian?.enabled(e,options)) return guardian.start(e,p,options);
+    if (princess?.enabled(e,options)) return princess.start(e,p,options);
+    // DEV bossMechanics lab outranks the shipped tengu dispatch (its hazards
+    // carry tenguLab, never tengu, so older .tengu checks cannot steal them).
+    if (tenguLab?.enabled(e,options)) {
+      const started = tenguLab.start(e,p,options);
+      if (started && e.hazard && !e.hazard.bossMechanicsCandidate) e.hazard.bossMechanicsCandidate = "sakuraTenguLab";
+      return started;
+    }
+    if (tengu?.enabled(e,options)) return tengu.start(e,p,options);
     const candidate = options.c3aCandidate === true && root.BOSS_AI?.officialCandidate(e,options,'sakura-pass');
     const rage = enraged(e), chain = follow === 'rush' || !!e._sakuraFollowup;
     e._sakuraFollowup = false;
@@ -150,6 +164,16 @@
   }
   function step(e, p, dt, options = {}) {
     const result = {hit:null,started:false,finished:false};
+    if (tenguLab?.enabled(e,options) || e?.hazard?.tenguLab) {
+      const stepped = tenguLab.step(e,p,dt,options);
+      if (tenguLab.enabled(e,options) && e.hazard &&
+          (e.hazard.tenguLab || (e.hazard.tengu && ["tenguSweep","tenguCombo"].includes(e.hazard.kind))) &&
+          !e.hazard.bossMechanicsCandidate) e.hazard.bossMechanicsCandidate = "sakuraTenguLab";
+      return stepped;
+    }
+    if (guardian?.enabled(e,options)) return guardian.step(e,p,dt,options);
+    if (princess?.enabled(e,options) || e?.hazard?.princess) return princess.step(e,p,dt,options);
+    if (tengu?.enabled(e,options) || e?.hazard?.tengu) return tengu.step(e,p,dt,options);
     if (!e || e.hp <= 0) {
       if (e) {delete e.hazard;e._sakuraFollowup=false;e.slamT=0;e.slamRecoverT=0;}
       return result;

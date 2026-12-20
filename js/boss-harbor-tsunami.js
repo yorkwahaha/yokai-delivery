@@ -460,7 +460,33 @@
     rows.sort((a, b) => a[1] - b[1] || rank[a[0]] - rank[b[0]]);
     return rows.map(row => row[0]);
   }
-  const api = {DIRECTIONS,axes,shelter,create,contact,plan,advance,sweepEntities,shadowRects,safeRects,warningPulse,tidePresentation,planChase,harborKnock,
+  // Partition an axis-aligned wave into nonoverlapping UV crops with exactly
+  // the Canvas feather bands. Bounded complexity: use the original painter
+  // when the number of shelter rectangles becomes unusually large.
+  function cropBands(strip,cutouts) {
+    const {x0,x1,y0,y1}=strip;
+    const cuts=cutouts.filter(r=>r.x1+24>x0&&r.x0-24<x1&&r.y1+24>y0&&r.y0-24<y1);
+    if(cuts.length>12)return null;
+    const stops=[0,6,12,18,24];
+    const breaks=(a,b,lo,hi)=>[...new Set([lo,hi,...cuts.flatMap(r=>stops.flatMap(p=>[r[a]-p,r[b]+p])).filter(v=>v>lo&&v<hi)])].sort((a,b)=>a-b);
+    const xs=breaks('x0','x1',x0,x1),ys=breaks('y0','y1',y0,y1);
+    if(xs.length*ys.length>4096)return null;
+    const result=[];
+    for(let j=0;j<ys.length-1;j++){
+      const y=(ys[j]+ys[j+1])/2;
+      let previous=null;
+      for(let i=0;i<xs.length-1;i++){
+        const x=(xs[i]+xs[i+1])/2;
+        const distance=Math.min(Infinity,...cuts.map(r=>Math.max(r.x0-x,x-r.x1,r.y0-y,y-r.y1,0)));
+        const alpha=distance===0?0:distance<=6?.18:distance<=12?.42:distance<=18?.67:distance<=24?.87:1;
+        if(!alpha){previous=null;continue;}
+        if(previous&&previous.alpha===alpha)previous.x1=xs[i+1];
+        else {previous={x0:xs[i],x1:xs[i+1],y0:ys[j],y1:ys[j+1],alpha};result.push(previous);}
+      }
+    }
+    return result.length<=256?result:null;
+  }
+  const api = {DIRECTIONS,axes,shelter,create,contact,plan,advance,sweepEntities,shadowRects,safeRects,warningPulse,tidePresentation,planChase,harborKnock,cropBands,
     phaseBand,cadence,nextRandom,pillarCount,planPillars,advancePillars,planDive,stepDive,syncDive,releaseDive,dueSpecials};
   root.HARBOR_TSUNAMI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports=api;

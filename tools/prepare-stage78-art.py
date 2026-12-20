@@ -92,7 +92,8 @@ def prepare(number, stage, prefix, source_index):
 
     def open_sheet(key, category):
         spec = source_index[key]
-        path = folder / category / "sources-stage78" / (key + ".png")
+        source_folder = "boss-roster" if category == "characters" and key in {"ferry-bosses", "yomi-bosses", "gate-actors"} else "sources-stage78"
+        path = folder / category / source_folder / (key + ".png")
         original = Path(spec["path"])
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():

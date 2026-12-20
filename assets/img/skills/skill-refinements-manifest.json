@@ -130,7 +130,7 @@
       ],
       "frame": 1,
       "direction": "right",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f02.webp",
@@ -146,7 +146,7 @@
       ],
       "frame": 2,
       "direction": "right",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f03.webp",
@@ -162,7 +162,7 @@
       ],
       "frame": 3,
       "direction": "right",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f04.webp",
@@ -178,7 +178,7 @@
       ],
       "frame": 4,
       "direction": "right",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f05.webp",
@@ -194,7 +194,7 @@
       ],
       "frame": 5,
       "direction": "right",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/characters/shikigami/shikigami__sprite__black-howl__f06.webp",
@@ -210,7 +210,7 @@
       ],
       "frame": 6,
       "direction": "right",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__white-lightning-aura__lv05__f01.webp",
@@ -658,7 +658,7 @@
       ],
       "frame": 1,
       "direction": "radial",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f02.webp",
@@ -674,7 +674,7 @@
       ],
       "frame": 2,
       "direction": "radial",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f03.webp",
@@ -690,7 +690,7 @@
       ],
       "frame": 3,
       "direction": "radial",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f04.webp",
@@ -706,7 +706,7 @@
       ],
       "frame": 4,
       "direction": "radial",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f05.webp",
@@ -722,7 +722,7 @@
       ],
       "frame": 5,
       "direction": "radial",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__ink-howl-ring__lv05__f06.webp",
@@ -738,7 +738,7 @@
       ],
       "frame": 6,
       "direction": "radial",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f01.webp",
@@ -754,7 +754,7 @@
       ],
       "frame": 1,
       "direction": "upright",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f02.webp",
@@ -770,7 +770,7 @@
       ],
       "frame": 2,
       "direction": "upright",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f03.webp",
@@ -786,7 +786,7 @@
       ],
       "frame": 3,
       "direction": "upright",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/shikigami/shikigami__fear-mark__lv05__f04.webp",
@@ -802,7 +802,7 @@
       ],
       "frame": 4,
       "direction": "upright",
-      "sourceManifest": "black-wolf-v31-howl/manifest-howling-candidate.json"
+      "sourceManifest": "art/skills/shikigami/black-wolf-v31-howl/manifest-howling-candidate.json"
     },
     {
       "path": "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f01.webp",

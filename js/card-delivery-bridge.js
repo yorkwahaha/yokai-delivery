@@ -8,6 +8,7 @@ const cards = typeof module === "object" && module.exports
 const OFFICIAL_KEY = "yokai-delivery-cards-v1";
 const DEV_KEY = "yokai-delivery-dev-cards-v1";
 const META_KEY = "yokai-delivery-dev-meta-v1:cards";
+const V06_LAN_CARD_KEY = DEV_KEY + ":v06-lan-export";
 const LEARNING_KEY = "yokai-delivery-v1";
 
 function isDev(loc) {
@@ -21,6 +22,7 @@ function isDev(loc) {
 }
 
 function cardKey(loc) {
+  if (globalThis.DEV_MODE?.isV06LanExport?.(loc)) return V06_LAN_CARD_KEY;
   if (globalThis.DEV_MODE?.isMetaTrial?.(loc)) return META_KEY;
   return isDev(loc) ? DEV_KEY : OFFICIAL_KEY;
 }
@@ -137,7 +139,8 @@ function cachedState(storage, key, trace) {
   }
   let raw = null;
   try { raw = JSON.parse(text || "null"); } catch { raw = null; }
-  const state = cards.migrate(raw, raw ? undefined : readRaw(storage, LEARNING_KEY));
+  const legacy = !raw && key !== V06_LAN_CARD_KEY ? readRaw(storage, LEARNING_KEY) : undefined;
+  const state = cards.migrate(raw, legacy);
   const valid = cards.isCardDoc?.(raw) ?? Boolean(raw);
   const source = text === null ? "collection-empty" : valid ? "collection-save" : "collection-invalid";
   if (trace) trace.source = readError ? "storage-read-error" : source;

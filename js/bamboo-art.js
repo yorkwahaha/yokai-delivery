@@ -3,9 +3,132 @@ window.BAMBOO_ART = (() => {
   const stage = "bamboo-maze";
   const scene = {
     tiles: ["forest-duff", "earth-track"],
-    scene: ["tea-house", "produce-house"],
+    objects: ["tea-house", "produce-house"],
     props: ["bamboo-column", "bamboo-thicket", "bamboo-fork", "bamboo-fence", "stone-lantern", "shoot-baskets", "moss-rocks"]
   };
+  // S4 V0.9-AB DEV candidate (art/dev-runtime/img/stages/bamboo-maze/, see
+  // manifest-s4ab.json there). Equal-ratio display only: the three bamboo
+  // kinds restore the formal subject height by widening (old processed
+  // canvas shrank them 24-32%); anchors align the measured foot centre to
+  // the unchanged prop/obstacle centre. Collision geometry never changes.
+  const candidateBuildings = ["tea-house", "wagashi-shop", "bamboo-craft-workshop", "mountain-shrine", "bamboo-inn"];
+  const buildingAnchors = {
+    "tea-house": [.4088, .9847], "wagashi-shop": [.5031, .9858],
+    "bamboo-craft-workshop": [.4989, .9849], "mountain-shrine": [.4696, .9856],
+    "bamboo-inn": [.5333, .9846]
+  };
+  const propSpecs = {
+    "bamboo-column": { widthFactor: 1.476575, bottomRatio: .497033, anchorY: .9595 },
+    "bamboo-thicket": { widthFactor: 1.316017, bottomRatio: .442568, anchorY: .9587 },
+    "bamboo-fork": { widthFactor: 1.397572, bottomRatio: .482097, anchorY: .9595 },
+    "bamboo-fence": { widthFactor: 1, bottomRatio: .252358, anchorY: .9705 },
+    "stone-lantern": { widthFactor: 1, bottomRatio: .503509, anchorY: .9794 },
+    "shoot-baskets": { widthFactor: 1, bottomRatio: .719194, anchorY: .9774 },
+    "moss-rocks": { widthFactor: 1, bottomRatio: .570297, anchorY: .9705 }
+  };
+  let candidateCache;
+  function candidateActive() {
+    if (candidateCache === undefined) {
+      try { candidateCache = !!window.DEV_MODE?.isBambooAB?.(window.location); }
+      catch { candidateCache = false; }
+    }
+    return candidateCache;
+  }
+  // V0.9-BR/C/D/E revision (s4br): the s4ab entry keeps the exact AB look.
+  // Mode is read live so the HD-2D panel can one-key compare ab/br/brc/full
+  // without reload; ab is forced outside the brcde revision.
+  const BAMBOO_MODES = ["ab", "br", "brc", "full"];
+  function revision() {
+    try { return window.DEV_MODE?.bambooRevision?.(window.location) || (candidateActive() ? "ab" : null); }
+    catch { return candidateActive() ? "ab" : null; }
+  }
+  function mode() {
+    if (revision() !== "brcde") return "ab";
+    const override = window.__YOKAI_S4_MODE__;
+    return BAMBOO_MODES.includes(override) ? override : "full";
+  }
+  function modeFeatures(value = mode()) {
+    return Object.freeze({
+      grounding: value !== "ab",
+      forest: value === "brc" || value === "full",
+      light: value === "full",
+      depth: value === "brc" || value === "full"
+    });
+  }
+  function groundingActive() { return candidateActive() && modeFeatures().grounding; }
+  function forestActive() { return candidateActive() && modeFeatures().forest; }
+  // C: deterministic no-collision background bamboo for one chunk. Pure
+  // function of chunk coords (own hash, not the stage seed): candidates on a
+  // jittered grid are rejected near trails (trail half-width + margin) and
+  // near stations (same exclusion shape as real obstacles, widened), so a
+  // cluster can never block a path, pad or delivery target. Visual only:
+  // returned routeProps carry no collider (obstacles stay in chunk.obstacles).
+  const backgroundCache = new Map();
+  function backgroundForChunk(cx, cy, chunk) {
+    if (!forestActive() || !Number.isInteger(cx) || !Number.isInteger(cy) || !chunk) return [];
+    const cacheKey = `${cx},${cy},${chunk.h || 600}`;
+    const cached = backgroundCache.get(cacheKey);
+    if (cached) return cached;
+    const layout = window.STAGE_ROUTE_LAYOUTS?.[stage];
+    if (!layout?.trails?.length || !layout.stations?.length) return [];
+    const spacing = (chunk.h || 600) / 600;
+    const baseX = chunk.x ?? cx * 900, baseY = chunk.y ?? cy * 600;
+    const hash = (cx * 374761393 + cy * 668265263) >>> 0;
+    const rnd = salt => {
+      let h = (hash ^ Math.imul(salt + 1, 2246822519)) >>> 0;
+      h = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const { minX, maxX, minY, maxY } = layout.bounds;
+    const clearOfTrail = (x, y) => layout.trails.every(({ points, width }) =>
+      points.every(([px, py]) => (x - px) ** 2 + (y - py) ** 2 >= (width / 2 + 58) ** 2));
+    const clearOfStation = (x, y) => layout.stations.every(([sx, sy]) =>
+      !(Math.abs(x - sx) < 210 && y > sy - 95 && y < sy + 285));
+    const out = [];
+    // R2: denser staggered grove, capped per chunk; preserve route/station clearance.
+    for (let i = 0; i < 15 && out.length < 7; i++) {
+      const x = 95 + (i % 5) * 175 + (rnd(i * 2) - .5) * 84;
+      const y = 95 + Math.floor(i / 5) * 190 + (rnd(i * 2 + 1) - .5) * 82;
+      const wx = baseX + x, wyLogical = (baseY + y) / spacing;
+      if (wx < minX + 46 || wx > maxX - 46 || wyLogical < minY + 40 || wyLogical > maxY - 40) continue;
+      if (!clearOfTrail(wx, wyLogical) || !clearOfStation(wx, wyLogical)) continue;
+      const kind = ["bamboo-column", "bamboo-thicket", "bamboo-fork", "bamboo-thicket"][(hash + i) % 4];
+      out.push({ kind, x: wx, y: baseY + y, width: Math.round(96 + rnd(i * 3 + 7) * 38), background: true });
+      if (out.length === 2 && i % 2 === 0) {
+        const dx = wx + 56, dyLogical = wyLogical + 14 / spacing;
+        if (clearOfTrail(dx, dyLogical) && clearOfStation(dx, dyLogical))
+          out.push({ kind: "moss-rocks", x: dx, y: baseY + y + 14, width: 56, background: true });
+      }
+    }
+    if (backgroundCache.size > 64) backgroundCache.clear();
+    backgroundCache.set(cacheKey, out);
+    return out;
+  }
+  function houseLayout(house) {
+    if (!candidateActive() || !house ||
+        house.bType !== "bamboo_tea_house" && house.bType !== "bamboo_produce_house") return null;
+    const stations = window.STAGE_ROUTE_LAYOUTS?.[stage]?.stations;
+    if (!stations?.length) return null;
+    let best = -1, bestDist = Infinity;
+    stations.forEach(([x], index) => {
+      const dist = Math.abs(house.x - x);
+      if (dist < bestDist) { bestDist = dist; best = index; }
+    });
+    if (best < 0 || bestDist > 6) return null;
+    const role = candidateBuildings[best % candidateBuildings.length];
+    const img = image(role === "tea-house" ? "tea-house" : `building:${role}`);
+    if (!img) return null;
+    const width = house.bType === "bamboo_tea_house" ? 178 : 170;
+    const [anchorX, anchorY] = buildingAnchors[role];
+    return { image: img, role, stationIndex: best, width, dx: (.5 - anchorX) * width, anchorY };
+  }
+  function propLayout(kind, width) {
+    if (!candidateActive()) return null;
+    const spec = propSpecs[kind];
+    if (!spec || !(width > 0)) return null;
+    const displayWidth = width * spec.widthFactor;
+    return { width: displayWidth, dx: (.5 - spec.bottomRatio) * displayWidth, anchorY: spec.anchorY };
+  }
   const walks = ["walk__f01", "walk__f02", "walk__f03", "walk__f04"];
   const enemies = {
     runner: ["bamboo-shoot", 62, 376, ["idle", "windup", "rush", "recover", ...walks]],
@@ -47,10 +170,31 @@ window.BAMBOO_ART = (() => {
         image.bambooHeight = height;
       }
       images[key] = image;
-      image.src = "assets/img/" + path + ".webp";
+      // produce-house has no candidate copy (the five buildings replace it
+      // visually via houseLayout); keep loading the formal file directly.
+      if (candidateActive() && path.startsWith(`stages/${stage}/`) && !path.endsWith("__produce-house")) {
+        // DEV candidate copy; a missing candidate file falls back to the
+        // formal asset at the same canonical path (never blocks play).
+        // brcde revision: the five buildings use the S4-only equal-ratio
+        // downscaled copies in objects/br/ (E texture budget; originals stay
+        // byte-identical for the s4ab AB entry and as sources). A missing
+        // br copy falls back to the full-size candidate, then formal.
+        image.onerror = () => {
+          if (image.src.includes("objects/br/")) image.src = `art/dev-runtime/img/${path}.webp`;
+          else if (image.src.includes("art/dev-runtime"))
+            image.src = "assets/img/" + path + ".webp";
+        };
+        const buildingRole = candidateBuildings.includes(key) || key.startsWith("building:");
+        image.src = revision() === "brcde" && buildingRole
+          ? `art/dev-runtime/img/stages/${stage}/objects/br/${stage}__${key.replace("building:", "")}.webp`
+          : `art/dev-runtime/img/${path}.webp`;
+      } else image.src = "assets/img/" + path + ".webp";
     }
     for (const [folder, roles] of Object.entries(scene))
       for (const role of roles) loadImage(role, `stages/${stage}/${folder}/${stage}__${role}`);
+    if (candidateActive())
+      for (const role of candidateBuildings.slice(1))
+        loadImage(`building:${role}`, `stages/${stage}/objects/${stage}__${role}`);
     for (const [id, visibleHeight, sourceHeight, poses] of Object.values(enemies))
       for (const pose of poses)
         loadImage(id + ":" + pose, `enemies/${id}/${id}__sprite__${pose}`, visibleHeight * frame[3] / sourceHeight);
@@ -225,7 +369,22 @@ window.BAMBOO_ART = (() => {
       if (!recovery && layers) {
         ctx.globalAlpha = alpha * (warning ? .49 + .18 * age / duration : .58 - .26 * age / duration);
         ctx.drawImage(layers.band, -long, -short, long * 2, short * 2);
-      } else if (recovery && age < .16) {
+      }
+      if (!recovery && warning) {
+        // Telegraph ink/rails are ground cues: paint them in this ground
+        // pass (below every actor) with the foreground alpha, so the
+        // active-only sweep stays the sole foreground cut layer.
+        const ink = image("bambooCut:ink");
+        const outline = ink || layers?.outline || image("bambooCut:warning");
+        if (outline) {
+          ctx.save();
+          ctx.globalAlpha = alpha * (.79 + .21 * age / duration);
+          if (ink || outline === layers?.outline) ctx.drawImage(outline, -long, -short, long * 2, short * 2);
+          else ctx.drawImage(outline, 8, 8, 640, 91, -long, -short, long * 2, short * 2);
+          ctx.restore();
+        }
+      }
+      if (recovery && age < .16) {
         ctx.scale(dir, 1);
         ctx.globalAlpha = alpha * .25 * (1 - age / .16);
         ctx.drawImage(sprite, 8, 8, sprite.naturalWidth - 16, sprite.naturalHeight - 16,
@@ -286,5 +445,8 @@ window.BAMBOO_ART = (() => {
   }
 
   return Object.freeze({ load, unload, image, monster, paintHazard,
-    addShootBurst, liveShootBursts, resetShootBursts, paintShootBurst });
+    addShootBurst, liveShootBursts, resetShootBursts, paintShootBurst,
+    candidateActive, houseLayout, propLayout, revision, mode, modeFeatures,
+    groundingActive, forestActive, backgroundForChunk,
+    candidateBuildings: Object.freeze([...candidateBuildings]) });
 })();

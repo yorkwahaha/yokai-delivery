@@ -1,10 +1,10 @@
 {
   "stage": "snow-temple",
   "status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-  "asset_count": 54,
+  "asset_count": 52,
   "assets": [
     {
-      "path": "assets/img/stages/snow-temple/scene/snow-temple__shrine.webp",
+      "path": "assets/img/stages/snow-temple/objects/snow-temple__shrine.webp",
       "source": "snow-structures",
       "bytes": 65002,
       "sha256": "a4de3511c5aa74e9d7c8b332957b40ff037872d2bfac13bed57b4a5a0abee333",
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/snow-temple/scene/snow-temple__temple.webp",
+      "path": "assets/img/stages/snow-temple/objects/snow-temple__temple.webp",
       "source": "snow-structures",
       "bytes": 65110,
       "sha256": "311c76ef6dd75b20b8692d51a8cbe150835c6394e6110e046980065183ec4fb8",
@@ -200,7 +200,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/snow-temple/scene/snow-temple__octagonal-shrine.webp",
+      "path": "assets/img/stages/snow-temple/objects/snow-temple__octagonal-shrine.webp",
       "source": "snow-extras",
       "bytes": 89160,
       "sha256": "75368ab6500cbf8e21047edde03859f88089eae3ff7a2f1a5ce2bdb4b7b35538",
@@ -561,44 +561,34 @@
     },
     {
       "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__sprite__idle.webp",
-      "source": "snow-bosses",
-      "bytes": 38356,
-      "sha256": "7da0c25931b372eddb5922b9a905c91d66085402ccaadf81b94b17f1773aa0ec",
-      "width_px": 384,
-      "height_px": 384,
+      "source": "art/boss-style-candidates/20261214/snow-bear-biped.png",
+      "bytes": 1061632,
+      "sha256": "fa176863af2f6e6dddc5228877dc08122a805ca26901b7df8beeee25c424dedb",
+      "width_px": 1088,
+      "height_px": 1063,
       "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
+      "approval": "USER_SELECTED_IDLE_STYLE",
       "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__sprite__windup.webp",
-      "source": "snow-bosses",
-      "bytes": 39292,
-      "sha256": "94427bf9af6379aef53f11df09c8e8b756afbd4a2e417028b40430f8eb576982",
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/snow-mountain-lion/snow-mountain-lion__sprite__action.webp",
-      "source": "snow-bosses",
-      "bytes": 45108,
-      "sha256": "013721092845e07d27714c2c1197a82dbbabbac5e00944524eb2acaf52c32bd9",
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
+        544.0,
+        1031
+      ],
+      "source_path": "art/boss-style-candidates/20261214/snow-bear-biped.png",
+      "source_sha256": "847a0445c3e28588511816fa3ba4d43c8163b8765d80776ed133253ced4363bf",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        999,
+        544.0,
+        999
+      ],
+      "runtime_visible_height": 259,
+      "motion_status": "idle-only; matching poses pending",
+      "alpha_bounds": [
+        32,
+        32,
+        1056,
+        1031
       ]
     },
     {

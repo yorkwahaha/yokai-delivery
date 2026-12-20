@@ -1,15 +1,15 @@
 {
   "schema_version": "1.0",
-  "updated": "2026-11-28-classroom-eight",
+  "updated": "2026-12-14-layout-migration",
   "authority": "docs/PROJECT_FILE_MAP.md",
-  "naming_policy": "Canonical image category structure under assets/img (public) or art/dev-runtime/img (DEV); source masters in art/stageN-ID; unused images in .cleanup-archive/images",
+  "naming_policy": "Canonical image category structure under assets/img (public) or art/dev-runtime/img (DEV); source masters in art/stageN-ID; unused media archived with SHA256; legacy paths remain until validated migration.",
   "canonical_scene_template": "assets/img/stages/{stage-id}/",
   "dev_scene_template": "art/dev-runtime/img/stages/{stage-id}/",
   "dev_enemies": "art/dev-runtime/img/enemies/",
   "dev_enemy_vfx": "art/dev-runtime/img/vfx/enemies/",
   "unused_image_archive": ".cleanup-archive/images/",
   "developer_worktree": "I:/Projects/yokai-delivery",
-  "developer_head_observed": "0f5792664a5420fab0b7528f30fb9c4b0913885f",
+  "developer_head_observed": "7cf0737406d2381fd50170a18b8f8a315cdec742",
   "published_head": "0f5792664a5420fab0b7528f30fb9c4b0913885f",
   "published_worktree": null,
   "published_git_ref": "refs/heads/master",
@@ -37,7 +37,13 @@
       "buildings": "assets/img/stages/night-town/objects/",
       "runtime": "assets/img/stages/night-town/",
       "legacy_runtime": null,
-      "notes": "Canonical runtime; old identical files retired, compatibility URLs routed by ASSET_PATHS."
+      "notes": "Canonical runtime; old identical files retired, compatibility URLs routed by ASSET_PATHS.",
+      "boss_roster_index": "art/stage1-night-town/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/night-town/objects/",
+      "current_buildings": "assets/img/stages/night-town/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/night-town/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED"
     },
     {
       "order": 2,
@@ -57,7 +63,13 @@
       "nano_history": null,
       "notes": "Five approved B2.5R3.4 canonical buildings shared by Canvas and HD-2D. Remaining legacy non-building media still needs reference audit.",
       "selected_source": "art/stage2-rain-port/scene/",
-      "dev_manifest": "art/stage2-rain-port/manifest-dev-runtime.json"
+      "dev_manifest": "art/stage2-rain-port/manifest-dev-runtime.json",
+      "boss_roster_index": "art/stage2-rain-port/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/rain-port/objects/",
+      "current_buildings": "assets/img/stages/rain-port/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/rain-port/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED"
     },
     {
       "order": 3,
@@ -69,7 +81,14 @@
       "runtime": "assets/img/stages/sakura-pass/",
       "legacy_runtime": null,
       "notes": "Canonical runtime; five unused old scene sprites retired. Public classroom playtest.",
-      "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
+      "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
+      "boss_roster_index": "art/stage3-sakura-pass/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/sakura-pass/objects/",
+      "current_buildings": "assets/img/stages/sakura-pass/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/sakura-pass/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
+      "buildings": "assets/img/stages/sakura-pass/objects/"
     },
     {
       "order": 4,
@@ -81,7 +100,14 @@
       "runtime": "assets/img/stages/bamboo-maze/",
       "runtime_state": "Public classroom playtest; bounded 5 by 5 chunk grove",
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "notes": "Runtime manifest: assets/img/stages/bamboo-maze/manifest.json. Unlocks after a Stage 3 clear."
+      "notes": "Runtime manifest: assets/img/stages/bamboo-maze/manifest.json. Unlocks after a Stage 3 clear.",
+      "boss_roster_index": "art/stage4-bamboo-maze/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/bamboo-maze/objects/",
+      "current_buildings": "assets/img/stages/bamboo-maze/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/bamboo-maze/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
+      "buildings": "assets/img/stages/bamboo-maze/objects/"
     },
     {
       "order": 5,
@@ -95,7 +121,14 @@
       "runtime_state": "Public classroom playtest; canonical runtime assets",
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
       "notes": "Finite 3x3 market districts. Stage Lab opens via explicit DEV flags on loopback or a private LAN. Public stage unlocks after previous stage clear.",
-      "public_manifest": "assets/img/stages/hyakki-kyoto/manifest.json"
+      "public_manifest": "assets/img/stages/hyakki-kyoto/manifest.json",
+      "boss_roster_index": "art/stage5-hyakki-kyoto/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/hyakki-kyoto/objects/",
+      "current_buildings": "assets/img/stages/hyakki-kyoto/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/hyakki-kyoto/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
+      "buildings": "assets/img/stages/hyakki-kyoto/objects/"
     },
     {
       "order": 6,
@@ -109,7 +142,14 @@
       "runtime_state": "Public classroom playtest; canonical runtime assets",
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
       "notes": "Unbounded seeded chunk streaming with edge-matched snow and flagstone paths. Public stage unlocks after previous stage clear.",
-      "public_manifest": "assets/img/stages/snow-temple/manifest.json"
+      "public_manifest": "assets/img/stages/snow-temple/manifest.json",
+      "boss_roster_index": "art/stage6-snow-temple/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/snow-temple/objects/",
+      "current_buildings": "assets/img/stages/snow-temple/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/snow-temple/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
+      "buildings": "assets/img/stages/snow-temple/objects/"
     },
     {
       "order": 7,
@@ -123,7 +163,14 @@
       "runtime_state": "Public classroom playtest; canonical runtime assets",
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
       "notes": "63 WebPs; four boss waves; Progress opens after Snow Temple. Public stage unlocks after previous stage clear.",
-      "public_manifest": "assets/img/stages/spirit-ferry/manifest.json"
+      "public_manifest": "assets/img/stages/spirit-ferry/manifest.json",
+      "boss_roster_index": "art/stage7-spirit-ferry/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/spirit-ferry/objects/",
+      "current_buildings": "assets/img/stages/spirit-ferry/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/spirit-ferry/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
+      "buildings": "assets/img/stages/spirit-ferry/objects/"
     },
     {
       "order": 8,
@@ -137,7 +184,14 @@
       "runtime_state": "Public classroom playtest; canonical runtime assets",
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
       "notes": "56 WebPs; four boss waves and final result. 140 review words reuse the first seven stages. Public stage unlocks after previous stage clear.",
-      "public_manifest": "assets/img/stages/yomi/manifest.json"
+      "public_manifest": "assets/img/stages/yomi/manifest.json",
+      "boss_roster_index": "art/stage8-yomi/characters/boss-roster/manifest.json",
+      "canonical_buildings": "assets/img/stages/yomi/objects/",
+      "current_buildings": "assets/img/stages/yomi/objects/",
+      "building_layout_status": "CANONICAL",
+      "dev_runtime": "art/dev-runtime/img/stages/yomi/",
+      "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
+      "buildings": "assets/img/stages/yomi/objects/"
     }
   ],
   "shared": {
@@ -228,5 +282,20 @@
     "model": "s2.1-pro-free",
     "review": "art/delivery-icons/rain-port/preview.html",
     "approved_final": false
+  },
+  "stage_layout_policy": {
+    "source_boss_index": "art/stage{order}-{stage-id}/characters/boss-roster/manifest.json",
+    "building": "assets/img/stages/{stage-id}/objects/",
+    "dev_building": "art/dev-runtime/img/stages/{stage-id}/objects/",
+    "scene": "assets/img/stages/{stage-id}/scene/",
+    "tiles": "assets/img/stages/{stage-id}/tiles/",
+    "props": "assets/img/stages/{stage-id}/props/",
+    "enemy": "assets/img/enemies/{enemy-id}/",
+    "enemy_vfx": "assets/img/vfx/enemies/{effect-id}/",
+    "bgm": "assets/audio/bgm/stages/{stage-id}/",
+    "status": "All eight stages use objects/ for delivery and identified architectural buildings. S4 reduced DEV buildings use objects/br/; nonbuilding player variants retain scene-br/. Indexed boss source masters physically colocated; not a claim of complete 32-wave source art.",
+    "external_qa_archive_receipt": ".cleanup-archive/20261214-external-archive-receipt.json",
+    "migration_receipt": ".cleanup-archive/20261214-layout-migration-plan.json",
+    "dev_building_br": "art/dev-runtime/img/stages/bamboo-maze/objects/br/"
   }
 }

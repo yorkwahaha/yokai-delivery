@@ -1,34 +1,29 @@
 // Phase 10: delivery candidate filtering only.
 // All randomness, world cache traversal and order state changes stay in game.js.
 window.GAME_DELIVERY_RULES = (() => {
-  function portPickupPool(openHouses, referenceX, colsBetween) {
-    const minH = 480, maxH = 1650;
-    const minBetweenHouses = 1, targetBetweenHouses = 2;
-    let reachable = openHouses.filter(h => colsBetween(h.x, referenceX) >= minBetweenHouses);
-    const preferred = reachable.filter(h =>
-      colsBetween(h.x, referenceX) >= targetBetweenHouses && colsBetween(h.x, referenceX) <= 8);
-    const pixelFiltered = (preferred.length ? preferred : reachable).filter(h => {
-      const dx = Math.abs(h.x - referenceX);
-      return dx >= minH && dx <= maxH;
+  const portDistance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+  // Rain-port V0.7.2 candidate: extend the route budget while preserving
+  // adjacent-house eligibility and the two-dimensional distance checks.
+  function portPickupPool(openHouses, player) {
+    return openHouses.filter(h=>{
+      const d=portDistance(h,player);
+      return d>=400 && d<=1400;
     });
-    const fallback = openHouses.filter(h => {
-      const dx = Math.abs(h.x - referenceX);
-      return dx >= 470 && dx <= 1750 && colsBetween(h.x, referenceX) >= minBetweenHouses;
-    });
-    return pixelFiltered.length ? pixelFiltered : fallback;
   }
 
-  function portDestinationPools(destinationHouses, from, colsBetween) {
-    const minH2 = 480, maxH2 = 1650, comMinH2 = 700;
-    const reachable2 = destinationHouses.filter(h =>
-      h.id !== from.id && Math.abs(h.x - from.x) >= minH2 && Math.abs(h.x - from.x) <= maxH2 &&
-      colsBetween(h.x, from.x) >= 1);
-    const pool2 = reachable2.length ? reachable2 : destinationHouses.filter(h =>
-      h.id !== from.id && Math.abs(h.x - from.x) >= 470 && Math.abs(h.x - from.x) <= 1750 &&
-      colsBetween(h.x, from.x) >= 1);
-    const far2 = pool2.filter(h => Math.abs(h.x - from.x) >= comMinH2);
-    const near2 = pool2.filter(h => Math.abs(h.x - from.x) < comMinH2);
-    return {pool:pool2, far:far2, near:near2};
+  function portDestinationPools(destinationHouses, from, player) {
+    const first=portDistance(from,player);
+    const pool=destinationHouses.filter(h=>{
+      const d=portDistance(h,from);
+      return h.id!==from.id && Math.abs(h.x-from.x)>=470 &&
+        d<=1500 && first+d<=2600;
+    });
+    return {pool,far:pool.filter(h=>portDistance(h,from)>=850),
+      near:pool.filter(h=>portDistance(h,from)<850)};
+  }
+  function portRouteValid(from,to,player){
+    return portPickupPool([from],player).length===1 &&
+      portDestinationPools([to],from,player).pool.length===1;
   }
 
   function townDestinationPools(houses, from, dist) {
@@ -113,7 +108,7 @@ window.GAME_DELIVERY_RULES = (() => {
     return pool;
   }
   return Object.freeze({
-    portPickupPool, portDestinationPools, townDestinationPools, sakuraPickupPool, sakuraDestinationPool, sakuraRowGap,
+    portPickupPool, portDestinationPools, portRouteValid, townDestinationPools, sakuraPickupPool, sakuraDestinationPool, sakuraRowGap,
     lateRoutePolicy, lateRouteValid, lateStageRoutes, excludedWordSets, priorityMissedWords, fallbackWordPool
   });
 })();

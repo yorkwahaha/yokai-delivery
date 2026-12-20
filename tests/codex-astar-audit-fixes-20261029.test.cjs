@@ -13,8 +13,8 @@ test('雨港新局多組亂數均有首張委託且長度受限',()=>{
     g.start('rain-port');g.makeOrder();
     const order=g.ordersNow()[0];
     assert.ok(order,'seed '+seed+' gets order');
-    const dx=Math.abs(order.from.x-order.to.x);
-    assert.ok(dx>=700&&dx<=3600,'seed '+seed+' route '+dx);
+    const p=g.snapshot(),a=Math.hypot(order.from.x-p.x,order.from.y-p.y),b=Math.hypot(order.to.x-order.from.x,order.to.y-order.from.y);
+    assert.ok(a>=400&&a<=1400&&b<=1500&&a+b<=2600,'seed '+seed+' route '+a+' + '+b);
     assert.notEqual(order.from.id,order.to.id);
   }
 });
@@ -51,14 +51,15 @@ test('雨夜渦流多水柱在不同幀依序落下',()=>{
   assert.equal(new Set(frames).size,3);
   assert.ok(h.vortexes.every(v=>typeof v.fallProgress==='number'));
 });
-test('路線重選包含目的地上限/三列限制，圖鑑與教材說明一致',()=>{
+test('路線重選包含取件、送達及合計上限，圖鑑與教材說明一致',()=>{
   const game=source('js/game.js'),ui=source('js/ui.js');
   // Phase 10 moved distance/pickup/route filtering into the pure delivery
   // rules module, with shorter approved travel than the original 3600px cap.
   const rules=source('js/game-delivery-rules.js');
-  assert.match(game,/GAME_DELIVERY_RULES\.portDestinationPools\(destinationHouses, from, colsBetween\)/);
-  assert.match(rules,/const minH2 = 480, maxH2 = 1650/);
-  assert.match(rules,/colsBetween\(h\.x, from\.x\) >= 1/);
+  assert.match(game,/rules\.portDestinationPools\(portHousesNear\(from.x\),from,player\)/);
+  assert.match(rules,/d<=1400/);
+  assert.match(rules,/d<=1500 && first\+d<=2600/);
+  assert.match(game,/portRouteValid\(o.from,o.to,P\)/);
   assert.match(game,/const needsIntro = bs\.introduced === false/);
   assert.match(ui,/有效頻率 \+0\.25/);
   assert.match(ui,/10 秒/);

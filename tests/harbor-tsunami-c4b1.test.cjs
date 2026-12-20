@@ -5,6 +5,20 @@ const ai = require('../js/boss-ai.js');
 const view = {x0:0,x1:800,y0:0,y1:600};
 const building = {x0:200,x1:320,y0:200,y1:340};
 
+test('V0.7.1 atlas crop partition preserves dry shelters, feather alpha and continuous coverage',()=>{
+ const strip={x0:-100,x1:400,y0:-200,y1:400};
+ for(const cuts of [[],[{x0:-148,x1:448,y0:50,y1:180}],[{x0:40,x1:120,y0:50,y1:180},{x0:90,x1:280,y0:100,y1:240}]]){
+  const rows=wave.cropBands(strip,cuts);assert.ok(rows&&rows.length<=256);
+  for(let x=-97.5;x<400;x+=5)for(let y=-197.5;y<400;y+=5){
+   const d=Math.min(Infinity,...cuts.map(r=>Math.max(r.x0-x,x-r.x1,r.y0-y,y-r.y1,0)));
+   const wanted=d===0?0:d<=6?.18:d<=12?.42:d<=18?.67:d<=24?.87:1;
+   const at=rows.filter(r=>x>=r.x0&&x<r.x1&&y>=r.y0&&y<r.y1);
+   assert.equal(at.length,wanted?1:0,'no gaps or overlaps');
+   if(wanted)assert.equal(at[0].alpha,wanted);
+  }
+ }
+ assert.equal(wave.cropBands(strip,Array.from({length:13},()=>({x0:0,x1:1,y0:0,y1:1}))),null);
+});
 test('all four directions protect only the downstream side',()=>{
   const downstream={right:{x:360,y:270},left:{x:160,y:270},down:{x:260,y:380},up:{x:260,y:160}};
   const opposite={right:'left',left:'right',up:'down',down:'up'};

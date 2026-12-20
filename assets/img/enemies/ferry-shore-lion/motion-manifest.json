@@ -1,0 +1,516 @@
+{
+  "boss": "ferry-shore-lion",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 240,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "idle": {
+      "master_sha256": "77204dd79f03e0c7fd57814d99a2eeec928287d895000de0e17460b97919254c",
+      "seed": 2026370001,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 17,
+          "t": 0.708,
+          "file": "ferry-shore-lion__idle__loop00.webp",
+          "sha256": "023d6b3e99574d2210ee3084056e27563b6d18d292d50446cfb36ca5a513eb92",
+          "bytes": 191188,
+          "alpha_bbox": [
+            159,
+            183,
+            611,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false,
+          "source": "idleV2 retry adopted (v1 idle scale ~536px rejected)"
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ferry-shore-lion__idle__loop01.webp",
+          "sha256": "f6f7d318bea5cc4be7bc3e7d2c85d0482d064aa0afb390a4937cfcd40233fc8f",
+          "bytes": 191160,
+          "alpha_bbox": [
+            149,
+            184,
+            606,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false,
+          "source": "idleV2 retry adopted (v1 idle scale ~536px rejected)"
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ferry-shore-lion__idle__loop02.webp",
+          "sha256": "b6831bb7a111e3d3a236d9bac48b71fd6ce651620c34962695ce7ac2c13ed02a",
+          "bytes": 188992,
+          "alpha_bbox": [
+            155,
+            185,
+            611,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false,
+          "source": "idleV2 retry adopted (v1 idle scale ~536px rejected)"
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 95,
+          "t": 3.958,
+          "file": "ferry-shore-lion__idle__loop03.webp",
+          "sha256": "e09750ea724e2ed548be7e9cb7af64a20d3e657870280395ce815c8f48652f61",
+          "bytes": 192976,
+          "alpha_bbox": [
+            157,
+            177,
+            608,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false,
+          "source": "idleV2 retry adopted (v1 idle scale ~536px rejected)"
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "72b753d64631f77d508aab95299a988b95b7ab266fb4a7c6cc00e8c00f115b7f",
+      "seed": 2026315839,
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "ferry-shore-lion__walk__loop00.webp",
+          "sha256": "97b961cdc579bec0613f4244d1651fd9f8dc54a1157b5e25401edf917c3358ff",
+          "bytes": 185236,
+          "alpha_bbox": [
+            150,
+            190,
+            613,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ferry-shore-lion__walk__loop01.webp",
+          "sha256": "73dcecdc4ef1f30f0f503784b1156d2ac1a77d35f650100a46454cd4e1316cc5",
+          "bytes": 178226,
+          "alpha_bbox": [
+            155,
+            187,
+            611,
+            536
+          ],
+          "bottom_y": 536,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ferry-shore-lion__walk__loop02.webp",
+          "sha256": "2beb50246395c1f0efdca72ba1826015ed7679671f780a91ebd16f87c74fb3e5",
+          "bytes": 182080,
+          "alpha_bbox": [
+            153,
+            179,
+            592,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ferry-shore-lion__walk__loop03.webp",
+          "sha256": "9139e2bad7925d4b6fa0e706b60a5803dbb409f717cdd0f82c378bf563dfd2cb",
+          "bytes": 180674,
+          "alpha_bbox": [
+            154,
+            174,
+            606,
+            521
+          ],
+          "bottom_y": 521,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "file": "ferry-shore-lion__walk__loop04.webp",
+          "sha256": "87684d38989e461ec467df1f2be8f5e075f4acc77dcba3029fbd42ab15c72fba",
+          "bytes": 180818,
+          "alpha_bbox": [
+            154,
+            185,
+            610,
+            536
+          ],
+          "bottom_y": 536,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 102,
+          "t": 4.25,
+          "file": "ferry-shore-lion__walk__loop05.webp",
+          "sha256": "bd38403b743e318753ea98673d866d8cacf467492bf49b7e8126e0cf8a43f504",
+          "bytes": 182930,
+          "alpha_bbox": [
+            150,
+            187,
+            612,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        }
+      ]
+    },
+    "soulSplash": {
+      "master_sha256": "db9b7f97cb0f4a764413a6b676d12c99f052234c201a5909e3c5321464a1c826",
+      "seed": 2026300001,
+      "frames": [
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 30,
+          "t": 1.25,
+          "file": "ferry-shore-lion__soulSplash__windup00.webp",
+          "sha256": "ae809eb4092323f5f53d724fed94a46812f7f92380415f910e93fcd8836b9ccc",
+          "bytes": 167886,
+          "alpha_bbox": [
+            147,
+            179,
+            598,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false,
+          "source": "soulSplash-repick frame30 from same master (coil/raised-paw peak)"
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 36,
+          "t": 1.5,
+          "file": "ferry-shore-lion__soulSplash__windup01.webp",
+          "sha256": "7514f9ddc9edf562c5e689c2e4fdb5a958af0cba27307d69817611d9ff98dc1a",
+          "bytes": 159394,
+          "alpha_bbox": [
+            148,
+            143,
+            577,
+            519
+          ],
+          "bottom_y": 519,
+          "touches_edge": false,
+          "source": "soulSplash-repick frame36 from same master (coil/raised-paw peak)"
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 39,
+          "t": 1.625,
+          "file": "ferry-shore-lion__soulSplash__windup02.webp",
+          "sha256": "f8f7d9108508319cdafc47708389f660e0a91d7697af2e8ecfd7247a3b0a36a0",
+          "bytes": 168888,
+          "alpha_bbox": [
+            143,
+            138,
+            588,
+            519
+          ],
+          "bottom_y": 519,
+          "touches_edge": false,
+          "source": "soulSplash-repick frame39 from same master (coil/raised-paw peak)"
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 54,
+          "t": 2.25,
+          "file": "ferry-shore-lion__soulSplash__active00.webp",
+          "sha256": "0cbc5004262162535ab12a06278622b6e12057d4c65d38d3f80db4b2d604492f",
+          "bytes": 164056,
+          "alpha_bbox": [
+            145,
+            159,
+            638,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false,
+          "source": "soulSplash-repick frame54 from same master (slam/pressed)"
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 63,
+          "t": 2.625,
+          "file": "ferry-shore-lion__soulSplash__active01.webp",
+          "sha256": "d59f2cdae4cc1e4c8ed3d63b57c92499b05cbfbe7e5f8315cd134307d5fac507",
+          "bytes": 177890,
+          "alpha_bbox": [
+            162,
+            181,
+            646,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false,
+          "source": "soulSplash-repick frame63 from same master (slam/pressed)"
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 72,
+          "t": 3.0,
+          "file": "ferry-shore-lion__soulSplash__active02.webp",
+          "sha256": "d4b26ef121039bbe43f22fa8af3926bb66388e685b3633a43d510f4e0f536f7a",
+          "bytes": 168948,
+          "alpha_bbox": [
+            154,
+            181,
+            616,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false,
+          "source": "soulSplash-repick frame72 from same master (slam/pressed)"
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 101,
+          "t": 4.208,
+          "file": "ferry-shore-lion__soulSplash__recovery00.webp",
+          "sha256": "e2fb17f4516b0714328cffb91566a29464aa62b46dbfc9880cbb61bb054c3150",
+          "bytes": 184588,
+          "alpha_bbox": [
+            150,
+            185,
+            613,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 117,
+          "t": 4.875,
+          "file": "ferry-shore-lion__soulSplash__recovery01.webp",
+          "sha256": "0584a39543ed0ae0308309fe679da832131d8e8f36b63c3e56ec1f3ba4340916",
+          "bytes": 192148,
+          "alpha_bbox": [
+            157,
+            177,
+            603,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "805834017907bddb90416a3745fb04d7990f0aac73ee054f44aa8cbdd6dd22db",
+      "seed": 2026377920,
+      "frames": [
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ferry-shore-lion__hurt__hurt00.webp",
+          "sha256": "3d751cfd5e2bde9ee5adff8cef0c2115e250d3279cf8dc27dc039aca31beef3b",
+          "bytes": 177690,
+          "alpha_bbox": [
+            168,
+            176,
+            636,
+            528
+          ],
+          "bottom_y": 528,
+          "touches_edge": false,
+          "source": "hurtV2 retry adopted (v1 hurt frontal-rear drift rejected)"
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ferry-shore-lion__hurt__hurt01.webp",
+          "sha256": "17913ee3e420fe7dd1d1b59cbe2345a4b8b55bcf3305c2635e1317a92cb33ce7",
+          "bytes": 183540,
+          "alpha_bbox": [
+            121,
+            177,
+            630,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false,
+          "source": "hurtV2 retry adopted (v1 hurt frontal-rear drift rejected)"
+        }
+      ]
+    },
+    "death": {
+      "master_sha256": "80e1ed68531436c6ac578185dd0f913eb0380d8155f51a67547f3e248664246e",
+      "seed": 2026331677,
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ferry-shore-lion__death__collapse00.webp",
+          "sha256": "8e2e1da6f5c93c6cdd359ff71bc78e4c1954c245a544722e6664339fadf2316f",
+          "bytes": 191786,
+          "alpha_bbox": [
+            157,
+            177,
+            609,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ferry-shore-lion__death__collapse01.webp",
+          "sha256": "aebb538fc1a688e527c97a3ff1ab839fc444c196079d3db54375b9ce5aa0cb6a",
+          "bytes": 181456,
+          "alpha_bbox": [
+            157,
+            180,
+            608,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ferry-shore-lion__death__collapse02.webp",
+          "sha256": "3220ec246ddd9f007b49bfe23c14b147960d10f25eac03b23241958bd7152815",
+          "bytes": 179094,
+          "alpha_bbox": [
+            153,
+            190,
+            611,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 3,
+          "frame": 94,
+          "t": 3.917,
+          "file": "ferry-shore-lion__death__collapse03.webp",
+          "sha256": "f8e8b89e5c91dbd6410ca45a98b9fbfe717495add9f5f453182f7bb1982b03a6",
+          "bytes": 153058,
+          "alpha_bbox": [
+            122,
+            213,
+            645,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 4,
+          "frame": 119,
+          "t": 4.958,
+          "file": "ferry-shore-lion__death__collapse04.webp",
+          "sha256": "77e484cd7b2f2e8d1448c95fa852d0aa556b518b4b71bf352f88b8117e663950",
+          "bytes": 161566,
+          "alpha_bbox": [
+            119,
+            213,
+            645,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "excluded_frames": [
+    {
+      "clip": "idle",
+      "file": "idle v1 master (seed 2026307920, sha b0d0e380...) all frames",
+      "reason": "REJECTED scale drift: generated subject ~536px tall vs ~350px in all other clips; would shrink ~35% when switching idle->attack at one global scale. idleV2 retry (seed 2026370001, ~350px) adopted instead; v1 master and frames preserved untouched"
+    },
+    {
+      "clip": "hurt",
+      "file": "hurt v1 master (seed 2026323758, sha f6315c5f...) hurt frames",
+      "reason": "REJECTED pose drift: recoil turns frontal, creature rears upright with paw pads to camera vs approved quadruped right profile. hurtV2 profile-locked retry (seed 2026377920) adopted; v1 preserved untouched"
+    },
+    {
+      "clip": "soulSplash",
+      "file": "soulSplash__neutral00 (frame8)",
+      "reason": "staged neutral not in loader plan (idle covers neutral)"
+    },
+    {
+      "clip": "soulSplash",
+      "file": "extract windup00 frame25 / windup01 frame34 / windup02 frame51 / active00 frame59 / active01 frame74 / active02 frame82",
+      "reason": "superseded by repick frames 30/36/39 (coil -> raised-paw peak, bottom_y 519) and 54/63/72 (slam -> pressed) from same master; originals retained in scratch frames/soulSplash/"
+    },
+    {
+      "clip": "hurt",
+      "file": "hurtV2 neutral00 frame8 / recovery00 frame75",
+      "reason": "staged neutral / recovery not in loader plan (hurt phase only); retained in scratch"
+    }
+  ],
+  "notes": "Frames from A11 slice11 local H3 clips (see scratch receipts). idle and hurt use the focused V2 retries (v1 masters preserved, excluded above for scale/pose drift); soulSplash windup/active re-picked from the same master (frames 30/36/39 and 54/63/72) for readable coil->raised-paw->slam timing. Full 768x576 canvas preserved; no per-frame resize; bottom_y alignment only at one global scale (240/REF_VISIBLE_H); torii gate, lanterns, maple, flames and tassels stay attached to the shell back. Agent-review flags for player: soulSplash active frames are pressed-hold poses with head tucked into mane; walk loop03 shows a lifted paw pad toward camera mid-step; death final frames are near-identical flattened holds. Player review pending.",
+  "frame_count": 25,
+  "total_bytes": 4466268,
+  "loader_plan_frames": 25,
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/ferry-shore-lion/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

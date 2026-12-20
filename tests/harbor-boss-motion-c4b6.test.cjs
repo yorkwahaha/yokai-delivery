@@ -18,7 +18,10 @@ test('phase clock holds windup before impact, releases active and recovery frame
 });
 test('dive clips do not show a standing boss under water, scope is isolated',()=>{
   assert.equal(m.select({...boss,harborMotion:false},0),null);
-  assert.equal(m.select({...boss,shield:true},0),null);
+  // A16 slice36: sealed keeps candidate locomotion only; dive poses unchanged when unsealed
+  assert.equal(m.select({...boss,shield:true},1).move,'idle');
+  assert.equal(m.select({...boss,shield:true,walking:true},1).move,'walk');
+  assert.equal(m.select({...boss,shield:true,hazard:{kind:'harborDive',phase:'stalk',t:.05}},1).move,'idle');
   for(const [phase,move] of [['submerge','submerge'],['stalk','stalk'],['warn','stalk'],['burst','emerge'],['recovery','emerge']]){
     assert.equal(m.select({...boss,hazard:{kind:'harborDive',phase,t:.05}},1).move,move);
   }

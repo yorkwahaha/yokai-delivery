@@ -89,7 +89,7 @@
       "status": "USER_SELECTED_RUNTIME"
     },
     {
-      "path": "assets/img/stages/sakura-pass/scene/sakura-pass__shrine-pavilion.webp",
+      "path": "assets/img/stages/sakura-pass/objects/sakura-pass__shrine-pavilion.webp",
       "source": "art/stage3-sakura-pass/scene/sakura-pass__shrine-redraw.png",
       "sha256": "a6eb1c4f21a9c1be595b46867c1e1167e5d5965bbdc525df72a99c8c993b554b",
       "source_sha256": "7277a7bbf0e49416a06f28580f4eb334cba3f7973caabc2f2029a9bc5048b79b",
@@ -116,7 +116,7 @@
       "label": "神社重繪"
     },
     {
-      "path": "assets/img/stages/sakura-pass/scene/sakura-pass__mountain-house.webp",
+      "path": "assets/img/stages/sakura-pass/objects/sakura-pass__mountain-house.webp",
       "source": "art/stage3-sakura-pass/scene/sakura-pass__mountain-house.png",
       "sha256": "356cec1f09cf8716b563972d6716dfec6afbfbeb36f50986df49a49a7837abab",
       "source_sha256": "e7007e86775324116aaaa3a28fe63f6cefa2b54c696fe04dc839211da65757e4",
@@ -143,7 +143,7 @@
       "label": "山宿"
     },
     {
-      "path": "assets/img/stages/sakura-pass/scene/sakura-pass__tea-house.webp",
+      "path": "assets/img/stages/sakura-pass/objects/sakura-pass__tea-house.webp",
       "source": "art/stage3-sakura-pass/scene/sakura-pass__tea-house.png",
       "sha256": "00b531bb01fa7095b96b7d81219cb39d94e7de6d6191fa38179dba2d24ce3a46",
       "source_sha256": "5c42d70919d941e404dbbf9258d9d48e5319fe6d364f4541be791c40c78f890f",
@@ -170,7 +170,7 @@
       "label": "山道茶屋"
     },
     {
-      "path": "assets/img/stages/sakura-pass/scene/sakura-pass__worship-hall.webp",
+      "path": "assets/img/stages/sakura-pass/objects/sakura-pass__worship-hall.webp",
       "source": "art/stage3-sakura-pass/scene/sakura-pass__worship-hall.png",
       "sha256": "bebd033b5926928936c74fc316668058e6b89902071e6cfc0a2265324da05e5a",
       "source_sha256": "432428b49e5dfca7f2a6193146d4f945cea6cdb3ac6d5568abcb961c760fd79a",
@@ -197,7 +197,7 @@
       "label": "拜殿"
     },
     {
-      "path": "assets/img/stages/sakura-pass/scene/sakura-pass__storehouse.webp",
+      "path": "assets/img/stages/sakura-pass/objects/sakura-pass__storehouse.webp",
       "source": "art/stage3-sakura-pass/scene/sakura-pass__storehouse.png",
       "sha256": "97b131f4a47bb4172c9f55dd7f4ec888ae42c75a98dde9539d598c6c83bb6667",
       "source_sha256": "5d407c9565cc212600130e44fdae42faf84a1af16f4f10e691d5bc267c14296b",
@@ -627,7 +627,7 @@
     },
     {
       "path": "assets/img/enemies/sakura-tengu/sakura-tengu__sprite__idle.webp",
-      "source": "art/stage3-sakura-pass/characters/sakura-tengu__poses.png",
+      "source": "art/stage3-sakura-pass/characters/boss-roster/sakura-tengu__poses.png",
       "sha256": "3bd68b6484dbe96abe64cb3dcbde2b12d84f7bab09766eb40995624ca6e6aeb5",
       "source_sha256": "ca96ff14a85da9d6951368986fb7137719ec17a8578450a67b6b345fd883bc4d",
       "status": "USER_SELECTED_RUNTIME",
@@ -657,7 +657,7 @@
     },
     {
       "path": "assets/img/enemies/sakura-tengu/sakura-tengu__sprite__attack.webp",
-      "source": "art/stage3-sakura-pass/characters/sakura-tengu__poses.png",
+      "source": "art/stage3-sakura-pass/characters/boss-roster/sakura-tengu__poses.png",
       "sha256": "e2c451f2b3933c0ec5312edfe823ca948fc1c23305d7c3af45902772861a5e79",
       "source_sha256": "ca96ff14a85da9d6951368986fb7137719ec17a8578450a67b6b345fd883bc4d",
       "status": "USER_SELECTED_RUNTIME",
@@ -747,7 +747,7 @@
     },
     {
       "path": "assets/img/enemies/night-sakura-princess/night-sakura-princess__sprite__idle.webp",
-      "source": "art/stage3-sakura-pass/characters/night-sakura-princess__poses.png",
+      "source": "art/stage3-sakura-pass/characters/boss-roster/night-sakura-princess__poses.png",
       "sha256": "b92316d4056f9ed4ac2a26bca7ded0877c7f93acefbeba3d1072294b6fac8fce",
       "source_sha256": "a63e9e6e637e19572413b5e3b97453b0431b813548c1eb2844763927b7981706",
       "status": "USER_SELECTED_RUNTIME",
@@ -777,7 +777,7 @@
     },
     {
       "path": "assets/img/enemies/night-sakura-princess/night-sakura-princess__sprite__attack.webp",
-      "source": "art/stage3-sakura-pass/characters/night-sakura-princess__poses.png",
+      "source": "art/stage3-sakura-pass/characters/boss-roster/night-sakura-princess__poses.png",
       "sha256": "2c3daccdecbc3c2391820ff1813293730813d9f1934af2ba3fd20c7eacc78133",
       "source_sha256": "a63e9e6e637e19572413b5e3b97453b0431b813548c1eb2844763927b7981706",
       "status": "USER_SELECTED_RUNTIME",
@@ -807,7 +807,7 @@
     },
     {
       "path": "assets/img/enemies/ancient-sakura-guardian/ancient-sakura-guardian__sprite__idle.webp",
-      "source": "art/stage3-sakura-pass/characters/ancient-sakura-guardian__poses.png",
+      "source": "art/stage3-sakura-pass/characters/boss-roster/ancient-sakura-guardian__poses.png",
       "sha256": "fe17f0d616cdfdc135eb862b94e2f1940646d68230fb62fbea5df36bc186ef39",
       "source_sha256": "1cc12057711dbb7e8af15052b997f70a79ce5fd81201e1544f088964bdfb45fd",
       "status": "USER_SELECTED_RUNTIME",
@@ -837,7 +837,7 @@
     },
     {
       "path": "assets/img/enemies/ancient-sakura-guardian/ancient-sakura-guardian__sprite__attack.webp",
-      "source": "art/stage3-sakura-pass/characters/ancient-sakura-guardian__poses.png",
+      "source": "art/stage3-sakura-pass/characters/boss-roster/ancient-sakura-guardian__poses.png",
       "sha256": "6d17a6a8a68a42766ddd584061b24225b9e968424b17fbef695f3280f24d7ffd",
       "source_sha256": "1cc12057711dbb7e8af15052b997f70a79ce5fd81201e1544f088964bdfb45fd",
       "status": "USER_SELECTED_RUNTIME",

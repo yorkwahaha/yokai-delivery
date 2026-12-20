@@ -1,6 +1,9 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { loadGame } = require("./helpers/game-runtime.cjs");
 const dev = require("../js/dev-mode.js");
 const combat = require("../js/night-town-oni-combat.js");
 const bossAI = require("../js/boss-ai.js");
@@ -441,14 +444,232 @@ test("a blocked rush origin may approach once, then lock from the new walkable s
   assert.equal(e.hazard.target.y,p.y);
 });
 
-test("the duel can defer victory for a carried parcel without changing ordinary settlement", () => {
-  const game = require("node:fs").readFileSync(require("node:path").join(__dirname,"../js/game.js"),"utf8");
+test("victory condition no longer defers for a carried parcel in the duel", () => {
+  const game = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
   const check = /const checkVictoryCondition = \(\) => ([^;]+);/.exec(game)[1];
-  const victory = Function("bossEncounterComplete", "oniDuel", "job", "return " + check);
-  assert.equal(victory(()=>true,null,{}),true);
-  assert.equal(victory(()=>true,{},{}),false);
-  assert.equal(victory(()=>true,{},null),true);
-  assert.equal(victory(()=>false,{},null),false);
+  const victory = Function("bossEncounterComplete", "return " + check);
+  assert.equal(victory(() => true), true);
+  assert.equal(victory(() => false), false);
+  assert.doesNotMatch(game, /送達最後一單/);
+  assert.doesNotMatch(game, /oniDuel && job && bossEncounterComplete/);
+  assert.match(game, /closeDeliveryDiagnostics\("run-won"\)/);
+  const hud = require("../js/night-town-boss-hud.js");
+  assert.doesNotMatch(JSON.stringify(hud.groups), /送達最後一單/);
+});
+
+const j2SourceText = fs.readFileSync(path.join(__dirname, "../js/game.js"), "utf8");
+const j2Probe = `
+  window.j2Probe = {
+    pickListening() {
+      if (!orders.length) makeOrder();
+      inter = orders[0];
+      inter.mode = "listening";
+      inter.marksAtDispatch = 2;
+      interact();
+      return job;
+    },
+    quitToMenu() { activateMenu("menu"); activateMenu("exit-confirm"); },
+    sequence: () => victorySeq,
+    roam() { beginVictoryRoam(); },
+    settle() { returnToSettlement(); },
+    jumpFinal() { jumpToBossWave(BOSS_TIMES.length - 1); },
+    duelBoss(hp = 10) {
+      const boss = { x: P.x + 130, y: P.y, type: "boss", stageId: STAGE.id, bossIndex: 3,
+        max: hp, hp, final: true, officialWaveBoss: true, quizzed: true, shield: false,
+        trialBoss: { id: "night-town-oni" } };
+      enemies = [boss];
+      beginOniDuel(boss);
+      return boss;
+    },
+    cloneBoss(hp = 10) {
+      const boss = { x: P.x + 80, y: P.y, type: "boss", stageId: STAGE.id, bossIndex: 3,
+        max: hp, hp, final: true, isClone: true, quizzed: true, shield: false };
+      enemies.push(boss);
+      return boss;
+    },
+    oniDuel: () => !!oniDuel,
+    setReading() { if (job) { job.reading = true; job.barrierTimer = 10; } },
+    finisherReady() { finisherImage = { complete: true, naturalWidth: 1670, naturalHeight: 942 }; },
+    finisherRemaining: () => finisherRemaining,
+    schedule: () => bossSchedule.snapshot(),
+    cardRaw: () => { try { return localStorage.getItem(window.CARD_DELIVERY.cardKey(location)); } catch (_) { return null; } }
+  };
+`;
+const j2GameSource = j2SourceText.slice(0, j2SourceText.lastIndexOf("})();")) + j2Probe + "})();";
+
+for (const timing of ["late","during audio teardown"]) test("pause exit revokes listening callbacks " + timing, async () => {
+  const game = loadGame({ gameSource: j2GameSource, deliveryListening: true, seed: 7411,
+    location: {hostname:"127.0.0.1",search:"?dev=1&s3play=1&stage=night-town"} });
+  game.start("night-town");
+  let report, current;
+  const audio = game.env.AUDIO;
+  game.env.AUDIO = new Proxy(audio, {get: (target, name) =>
+    name === "speakRecorded" ? (_, callback) => { report = callback; } :
+    name === "leaveStageAudio" && timing !== "late" ? () => report("interrupted") : target[name]});
+  game.env.DELIVERY_LISTENING.prepare = (_p,_w,_pool,_media,valid) => {
+    current = valid;
+    return Promise.resolve();
+  };
+  const picked = game.env.j2Probe.pickListening();
+  const before = game.snapshot(), cards = game.env.j2Probe.cardRaw();
+  assert.ok(current());
+  game.setState("pause");
+  game.env.j2Probe.quitToMenu();
+  if (timing === "late") report("heard");
+  await Promise.resolve();
+  const after = game.snapshot();
+  assert.equal(after.state, "menu");
+  assert.equal(current(), false, "stale image results must be ignored");
+  assert.ok(!picked.parcel.audioHeard, "stale audio must be ignored");
+  assert.ok(!picked.parcel.fallback, "audio teardown must not downgrade the cancelled order");
+  assert.equal(after.job, null);
+  assert.equal(after.orders.length, 0);
+  assert.equal(game.pendingPickup(), null);
+  for (const key of ["failed","delivered","xp","score"]) assert.equal(after[key],before[key]);
+  assert.equal(game.env.j2Probe.cardRaw(),cards);
+});
+
+function j2Boot(carry) {
+  const game = loadGame({
+    gameSource: j2GameSource, seed: 7411,
+    location: { hostname: "127.0.0.1", search: "?dev=1&s3play=1&stage=night-town" }
+  });
+  game.start("night-town");
+  game.stopSpawns();
+  let jobWord = null;
+  if (carry) {
+    assert.equal(game.prepareOrder(), true, "fixture creates a carried parcel");
+    jobWord = game.snapshot().job.word.jp;
+    assert.ok(game.env.j2Probe.schedule());
+  }
+  game.env.j2Probe.jumpFinal();
+  const boss = game.env.j2Probe.duelBoss(10);
+  assert.equal(game.env.j2Probe.oniDuel(), true, "fixture enters the formal Oni duel");
+  assert.equal(boss.bossIndex, 3);
+  return { game, boss, jobWord };
+}
+
+test("runtime: carried parcel is cancelled when the last formal boss dies in the duel", () => {
+  const { game, boss, jobWord } = j2Boot(true);
+  const before = game.snapshot();
+  assert.ok(before.job, "player carries cargo into the duel kill");
+  assert.equal(before.job.word.jp, jobWord);
+  const cardBefore = game.env.j2Probe.cardRaw();
+  const speakBefore = game.audioCalls.filter(c => c === "speak").length;
+  game.hurt(boss, 999);
+  const after = game.snapshot();
+  assert.equal(after.state, "victory");
+  assert.ok(after.victorySeq && after.victorySeq.boss, "victory sequence starts on the final kill");
+  assert.equal(after.victorySeq.boss.final, true);
+  assert.equal(after.victorySeq.boss.bossIndex, 3);
+  assert.equal(after.job, null, "carried parcel is cancelled, not delivered");
+  assert.deepEqual([...after.orders], []);
+  assert.equal(after.delivered, before.delivered, "no delivery credit");
+  assert.equal(after.failed, before.failed, "cancelled parcel is not a failure");
+  assert.equal(after.xp, before.xp, "no delivery XP");
+  assert.equal(after.score, before.score + 400, "only the ordinary boss-kill score remains");
+  assert.equal(game.audioCalls.filter(c => c === "speak").length, speakBefore,
+    "final kill does not replay the delivery word");
+  assert.equal(game.env.j2Probe.cardRaw(), cardBefore, "no card-mark stamp is written");
+  assert.deepEqual([...game.env.j2Probe.schedule().defeated].sort(), [0, 1, 2, 3]);
+
+  // Same-frame re-entry / repeated hurt cannot start a second sequence or re-score.
+  const clone = after.enemies.find(e => e.dying);
+  assert.ok(clone);
+  game.hurt(boss, 999);
+  game.hurt(clone, 999);
+  const again = game.snapshot();
+  assert.equal(again.state, "victory");
+  assert.equal(again.score, after.score);
+  assert.equal(again.delivered, after.delivered);
+  assert.equal(again.victorySeq.boss, after.victorySeq.boss);
+
+  for (let f = 0; game.snapshot().state === "victory" && f < 400; f++) game.stepFrame(50);
+  assert.equal(game.snapshot().state, "won");
+  assert.equal(game.snapshot().runSummary.delivered, before.delivered);
+  const {runSummary} = game.snapshot(), victorySeq = game.env.j2Probe.sequence();
+  assert.ok(victorySeq.blasts > 1 && victorySeq.bossGone && victorySeq.ignited);
+  game.env.j2Probe.roam();
+  game.stepFrame(50);
+  assert.equal(game.snapshot().state, "roam");
+  game.env.j2Probe.settle();
+  assert.equal(game.snapshot().state, "won");
+  assert.equal(game.snapshot().runSummary, runSummary);
+  assert.equal(game.env.j2Probe.sequence(), victorySeq);
+});
+
+test("runtime: no-cargo final kill enters the same victory sequence", () => {
+  const { game, boss } = j2Boot(false);
+  const before = game.snapshot();
+  assert.equal(before.job, null);
+  game.hurt(boss, 999);
+  const after = game.snapshot();
+  assert.equal(after.state, "victory");
+  assert.ok(after.victorySeq && after.victorySeq.boss.final);
+  assert.equal(after.delivered, before.delivered);
+  assert.equal(after.score, before.score + 400);
+});
+
+test("runtime: reading parcel and finisher cut-in still start victory once, in order", () => {
+  const { game, boss } = j2Boot(true);
+  game.env.j2Probe.setReading();
+  game.env.j2Probe.finisherReady();
+  const before = game.snapshot();
+  assert.equal(before.job.reading, true);
+  const finalDeathBefore = game.audioCalls.filter(c => c === "finalBossDeath").length;
+  game.hurt(boss, 999);
+  const after = game.snapshot();
+  assert.equal(after.state, "victory", "reading does not defer victory for the parcel");
+  assert.ok(after.victorySeq, "victory sequence is created behind the finisher");
+  assert.equal(after.job, null);
+  assert.equal(after.delivered, before.delivered);
+  assert.ok(game.env.j2Probe.finisherRemaining() > 0, "finisher cut-in keeps its existing lead-in");
+  assert.equal(game.audioCalls.filter(c => c === "finalBossDeath").length, finalDeathBefore,
+    "dedicated final-boss sound waits for the finisher, as before");
+  for (let f = 0; f < 80 && game.env.j2Probe.finisherRemaining() > 0; f++) game.stepFrame(50);
+  assert.equal(game.env.j2Probe.finisherRemaining(), 0);
+  assert.equal(game.env.j2Probe.sequence().t, 0, "cut-in cannot consume the V3 victory window");
+  assert.equal(game.env.j2Probe.sequence().blasts, 0, "no rupture before the cut-in ends");
+  assert.equal(game.audioCalls.filter(c => c === "finalBossDeath").length, finalDeathBefore + 1);
+  game.hurt(boss, 999);
+  assert.equal(game.snapshot().delivered, before.delivered);
+});
+
+test("runtime: non-final wave and clone kills with cargo do not win early", () => {
+  // Non-final official wave.
+  {
+    const game = loadGame({
+      gameSource: j2GameSource, seed: 7412,
+      location: { hostname: "127.0.0.1", search: "?dev=1&s3play=1&stage=night-town" }
+    });
+    game.start("night-town");
+    game.stopSpawns();
+    assert.equal(game.prepareOrder(), true);
+    game.setElapsed(180 - 0.025);
+    for (let tries = 0; tries < 24 && !game.env.j2Probe.schedule().spawned.includes(0); tries++) game.update(0.05);
+    const wave1 = game.snapshot().enemies.find(e => e.type === "boss" && e.bossIndex === 0 && e.hp > 0);
+    assert.ok(wave1, "wave 1 spawns on schedule");
+    wave1.shield = false;
+    game.hurt(wave1, 9999);
+    const snap = game.snapshot();
+    assert.equal(snap.state, "play");
+    assert.equal(snap.victorySeq, null);
+    assert.ok(snap.job, "parcel is retained after a non-final kill");
+    assert.deepEqual([...game.env.j2Probe.schedule().defeated], [0]);
+  }
+  // Final-wave clone is not an official defeat.
+  {
+    const { game } = j2Boot(true);
+    const beforeDelivered = game.snapshot().delivered;
+    const clone = game.env.j2Probe.cloneBoss(10);
+    game.hurt(clone, 999);
+    const snap = game.snapshot();
+    assert.equal(snap.state, "play");
+    assert.equal(snap.victorySeq, null);
+    assert.ok(snap.job, "parcel is retained after a clone kill");
+    assert.equal(snap.delivered, beforeDelivered);
+    assert.deepEqual([...game.env.j2Probe.schedule().defeated].sort(), [0, 1, 2]);
+  }
 });
 
 test("the duel moves ordinary enemies and bullets out of combat, preserving prior Bosses and hazards", () => {

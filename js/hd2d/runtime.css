@@ -9,3 +9,10 @@
 #hd2d-panel select, #hd2d-panel button { font:inherit; min-height:32px; color:#fff2da;
   background:#34383d; border:1px solid #9c8b72; border-radius:4px }
 #hd2d-status { flex-basis:100%; margin:0; line-height:1.5 }
+#hd2d-v06-export { position:fixed; z-index:19; right:max(8px,env(safe-area-inset-right));
+  top:calc(37px + env(safe-area-inset-top)); min-height:44px; color:#fff2da;
+  background:#34383d; border:1px solid #9c8b72; border-radius:4px; font:13px system-ui }
+#hd2d-reef-notice { position:fixed; z-index:19; left:max(8px,env(safe-area-inset-left));
+  top:calc(37px + env(safe-area-inset-top)); max-width:min(280px,80vw); padding:6px 9px;
+  pointer-events:none; color:#fff2da; background:#212329ed; border-radius:4px; font:13px system-ui }
+#hd2d-reef-notice button { pointer-events:auto; min-height:44px; margin-left:6px }

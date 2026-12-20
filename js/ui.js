@@ -276,6 +276,13 @@ window.UI = (() => {
   const hasResultTrialArt = () =>
     !!(resultTrialArt.board?.naturalWidth && resultTrialArt.button?.naturalWidth);
   const illustratedCharms = Object.create(null);
+  // R4 B12 candidate (DEV gate ?dev=1&omamori=b12): the six charm cards swap
+  // to pending-review art under art/dev-runtime; formal B11 art is default.
+  // This one resolver feeds the HUD rail, swap screen and compendium paths.
+  const omamoriB12Gate = window.DEV_MODE?.omamoriB12?.(window.location) === true;
+  const charmCardSrc = id => omamoriB12Gate
+    ? `art/dev-runtime/img/ui/charm-passive/b12/omamori_${id}.webp?v=20261214-b12`
+    : `assets/img/ui/charm-passive/b11/omamori_${id}.webp?v=20261101-b10`;
 
   const CHARM_PRESENTATION = Object.freeze({
     power:{glyph:'力',color:'#dc6246'},step:{glyph:'速',color:'#52c798'},
@@ -363,7 +370,7 @@ window.UI = (() => {
     for (const id of ["power", "step", "gather", "cadence", "reach", "guard"]) {
       const img = new window.Image();
       img.onload = () => { illustratedCharms[id] = img; };
-      img.src = `assets/img/ui/charm-passive/b11/omamori_${id}.webp?v=20261101-b10`;
+      img.src = charmCardSrc(id);
       compendiumItemPaths["charm_" + id] = img.src;
     }
     for (const id of ["shield", "dmg", "rate", "crit", "spd", "dash", "oil_max", "mag", "oil_heal"]) {
@@ -400,7 +407,7 @@ window.UI = (() => {
         else charmScreenArt[key]=img;
       };
       const file=key==="hud"?"hud_wisps":key;
-      img.src='assets/img/ui/charm-passive/b11/'+file+'.webp?v=20261101-b11';
+      img.src=key.startsWith("card_")?charmCardSrc(key.slice(5)):'assets/img/ui/charm-passive/b11/'+file+'.webp?v=20261101-b11';
     }
   }
   const formalSkillIllustrations = Object.create(null);
@@ -1315,22 +1322,22 @@ window.UI = (() => {
   function drawTutorial(ctx, tutorial, mode) {
     const [title, icon, body] = tutorialCopy(tutorial.id, mode);
     ctx.save(); ctx.fillStyle='rgba(6,8,16,0.8)'; fillScreen(ctx);
-    glassBox(ctx,60,115,780,375,14,'rgba(18,16,30,0.97)',C.gold,2,true);
-    glow(ctx,100,155,84,C.gold,0.35);
-    ctx.fillStyle=C.goldHi; ctx.strokeStyle=C.goldHi; drawActionIcon(ctx,icon,100,155,16);
-    ctx.textAlign='left';ctx.font=readableFont(24,'900');ctx.fillText(title,130,165);
-    ctx.fillStyle='#e9e4d6';ctx.font=readableFont(18,'bold');
+    // Use the same approved opaque painted washi board as the upgrade UI.
+    drawScrollBoard(ctx,60,115,780,375,true);
+    ctx.fillStyle='#352d25'; ctx.strokeStyle='#352d25'; drawActionIcon(ctx,icon,105,155,16);
+    ctx.textAlign='left';ctx.font=readableFont(24,'900');ctx.fillText(title,135,165);
+    ctx.fillStyle='#34291f';ctx.font=readableFont(18,'bold');
     let line='', y=211;
     for (const char of body) {
       if (ctx.measureText(line+char).width > 690 && !'，。；：、！？'.includes(char)) {ctx.fillText(line,100,y);y+=fontPx(ctx.font)*1.25;line='';}
       line+=char;
     }
     ctx.fillText(line,100,y);
-    ctx.fillStyle='#80deea';ctx.font=readableFont(15,'bold');
+    ctx.fillStyle='#436151';ctx.font=readableFont(15,'bold');
     ctx.fillText('操作教學不扣油、不算答題輔助；閱讀期間遊戲暫停。',100,360);
     const labels = [tutorial.replay && tutorial.id !== 'boss' ? '下一張' : '知道了', tutorial.replay ? '結束重看' : '跳過全部教學'];
     TUTORIAL_BTNS.forEach((bt,i)=>drawButton(ctx,bt,labels[i],{tone:i===0?'primary':'normal',focus:tutorial.focus===i}));
-    ctx.textAlign='center';ctx.font=readableFont(12,'bold');ctx.fillStyle='#b7bdc8';
+    ctx.textAlign='center';ctx.font=readableFont(12,'bold');ctx.fillStyle='#554838';
     ctx.fillText(mode==='gamepad'?'十字鍵選擇 · A 確認 · B 結束':mode==='touch'?'點選按鈕 · 暫停選單可重看':'Tab／方向鍵選擇 · Enter 確認 · Esc 結束',450,482);
     ctx.restore();
   }
@@ -1889,10 +1896,10 @@ window.UI = (() => {
       charm_cadence:'疾奏守',charm_reach:'遠霞守',charm_guard:'紙甲守'
     };
     const descriptions={
-      charm_power:l=>'傷害係數 +'+(l*.20).toFixed(2),
-      charm_step:l=>'移速 +'+(l*28)+' px/s',
-      charm_gather:l=>'吸靈半徑 +'+(l*75)+' px',
-      charm_cadence:l=>'有效攻速 +'+(l*.25).toFixed(2),
+      charm_power:l=>'技能基礎傷害提升・Lv'+l,
+      charm_step:l=>'移動速度提升・Lv'+l,
+      charm_gather:l=>'吸靈範圍提升・Lv'+l,
+      charm_cadence:l=>'技能攻擊頻率提升・Lv'+l,
       charm_reach:l=>'射程/爆炸半徑 +'+(l*10)+'%',
       charm_guard:l=>'燈油損失 -'+(l*10)+'%'
     };
@@ -1903,15 +1910,17 @@ window.UI = (() => {
       ctx.save();
       const texture=key==='feature' ? charmScreenArt.feature
         : charmScreenArt.cards[String(key||'').replace(/^charm_/,'')];
-      if(texture?.naturalWidth){
-        // Raster is an EMPTY painted Japanese lacquer card: all text and
-        // talisman art remain dynamic and are drawn afterwards.
-        ctx.drawImage(texture,xx,yy,ww,hh);
+      // R3: the feature uses the same illustrated washi as the upgrade board,
+      // and the three portrait cards use the exact current upgrade card.
+      if(key==='feature'){
+        drawScrollBoard(ctx,xx,yy,ww,hh,true);
       } else if(art?.naturalWidth){
-        drawWashiSlices(ctx,art,xx,yy,ww,hh,40,42,
-          Math.min(cssPx(17),ww*.11),Math.min(cssPx(15),hh*.12));
+        ctx.drawImage(art,xx,yy,ww,hh);
+      } else if(texture?.naturalWidth){
+        // Emergency fallback only while the approved upgrade art loads.
+        ctx.drawImage(texture,xx,yy,ww,hh);
       } else {
-        drawRitualCard(ctx,xx,yy,ww,hh,{dark:false,selected});
+        drawRitualCard(ctx,xx,yy,ww,hh,{dark:true,selected});
       }
       if(selected){
         ctx.shadowColor='#ffdc8e';ctx.shadowBlur=hudShadow(cssPx(13));
@@ -1949,18 +1958,18 @@ window.UI = (() => {
     paintPanel(innerX,featureY,innerW,featureH,"feature",false);
     const artZoneW=Math.min(innerW*.27,featureH*1.01);
     const portraitX=innerX+cssPx(compact?8:20)+artZoneW*.5;
-    paintPortrait(newId,portraitX,featureY+featureH*.52,
-      artZoneW*.98,featureH*1.12);
+    paintPortrait(newId,portraitX,featureY+featureH*.50,
+      artZoneW*.90,featureH*.88);
     const textX=innerX+cssPx(compact?17:30)+artZoneW;
     const textW=Math.max(48,innerW-(textX-innerX)-cssPx(compact?10:24));
     ctx.textAlign='left';ctx.textBaseline='middle';
-    ctx.fillStyle='#ffe8b8';ctx.font=readableFont(compact?17:27,'900');
+    ctx.fillStyle='#34291f';ctx.font=readableFont(compact?17:27,'900');
     fitText(ctx,(names[newId]||pending.name||'新御守')+'・新守',
       textX,featureY+featureH*.26,textW,{minSize:11,minCss:11});
-    ctx.fillStyle=colors[newId]||'#ffd279';ctx.font=readableFont(compact?12:18,'900');
+    ctx.fillStyle='#805126';ctx.font=readableFont(compact?12:18,'900');
     fitText(ctx,(descriptions[newId]?.(newLevel)||'御守效果') ,
       textX,featureY+featureH*.57,textW,{minSize:9,minCss:10});
-    ctx.fillStyle='rgba(248,236,216,.83)';
+    ctx.fillStyle='#544637';
     ctx.font=readableFont(compact?10:14,'700');
     fitText(ctx,compact?'選一守替換，或放棄':'新拾獲御守・請由下方三張大卡選擇替換',
       textX,featureY+featureH*.83,textW,{minSize:8,minCss:8});
@@ -1974,14 +1983,7 @@ window.UI = (() => {
       const selected=i===selectedIndex,xx=innerX+i*(cardW+cardGap);
       paintPanel(xx,cardY,cardW,cardH,key,selected);
       const artH=cardH*.655;
-      // A faint local gilded halo gives the thin silk charm a consistent
-      // visual anchor without obscuring the hand-painted rope or lettering.
-      ctx.save();
-      ctx.globalAlpha=.15;
-      ctx.fillStyle=colors[key]||'#c4ad81';
-      ctx.beginPath();ctx.ellipse(xx+cardW/2,cardY+artH*.51,
-        Math.min(cardW*.38,artH*.35),artH*.42,0,0,Math.PI*2);ctx.fill();
-      ctx.restore();
+      // No procedural portrait disc: the current painted card owns its backdrop.
       if(item){
         paintPortrait(key,xx+cardW*.50,cardY+artH*.51,
           cardW*.90,artH*.96);
@@ -2013,8 +2015,16 @@ window.UI = (() => {
     const discW=Math.min(cssPx(compact?175:215),innerW*.42);
     const discH=Math.max(44,Math.min(footerH*.95,cssPx(compact?47:59)));
     const discX=midX-discW/2,discY=footerY+(footerH-discH)*.5;
-    drawButton(ctx,{id:'swap_discard',x:discX,y:discY,w:discW,h:discH},
-      '放棄',{tone:'danger'});
+    const discardArt=formalUpgradeArt.reroll_normal;
+    if(discardArt?.naturalWidth){
+      drawRibbonSlices(ctx,discardArt,discX,discY,discW,discH,
+        Math.round(discardArt.naturalWidth*.18),Math.round(discardArt.naturalWidth*.18));
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.font=readableFont(compact?14:19,"900");ctx.fillStyle="#fff1cf";
+      ctx.fillText("放棄",midX,discY+discH/2);
+    }else{
+      drawButton(ctx,{id:'swap_discard',x:discX,y:discY,w:discW,h:discH},'放棄',{tone:'normal'});
+    }
     hitRects.push({id:'swap_discard',x:discX,y:discY,w:discW,h:discH});
     ctx.restore();
     return hitRects;
@@ -2642,22 +2652,17 @@ window.UI = (() => {
     const delivery = window.DELIVERY_LISTENING;
     const progress = delivery?.pickupProgress(order.marksAtDispatch);
     const sealed = order.mode === "listening";
-    if (sealed) delivery?.drawCrate(ctx, x + 28, y + 27, 42);
-    else drawWordCue(ctx, order.word, x + 28, y + 27, 42);
+    if (sealed) delivery?.drawCrate(ctx, x + 39, y + 27, 38);
+    else drawWordCue(ctx, order.word, x + 39, y + 27, 38);
 
     const font = localCalligraphy ? pauseInkFont : cargoFont;
     ctx.fillStyle = "#2c202a";
     ctx.font = font(17, "900");
-    const title = sealed ? progress?.title || "聽辨貨箱" : order.word.zh;
-    drawCenteredResultInk(ctx, title, x + 120, y + (progress ? 17 : 27), 137);
+    const title = sealed ? progress?.title || "密封貨箱" : order.word.zh;
+    drawCenteredResultInk(ctx, title, x + 103, y + (progress ? 17 : 27), 82);
     if (!progress) return;
-    ctx.font = font(13, "700");
-    const width = Math.min(ctx.measureText(progress.collected).width, 98);
-    const left = x + 120 - (width + 39) / 2;
-    ctx.fillStyle = "#5e4038";
-    drawCenteredResultInk(ctx, progress.collected, left + width / 2, y + 37, 98);
 
-    const start = left + width + 9;
+    const start = x + 103 - 13.5;
     for (let i = 0; i < 4; i++) {
       const cx = start + i * 9, cy = y + 37;
       const obtained = i < progress.marks, attempt = i + 1 === progress.attempt;
@@ -2704,7 +2709,7 @@ window.UI = (() => {
       ctx.textAlign = "left";
       const ty = midY + fontPx(ctx.font) * 0.35;
       ctx.shadowColor="rgba(15,9,23,.92)";ctx.shadowBlur=hudShadow(6);
-      inkText(ctx, sealed ? "聽辨貨箱" : o.word.zh, x + (hasCue ? 54 : 30), ty, w - (hasCue ? 118 : 94));
+      inkText(ctx, sealed ? "密封貨箱" : o.word.zh, x + (hasCue ? 54 : 30), ty, w - (hasCue ? 118 : 94));
       ctx.textAlign = "right";
       ctx.fillStyle = urgent ? "#ffc2b0" : "#e6f9fc";
       inkText(ctx, `${Math.ceil(o.life)}s`, x + w - 8, ty);
@@ -2731,7 +2736,8 @@ window.UI = (() => {
     ctx.shadowBlur=0;
     const tag=final?"終王":("第"+(Number.isInteger(boss.bossIndex)?boss.bossIndex+1:index+1)+"王");
     ctx.font=boss.stageId === "night-town" ? nightBossFont(11) : readableFont(11,"900");ctx.textAlign="left";
-    ctx.fillStyle="#f4dfb6";ctx.shadowColor="#000";ctx.shadowBlur=hudShadow(3);
+    ctx.fillStyle="#f4dfb6";ctx.shadowBlur=0;
+    // A crisp nameplate is more legible than a blurred shadow around tiny strokes.
     ctx.fillText(tag+"  "+(boss.title||"大妖"),x+inset,y+12,w*.70);
     ctx.textAlign="right";ctx.fillStyle="#fff2d4";
     ctx.fillText(Math.ceil(hp*100)+"%",x+w-inset,y+12);
@@ -2946,7 +2952,7 @@ window.UI = (() => {
         const remaining = Math.round(Math.hypot(P.x - job.to.x, P.y - job.to.y) / 10) * 10;
         ctx.fillStyle = useQuestBoard ? '#43291d' : '#fff3ca';
         ctx.font = cargoFont(18, '900');
-        const label = sealed ? window.DELIVERY_LISTENING.pickupProgress(job.marksAtDispatch).title || "聽辨貨箱" : job.word.zh;
+        const label = sealed ? window.DELIVERY_LISTENING.pickupProgress(job.marksAtDispatch).title || "密封貨箱" : job.word.zh;
         const labelX = taskX + (!sealed && job.word.cue === "text" ? 16 : 48);
         if (sealed) window.DELIVERY_LISTENING.drawCrate(ctx, taskX + 27, taskY + 16, 24);
         else if (job.word.cue !== 'text') drawWordCue(ctx, job.word, taskX + 27, taskY + 16, 24);
@@ -3027,15 +3033,13 @@ window.UI = (() => {
     }
 
     const passives = [
-      { id: "shield", lvl: b.shieldPicks || 0, active: (b.shieldPicks || 0) > 0 },
       { id: "dmg", lvl: b.dmgUp || Math.round(((b.dmg || 1.2) - 1.2) / 0.30), active: (b.dmgUp || 0) > 0 || (b.dmg || 1.2) > 1.25 },
       { id: "rate", lvl: b.rate || 0, active: (b.rate || 0) > 0 },
       { id: "crit", lvl: b.crit || 0, active: (b.crit || 0) > 0 },
       { id: "spd", lvl: b.spd || 0, active: (b.spd || 0) > 0 },
       { id: "dash", lvl: b.dash || 0, active: (b.dash || 0) > 0 },
       { id: "oil_max", lvl: Math.max(0, Math.round(((maxOil || 100) - 100) / 30)), active: (maxOil || 100) > 100 },
-      { id: "mag", lvl: b.mag || 0, active: (b.mag || 0) > 0 },
-      { id: "oil_heal", lvl: b.heals || 0, active: (b.heals || 0) > 0 }
+      { id: "mag", lvl: b.mag || 0, active: (b.mag || 0) > 0 }
     ].filter(p => p.active);
 
     // The passive strip is supplementary HUD, not a second row of skill cards.
@@ -3044,9 +3048,8 @@ window.UI = (() => {
     const passiveStep = Math.max(22, slotSize * .79);
     const passiveSlots = Math.max(1, Math.floor((available - passiveX + passiveStep - slotSize*.72) / passiveStep));
     const visibleCount = passives.length <= passiveSlots ? passives.length : Math.max(0,passiveSlots - 1);
-    // Use the REAL per-passive cap: some have 2, some 3, others 4.
-    const maxStacks={shield:3,dmg:4,rate:4,crit:3,spd:3,
-      dash:3,oil_max:2,mag:3,oil_heal:3};
+    // Permanent passives all have three ranks; consumables are not shown here.
+    const maxStacks={dmg:3,rate:3,crit:3,spd:3,dash:3,oil_max:3,mag:3};
     const passiveScale = visibleCount && (window.PORT_PERF?.config?.uiShadows ?? "cached") === "cached"
       ? ctx.getTransform?.()?.a : 0;
     for (let pIdx=0;pIdx<visibleCount;pIdx++) {
@@ -3931,15 +3934,15 @@ window.UI = (() => {
   // 未登錄的卡不做字串替換、不截斷、不縮字級：直接顯示遊戲原文，並在下方只補一條不重複的條件/限制行。
   const CARD_BRIEF = {
     // ── 體質修行（被動）──
-    oil_max:   { e: "燈油上限 +30、立刻回 30；每秒額外回油 +0.06", c: "", l: "最多 2 層" },
-    oil_heal:  { e: "回 50% 燈油並震退周圍妖怪", c: "", l: "每場最多 3 次" },
-    shield:    { e: "護盾擋 2 次受傷", c: "", l: "最多疊 6 次" },
-    dmg:       { e: "基礎傷害係數 +0.30（加算）", c: "", l: "最多 4 層" },
-    rate:      { e: "妖刀、結界、靈針冷卻縮短", c: "", l: "最多 4 層" },
-    crit:      { e: "妖刀／天雷爆擊率 +15%、結界 +10%", c: "", l: "爆擊率上限 50%、倍率 1.8" },
-    spd:       { e: "移動速度 +15%", c: "", l: "最多 3 層" },
-    dash:      { e: "衝刺冷卻縮短，衝刺帶無敵", c: "", l: "最多 3 層" },
-    mag:       { e: "靈玉吸取範圍 +80", c: "", l: "最多 3 層" },
+    oil_max:   { e: "燈油上限 +30並補 30；每秒回油 +0.06", c: "", l: "" },
+    oil_heal:  { e: "恢復 50% 燈油，並震退周圍妖怪（一次性）", c: "", l: "" },
+    shield:    { e: "獲得 2 次護盾抵擋（最多存 6 次）", c: "", l: "" },
+    dmg:       { e: "整體傷害係數 +0.30", c: "", l: "" },
+    rate:      { e: "妖刀、靈陣、靈針、神弓、妖絲、妖毬、風穴冷卻縮短（各有下限）", c: "", l: "" },
+    crit:      { e: "妖刀、天狐雷暴擊率 +15%；靈陣、神弓、妖毬 +10%；暴傷 ×1.8，上限 50%", c: "", l: "" },
+    spd:       { e: "移動速度約 +15%", c: "", l: "" },
+    dash:      { e: "衝刺冷卻大幅縮短，衝刺附加無敵突進", c: "", l: "" },
+    mag:       { e: "靈玉吸取範圍 +80", c: "", l: "" },
     // ── 御守（最多 3 款）──
     charm_power:  { e: "每層基礎傷害係數 +0.20（加算）", c: "御守未滿 3 款", l: "" },
     charm_step:   { e: "每層移動速度 +28", c: "御守未滿 3 款", l: "" },
@@ -4395,6 +4398,186 @@ window.UI = (() => {
     // Start at the usual lower HUD lane, then try the remaining positions.
     for(let y=high;y>=low;y-=8) if(!overlaps(y)) return {...bar,y,h,rowH};
     return !overlaps(low) ? {...bar,y:low,h,rowH} : null;
+  }
+
+  function tsunamiWarningLayout(opts = {}) {
+    const bounds = opts.bounds || window.VIEWPORT?.hudBounds() || screenBounds();
+    const width = Number.isFinite(bounds.width) ? bounds.width : bounds.right - bounds.left;
+    const height = Number.isFinite(bounds.height) ? bounds.height : bounds.bottom - bounds.top;
+    const scale = opts.scale ?? (window.VIEWPORT?.get().scale || 1);
+    const theme = opts.theme || (window.UI_THEME === 'classic' ? 'classic' : 'diegetic');
+    const diegetic = theme === 'diegetic';
+    const compact = scale < 0.62;
+    const winW = opts.innerWidth ?? (typeof window !== 'undefined' ? window.innerWidth : 900) ?? 900;
+    const winH = opts.innerHeight ?? (typeof window !== 'undefined' ? window.innerHeight : 600) ?? 600;
+    const compactLandscape = winH <= 500 && winW > winH * 1.55;
+
+    const pBoxX = bounds.left + 18, pBoxY = bounds.top + 14;
+    const lanternArt = window.ART?.hud_lantern_oil;
+    const lanternAspect = (lanternArt?.naturalWidth && lanternArt?.naturalHeight)
+      ? lanternArt.naturalWidth / lanternArt.naturalHeight : 0.75;
+    const lanternH = compactLandscape ? 190 : 168;
+    const lanternW = lanternH * lanternAspect;
+    const oilTextSize = Math.max(20, Math.ceil(18 / scale));
+    const oilBarH = Math.max(18, Math.ceil(16 / scale));
+    const pBoxW = diegetic ? Math.max(112, Math.ceil(82 / scale)) : Math.max(250, Math.ceil(170 / scale));
+    const pBoxH = oilTextSize + oilBarH + 12;
+    const lanternRect = diegetic
+      ? { x: pBoxX - 8, y: bounds.top, w: lanternW + 44, h: lanternH + 14 }
+      : { x: pBoxX - 4, y: bounds.top, w: pBoxW + 8, h: pBoxH + 18 };
+
+    const sBoxW = 215;
+    const sBoxX = bounds.right - sBoxW - Math.max(62, 44 / scale + 18);
+    const sBoxY = bounds.top + 14;
+    const mapW = diegetic ? (compactLandscape ? 190 : 174) : (compact ? 120 : 172);
+    const mapH = diegetic ? mapW : (compact ? 84 : 118);
+    const mapX = sBoxX + sBoxW - mapW;
+    const mapY = diegetic ? sBoxY : sBoxY + 64;
+    const ringPad = Math.ceil(mapW * 0.08) + 4;
+    const radarLeft = mapX - ringPad;
+    const radarRect = {
+      x: radarLeft,
+      y: bounds.top,
+      w: bounds.right - radarLeft,
+      h: (mapY - bounds.top) + mapH + ringPad + 22
+    };
+
+    const dashR = opts.btnD?.r ?? 46;
+    const dashX = opts.btnD?.x ?? (bounds.right - dashR * 3);
+    const dashY = opts.btnD?.y ?? (bounds.bottom - dashR - 24);
+    const dashPad = 8;
+    const dashRect = { x: dashX - dashR - dashPad, y: dashY - dashR - dashPad, w: (dashR + dashPad) * 2, h: (dashR + dashPad) * 2 };
+    const pickupRect = opts.hasInteract && opts.btnE
+      ? { x: opts.btnE.x - opts.btnE.r - dashPad, y: opts.btnE.y - opts.btnE.r - dashPad, w: (opts.btnE.r + dashPad) * 2, h: (opts.btnE.r + dashPad) * 2 }
+      : null;
+
+    const { footerHeight } = skillMetrics(scale, opts.ctx || null);
+    const weaponRect = {
+      x: bounds.left + 10,
+      y: bounds.bottom - footerHeight - 6,
+      w: Math.min(280, Math.round(width * 0.28)),
+      h: footerHeight + 10
+    };
+
+    let bossBarRect = null;
+    if (opts.hasBoss !== false) {
+      const bossCount = Math.max(1, opts.bossCount || 1);
+      const bLeft = bounds.left + (width <= 1024 ? 260 : 282);
+      const bRight = bounds.right - (width <= 1024 ? 120 : 180);
+      const bMaxW = width <= 900 ? 320 : width <= 1024 ? 360 : 420;
+      const bw = Math.min(bMaxW, Math.max(1, bRight - bLeft));
+      const bx = clamp((bounds.left + bounds.right) / 2 - bw / 2, bLeft, bRight - bw);
+      const rowH = height < 480 ? 27 : 34;
+      const bossBarH = bossCount * rowH;
+      const bottomInset = height <= 480 ? 104 : 112;
+      const quizH = Math.max(44, Math.ceil(44 / scale)) + 72;
+      const quizY = Math.max(bounds.top + 62, bounds.bottom - bottomInset - bossBarH - 9 - quizH);
+      const barY = quizY + quizH + 9;
+      bossBarRect = { x: bx - 6, y: barY - 4, w: bw + 12, h: bossBarH + 8 };
+    }
+
+    const avoidRects = [lanternRect, radarRect, dashRect, weaponRect];
+    if (bossBarRect) avoidRects.push(bossBarRect);
+    if (pickupRect) avoidRects.push(pickupRect);
+
+    const d = opts.direction || "right";
+    const rotation = { right: 0, left: Math.PI, down: Math.PI / 2, up: -Math.PI / 2 }[d] ?? 0;
+    const beat = ((opts.t || 0) % 0.9) / 0.9;
+    const alpha = 0.58 + 0.42 * Math.sin(Math.PI * beat);
+    const pad = 6;
+    const baseSize = Math.min(82, Math.max(54, Math.min(width, height) * 0.12));
+    const arrows = [];
+    let size = baseSize;
+
+    const hitsAvoid = (cx, cy, s, extraX0 = 0, extraX1 = 0, extraY0 = 0, extraY1 = 0) => {
+      const h = s * 0.5;
+      const l = cx - h + extraX0, r = cx + h + extraX1;
+      const t = cy - h + extraY0, b = cy + h + extraY1;
+      return avoidRects.some(rect => l < rect.x + rect.w && r > rect.x && t < rect.y + rect.h && b > rect.y);
+    };
+
+    if (d === "right" || d === "left") {
+      const maxPush = 38;
+      const push = beat * maxPush;
+      const yTopLimit = d === "right" ? lanternRect.y + lanternRect.h + pad : radarRect.y + radarRect.h + pad;
+      let yBotLimit = d === "right" ? weaponRect.y - pad : dashRect.y - pad;
+      const baseX0 = d === "right" ? bounds.left + baseSize * 0.5 + 6 : bounds.right - baseSize * 0.5 - 6;
+      const shiftedByInteract = d === "left" && pickupRect && bossBarRect &&
+        (pickupRect.x - pad - maxPush - baseSize < bossBarRect.x + bossBarRect.w);
+      if (shiftedByInteract) yBotLimit = Math.min(yBotLimit, bossBarRect.y - pad);
+      const availV = Math.max(0, yBotLimit - yTopLimit);
+      if (availV < baseSize * 3) {
+        size = Math.min(baseSize, Math.max(52, Math.floor((availV - 8) / 3)));
+      }
+      const half = size * 0.5;
+      const yStart = yTopLimit + half;
+      const yEnd = yBotLimit - half;
+      const span = Math.max(0, yEnd - yStart);
+      const n = Math.max(3, Math.min(5, span >= size * 2.2 ? Math.floor(span / (size * 1.18)) + 1 : 3));
+      const baseX = d === "right" ? bounds.left + half + 6 : bounds.right - half - 6;
+      for (let i = 0; i < n; i++) {
+        const cy = n === 1 ? (yStart + yEnd) / 2 : yStart + (span * i) / (n - 1);
+        let axBase = baseX;
+        if (d === "left") {
+          for (const rect of [pickupRect, dashRect]) {
+            if (!rect) continue;
+            if (cy + half > rect.y && cy - half < rect.y + rect.h &&
+                axBase + half > rect.x && axBase - half - maxPush < rect.x + rect.w) {
+              axBase = Math.min(axBase, rect.x - half - pad);
+            }
+          }
+        }
+        const x = d === "right" ? axBase + push : axBase - push;
+        arrows.push({ x, y: cy, rotation });
+      }
+    } else if (d === "down") {
+      const maxPush = 36;
+      const push = beat * maxPush;
+      const half = size * 0.5;
+      const xStart = lanternRect.x + lanternRect.w + pad + half;
+      const xEnd = radarRect.x - pad - half;
+      const span = Math.max(0, xEnd - xStart);
+      const n = Math.max(3, Math.min(6, Math.floor(span / (size * 1.35)) + 1));
+      const y = bounds.top + half + 6 + push;
+      for (let i = 0; i < n; i++) {
+        const cx = n === 1 ? (xStart + xEnd) / 2 : xStart + (span * i) / (n - 1);
+        arrows.push({ x: cx, y, rotation });
+      }
+    } else {
+      const belowBarTop = bossBarRect ? (bossBarRect.y + bossBarRect.h + pad) : (bounds.bottom - 106);
+      const bottomEdge = bounds.bottom - 10;
+      const bottomAvail = Math.max(64, bottomEdge - belowBarTop);
+      size = Math.min(baseSize, Math.max(52, Math.floor(bottomAvail - 20)));
+      const half = size * 0.5;
+      const maxPush = Math.max(8, Math.min(24, Math.floor(bottomAvail - size)));
+      const push = beat * maxPush;
+      const xStart = weaponRect.x + weaponRect.w + pad + half;
+      const xEnd = dashRect.x - pad - half;
+      const span = Math.max(0, xEnd - xStart);
+      const n = Math.max(3, Math.min(6, Math.floor(span / (size * 1.25)) + 1));
+      const y = bottomEdge - half - push;
+      for (let i = 0; i < n; i++) {
+        const cx = n === 1 ? (xStart + xEnd) / 2 : xStart + (span * i) / (n - 1);
+        if (!hitsAvoid(cx, y, size, 0, 0, -maxPush + push, push)) {
+          arrows.push({ x: cx, y, rotation });
+        }
+      }
+      if (arrows.length < 3) {
+        arrows.length = 0;
+        const fallbackCount = 3;
+        for (let i = 0; i < fallbackCount; i++) {
+          const cx = xStart + (span * i) / (fallbackCount - 1);
+          arrows.push({ x: cx, y: bottomEdge - half - push, rotation });
+        }
+      }
+    }
+
+    return {
+      size,
+      alpha,
+      arrows,
+      avoidRects: { lanternRect, radarRect, dashRect, bossBarRect, weaponRect, pickupRect }
+    };
   }
 
   function drawBossQuiz(ctx, bossQ, mode = 'keyboard', boss = null, breakFade = 0, curseRemaining = 0, deliveryAvoid = null) {
@@ -5207,10 +5390,10 @@ function fusionLayout(customViewport, model) {
     // 被動修行 (Passive Enhancements)
     { name: "金剛結界", jp: "けっかい", type: "被動", desc: "召喚金剛勾玉護盾，抵擋 2 次受傷（可疊加）", emblem: "shield" },
     { name: "長明燈油", jp: "あぶら", type: "被動", desc: "燈油上限 +30 並立即恢復 30，持續耗油速率降低", emblem: "oil_max" },
-    { name: "添燈香油", jp: "かいふく", type: "被動", desc: "恢復 50% 燈油，並震退周圍妖怪（每場最多 3 次）", emblem: "oil_heal" },
-    { name: "修羅破軍", jp: "こうげき", type: "被動", desc: "整體傷害係數 +0.30（最多 4 層）", emblem: "dmg" },
+    { name: "添燈香油", jp: "かいふく", type: "補油", desc: "恢復 50% 燈油，並震退周圍妖怪（一次性消耗）", emblem: "oil_heal" },
+    { name: "修羅破軍", jp: "こうげき", type: "被動", desc: "整體傷害係數 +0.30（最多 3 層）", emblem: "dmg" },
     { name: "神樂疾奏", jp: "れんぞく", type: "被動", desc: "妖刀、結界、靈針冷卻縮短", emblem: "rate" },
-    { name: "心眼一閃", jp: "かいしん", type: "被動", desc: "妖刀/天雷暴擊率 +15%，結界 +10%", emblem: "crit" },
+    { name: "心眼一閃", jp: "かいしん", type: "被動", desc: "妖刀、天狐雷暴擊率 +15%，靈陣、神弓、妖毬 +10%；暴傷 ×1.8，上限 50%", emblem: "crit" },
     { name: "神足草履", jp: "いどう", type: "被動", desc: "每層移動速度 +35", emblem: "spd" },
     { name: "縮地瞬步", jp: "ダッシュ", type: "被動", desc: "衝刺冷卻大幅縮短，衝刺附加無敵突進", emblem: "dash" },
     { name: "招財勾玉", jp: "じしゃく", type: "被動", desc: "靈玉吸取範圍 +80", emblem: "mag" }
@@ -6341,10 +6524,11 @@ function fusionLayout(customViewport, model) {
   // P1-MUTATION-CARDS：圖鑑與升級選卡共用的單一短句／示意圖來源（供測試與後續維護直接引用）
   CARD_SHORT,
   cardShort,
+  cardBrief,
   drawCardIcon,
   CARD_ICON_R,
     drawEmblem,
-    drawBossQuiz, bossQuizLayout, bossReadingBarLayout,
+    drawBossQuiz, bossQuizLayout, bossReadingBarLayout, tsunamiWarningLayout,
     drawCodex, codexRows, codexButtons, selectSecretDetail, secretCards, wordGallery, wordGalleryViewport,
     secretLockStage, secretUnlockText,
     compendiumItemArt: id => compendiumItemPaths[id] || getUiFusionArt(id, "icon")?.src,
@@ -6360,6 +6544,7 @@ function fusionLayout(customViewport, model) {
     drawCharmHud,
     drawCharmSwap,
     charmArtFor: id => illustratedCharms[String(id || '').replace(/^charm_/, '')] || null,
+    charmCardSrc: id => charmCardSrc(String(id || '').replace(/^charm_/, '')),
     // 旅路直接共用核准的水墨紅金牌匾、字型與按鈕圖層。
     drawWoodTag, drawWashiBoard, drawMapPlaque, drawMapHeader, drawMapInfoPanel,
     mapPlaqueReady:()=>!!(resultTrialArt.button?.naturalWidth||approvedSystemArt.shrineButtonDanger?.naturalWidth),

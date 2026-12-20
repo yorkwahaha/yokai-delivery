@@ -49,6 +49,23 @@ function createA6(seed, config, variant) {
       }
       return best;
     }},
+    // Rain-port-only build experiment; no game-rule or offer changes.
+    "v1-port-core": { card(scene) {
+      const original = chooseCard(scene);
+      if (scene.stage !== "rain-port" || scene.oil / scene.maxOil < .55) return original;
+      const levels = scene.weaponLevels;
+      const upgrades = scene.choices.map(({id},index) => {
+        const [kind,skill,rank] = id.split(":");
+        return {index,rank:Number(rank),owned:levels[skill] || 0,kind};
+      }).filter(c => c.kind === "weapon" && c.owned > 0 && c.rank > c.owned && c.rank <= 5);
+      upgrades.sort((a,b) => b.rank-a.rank || b.owned-a.owned || a.index-b.index);
+      if (upgrades.length) return upgrades[0].index;
+      if (Object.values(levels).some(rank => rank >= 2 && rank < 5)) {
+        const support = scene.choices.findIndex(({id}) => id === "passive:rate" || id === "passive:dmg");
+        if (support >= 0) return support;
+      }
+      return original;
+    }},
     "v1-core": { card(scene) {
       const original = chooseCard(scene);
       if (scene.stage !== "hyakki-kyoto" || scene.oil / scene.maxOil < .55 ||

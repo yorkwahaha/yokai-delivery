@@ -16,11 +16,6 @@
 /scratch/
 /art/
 
-# Local extracted review bundles and a user-approved listening trial with
-# provenance/redistribution still pending. Keep the originals on this PC.
-/black-wolf-v31-howl/
-/seal_nail_b2_candidate/
-
 # Kilo/Herdr personal machine settings and generated Python caches.
 /.kilo/
 **/__pycache__/

@@ -25,6 +25,7 @@ function render(bounds, scale) {
     viewBounds: () => bounds,
     v: { scale, offsetX:0, offsetY:0 },
     pixelScale: 1, perfText: 'FPS 60 | sim 3.4ms | draw 7.2ms',
+    portPerf: {config:{}},
     enemies: [1,2], gems: [1], elapsed: 65
   });
   assert.equal(rects.length, 1);

@@ -1,7 +1,7 @@
 {
   "stage": "hyakki-kyoto",
   "status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-  "asset_count": 69,
+  "asset_count": 67,
   "assets": [
     {
       "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__maple.webp",
@@ -102,7 +102,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__cloth-merchant.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__cloth-merchant.webp",
       "source": "kyoto-structures",
       "bytes": 79798,
       "sha256": "f91b018cd1ccefa21db7f63c4aa72ef1d9016a0c42c51fbcaa3f31ec201bd864",
@@ -116,7 +116,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__market-shrine.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__market-shrine.webp",
       "source": "kyoto-structures",
       "bytes": 79420,
       "sha256": "bfc0c67ece32e6d4db695dba65cd5ace88d373f2332d59fe5ea47ded9c208c67",
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__rear-townhouses.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__rear-townhouses.webp",
       "source": "kyoto-structures",
       "bytes": 54426,
       "sha256": "a9537751af3763d3cdb3b275947202999ee5c929be96c73e4aaf611abe76fef8",
@@ -336,7 +336,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__tea-house.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__tea-house.webp",
       "source": "art/stage5-hyakki-kyoto/scene/hyakki-kyoto__tea-house__candidate.png",
       "bytes": 105406,
       "sha256": "5e99e5687bc5541746502c8d6c78f9b74c3f575f63ade787f58cea224148cb78",
@@ -350,7 +350,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__three-tier-pagoda.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__three-tier-pagoda.webp",
       "source": "art/stage5-hyakki-kyoto/scene/hyakki-kyoto__three-tier-pagoda__candidate.png",
       "bytes": 84452,
       "sha256": "f82542c2207748428aece9ba970a4e48ec1c7cbc0a6c21ac97127f92a6f7369e",
@@ -435,64 +435,35 @@
     },
     {
       "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__sprite__idle.webp",
-      "source": "art/yokai-final-art-candidates/prepared/kyoto-crossroads-boss__idle.webp",
-      "bytes": 279118,
-      "sha256": "f95fb6f6d36bcf9b2726b1839bf3087d2fa708e3d15316ba69965fcb2f512e1f",
-      "width_px": 512,
-      "height_px": 512,
+      "source": "art/boss-style-candidates/20261214/kyoto-spider.png",
+      "bytes": 805736,
+      "sha256": "dc8361e8ff844d589792dfef2a2d998773bb0a77906227f9b822810d889845ce",
+      "width_px": 1088,
+      "height_px": 834,
       "mode": "RGBA",
       "anchor": [
-        256,
-        480
+        544.0,
+        774
       ],
       "alpha_bounds": [
-        49,
-        23,
-        463,
-        480
+        32,
+        32,
+        1056,
+        802
       ],
-      "source_sha256": "ab835863c0ba311d27288bc8c969760b423bf4f99a187f882b52f051f74f18e0",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
-    },
-    {
-      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__sprite__windup.webp",
-      "source": "art/yokai-final-art-candidates/f4-prepared/kyoto-crossroads-boss__windup.webp",
-      "width_px": 512,
-      "height_px": 512,
-      "mode": "RGBA",
-      "anchor": [
-        256,
-        480
+      "source_sha256": "1ca5695cdfe5db24f738e9bb857dd17d04eb51a6bfb34efd5c477bf965ff9efa",
+      "approval": "USER_SELECTED_IDLE_STYLE",
+      "source_path": "art/boss-style-candidates/20261214/kyoto-spider.png",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        770,
+        544.0,
+        742
       ],
-      "alpha_bounds": [
-        26,
-        11,
-        486,
-        480
-      ],
-      "sha256": "d4679c6b42f34903466b0fda41d7a817f55b288c72df5a5de2d3cd52350757c1",
-      "bytes": 341918,
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
-    },
-    {
-      "path": "assets/img/enemies/kyoto-crossroads-boss/kyoto-crossroads-boss__sprite__action.webp",
-      "source": "art/yokai-final-art-candidates/f4-prepared/kyoto-crossroads-boss__action.webp",
-      "width_px": 512,
-      "height_px": 512,
-      "mode": "RGBA",
-      "anchor": [
-        256,
-        480
-      ],
-      "alpha_bounds": [
-        17,
-        11,
-        495,
-        480
-      ],
-      "sha256": "b89bbefd0348d38b47633bd834b082e2f0ceea641735e6c13d4b6fd01c5005af",
-      "bytes": 427390,
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
+      "runtime_visible_height": 219,
+      "motion_status": "idle-only; matching poses pending"
     },
     {
       "path": "assets/img/stages/hyakki-kyoto/tiles/hyakki-kyoto__ground-grid.webp",
@@ -507,7 +478,7 @@
       "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__grocery.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__grocery.webp",
       "sha256": "dd30ed33eb7055117e1c7e82ad9a012ef63b38ef5b10ab4840eff54ad0838a2e",
       "bytes": 57836,
       "width_px": 564,
@@ -519,7 +490,7 @@
       "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__sweets-house.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__sweets-house.webp",
       "sha256": "fdd0d4f30d6ae646c2312587ba9a735b26feb518d5bf05ab580ba9907af1117c",
       "bytes": 69500,
       "width_px": 540,
@@ -531,7 +502,7 @@
       "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK"
     },
     {
-      "path": "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__noodle-house.webp",
+      "path": "assets/img/stages/hyakki-kyoto/objects/hyakki-kyoto__noodle-house.webp",
       "sha256": "8aeb230e925157cfa5dcaa365867c11b6f28dd8aa2a1b05e2c50ec0d234e2acd",
       "bytes": 52130,
       "width_px": 315,

@@ -5,6 +5,8 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
+const crypto=require("node:crypto");
+const devMode=require("../js/dev-mode.js");
 const root=path.resolve(__dirname,"..");
 
 const west={x0:-102,x1:-85,y0:-210,y1:210};
@@ -16,10 +18,12 @@ const end=f=>({x:f.x+Math.cos(f.angle)*f.length,y:f.y+Math.sin(f.angle)*f.length
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 const launches=fx=>fx.filter(f=>f.event==="launch");
 
-function fixture(variant="E1",solids=[],level=5) {
-  const host=vm.createContext({window:{},fetch:async file=>({
-    ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,file),"utf8"))
-  }),Image:class {
+function fixture(variant="E1",solids=[],level=5,location) {
+  const manifests=[];
+  const host=vm.createContext({window:{location,DEV_MODE:devMode},URLSearchParams,fetch:async file=>{
+    manifests.push(file);
+    return {ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(root,file),"utf8"))};
+  },Image:class {
     complete=true;naturalWidth=512;naturalHeight=32;
   }});
   for (const file of ["game-skill-fields","game-silk-art","game-skill-expansion"]) {
@@ -31,7 +35,7 @@ function fixture(variant="E1",solids=[],level=5) {
   const area=review.webArea({player:castFrom,solids,blocked},spec);
   const options={variant,area,castFrom,level,solids,blocked};
   const plan=api.create(options);
-  return {game,api,review,area,plan,options,show:(age,actors=[])=>api.visuals(plan,age,actors,.60)};
+  return {game,api,review,area,plan,options,manifests,show:(age,actors=[])=>api.visuals(plan,age,actors,.60)};
 }
 
 test("E2 chooses three distinct legal, non-collinear native face contacts in a lane",()=>{
@@ -129,9 +133,16 @@ test("foreground wraps follow living targets by body size and disappear on exit 
 });
 
 test("native expansion paint resolves the registered transparent thread and bind rasters for both variants",async()=>{
-  for (const variant of ["E1","E2"]) {
-    const {game,show}=fixture(variant,[west,east]);
+  const publicManifest="assets/img/skills/expansion-manifest.json";
+  const locales=[[new URL("https://example.com/"),publicManifest]];
+  const localRoot="art/skill-expansion-10-13";
+  if (fs.existsSync(path.join(root,localRoot))) {
+    locales.push([new URL("http://127.0.0.1:8860/?dev=1&skillLab=expansion"),localRoot+"/manifest.json"]);
+  }
+  for (const [location,manifestPath] of locales) for (const variant of ["E1","E2"]) {
+    const {game,show,manifests}=fixture(variant,[west,east],5,location);
     assert.equal(await game.loadArt(),true);
+    assert.deepEqual(manifests,[manifestPath]);
     const effects=show(.36,[mob(12,17)]),seen=new Set();
     const ctx={globalAlpha:1,save(){},restore(){},translate(){},scale(){},rotate(){},beginPath(){},
       moveTo(){},lineTo(){},closePath(){},clip(){},drawImage(img,...args){
@@ -140,8 +151,20 @@ test("native expansion paint resolves the registered transparent thread and bind
         seen.add(img.src);
       }};
     for (const f of effects) game.paint(ctx,f,false,null,f.ground ? 1 : .60);
-    const paths=["thread","bind"].map(event=>game.artPath("spider_silk:"+event));
+    const assets=JSON.parse(fs.readFileSync(path.join(root,manifestPath),"utf8")).assets;
+    const paths=[];
+    for (const event of ["thread","bind"]) {
+      const key="spider_silk:"+event, row=assets[key], file=game.artPath(key);
+      assert.equal(file,row.path);
+      assert.equal(row.labUse,true);
+      paths.push(file);
+      const bytes=fs.readFileSync(path.join(root,file));
+      assert.equal(bytes.toString("ascii",8,12),"WEBP");
+      if (manifestPath===publicManifest) {
+        assert.equal(file,`assets/img/vfx/skills/spider-silk/spider-silk__${event}.webp`);
+        assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"),row.sha256,file);
+      }
+    }
     assert.deepEqual([...seen].sort(),paths.sort());
-    for (const file of paths) assert.equal(fs.readFileSync(path.join(root,file)).toString("ascii",8,12),"WEBP");
   }
 });

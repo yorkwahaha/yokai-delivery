@@ -74,7 +74,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/bamboo-maze/scene/bamboo-maze__produce-house.webp",
+      "path": "assets/img/stages/bamboo-maze/objects/bamboo-maze__produce-house.webp",
       "source": "art/stage4-bamboo-maze/scene/bamboo-maze__produce-house.webp",
       "role": "delivery-building",
       "sha256": "4469fbd0a7ba0211e68cbe4087a6fbbe0f7feda533a042719e8b43125f45f119",
@@ -127,7 +127,7 @@
       "active": false
     },
     {
-      "path": "assets/img/stages/bamboo-maze/scene/bamboo-maze__tea-house.webp",
+      "path": "assets/img/stages/bamboo-maze/objects/bamboo-maze__tea-house.webp",
       "source": "art/stage4-bamboo-maze/scene/bamboo-maze__tea-house.webp",
       "role": "delivery-building",
       "sha256": "bb8ba57dd85bae48e952ba648a6eca1d9d2a9b1323e1cccff78f7ee74cdfc79f",

@@ -369,6 +369,11 @@ def inventory(entries):
   selected.add(f.relative_to(ROOT).as_posix())
  # Derived HD-2D atlases from approved player sprites (same preview dimensions).
  selected.update(f'assets/img/player-actions/player__hd2d-{name}.webp' for name in ('idle','run','attack'))
+ # V3-H student-trial basic player locomotion (idle/walk/run-r1), 2026-12-15.
+ _pm=json.loads((ROOT/'assets/img/characters/player/manifest.json').read_text(encoding='utf8'))
+ for _asset in _pm['frames']:
+  assert digest(ROOT/_asset['path'])==_asset['sha256'],_asset['path']
+  selected.add(_asset['path'])
  art_trials.update(x['path'] for x in expansion['assets'].values())
  audio=json.loads((ROOT/'assets/audio/stage58-manifest.json').read_text(encoding='utf-8'))
  art_trials.update(x['path'] for x in audio['assets'])

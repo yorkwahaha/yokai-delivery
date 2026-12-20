@@ -29,7 +29,9 @@ test('B15 approved S2 base images are primed in parallel before loading variants
 test('B15 official page chooses published hand-painted B13 icons and B11 UI, not local-only review paths',()=>{
  assert.match(ui,/const releasedUiArt = true/);
  assert.match(ui,/img\.src = `assets\/img\/ui\/b13\/passive_/);
- assert.match(ui,/img\.src = `assets\/img\/ui\/charm-passive\/b11\/omamori_/);
+ assert.match(ui,/const charmCardSrc = id => omamoriB12Gate/);
+ assert.match(ui,/assets\/img\/ui\/charm-passive\/b11\/omamori_\$\{id\}\.webp\?v=20261101-b10/);
+ assert.match(ui,/img\.src = charmCardSrc\(id\);/);
  assert.doesNotMatch(ui,/assets\/img\/ui\/(?:passive\/warm|charm-passive\/b7)\//);
  assert.match(ui,/if\(typeof window\.Image==="function" && releasedUiArt\)/);
  for(const id of ['dmg','shield','rate','spd','crit']) assert.ok(fs.existsSync(path.join(root,'assets/img/ui/b13/passive_'+id+'.webp')));

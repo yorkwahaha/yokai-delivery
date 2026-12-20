@@ -358,8 +358,13 @@ test('fresh run draft passes through normal upgrades and then keeps growing to l
     g.update(1/60);
     const hand=assertHand(g.currentChoices());
     if(!firstLate && hand.some(c=>c.type==='late')) firstLate=level+1;
-    const choice=hand.find(c=>['weapon','passive','mutation','duo'].includes(c.type)) ||
-      hand.filter(c=>c.type==='late' && c.id!=='late_oil_heal').sort((a,b)=>(picked.get(a.id)||0)-(picked.get(b.id)||0))[0];
+    // Finite growth (weapons, permanent passives, mutations, duos) first,
+    // then late growth; re-drawable consumables are a last resort so they
+    // cannot starve the run of permanent/late picks.
+    const choice=hand.find(c=>c.type==='weapon'||c.type==='mutation'||c.type==='duo'||(c.type==='passive'&&!c.consumable)) ||
+      hand.filter(c=>c.type==='late' && c.id!=='late_oil_heal').sort((a,b)=>(picked.get(a.id)||0)-(picked.get(b.id)||0))[0] ||
+      hand.find(c=>c.type==='passive'&&c.consumable) ||
+      hand.find(c=>c.type==='late') || hand[0];
     assert.ok(choice);
     g.unlockUpgradeInput();
     assert.ok(probe.choose(choice.choiceId,choice.revision).ok);

@@ -1,7 +1,7 @@
 {
   "stage": "spirit-ferry",
   "status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-  "asset_count": 64,
+  "asset_count": 62,
   "assets": [
     {
       "path": "assets/img/stages/spirit-ferry/scene/spirit-ferry__floating-deck.webp",
@@ -32,7 +32,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/spirit-ferry/scene/spirit-ferry__ticket-pavilion.webp",
+      "path": "assets/img/stages/spirit-ferry/objects/spirit-ferry__ticket-pavilion.webp",
       "source": "ferry-docks-v2",
       "sha256": "27db3b46b4a3b45d8eea70b6a29077c796689df4ec19a74a50fc61c119f4ea18",
       "bytes": 72068,
@@ -102,7 +102,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/spirit-ferry/scene/spirit-ferry__river-shrine.webp",
+      "path": "assets/img/stages/spirit-ferry/objects/spirit-ferry__river-shrine.webp",
       "source": "ferry-props",
       "sha256": "09d0c0625aa806ce5dbce4188c44c15e76437a8d3608c2d9f4fbd96de37acead",
       "bytes": 40656,
@@ -242,7 +242,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/spirit-ferry/scene/spirit-ferry__postal-shop.webp",
+      "path": "assets/img/stages/spirit-ferry/objects/spirit-ferry__postal-shop.webp",
       "source": "ferry-extra",
       "sha256": "196bcf442a17a9b751bedac64df7dedad815a95b691cd5ed3d753a3e16c17082",
       "bytes": 67444,
@@ -256,7 +256,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/spirit-ferry/scene/spirit-ferry__boathouse.webp",
+      "path": "assets/img/stages/spirit-ferry/objects/spirit-ferry__boathouse.webp",
       "source": "ferry-extra",
       "sha256": "58364546da4a99d64e2734f938d1ee854ee6a11fdd4139c8904c2442e71a8e95",
       "bytes": 64468,
@@ -270,7 +270,7 @@
       ]
     },
     {
-      "path": "assets/img/stages/spirit-ferry/scene/spirit-ferry__dockside-inn.webp",
+      "path": "assets/img/stages/spirit-ferry/objects/spirit-ferry__dockside-inn.webp",
       "source": "ferry-extra",
       "sha256": "4d788740fa5e6a61a781f2cbc6454f3a998fda8dc378334df64d15f0485caae2",
       "bytes": 72778,
@@ -523,44 +523,34 @@
     },
     {
       "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__sprite__idle.webp",
-      "source": "ferry-bosses",
-      "sha256": "1b41a0881f2d59d2085ff8341e04c145723589459f8468c0c8d3893e10df2d12",
-      "bytes": 40454,
-      "width_px": 384,
-      "height_px": 384,
+      "source": "art/boss-style-candidates/20261214/river-turtle.png",
+      "sha256": "c79927bdf96ef7ce50715f8d3ff8d7904ed7eb1aed7ede7960e8df8a4ce4f98d",
+      "bytes": 953536,
+      "width_px": 1088,
+      "height_px": 873,
       "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
+      "approval": "USER_SELECTED_IDLE_STYLE",
       "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__sprite__windup.webp",
-      "source": "ferry-bosses",
-      "sha256": "93db887b9da3af15cb38e1c3b45e21c26077d2471aa155985d63b66c65c97284",
-      "bytes": 43294,
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
-      ]
-    },
-    {
-      "path": "assets/img/enemies/ferry-shore-lion/ferry-shore-lion__sprite__action.webp",
-      "source": "ferry-bosses",
-      "sha256": "fbd1a3facb26121acb695bb79579a0a988672998ac196069c45792f856c4daad",
-      "bytes": 52012,
-      "width_px": 384,
-      "height_px": 384,
-      "mode": "RGBA",
-      "approval": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
-      "pivot_px": [
-        192,
-        360
+        544.0,
+        841
+      ],
+      "source_path": "art/boss-style-candidates/20261214/river-turtle.png",
+      "source_sha256": "d196fff453e949ae16b521b1570811e5f8343618e16f4804c1f8a4f61064306e",
+      "runtime_frame": [
+        32,
+        32,
+        1024,
+        809,
+        544.0,
+        809
+      ],
+      "runtime_visible_height": 240,
+      "motion_status": "idle-only; matching poses pending",
+      "alpha_bounds": [
+        32,
+        32,
+        1056,
+        841
       ]
     },
     {

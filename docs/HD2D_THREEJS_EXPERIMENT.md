@@ -1,4 +1,347 @@
-# 《妖怪快遞社》水墨 HD-2D Three.js 實驗及正式化（V0.1–V0.7）
+# 《妖怪快遞社》水墨 HD-2D Three.js 實驗及正式化（V0.1–V0.12／S4BR 現行收斂）
+
+> 閱讀預算（M5-03）：Agent 日常只讀 2026-12-16 現行章節至「逐關 A/B checklist」止；其後 V0.x 章節為歷史收據，僅查證特定版本時讀取，錨點保留不移位。
+
+
+<a id="current-hd2d-convergence-20261216"></a>
+## 2026-12-16｜現行 HD-2D 收斂：S1/S2 正式 HD、S3–S8 僅 DEV HD（V0.9–V0.12／S4BR）
+
+本節是現行規格入口，依 M3 切片「04-hd2d-gap」實際收據（`scratch/muse-night-20261214/M1-A-R1-locomotion/M3-engineering-20261216/04-hd2d-gap/receipt.json`、`gap-report.md`；hd2d 15 檔聚焦 134 PASS、dev-mode／boss-motion-unload 11 PASS、asset_registry PASS）及 2026-12-16 核對的現行 `js/dev-mode.js`、`js/hd2d-entry.mjs`、`js/hd2d/runtime.mjs`、`js/hd2d/contract.mjs`、`js/hd2d/world.mjs` 收斂。下方 V0.8–V0.1 章節保留歷史收據，不覆寫；歷史描述與本節或現行程式衝突時，以本節與現行程式為準。
+
+**分類用語（不可混用）**：【正式】＝公開路徑實際採用；【已實作未驗收】＝DEV 程式與自動測試存在，但美術／手感／真機或升格未定案；【真缺失／刻意未開】＝正式入口、正式幀或 profile 不存在。本節新增文件不開啟任何正式 gate、不核准任何候選、不改遊戲規則。
+
+### 現行總則
+
+- **M5-43（2026-12-19，未部署）**：八關共用 `runtime.mjs` → `world.mjs`。原始幀、碰撞、畫面解析度及 M5-38 主角 full／half／auto 不變。主角、Boss 獨立幀、大圖集實際格與高流量透明特效僅在未命中時由 CPU Canvas 找非零 alpha，沿原投影軸裁切，不從 WebGL 回讀。觸控整幀圖若分條能再省至少 10%，則打包 20 列一組、含相鄰濾波列的圖集，透過同批實例還原；密集圖回到矩形。舊主角圖集保留解碼備援，按需上傳。預熱預留 10 MiB；實際繪製按新圖所需 bytes 在配置前修剪，仍受原 96／160 MiB 限制，當幀已用和保留建物不可淘汰。夜行町衝鋒／環形警示、風刃及龍火球走原圖變換；裁切疊圖及缺圖安全繪製仍走原路。碎石共用 12 格圖集，餘燼單獨用曲線參數；一般／加亮用預乘 RGB 與不同輸出 alpha 共批，依原順序合成。港口已有警示圖時可重用，正式路徑的動畫扇面、水柱、動態安全帶仍由 `port-hazard` 合成，不能把這些更新算成淘汰重傳。
+<a id="global-render-norms-m543"></a>
+### 全域渲染強制規範（M5-43 固化，2026-12-19）
+
+下列規範由 M5-43 全域渲染優化成果固化，先於個別關卡／技能／Boss 工程；與本節衝突的舊描述以本節與現行程式為準。`AGENTS.md` 只保留精簡強制規則與本節索引。
+
+- **透明裁切**：主角、Boss 獨立幀、大圖集實際格與高流量透明特效僅在未命中時由 CPU Canvas 找非零 alpha，沿原投影軸裁切；禁止從 WebGL 回讀像素求裁切。觸控整幀圖分條能再省至少 10% 才打包 20 列一組的稀疏條帶圖集（含相鄰濾波列，透過同批實例還原），密集圖回到矩形。舊主角圖集保留解碼備援、按需上傳。
+- **GPU 資源按需配置與生命週期**：預熱預留 10 MiB；實際繪製在配置新貼圖前按所需 bytes 修剪（準入修剪），當幀已用與保留建物不可淘汰。貼圖必須有明確建立、重用、淘汰與釋放路徑；禁止無界累積、禁止以「先傳再說」掩蓋工作集超限。
+- **靜態與動態分離**：靜態貼圖只上傳一次；動畫與演出以參數（位置、縮放、alpha、曲線、扇面角度等）在既有貼圖／圖集上更新，不逐幀重繪整張靜態畫布。碎石共用 12 格圖集、餘燼單獨曲線參數、夜行町衝鋒／環形警示與風刃／龍火球走原圖變換為既有範例。
+- **保序合批與 Draw Calls**：一般／加亮以預乘 RGB 與不同輸出 alpha 共批並依原順序合成；合批不得改變合成順序、預警可讀性或遮蔽語意。新增特效須在既有批次架構內擴充，不得為單一特效另開渲染管線。
+- **預算硬限**：觸控 96 MiB、桌機 160 MiB（`world.mjs` decoded w×h×4 累計 `textureBytes/textureBudget`）。不得以調高預算作為效能修復；常駐增加須以同負載量測證明總量、峰值與重傳代價仍合理。
+- **統計口徑**：上傳必須分開統計——`cold` 首次上傳、`update` 內容變動、`resize` 尺寸重建、`switch` 模式切換、`reupload` 淘汰後重傳（面板 `texture.uploadReasons` 逐種類×原因，及 first／switch creations 計數）。`allUploadBytes` 含幀間預熱；逐幀紀錄合計與 `bufferMeanBytes`（實例資料）另計；`initTextureMs` 是 CPU 提交耗時，不是 GPU 完成時間。禁止混用口徑冒充穩態重傳或節省率。
+- **八關共用**：S1／S2 正式 HD 與 S3–S8 DEV HD 共用 `runtime.mjs` → `world.mjs` 架構、快取與統計。新增技能、Boss、動畫及場景特效必須繼承共用路徑（裁切／條帶／合批／準入修剪／參數化），不得重複建立獨立 texture cache、獨立預算或繞過統計；S3–S8 正式 gate 未開前亦同此約束（見上表分類用語）。
+- **反面案例 `port-hazard`**：正式路徑的動畫扇面、水柱、動態安全帶仍由 `port-hazard` 逐幀合成更新（M5-43 S2 量測約 543 KB/幀動態更新），列為尚待優化的反面案例。新的動態特效不得複製「整張畫布逐幀重繪上傳」模式；港口已有靜態警示圖可重用者除外。此類更新計入 `update`，不得誤報為淘汰重傳，也不得藏進更新掩蓋重傳。
+- **M5-44 狀態（2026-12-20，未部署、未真機驗收）**：hazard warning sheet 的重繪輸入已量化為 30Hz（一般 hazard fallback revision 與港口 `port-hazard` flush revision：`t`／角度／`elapsed` 以 30Hz 採樣、`x`／`y` 以 4 世界單位量化；sprite 擺位仍逐幀）。`elapsed` 項不可再移除——fan／vortex／tide 的 pulse（`sin(7t)`／`sin(10t)`／`sin(12t)`）依賴全域 elapsed，去掉會凍結預警動畫；有核准警示圖的 fan／vortex telegraph 已走靜態路徑。港口 tile 另以 `hitsTile` 跳過無 hazard 觸及的 tile，rainVortex 逐渦流判定（`max(hitRadius,(r||32)+20)*1.2+64`，無 `vortexes` 時保留 800 保守半徑）。鎖定測試 `tests/m5-44-hazard-quantization.test.cjs`。玩家回報第一關極限壓測 41.78 FPS、重傳歸零（未在本 repo 驗證）；驗收目標極限 45+、正常 51+、後期 46–47+，須 iPad A/B/A 複驗。
+- **填充率／overdraw 現況（程式查核證據）**：無後處理管線（單次 `renderer.render`）；成本在 fog、3 張 2320×760 世界 mist 平面、1024 shadow（僅相機 256 tile 變化時重畫）與全部 sprite 批次 `transparent`＋`depthWrite:false`（sprite 對 sprite 無遮蔽剔除，overdraw 存在；改 `depthWrite` 會破壞半透明合成，未採）。實例緩衝（instanceMatrix／atlasRect／uv／style）逐幀全量重寫。iPad backing 1723×1203 走桌面像素預算（`renderer.js` min 尺寸 <600 才用手機上限）；降 DPR 未採，屬畫質取捨待玩家 A/B。`gpu` 時間查詢已收集但未進面板判讀口徑，後續 A/B/A 以 `uploadByKind`／`uploadReasons`／`prepareMs`／`submitMs`／draw calls 為準。
+- **驗證紀律**：新技能／Boss／動畫／特效入線前沿用既有壓力測試（overrun 180 秒分桶）、瓶頸隔離、A/B/A 與 Lv1 對照；判讀以 `uploadReasons`、穩態 `reupload`、常駐峰值、draw calls 與有效性旗標為準。本機無頭結果不等於 iPad，升格須真機複驗（見下「觸控資源預算與真機驗收」）。
+- **M5-43 量化成果（本機驗證，非 iPad）**：Chromium 無頭觸控模擬 1194×834 DPR2、backing 1723×1203、種子 543；8857 隔離頁真實 overrun 巡邏，120 幀暖機後每段 180 秒，81 敵含 Boss、512 靈玉，有投射物與施放活動，非鎖步。S1 A/B/A：總量 478.82／10.16／538.90 MB（對兩 A 均值 −98.00%）、重傳 130.07／0／193.54 MB、淘汰 96／0／116、世界 P95 6.2／3.2／11.5 ms、平均 draw calls 159.46／61.81／159.48，B 常駐峰值 71,807,436 B。S2 最終：總量 3288.47／586.34／3391.29 MB（−82.44%）、重傳 2689.46／1.90／2797.67 MB（−99.93%；主角 0.72、Boss 1.18 MB）、淘汰 4403／45／4547、世界 P95 114.7／21.5／117.6 ms、平均 draw calls 135.93／34.38／131.96，B 峰值 100,632,136 B（接近觸控 96 MiB）。六組 A/B 像素平均絕對通道差 0.046～0.268/255，非逐像素一致。軟體 FPS 約 5.x 不代表 iPad。
+- **M5-45（2026-12-20，隔離診斷，未升格）**：iPad S1 極限 180 秒平均 ≥51 FPS、最後 60 秒力求 ≥50、自然遊玩接近 60，另核對 P95/P99、重傳 0、HUD 與美術。Skydive 留下的 100→75→100% 短隔離保留；75% 超過 50 FPS 是玩家轉述，非已驗證收據。
+  - 下列同一入口進第一關 HD-2D，展開「效能實驗」直接按「快速比較 A → E → A」或「完整測試 A → B → C → D → E → F → G → A」獨立按鈕；單組則選 A–G 並按「M5-45 單組壓測」。每組重開隔離局、120 幀暖機、180 秒採樣；保持前景橫向、勿操作，完成後按「下載診斷 JSON」。全組約 25 分鐘；分次單測注意散熱並各自下載。自然遊玩另重載開局，不混用壓測期間的自然匯出。
+  - A–E 在既有 DPR／像素預算後同步縮放 WebGL 和透明 HUD，邊長 100/90/85/80/75%，理論單層像素 100/81/72.25/64/56.25%。F 只把地板光影繪入 75% RGBA8、無深度的目標，計入共用預算；原尺寸合成建物、角色、技能及 HUD，多一個背景合成步驟。G 是世界 75%、HUD 100%；與 E 對照 HUD 成本，與 A 對照世界像素成本，整數取整可差 1 px。未啟用動態縮放：先排除頻繁重設 backing、重新配置與畫質跳動。
+  - 以 `renderTest.complete`、各 `runs[].valid` 及 `invalidReasons` 判讀；中斷、切背景、變更視窗、Canvas 備援、負載或尺寸異常不採信。固定第一關起點、四點路線、戰鬥種子 543、overrun 七招、80 怪＋Boss、512 靈玉，實時非鎖步。`avgFps`／`lateFps`／`intervalMs` 看 HD 幀，`sustained.buckets` 18 桶；`tail600` 僅末段 CPU/UI/RAF，幀外時間含垂直同步，不能當 GPU 等待。`gpu` 是每十幀嘗試一次的非阻塞計時，缺擴充、無樣本或 disjoint 時不下結論。`spriteQuadScreens` 每 30 幀估算裁切後精靈批次投影面積／視口，含畫外與透明部分，不是實際片段數。`cssAligned` 只驗畫布邊界；黑畫面、HUD 內容對位及畫質須人審。`baseline.texture` 看分原因上傳，不把目標佔用當成貼圖重傳。
+
+- **M5-51（2026-12-20，隔離診斷，未升格）**：接續 M5-45 A–G（解析度已證非主因）與其八組實機 FPS（A 41.16、B 39.57、C 38.68、D 39.52、E 41.28、F 37.77、G 42.72、A 複測 39.18；貼圖重傳皆 0），新增十組渲染成本隔離，沿用種子 543、overrun 81 敵含 Boss、512 靈玉、四點巡邏、每組重開＋120 幀暖機＋180 秒：`baseline → overdraw → mist → buffer → sort → foreground → raster → shadow → logic → baseline-final`。操作：同一入口 `http://192.168.50.107:8857/?v06Export=1&perf=1` 進第一關 HD-2D，展開「效能實驗」，按「M5-51 完整隔離測試（10 組・約 30 分鐘）」、選組別按單組、或「續測未完成組別」；保持前景橫向勿鎖屏（切背景／旋轉／縮放／context loss／Canvas 備援皆使該組無效），完成或中斷後按「下載診斷 JSON」，以 `isoTest.complete`、`runs[].valid/invalidReasons`、`runs[].features`（實際停用以逐幀計數驗證，非只看設定）與 `comparison`（首尾基準差 >10% 記 `baseline-drift`）判讀。有效組即時保留並寫入本分頁 sessionStorage，中斷或重載同分頁後「續測」跳過已完成有效組；無效組只留在匯出證據，不寫入續測存檔、不進比較統計。
+  - 隔離定義與限制：`overdraw` 只隱藏透明 sprite 批次／portrait／配送環（solid、霧、陰影保留，遍歷、實例寫入與貼圖上傳照常，故差值為透明片段＋sprite draw）；`mist` 只關 3 張環境 mist 平面（`scene.fog` 距離霧保留）；`buffer` 首幀照常寫入捕捉後，停止 instanceMatrix／atlasRect／uv／style 寫入與 `needsUpdate` 上傳（portrait／solid 個別 mesh 不在此列）；`sort` 只停 `ordered.sort`——排序遍歷是建構實例／raster 所必需、無法安全跳過，遍歷成本改由 `publishMs` 與 `logic` 組差值判讀，不偽裝已停用；`foreground` 只跳過 HD 之後的 Canvas 前景／HUD 合成（`foregroundSkipped` 計數驗證）；`raster` 暖機首繪後凍結離屏 sheet 內容（內容修訂不再重繪或觸發動態上傳，尺寸改變仍重繪）；`shadow` 只停 1024 shadow map 更新（採樣保留）；`logic` 為空 presentation＋零計數 `world.render`＋跳過前景的純更新／巡邏／技能對照。指標含平均與最後 60 秒 FPS、`intervalMs` P50／P95／P99、1% Low、CPU update／world／ui／publish／prepare／submit 與 callback／outside-callback（outside 含 RAF 空轉與垂直同步，不得等同 GPU 耗時，GPU 只看計時擴充樣本）、實例 buffer 量、sprite 數量與覆蓋、raster 量、GPU 記憶／重傳與計時支援、Canvas fallback 與 context loss。Wake Lock：LAN HTTP 非安全上下文通常不支援，面板與 JSON 明示原因，測試時保持前景、接電源、關閉自動鎖定；螢幕鎖定／切背景以 visibility 中斷該組。本機驗證：聚焦測試 21/21、Chromium 短測九組實際計數皆命中預期（零 pageerror；軟體渲染非 iPad FPS，不作瓶頸結論）。
+
+- **M5-71（2026-12-21，結案盤點，未部署）**：M5 有效優化整合盤點完成，S1–S8 共用效能基準以此項為準（不另立文件）。八關共用渲染器現行基準＝M5-43／52 alpha 裁切＋條帶打包（`spriteOpt=optimized` 正式預設）＋M5-59 單幀 texture lookup cache＋M5-64 全關 MSAA OFF（`samples=0`，DEV `?msaa=1` 對照；不加 FXAA/SMAA）＋M5-66 `pollRows` 增量量測＋M5-67 共用 64 KiB R8 霧貼圖（`mistMode='texture'` 正式預設）＋M5-68 傷害數字 Atlas（候選保留，正式預設原版）＋M5-43 貼圖生命週期（96／160 MiB 硬限、`uploadReasons` 分原因統計）。S3–S8 正式化時直接繼承此基準：不重調參數、不另建快取或預算、不繞過統計。實機數據分兩類，不得混同：**極限壓測**（`scratch/perf-reports/`，iPad Safari，三組 overrun 診斷，非自然跑關）——10 分鐘兩輪 `2026-12-20T16-48-42-857Z-m563-10m-msaa0-optimized.json`（avgFps 52.60）與 `2026-12-20T17-02-21-173Z-m563-10m-msaa0-optimized.json`（avgFps 48.00）、M5-69F 300 秒後期起跑 `2026-12-20T18-03-01-121Z-m569f-300s-e300-msaa0-optimized.json`（avgFps 48.58）——三組皆 `samples=0`、**context loss 0、`reuploads=0`（已核對的壓測結果）**、貼圖常駐 85.8–87.2MB＜96MiB 觸控預算；**自然跑關**（使用者上傳 JSON 併 M5-70A 分析，本機無原始檔）——S1 平均約 55 FPS、後期最低分鐘 47.4，S2 平均約 58 FPS、後期最低分鐘 53.7，兩關第七分鐘突發降幀均未重現。長局與壓測工具保留：`autorun=m563`（600 秒）、`autorun=m569f`（elapsed=300 起跑 300 秒）、M5-51 十組隔離、M5-66／M5-67／M5-68 A/B/A。結案清理移除 18 個未受引用的一次性 scratch 產物、2 個根目錄 log 及 7 個無引用實驗 patch（合計 145,457,837 B）；美術、收據、perf-reports 基準與工具全數保留。完整回歸 2281 PASS／0 FAIL／1 既有 TODO（S2 港王水系美術待人審）。
+
+<a id="m568-final"></a>
+
+- **M5-68 傷害數字 Atlas（待 iPad）**：沿用既有 Canvas Atlas 比較模式，正式預設維持原版。Atlas 只快取適合的全不透明數字，淡出、超出格子和非數字提醒仍走原描邊與填色。每頁最多 96 格，單張 1024×768 RGBA backing 為 3 MiB，字型載入完成或驗收結束時釋放。
+  - [iPad 自動 A/B/A](http://192.168.50.107:8857/?v06Export=1&perf=1&msaa=0&autorun=m568)。進入第一關 HD-2D，固定種子 543、81 敵含 Boss、512 靈玉、MSAA 關閉、霧氣貼圖啟用及相同 backing。原版／Atlas／原版各暖機後量測 45 秒，以實際 Atlas 繪製與命中驗證模式，A2 相對 A1 的 FPS 漂移超過 5% 判無效。JSON 自動匯回 `damageTest`。繪圖 JS 沿用診斷的 world＋UI 計時，包含 HD 提交等同步呼叫時間。前景計時沿用 UI 合成區段，傷害數字另有獨立計時。
+  - Playwright 從 DEV 逐一進入八關 Canvas，抽驗原字型、一般與暴擊尺寸、白／金色、上浮與淡出。八關原版複測與淡出對照皆逐像素一致，Atlas 不透明文字邊界與原版最大相差 1 px，筆畫抗鋸齒有差異。每關以 200 種數字測到 106 次淘汰（含暖機留存的兩格），峰值維持 96 格，清除後 backing 與格數歸零。
+  - 最終 Chromium HD-2D A1／B／A2 實跑 45.01／45.00／45.00 秒，各 10 桶、0 pageerror、POST 200。平均 FPS 59.96／60.00／60.00，1% Low 55.44／59.43／59.47，P95/P99 均為 16.8 ms，基準漂移 +0.07%。繪圖 JS 均值 3.84／3.78／3.76 ms，UI 前景 0.49／0.48／0.48 ms，傷害數字通過計時區段 0.07／0.07／0.06 ms。Atlas 組有 12,050 次實際繪製、12,045 次命中、5 次建格、32,415 次回原路徑、峰值 16 格。三組 pollCost 為 90／91／91 次、總 6.6／6.1／4.7 ms。JSON SHA256 `3093b54efed58cc195b5a74b445e0e64f872912d18412c0790f8a157e6843212`。聚焦 74 PASS，完整回歸 2280 PASS／0 FAIL／1 TODO。
+
+<a id="m567-final"></a>
+
+- **M5-67（待 iPad）**：三層環境霧共用一張 256×256 R8 循環噪訊，單一 WebGL world 配置 65,536 bytes。兩個取樣保留原版頻率與權重。配置前從既有 GPU 預算修剪，首次上傳記為 `mist-noise/cold`。切換霧氣模式及重建 sprite 快取時沿用貼圖，釋放 world 時一併釋放。正式入口使用貼圖模式，`misttex=0` 只在 DEV 或精確通過白名單的 LAN 診斷網址生效。
+  - [iPad 自動 A/B/A](http://192.168.50.107:8857/?v06Export=1&perf=1&msaa=0&autorun=m567)。進入第一關 HD-2D 後，暖機後依序跑原版程序／貼圖／原版程序，各 45 秒。固定種子 543、81 敵含 Boss、512 靈玉、MSAA 關閉、相同 backing。以 M5-66 增量輪詢量測，每幀核對實際霧氣、三層霧、MSAA 與尺寸，A2 相對 A1 的 FPS 漂移絕對值超過 5% 判整組無效。JSON 自動匯回 `mistTest`。
+  - 八個 stage ID 的共用 WebGL 場景各實測一次 R8 上傳、一次釋放，重複繪製與 sprite 快取失效均為零霧氣上傳。定格 A1/A2 像素一致，A/B 平均通道差為 5.91/255，櫻花關專用霧為 7.555/255。噪訊兩軸跨邊界的相鄰值最大差 9/255，定格未見接線或明顯重複。這組檢查覆蓋共用渲染器與霧氣差異，第三至八關正式 Canvas 路徑維持原樣，完整場景與 iPad 觀感待人審。
+  - 最終 Chromium 實跑 45.01／45.00／45.01 秒，三組各 10 桶、0 pageerror、JSON POST 200。A1／B／A2 實際模式各有 2697／2699／2699 幀，平均 FPS 59.96／60.00／60.00，三組 P95 幀距均 16.8 ms，基準漂移 +0.07%。貼圖總上傳量為 15,555,436／15,244,932／15,302,276 bytes，霧氣量測區間均 0 bytes，三組共用已暖機的 65,536 bytes 霧氣貼圖。各輪詢 91 次，總耗時 6.0／5.8／5.6 ms。JSON SHA256 `66412819b561102134ded33476540d27ecccc85127604ac687003f6c960d4507`。聚焦 69 PASS，`npm run test:current` 2280 PASS／0 FAIL／1 TODO，退出碼均為 0。
+
+<a id="m566-final"></a>
+
+- **M5-66（2026-12-20，待 iPad）**：第一關 HD-2D 進入遊玩後，自動執行同一套 overrun 診斷。[`autorun=m566` 跑 120 秒](http://192.168.50.107:8857/?v06Export=1&perf=1&autorun=m566)，[`autorun=m563` 跑 600 秒](http://192.168.50.107:8857/?v06Export=1&perf=1&autorun=m563)。兩組皆為 10 分桶。iPad 使用 LAN HTTP 時請保持前景並避免鎖屏。
+  - 每 500 ms 透過 `pollRows` 只複製和處理新增的 HD 幀，負載快照只讀取壓測所需欄位，保留敵群標記與 Boss 的逐隻驗證。完整報告於邊界與匯出時組裝。JSON 自動回傳至 `scratch/perf-reports/`，`longRunTest.pollCost` 記錄輪詢次數、總時間、平均、最大值及取樣處理總時間，毫秒不含等待。
+  - 本機 Playwright／Chrome 經現行 8857 入口，以 Canvas 鍵盤操作進關並等候實際時長，退出碼 0。兩組 `valid:true`，各 10 桶、POST 200 且確認落檔，0 pageerror、0 重傳。
+    - 120 秒實跑 120.01 秒、6,199 幀，51.66 FPS，後段對前段 +17.76%，超過 5% 漂移門檻。輪詢 231 次，總 16.7 ms、平均 0.07 ms、最大 0.6 ms、取樣處理 5 ms。JSON SHA256 `4be9ece01e4afa634d3e393864b84fd89530e6ef84c69a6dd3eb402aa4be01e5`。
+    - 600 秒實跑 600 秒、35,990 幀，59.99 FPS，後段對前段 +0.10%，首尾桶 +0.22%，通過 5% 門檻。輪詢 1,188 次，總 63.4 ms、平均 0.05 ms、最大 0.5 ms、取樣處理 13 ms。JSON SHA256 `8c8b2c508121567d8d8cbf39aaffcaaf114089c49c983421c08ae9360eaef0e4`。
+- **M5-62／M5-63（2026-12-20，DEV 診斷與驗收已就緒，正式版預設未改、未部署）**：
+  - **實機 2×2 交互證據（iPad Safari、1026×685 DPR2、backing `1762×1177`、overrun 81 敵含 Boss＋512 靈玉、30 秒/組、貼圖重傳 0）**：
+    - `MSAA ON (samples=4)`（`scratch/perf-reports/2026-12-20T10-26-09-038Z-m551-v1-iso-optimized.json`）：`baseline` 39.01、`foreground` 57.64、`mist` 43.39、`shadow` 43.91、`baseline-final` 41.28 FPS（雙基準均值 40.14 FPS、漂移 +5.82%）。
+    - `MSAA OFF (samples=0)`（`scratch/perf-reports/2026-12-20T10-55-36-954Z-m562-v1-iso-msaa0-optimized.json`）：`baseline` 54.85、`foreground` 58.89、`mist` 57.47、`shadow` 54.16、`baseline-final` 51.77 FPS（雙基準均值 **53.31 FPS、+32.8%**，1% Low 18.9→26.77，over25ms 553→46，漂移 −5.62%）。
+    - **交互機制**：單開 MSAA 關前景僅 17.35 ms（57.64 FPS）、單開前景關 MSAA 僅 18.76 ms（53.31 FPS），但兩者同開跳升至 24.91 ms（40.14 FPS），存在 **+5.78 ms/幀非線性交互懸崖**（Apple TBDR 4x MSAA resolve 與全螢幕 1762×1177 透明 2D Canvas 疊層合成疊加突破 16.67 ms VSync，造成 `outsideCallback` P50 17→5 ms 落差）。關閉 MSAA 後，`shadow` 幾乎無額外收益（54.16 FPS），`mist` 仍可再省約 1.36 ms（57.47 FPS）。
+    - **基準漂移 5% 硬門檻**：兩輪 30 秒實機漂移皆略超 5%（+5.82%／−5.62%），`compareIsoRuns` 與 10 分鐘驗收已統一鎖回嚴格 5% 門檻（`BASELINE_DRIFT_THRESHOLD = 0.05`），不得放寬；需靠 10 分鐘實機確認是否熱衰退或穩態收斂。
+  - **DEV 畫質對比與本機量測（非 iPad 人眼替代）**：`HD2D_V04R.setMsaa(bool)`（僅限 DEV／LAN perf 路由，公開路徑無效）以既有 `release()`＋`create()` 原地重建 WebGL 上下文，於同一畫面即時切換 MSAA 開／關，面板頂部提供定格對比、巡邏移動對比與即時 `glAttrs` 讀數。本機 Chromium 靜止暫停幀 `#hd2d-world` 像素對照（1762×1177，排除動畫噪訊）：全畫面均差 `0.557/255`（>12 僅 0.456%）；**角色與技能**均差 `0.016/255`（>12 僅 0.0002%，與對照組同級）；**地形**均差 `0.069/255`（>12 僅 0.02%）；唯一可測差異集中於**建築區**（均差 `1.392/255`，>12 約 1.18% 對照 0.15%，主因斜向實心建物 quad 邊界）。移動四幀高頻邊緣梯度（23.68–24.83 vs 23.52–25.95）未見顯著閃爍放大；實際觀感須以 iPad 實機人審為準。
+  - **八關共用 MSAA 設定可行性評估**：八關 HD-2D 全部共用單一 `world.mjs::createWorld()` 的 `WebGLRenderer`，且全場景只用正交 `PlaneGeometry`（無 3D 模型幾何、無 `LineSegments`），所有角色／技能／特效與建築外輪廓主要由 RGBA raster 貼圖＋雙線性濾波抗鋸齒，非依賴硬體 MSAA；`floorTarget` 本身 `samples=0`。因此技術上八關共用同一 MSAA 開關**高度可行、零架構重構**，僅須人審確認以下高對比／細邊關卡風險：S1（屋簷斜邊／燈籠邊）、S2（濕地／碼頭直邊／礁岩）、S3（細櫻枝／花瓣）、S4（細竹幹群，最需防移動閃爍）、S5（高密京都屋瓦）、S6（白雪×深色屋頂高反差邊）、S7（棧橋／岸線）、S8（暗墨高對比邊緣）；桌機 DPR=1 與觸控 DPR=2 畫質容忍度不同，正式升格前不得逕改正式預設，須先通過 iPad 畫質人審與 10 分鐘 5% 衰退驗收，未來若升格建議優先採觸控（DPR≥2）或逐關驗收後統一配置。
+  - **iPad 驗收入口（LAN 8857 隔離 QA 存檔，不改正式版）**：
+    - 畫質即時對比（免捲動，面板自動展開）：`http://192.168.50.107:8857/?v06Export=1&perf=1&compare=msaa`（或初始關 MSAA：`&msaa=0&compare=msaa`）
+    - MSAA=0 一鍵 10 分鐘完整跑關驗收（進第一關自動開跑、10 分桶、5% 衰退門檻、自動匯回）：`http://192.168.50.107:8857/?v06Export=1&perf=1&msaa=0&autorun=m563`
+    - 手動按鈕（面板頂部同時提供 M5-62、M5-63 10 分鐘與 MSAA 切換）：`http://192.168.50.107:8857/?v06Export=1&perf=1&msaa=0`
+
+- **M5-52（2026-12-20，未部署、待 iPad A/B/A）**：M5-51 實機 baseline 42.24／overdraw 57.35／mist 37.68／buffer 37.77／sort 40.40／foreground 約 45／logic 60（原工具以 hud-offset 誤判無效，M5-51-A-R1 已修；05–51 順序熱漂移未排除，baseline-final 未跑）→ 透明 sprite 繪製路徑為主因，實例寫入與排序非主因。先量測後改：本機 overrun 採樣 full quad 7.54 屏、既有裁切後 7.10 屏、畫外僅 0.4%、alpha-0 為 0（剔除不值得做）；大戶為 sanctuary-canopy 1.45、gem 1.17、needle 0.73、skill-art 0.59、sanctuary 0.57、enemy 0.57 屏。優化僅擴大既有 alpha 裁切：不可變來源（HTMLImage，或 revision-0 從未重繪的 Canvas／ImageBitmap）full-frame sprite 納入裁切（128²–4096×1024 px；terrain／building／shop／shrine／scenery／boss／cargo／player-detail／actor-detail／port-house-art／delivery-ring／preload 與任何 `warm/` 種類排除，repaint sheet 因 revision≥1 自動排除），gem／gem-shadow 子矩形走既有 cell 裁切路徑；strip 打包沿用「省 ≥10% 才生效」。透明像素內容、合成順序、動畫與戰鬥判定不變，不刪任何正式內容、不降解析度、不加貼圖預算。面板「Sprite 優化」`optimized`（正式預設）／`original` 可做 A/B/A；切換時作廢已建貼圖並於暖機重建（不計 reupload）。本機 Chromium（軟體渲染，非 iPad）：A/B/A quad 7.04／4.66／6.76 屏（約 −33%）、貼圖常駐 77.2／73.2／78.7 MB、重傳 0、hold 畫面像素均差 0.029/255（>8 差異佔 0.001% channels、0 pageerror）；toggle 即時切換 quad 5.02→6.59→4.79 亦無錯誤。iPad 驗收：同一入口於面板選「Sprite 優化」original／optimized／original 各跑一組 M5-51 baseline（或完整隔離），比較 `avgFps`／最後 60 秒與 quad，不得以本機軟體 FPS 宣稱 iPad 改善。剩餘瓶頸：sanctuary dome fills 與 512 靈玉（fixture 集中、自然遊玩分散）屬內容本身、solid 建物 quad 不適用 sprite 裁切、sprite 片段的 atmosphere 深度運算、約 37 batches／66 calls 的提交量。
+
+- **同一 iPad 入口**：`http://192.168.50.107:8857/?v06Export=1&perf=1`。自然跑 S1、S2 分別「匯出效能 JSON」；`fullRun` 為前景遊玩累計及 10 秒桶（最近 360 桶），`frameTime` 僅最近 7,200 筆。壓測另開新局，選「極限80怪+Boss」→「一鍵壓力測試」→ 等隔離組完成後「下載診斷 JSON」。核對 `stressTest.valid`、81 敵、Boss、512 靈玉、技能帳本、18 桶、`baseline.hdFps`、`hdWorldP95Ms`、`texture.reuploadBytesDelta`。`texture.uploadReasons` 逐來源分 `cold` 首用／`update` 內容變動／`resize` 尺寸重建／`switch` 模式切換／`reupload` 淘汰再用；`allUploadBytes` 含幀間預熱。`uploadTotalBytes` 只加總逐幀紀錄，`bufferMeanBytes` 另計實例資料，均非驅動層匯流排實測。`initTextureMs` 是 CPU 提交耗時，不是 GPU 完成時間。
+- **正式 HD 只有 S1 夜行町、S2 雨港**：公開閘 `isPublicHD2D` 要求非 DEV、無 `dev`／`hd2d` 參數，`renderer` 不得有歧義（缺省或恰一次 `hd2d`）；`supportedStage` 公開路只放行 `night-town` 與（publicMode 時）`rain-port`。`?renderer=canvas` 是明確 Canvas 入口，不應載入 Three.js。實際發布版本仍以 Git／部署查核為準，本節不宣稱線上版次。
+- **S3–S8 正式一律 Canvas**：HD 只存在於下表 exact loopback DEV lab（版本＋固定埠＋參數集合＋專用 DEV 存檔）。公開路不會因本文件或 DEV 連結而升級；診斷面板也只掛 exact DEV lab，公開路 detached。正式入口試點須另案經玩家定案、資產升格、清冊／SW 同步與 gate 測試後才可研議（M3 建議候選為 S5，**尚未定案**）。
+- **投影與備援**：正式 tilt=.60（contract `K=.60`）。非 .60、非支援關卡、WebGL context lost／unsupported 一律釋放 GL 回 Canvas；地圖、規則、存檔不因 renderer 切換而改。
+- **DEV 存檔隔離**：各 lab 用專用鍵（下表「正常入口」鍵）。注意 `sessionKey` 優先序：`bossMechanics=1`、`allBossDuel`、`miniBossDuel`、`genericBasic`、`playerV3` 等層會覆寫基礎 adapter 鍵（如 bossMechanics 層用 `yokai-delivery-dev-bossmechanics-v1`）；驗收時先核對實際鍵序再判定是否寫入正式進度。DEV 一律不得冒充正式進度。
+- **紋理預算（程式碼值，非真機結果）**：`world.mjs` 以 `(any-pointer: coarse)` 判觸控，觸控預算 **96 MiB**、桌面 **160 MiB**（decoded w×h×4 累計的 `textureBytes/textureBudget`）。冷紋理逾 120 幀 LRU 淘汰（每 120 幀、超預算時每 30 幀修剪）；預設 terrain sheet 與 actor sheet 保留 180 幀。`gpuOpt` 僅 V0.9–V0.12 DEV opt-in（面板勾選或 `#gpuOpt=1` hash，default off），只延長動態紋理與 terrain sheet 保留（1800 幀／48 張上限），**不提高 byte 預算**。壓縮檔案 bytes 不可推估解碼峰值。
+- **已知小型缺口**：冷紋理 atlas 優先保留只認夜行町大妖鬼 atlas 路徑（`contract.mjs` 的 `coldTextureCandidates`），S3–S8 Boss 圖集走一般 LRU；S5–S8 景深 profile 為 `off`；S3／S4 建物無 viewer `localFade`（是否需與 Canvas 對照補齊屬待確認項，不宣稱缺陷）。
+
+### Exact DEV 入口（參數集合須精確；多／少／重複參數會 fail-closed 回 Canvas）
+
+啟動範例（專案根目錄，埠依下表；已在跑的預覽可能已佔用，勿盲目重啟）：
+`$env:YOKAI_PREVIEW_PORT='8861'; node tools/serve-tilt.cjs`。
+
+| 關 | 正式後端 | DEV HD 版本／埠（code gate） | 正常 DEV HD 入口（可點開） | Boss Lab／特殊 exact 入口 | 正常入口存檔鍵 | 狀態摘要 |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 夜行町 | **正式 HD**（公開路） | `v06` 審查（loopback，不鎖埠） | 正常遊玩審查：[127.0.0.1:8961 `?dev=1&playerV3=1&hd2d=v06`](http://127.0.0.1:8961/?dev=1&playerV3=1&hd2d=v06)（範例埠，實際以啟動埠為準） | 大妖鬼審查：`?dev=1&oniTest=boss&hd2d=v06` 或 `?dev=1&bossLab=configure&hd2d=v06`（恰 3 參） | `yokai-delivery-dev-playerv3-hd-v1`（正常審查）；`yokai-hd2d-v06-oni-review-v1`（boss 審查） | 正式 HD 管線的 DEV 審查入口，非正式入口本身；正式路見總則 |
+| S2 雨港 | **正式 HD**（公開路） | `v07`／8857 | [127.0.0.1:8857 `?dev=1&hd2d=v07`](http://127.0.0.1:8857/?dev=1&hd2d=v07) | [127.0.0.1:8857 `?dev=1&hd2d=v07&bossLab=configure`](http://127.0.0.1:8857/?dev=1&hd2d=v07&bossLab=configure)（可依 universal lab 規則加單一 motion 參數，如 `tideCrab=1`） | `yokai-hd2d-v07-rain-port-v1` | 公開 HD 已正式；v07 面板為 DEV 審查工具 |
+| S3 妖櫻山道 | Canvas | `v08`／8858 | [127.0.0.1:8858 `?dev=1&hd2d=v08`](http://127.0.0.1:8858/?dev=1&hd2d=v08) | 候選：`?dev=1&hd2d=v08&sakuraBoss=c1`（`c2`／`c3a` 同式，可加 `bossLab=configure`）；動畫：再加 `&sakuraMotion=1`。Boss Lab：`?dev=1&hd2d=v08&bossLab=configure` | `yokai-hd2d-v08-sakura-pass-v1`（`c2`／`c3a` 為 `…-c2-v1`／`…-c3a-v1`） | 【已實作未驗收】場景 publisher、sakura profile（光影／墨霧預設 off、動態／景深預設 on、`c-lite`）、C1/C2/C3A 機制候選、三王動畫 atlas 僅 `art/dev-runtime/` 且標 `IN_GAME_TRIAL_PENDING_USER_REVIEW`；【真缺失】正式 motion 幀／manifest 與正式 motion gate |
+| S4 竹影迷宮 | Canvas | `s4ab`／`s4br`／8860；BR Boss Lab 另准 8960 | AB：[127.0.0.1:8860 `?dev=1&hd2d=s4ab`](http://127.0.0.1:8860/?dev=1&hd2d=s4ab)；BR：[127.0.0.1:8860 `?dev=1&hd2d=s4br`](http://127.0.0.1:8860/?dev=1&hd2d=s4br) | BR Boss Lab（僅 s4br）：`?dev=1&hd2d=s4br&bossLab=configure&bossMechanics=1`，可加恰一的 `bambooBoar=1` 或 `inkBambooWitch=1`（8860 或 8960） | `yokai-hd2d-s4ab-bamboo-maze-v1`／`yokai-hd2d-s4br-bamboo-maze-v1` | 【已實作未驗收】AB/BR 場景候選待玩家一次總驗收（2026-12-13 起未定案）；兩王 STUDENT_TRIAL 幀已在正式 assets 供公開 Canvas，**不等於逐幀核准或 HD 正式授權** |
+| S5 百鬼京都 | Canvas | `v09`／8861 | [127.0.0.1:8861 `?dev=1&hd2d=v09`](http://127.0.0.1:8861/?dev=1&hd2d=v09) | [127.0.0.1:8861 `?dev=1&hd2d=v09&bossLab=configure&bossMechanics=1`](http://127.0.0.1:8861/?dev=1&hd2d=v09&bossLab=configure&bossMechanics=1) | `yokai-hd2d-v09-hyakki-kyoto-v1` | 【已實作未驗收】`kyoto`／`kyoto-r2`、publisher、蜘蛛正式＋DEV 幀；R2 default-off 待 A/B 定案；景深 off |
+| S6 雪燈山寺 | Canvas | `v10`／8862 | [127.0.0.1:8862 `?dev=1&hd2d=v10`](http://127.0.0.1:8862/?dev=1&hd2d=v10) | Boss Lab：`?dev=1&hd2d=v10&bossLab=configure&bossMechanics=1`；**shipped-review**：`?dev=1&hd2d=v10&bossLab=configure&hdShippedReview=1&snowBear=1`（埠 8862、恰 5 參、無 `bossMechanics`） | `yokai-hd2d-v10-snow-temple-v1`（shipped-review 為 `yokai-hd2d-v10-snow-temple-shipped-review-v1`） | 【已實作未驗收】`snow`／`snow-r2`、雪獅正式幀；尾王 `blizzardClaws` 在 bossMechanics 路徑依設計 fail-closed，須 shipped-review 才畫得出（設計如此，非缺陷）；景深 off |
+| S7 幽世渡口 | Canvas | `v11`／8863 | [127.0.0.1:8863 `?dev=1&hd2d=v11`](http://127.0.0.1:8863/?dev=1&hd2d=v11) | [127.0.0.1:8863 `?dev=1&hd2d=v11&bossLab=configure&bossMechanics=1`](http://127.0.0.1:8863/?dev=1&hd2d=v11&bossLab=configure&bossMechanics=1)（鎮岸獅 shipped 招式在此路可畫，無 shipped-review 專路） | `yokai-hd2d-v11-spirit-ferry-v1` | 【已實作未驗收】`ferry`／`ferry-r2`、鎮岸獅正式幀；不重用雨港水域機器，船／水面 HD 專屬動態刻意不做；景深 off |
+| S8 黃泉境 | Canvas | `v12`／8864 | [127.0.0.1:8864 `?dev=1&hd2d=v12`](http://127.0.0.1:8864/?dev=1&hd2d=v12) | Boss Lab：`?dev=1&hd2d=v12&bossLab=configure&bossMechanics=1`；**shipped-review**：`?dev=1&hd2d=v12&bossLab=configure&hdShippedReview=1&yomiFinalLord=1`（埠 8864、恰 5 參、無 `bossMechanics`） | `yokai-hd2d-v12-yomi-v1`（shipped-review 為 `yokai-hd2d-v12-yomi-shipped-review-v1`） | 【已實作未驗收】`yomi`／`yomi-r2`、骸武者＋言靈之核正式幀；尾王 `eclipse` 同 S6 須 shipped-review，半血 fault-line 追擊 lane 依設計 fail-closed；景深 off |
+
+> S4 Canvas 對照候選（非 HD）：AB `?dev=1&stage=bamboo-maze&s4ab=1`、BR `?dev=1&stage=bamboo-maze&s4br=1`，兩參數不可同時使用；8858 為 S3 專用埠，勿與 S4 混用。可加 `&bossMechanics=1` 的正常 DEV 入口以各關 gate 允許者為準，且存檔鍵改走 bossMechanics 層。
+
+### S4BR（竹影迷宮 s4ab／s4br 並存期規格）
+
+- 兩版並存是刻意 A/B 設計：`s4ab` 入口固定 AB 賞（`bamboo-art.js` 在非 brcde revision 強制 `ab`；面板雖在，模式不放大到 BR）；`s4br` 入口（revision `brcde`）預設 `full`，可在 HD 面板免重整切 `ab`／`br`／`brc`／`full`，亦可在 Canvas BR 候選入口以預設 full 對照。
+- 模式語意：`ab`=AB 原版；`br`=宅地接地修正；`brc`=再加背景竹林確定性無碰撞與竹青景深 `bamboo-lite`；`full`=BR＋C＋D 光影提亮（profile `bamboo-r2`，只在 `full` 且面板光影勾選時）。景深勾選只在 `brc`／`full` 生效。BR 依玩家回饋移除人工接地橢圓影。
+- 未定案前兩版都不代表正式場景；正式化前須先由玩家在下述 S4 checklist 二選一（或退件），再收斂為單一版本與單一 gate。M3 收據曾記 BR `textureBytes` 大幅下降之切片值，本節不重述為現行保證，逐關峰值以本節驗收程序實測為準。
+
+### V0.9–V0.12 與 R2 開關（全部 default-off 候選）
+
+R2 不是 URL 參數：在各關 DEV HD 面板切「R2 候選」下拉（A=原始版本 profile／B=R2），即時生效、未定案前不寫正式預設。`gpuOpt` 亦不可用 search 參數加掛（gate 恰參），只能用面板勾選或 `#gpuOpt=1` hash。
+
+| 版本 | 關 | A（預設） | B（R2 候選，面板值 `on`） | 景深 | Boss／特殊註記 |
+| --- | --- | --- | --- | --- | --- |
+| V0.9 | S5 百鬼京都（8861） | `kyoto` | `kyoto-r2`：冷衡光影、建物 localFade（final-day 加強級）、wideFade 接地影、地面預警；原 profile 不變 | `off`（無 kyoto depth profile） | 十字街蜘蛛 HD crossing 三相位已有切片實測；其餘波次無專屬 motion 模組 |
+| V0.10 | S6 雪燈山寺（8862） | `snow` | `snow-r2`：再深一階冷衡（final-day 候選）、冰預警與遮擋淡化、鳥居 wideFade、燈籠接地影；更深 ground/key/ambient 專為白雪對比 | `off` | 尾王 shipped 招式須 shipped-review 專路（見上表），Boss Lab bossMechanics 路徑「無攻擊幀」不得誤判為未實作 |
+| V0.11 | S7 幽世渡口（8863） | `ferry` | `ferry-r2`：冷衡 profile ＋ fog ×.55（預警可讀）、船／棧板接地影；原 tiles 不動、不重用雨港 sea/wave | `off` | 鎮岸獅 `soulSplash` 已在 bossMechanics HD 路實測三相位 |
+| V0.12 | S8 黃泉境（8864） | `yomi` | `yomi-r2`：冷暖分離、R3 暖壇、血月補光 .58（候選值，預設 .48）、建物 localFade、fog ×.65 | `off` | 言靈之核 `eclipse` 須 shipped-review；第 2／3 波無 motion 模組 |
+
+### 逐關驗收表（已實作 ≠ 已核准；壓縮 bytes 為 M3 盤點，非解碼峰值）
+
+| 關 | 已實作（DEV／正式 Canvas 共用部分） | 待玩家人審 | 真缺失／刻意未開 | 資產盤點（壓縮，2026-12-16 M3 實掃） |
+| --- | --- | --- | --- | --- |
+| S1 | 正式 HD publisher／備援、v06 大妖鬼審查、面板匯出 JSON | 逐幀美術、手感、真 iPad 複驗（本節不重判主角動畫核准） | 無（HD 已正式） | 本表不重列；以 ASSET_REGISTRY 為準 |
+| S2 | 正式 HD（公開路）、v07 B0–B4 DEV 面板、濕地／水域／海霧等 DEV 對照 | 正式畫面逐幀與真機複驗；`dev-runtime` 候選不得自動升格 | 無（HD 已正式） | 本表不重列；以 ASSET_REGISTRY 為準 |
+| S3 | `publishSakuraFloor/House/Scenery`、`sakura` profile＋`c-lite`、C1/C2/C3A＋`sakuraMotion`、三王 atlas（DEV 證據皆在測試） | C1/C2/C3A 機制、三王動畫逐幀、光影／墨霧預設、建物 localFade 是否需要（Canvas 對照） | 正式 motion 幀組／manifest、正式 motion gate、正式 HD 入口 | canonical 21 檔／10.38 MB；DEV 花瓣 4 檔；正式三王各 2 靜態圖，DEV 三王共 18 webp／9.77 MB（待審） |
+| S4 | AB/BR publisher、面板四段模式、BR Boss Lab exact 路、兩王正式 STUDENT_TRIAL 幀供公開 Canvas | AB vs BR 一次總驗收、BR 模式預設、建物 localFade 對照 | AB/BR 二選一收斂、正式 HD 入口；兩版 gate 並存不得直接轉正 | canonical 16／1.54 MB；DEV 24／6.76 MB（AB/BR）；正式兩王 85 webp／16.60 MB（STUDENT_TRIAL，非逐幀核准） |
+| S5 | `publishKyotoFloor/House/Prop`、`kyoto(-r2)`、蜘蛛正式幀、gpuOpt 候選 | **R2 A/B 定案**、景深是否維持 off | 正式 HD 入口；第 1/2/4 波無專屬 motion 模組 | canonical 34／4.21 MB；DEV 33／4.18 MB；正式蜘蛛 23／5.99 MB |
+| S6 | `snow(-r2)`、floor/house/prop、雪獅正式幀、shipped-review 專路、無限 chunk 串流 | **R2 A/B 定案**、景深 off 是否定案 | 正式 HD 入口；其餘三波無 motion 模組 | canonical 23／3.75 MB；DEV 22／3.73 MB；正式雪獅 26／5.43 MB |
+| S7 | `ferry(-r2)`、floor/house/prop、鎮岸獅正式幀 | **R2 A/B 定案**、降霧與接地影可讀性 | 正式 HD 入口；船／水 HD 動態刻意不做；其餘波次無 motion 模組 | canonical 32／3.94 MB；DEV 31／3.91 MB；正式鎮岸獅 26／5.44 MB |
+| S8 | `yomi(-r2)`、血月排序／透明度、骸武者＋言靈正式幀、shipped-review 專路 | **R2 A/B 定案**、景深 off、言靈 shipped／半血 lane 觀測 | 正式 HD 入口；第 2/3 波無 motion 模組 | canonical 25／3.34 MB；DEV 24／3.32 MB；正式 26＋34 webp／15.21 MB |
+
+### 觸控資源預算與真機驗收（不得以桌面模擬代替）
+
+- 程式預算見總則（觸控 96 MiB／桌面 160 MiB）。逐關驗收須以面板「匯出效能 JSON」或既有 HD summary 記錄 `textureBytes` 峰值、淘汰／重傳次數、draw calls、上傳量、context loss 與 fallback；短測場景應含最密建物區＋目標 Boss 波，並分 PC 與真正觸控各記一組。桌面 coarse-pointer 模擬只證明程式分支觸發，不證明真 iPad Safari 的解碼、GPU 實占或 FPS。
+- **真機項目（S1/S2 複驗、S3–S8 尚無逐關證據）**：實體 iPad＋Safari 自然跑關至最密區與 Boss、觸控搖桿／衝刺／技能按鈕、長時間熱與記憶體、context loss 後 Canvas 接續、離場重入後幀組重載。FPS／frame-time 只記錄實測值；是否通過的門檻由玩家／supervisor 在試點前另定，本節不杜撰數值或門檻。
+
+### 逐關 A/B checklist（可點開執行；勾選不代表核准，判定由玩家填寫）
+
+共通前置（每關先做一次）：
+
+- [ ] 以正確埠啟動預覽（見上節範例），開該關 exact DEV HD 連結，確認右上面板「水墨 HD-2D」且畫面非 Canvas；瀏覽器另外存／清 DEV 存檔，避免與正式進度混淆。
+- [ ] 同一場景、同一 Boss Lab 配置（或同一自然地點）只切面板 A/B（免重整）並切回 Canvas 對照；觀察：地面接縫、預警／命中可讀性、建物遮蔽淡化是否誤淡玩家／Boss、招牌與含字素材不鏡射、腳底錨與接地影、暫停／封印／死亡回退。
+- [ ] 記錄：`textureBytes` 峰值／預算、evictions、reuploads、draw calls、短測期間 frame time（只記實測，不以模擬值推定）、0 pageerror（主控台）、context loss／fallback 次數。判定欄由玩家填 `核准／退件／保留候選`，並註明日期；未填即維持未驗收。
+- [ ] 負例抽測：改錯埠或多加一參應 fail-closed 回 Canvas（不得建立 HD GL）；離場回選單再重入應釋放並可重載，不得用舊世代幀。
+
+逐關：
+
+- [ ] **S1（正式 HD 複驗）** 開[正常審查](http://127.0.0.1:8961/?dev=1&playerV3=1&hd2d=v06)與大妖鬼審查版，對照 Canvas：Boss 三相位、玩家錨點／鏡射、預警層次。判定：____。真機：____。
+- [ ] **S2（正式 HD 複驗）** 開 [v07 入口](http://127.0.0.1:8857/?dev=1&hd2d=v07)，切面板濕地／水域／海霧／光影同場比較（DEV 選項不反寫正式預設）。判定：____。真機：____。
+- [ ] **S3** 開 [v08 入口](http://127.0.0.1:8858/?dev=1&hd2d=v08)：A 預設（光影／墨霧 off、景深 on）vs B 光影／墨霧 on；再以 `sakuraBoss=c1/c2/c3a`＋`sakuraMotion=1` 逐王對照三招與未解封狀態。判定（機制／動畫分開填）：____。真機：____。
+- [ ] **S4** 開 [BR 入口](http://127.0.0.1:8860/?dev=1&hd2d=s4br)：面板依序 `ab → br → brc → full` 同場比較，含 D 光影／C 景深勾選開關；另以 [AB 入口](http://127.0.0.1:8860/?dev=1&hd2d=s4ab)確認純 AB。判定（AB 或 BR，二選一）：____。真機：____。
+- [ ] **S5** 開 [v09 入口](http://127.0.0.1:8861/?dev=1&hd2d=v09)：A 原始 `kyoto` vs B `kyoto-r2`，到蜘蛛波核對三相位與遮蔽。判定：____。真機：____。
+- [ ] **S6** 開 [v10 入口](http://127.0.0.1:8862/?dev=1&hd2d=v10)：A `snow` vs B `snow-r2`（白雪上冰預警、燈籠池）；尾王招式另開 shipped-review 連結逐字核對五參後觀測。判定：____。真機：____。
+- [ ] **S7** 開 [v11 入口](http://127.0.0.1:8863/?dev=1&hd2d=v11)：A `ferry` vs B `ferry-r2`（fog×.55、棧板接地影）；確認水面以 Canvas painter 燒入地形、不期待雨港式波浪機器。判定：____。真機：____。
+- [ ] **S8** 開 [v12 入口](http://127.0.0.1:8864/?dev=1&hd2d=v12)：A `yomi` vs B `yomi-r2`（冷暖、血月、fog×.65）；言靈 `eclipse` 另開 shipped-review 連結觀測，半血 lane 依設計 fail-closed 須與預期一致。判定：____。真機：____。
+
+<a id="v08-tengu-motion"></a>
+## 2026-12-12｜V0.8 櫻鬼・花天狗本體動畫
+
+花天狗本體已接入 C3A 隔離候選，素材為 `IN_GAME_TRIAL_PENDING_USER_REVIEW`。`sakuraMotion=1` 只在精確的 C3A 入口為花天狗啟用，由第 4 波解封後開始取樣。動態與靜態入口共用原 C3A DEV 存檔。
+
+1. **8858 IPv4 已更新。** C3A 動畫入口請求花天狗清冊與三張圖集均 200，櫻守與鬼姬清冊仍 200；C1/C2、靜態及無來源的花天狗私有素材請求均 403，8857 未變。開 [C3A 動畫 Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&bossLab=configure&sakuraMotion=1)，選第 4 波、取消「先回答封印題」，逐一選羽扇橫掃、妖風連斬。連斬血量設 100%／50% 對照三連／五連。
+2. 右上「畫面模式」切 HD-2D／Canvas。[B3R2 靜態 Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&bossLab=configure) 可比對同一套 C3A-R1 招式。[一般山道動畫入口](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&sakuraMotion=1) 沿用原出場、HP、配送及成長條件。
+
+| 動作 | 兩後端共用取樣，格號從 0 起算 |
+| --- | --- |
+| 待機、追擊 | 依實際位移旗標切換，3.2／1.55 秒循環。追擊第 4、5 格轉向相反，兩格排除。 |
+| 羽扇橫掃 | .18 秒本體前搖依序使用 0、1、2、4，生效時切第 6 格，進入原 1.15 秒收招才切第 7 格。地面無預警。 |
+| 妖風連斬 | 原預警一次。第一次及每個實際後續拍點前 .18 秒取同一組前搖，每 .40 秒發射切第 6 格。最後一拍維持在第 6 格，直到所有風刃飛完、進入原 1.55 秒收招才切第 7 格。 |
+
+兩後端使用同一圖集、朝向、B3R2 125 px 開場身高、腳底及陰影。遮擋使用投影前的腳底世界深度，地面 tilt .60 套用一次。暫停、封印、死亡、冰凍、揭露、停用動畫、未就緒與缺圖使用 B3R2；受擊沿用既有閃白。地面提示與遠距風刃各由原有效果繪製，C3A-R1 判定、動態瞄準及音效沿用原路徑。
+
+以 SHA256 核對並保留 3 支 MP4、3 張 1024×2048 WebP、24 張透明 PNG、3 份動作 JSON、3 張接觸圖及參考。三支皆為 720×720、24 fps、97 幀。Grok 批次記錄 3 次訂閱生成、0 重試，剩餘額度未知。逐格核對 alpha、有效幀差、尺寸與來源腳底，依原腳底錨點和共同 0.49 比例縮圖。三張 640×1280 lossless WebP 共 1,119,882 bytes，來源圖集共 3,720,428 bytes，解碼 RGBA 從 24 降至 9.375 MiB。
+
+原片追擊 1.50 秒的變臉格已於抽 PNG 前避開；現役再剔除 1.75／2.25 秒的反方向格。揮扇剔除第 3 格的重複舉扇及第 5 格的明顯遮面，留下的第 2 格仍會短暫部分遮面。追擊原片是原地展翼，待機呼吸幅度小。真 iPad 與玩家視覺仍待驗收。[私有清冊](../art/dev-runtime/img/enemies/sakura-tengu/motion-manifest.json) · [素材收據](../scratch/hd2d-v08-sakura/tengu-motion/assets.json) · [逐格對照](../scratch/hd2d-v08-sakura/tengu-motion/source-review.jpg)
+
+**已靜態檢查／已測試。** 圖集與清冊重製 SHA256 一致，正式素材清冊通過。聚焦 56 PASS，`npm.cmd test` 1884 PASS／0 FAIL／1 既有 TODO，較 1878 基準新增 6 項。Chrome 159 用獨立 IPv6 跑雙後端 6 組單招短測，逐拍檢查發射與畫格、動態瞄準、風刃飛行層、單次預警、朝向、腳底、遮擋、循環及受擊。C1／C2／無候選 V0.8 的第 4 波維持舊招，C3A 靜態版維持 C3A-R1，各候選櫻守及鬼姬另有抽測。未載入與揮扇圖 404 回到 B3R2，WebGL context loss 後 Canvas 接續同一待機格。私有素材門禁 23 案通過，受 Service Worker 控制時仍為 `no-store`，Cache Storage 無花天狗私有素材，0 pageerror。IPv6 短測程序已關閉。[Chrome 收據](../scratch/hd2d-v08-sakura/tengu-motion/chrome.json) · [聚焦測試](../scratch/hd2d-v08-sakura/tengu-motion/focused.log) · [現行回歸](../scratch/hd2d-v08-sakura/tengu-motion/current.log)
+
+Chrome 固定種子 3817、1200×800、DPR 1、RTX 4090。動畫／靜態各在雙後端暖機量測約 2.15 秒，四組約 60 FPS，p95 16.8 ms，量測期間 GPU 上傳 0 bytes。三個圖集首次上傳各 3.125 MiB、6.7–7.3 ms。[圖集重製雜湊](../scratch/hd2d-v08-sakura/tengu-motion/determinism.log)
+
+<a id="v08-princess-motion"></a>
+## 2026-12-12｜V0.8 夜櫻鬼姬本體動畫
+
+已接入本機隔離候選，素材標記 `IN_GAME_TRIAL_PENDING_USER_REVIEW`。只有 8858 loopback 的 `sakuraBoss=c2` 或 `c3a` 加 `sakuraMotion=1` 時，第 2 波鬼姬才會取樣動畫。兩組沿用各自的 C2／C3A DEV 存檔。C1 第 2 波仍用舊招及 B3R2 靜態圖。櫻守第 1／3 波沿用原動畫入口。
+
+1. **8858 IPv4 已更新。** 鬼姬清冊與四張圖集均 HTTP 200、櫻守清冊 200；C1、靜態及無來源鬼姬私有請求仍 403，8857 未變。開 [C2 動畫 Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c2&bossLab=configure&sakuraMotion=1) 或 [C3A 動畫 Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&bossLab=configure&sakuraMotion=1)。受控短測使用獨立 IPv6 `http://[::1]:8858/`，測後已關閉。
+2. 選「第 2 波」，取消「先回答封印題」，以「夜櫻鬼姬招式」逐一選落櫻飛扇、返魂之舞、幻櫻瞬身。可將四格技能設空槽，再按「相同配置重新挑戰」。看返程有無重新起手，以及花瓣散開後原地是否清空、聚攏處是否只有一個本體。
+3. 右上「畫面模式」切 HD-2D／Canvas。同設定可用 [C2 B3R2 靜態 Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c2&bossLab=configure) 對照。一般山道可用 [C2 動畫入口](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c2&sakuraMotion=1)。
+
+| 動作 | 兩後端共用取樣 |
+| --- | --- |
+| 待機、移動 | 依實際位移旗標，使用 3.2／1.65 秒循環。移動剔除原片轉向相反的 2–4 格（從 0 起算）。 |
+| 落櫻飛扇、返魂之舞 | 共用太刀揮擊。預警 0–4、射出 5、延伸至 6，返魂立即折返時維持第 6 格，收招第 7 格。 |
+| 幻櫻瞬身 | 消失階段只畫既有花瓣。合法現身後預警用 0、3，射出用 4，收招用 7。剔除 1、2 跪姿及 5、6 遮刀或刀向不穩的畫格。落點失效時原處收招使用站姿。 |
+
+兩後端沿用櫻守的圖集繪製、125 px B3R2 開場身高、腳底與陰影。使用投影前的腳底世界座標排序，地面 tilt .60 套用一次。暫停、封印、死亡、冰凍、揭露、停用動畫、未載入及缺圖回到 B3R2。C2R1 的四段速度 1020／950／860／1240、預警／油傷／受擊無敵、合法落點、花瓣及音效照原規格執行。
+
+本機核對四支候選、一次待機退件、四張 1024×2048 WebP、32 張透明 PNG、四份動作 JSON 和四張接觸圖。原稿與退件保留並記錄 SHA256，逐格核對 alpha、有效幀差、來源尺寸及錨點。四張 640×1280 透明 WebP 共 1,349,586 bytes，來源圖集共 5,527,180 bytes。解碼 RGBA 從 32 降至 12.5 MiB。跨片使用相同原片腳底軸與縮放。原畫是太刀，待機髮飾會大幅揚起，移動源片是原地滑步且片內掉頭，瞬身源片是原地跪起揮刀。待玩家判斷剪接、持刀一致性及真 iPad 表現。[私有 runtime 清冊](../art/dev-runtime/img/enemies/night-sakura-princess/motion-manifest.json) · [素材收據](../scratch/hd2d-v08-sakura/princess-motion/assets.json) · [逐格對照](../scratch/hd2d-v08-sakura/princess-motion/source-review.jpg)。
+
+**已靜態檢查／已測試**　重製四張圖集的 SHA256 一致，正式素材清冊驗證通過。聚焦 50 PASS，`npm.cmd test` 1878 PASS／0 FAIL／1 既有 TODO，較 1872 PASS 基準新增 6 項。Chrome 159 雙後端三招共 6 組，核對發射、花瓣、單一本體、實際落點、腳底、方向、屋遮擋及受擊。返魂站定只扣 12 油，獨立回程扣 13 油，折返時沒有第二次預警。C1 第二波維持舊招，第 1／3 波櫻守回歸通過。兩後端在載入中及飛扇圖 404 時回到 B3R2；WebGL context loss 後 Canvas 接續同一待機格。私有素材門禁 16 案、0 pageerror，受 Service Worker 控制時回應仍為 `no-store`，Cache Storage 無鬼姬私有檔。[Chrome 收據](../scratch/hd2d-v08-sakura/princess-motion/chrome.json) · [聚焦測試](../scratch/hd2d-v08-sakura/princess-motion/focused.log) · [完整回歸](../scratch/hd2d-v08-sakura/princess-motion/current.log)。
+
+Chrome 固定場景種子 3817、1200×800、DPR 1、RTX 4090，動畫／靜態與 HD-2D／Canvas 四組暖機短測各約 2.15 秒，約 60 FPS、p95 16.8 ms。四張圖集首次 GPU 上傳各 3.125 MiB，實測 5.8–7.7 ms，暖機量測期間上傳 0 bytes。
+
+<a id="v08-c3a"></a>
+<a id="v08-c3ar1"></a>
+
+<a id="v08-guardian-motion"></a>
+## 2026-12-12｜V0.8 千年櫻守本體動畫
+
+本機候選，素材清冊標記 `IN_GAME_TRIAL_PENDING_USER_REVIEW`。8858 IPv4 預覽已重啟，動畫頁面、manifest、五張圖集 HTTP 200，靜態入口及未授權來源的私有圖請求仍 403，第二關 8857 未重啟。可開 [動畫 Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&bossLab=configure&sakuraMotion=1) 或 [B3R2 靜態 Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&bossLab=configure)。選第 1／3 波，取消「先回答封印題」，選「千年櫻守招式」。右上「畫面模式」可切 HD-2D／Canvas。[一般山道動畫候選](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a&sakuraMotion=1) 使用同一動畫開關，移除 `sakuraMotion=1` 即可回到靜態版。三組 `sakuraBoss=c1/c2/c3a` 可各自切換，沿用各自 DEV 進度。
+
+| 動作 | 播放條件與取樣 |
+| --- | --- |
+| 待機、行走 | 依實際走動旗標選片，以原片選幀時間重映射至 3.2／1.55 秒循環 |
+| 地脈突根 | 每拍對各自的預警與生效重新取樣。兩個推根姿勢交替，第三波第 3 拍複用第一姿勢 |
+| 百根蔓延 | 前搖、張開命中、維持與回復依當下機制階段取樣 |
+| 巨木重擊 | 低伏格對齊生效起點，乾淨站姿接收招。全圓半徑 288，圓心在腳下 |
+
+兩後端共用圖集、選幀、朝向和 125 px 的 B3R2 開場身高基準。排序採投影前的腳底世界座標，警示與陰影用同一腳底；圖像保持直立，地面 tilt .60 套用一次。暫停、封印結界、死亡、冰凍、揭露、停用動畫、圖未就緒或缺圖均使用現有 B3R2 畫法。正式警示、命中特效、音效與 C1R1／C2R1／C3A-R1 模擬沿用原路徑。
+
+Grok `BATCH.json` 自報 5 次 GenerateVideo、0 重試。本機核對 5 部 MP4、5 張 1024×2048 WebP、40 張透明 PNG、5 份 JSON、5 張接觸圖及參考圖雜湊。以共同原片座標校正樹根落點，維持比例並轉成 5 張 640×1280 透明 WebP。7,627,996 → 3,103,264 bytes，解碼 RGBA 40 → 15.625 MiB。每張圖集、片段與來源雜湊列在 [私有 runtime 清冊](../art/dev-runtime/img/enemies/ancient-sakura-guardian/motion-manifest.json)，逐格來源時間、尺寸、透明邊界及幀差見 [素材收據](../scratch/hd2d-v08-sakura/guardian-motion/assets.json)。行走源片為近正面的原地換步，兩側重心位移經錨點校正後仍可見。巨木重擊最低姿勢會遮住臉、燈籠和胸前櫻紋，4.00 秒回升格仍帶黑煙，已剔除，轉接到站姿較快。地脈突根腳旁仍可見零星脫離花瓣。玩家已明確核准千年櫻守動畫；保留五種動作，真 iPad 效能仍待測。
+
+已靜態檢查並獨立重轉 5 張圖集，SHA256 全部一致。聚焦 54 PASS，現行 1872 PASS／0 FAIL／1 既有 TODO。Chrome 159 在獨立 `http://[::1]:8858/` 驗證兩後端第 1／3 波的五種動作、12 組實際招式與 8 組循環／朝向、全圓 288、腳底／遮擋、暫停及各種 B3R2 回退，0 pageerror。強制 WebGL context loss 後，Canvas 接續顯示同一張待機畫格。同源門禁 13 案通過，Service Worker 控制頁中私有清冊回應 `no-store`，Cache Storage 無私有素材。測試用 Lab 固定走動場景各約 2.3 秒，1200×800、DPR 1、RTX 4090。動畫與靜態版雙後端分別約 60 FPS，p95 16.8 ms。每張圖集實測首次 GPU 上傳 3.125 MiB、8.6–9.7 ms，暖機後量測期間上傳 0 bytes。[Chrome 收據](../scratch/hd2d-v08-sakura/guardian-motion/chrome.json) · [雙後端遮擋與 B3R2 靜態對照](../scratch/hd2d-v08-sakura/guardian-motion/lab-comparison.jpg) · [現行回歸](../scratch/hd2d-v08-sakura/guardian-motion/current.log)。
+
+## 2026-12-12｜V0.8-C3A-R1 櫻鬼・花天狗
+
+[C3-A Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c3a) 選第四波與「花天狗招式」。取消「先回答封印題」可直接練習，HP 設 100%／50% 可對照三連／五連。右上「畫面模式」可切換 HD-2D 與 Canvas。[C3-A 山道](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a) 沿用累進候選存檔與正常出場條件。
+
+| 招式 | 起手與收招（秒） | 世界範圍與油傷 |
+| --- | --- | --- |
+| 羽扇橫掃 | .18 本體前搖，.16 揮擊，1.15 收招；只有揮擊音 | 啟動 132 內，半徑 148、半角 1.02 rad；10 油 |
+| 妖風連斬 | 起手預警與提示音各一次，1.02 秒，可達性檢查必要時延至 1.26 秒；每 .40 秒射出一發，全部飛完後收招 1.55 秒 | 啟動 180 內，完整開角 45°／60°／90°，起手 HP ≤50% 時追加 120°／150°；對應射程 400／440／475／510／550 |
+| 飛行與末擊 | 760 世界單位／秒，弧帶起點半徑 42、厚度 28 | 非末擊 8 油，末擊 13 油並向外擊飛 104／.25 秒，遇牆截停；每發至多命中一次，沿用玩家護盾與受擊無敵 |
+
+連斬地面的琥珀色圓環（外半徑 112）提示起手與腳邊空隙。每發以射出當刻的玩家站位定向，飛行方向固定。起手須有可步行到達的近身空隙或遮蔽，之後依節奏射完。可進入半徑 42 內的近身空隙、利用遮蔽或射程拉開，也可用既有 .35 秒衝刺無敵穿過來刃。正面站在射出方向中心時，普通橫移的效果取決於距離、角度及射出後的剩餘時間。
+
+兩後端共用弧帶位置與地形裁切，以既有 `sakura-tengu__wind-blade.webp` 沿弧疊繪，預警在地面、風刃在影響物層，tilt .60 投影一次。追擊 138、距離 96 停步／126 恢復、額外施法冷卻 .72 秒沿用 C3-A。只作用於 `sakuraBoss=c3a` 已解封的第四波。尾王維持 9:00 與前王擊殺門檻、1400 HP、35 掉落油。第一／三波用 C1R1、第二波用 C2R1。
+
+**已測試**　聚焦 82 PASS，`npm test` 1866 PASS／0 FAIL／1 既有 TODO。Chrome 159 以相同 IPv4 Lab 入口、種子 3817，分別在 HD-2D 與 Canvas 跑 60／120 Hz 短測，0 pageerror。兩後端均以普通步行移動 72 世界單位至半徑 33，完整避過五連；正面衝刺移動 169，與首刃交會時分別尚有 .250／.258 秒無敵，兩種走法均零油傷。受控開闊場地的 90°／150° 末刃均有 64／64 個角向樣本畫到原圖，預警在地面層、飛刃在影響物層。末擊位移實測 104，遇牆截至 25.88；暫停、護盾、封印解答、死亡清場、繞牆和 9:00 前王門檻通過。C1R1、C2R1 與舊第四波另有六組對照。[C3A-R1 Chrome](../scratch/hd2d-v08-sakura/c3ar1/chrome.json) · [聚焦測試](../scratch/hd2d-v08-sakura/c3ar1/focused.log) · [現行回歸](../scratch/hd2d-v08-sakura/c3ar1/current.log)
+
+玩家手感、候選圖音與真 iPad 待驗。本機短測範圍為單招、機制與排程探針。
+
+## 2026-12-12｜V0.8-C3-A 櫻鬼・花天狗（R1 前歷史收據）
+
+8858 loopback 的累進試作使用精確的 `dev=1&hd2d=v08&sakuraBoss=c3a`，可另加 `bossLab=configure`。第 1／3 波沿用玩家已驗收的 C1R1，第 2 波沿用工程完成、待玩家驗收的 C2。獨立的 `sakuraBoss=c2` 仍使用原第 4 波。C3-A 只替換解封後的妖櫻山道正式尾王，維持 9:00 起且至少擊敗任一前王才可登場、1400 HP、掉落 35 油及既有結界解封。遊戲進度用 `yokai-hd2d-v08-sakura-pass-c3a-v1`，Lab 配置及摘要用 `yokai-hd2d-v08-sakura-pass-v1:boss-lab-v1:c3a`。
+
+1. [C3-A Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c3a) 選第四波與「花天狗招式」，可輪替、單練羽扇橫掃或妖風連斬；初始 HP 設 100%／50% 可對照 3／5 連。取消「先回答封印題」可直接練招，保留妖刀可練收招反擊。從右上「畫面模式」切換 HD-2D／Canvas。
+2. 地面扇面每擊重新亮起。向扇區兩側或後方走可避開，金邊扇面是帶擊飛的末擊。連段按起手 HP 鎖定段數及起手方向，後續扇面按固定角度偏移。每段警示開始時以當下步速（估算上限 230）、地形與 .14 秒反應時間檢查可達出口。無出口時，第一段延 .65 秒重試，續段提前收招。判定只在各段預警結束時發生，房屋會擋住傷害。
+3. [C3-A 山道](http://127.0.0.1:8858/?dev=1&hd2d=v08&sakuraBoss=c3a)、[現有 C2 Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c2)、[無旗標舊招 Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&bossLab=configure)。C3-A 原短測使用獨立 IPv6 預覽，已關閉；IPv4 8858 現已重啟，C1/C2/C3-A 頁面與花天狗高清圖均 HTTP 200，無 DEV 來源仍 403。請使用本段 IPv4 C3-A 網址。
+
+| 招式 | 啟動距離／扇面（世界單位、rad） | 預警／揮擊／收招（秒） | 中心角偏移（rad）與油傷 |
+| --- | --- | --- | --- |
+| 羽扇橫掃 | 132 內，半徑 148、半角 1.02 | .88–1.12／.16／1.15 | 0，傷害 10 |
+| 妖風連斬前段 | 180 內，半徑 204、半角 .52 | 每擊 .92–1.16／.18 | 3 連 −.34、+.34；5 連 −.42、+.42、−.21、+.21，每擊傷害 8 |
+| 妖風連斬末擊 | 半徑 230、半角 .60 | 1.10–1.34／.22／1.55 | 0，傷害 13，向外擊飛 104／.25 秒，由地形截停 |
+
+追擊上限 138 世界單位／秒，距玩家腳底 96 停步、超過 126 再追，障礙遮擋時沿既有 Boss 尋路繞行。出招／收招時停步，收招後另有 .72 秒施法冷卻。兩招使用既有玩家護盾與受擊間隔。B3R2 高清本體與 tilt .60 照舊。兩後端使用同一世界座標扇區，預警在角色下；用 `assets/img/vfx/enemies/sakura-tengu/sakura-tengu__wind-blade.webp` 試作手繪刃，地面色帶及邊線標示碰撞範圍。一般擊借用 `sakura-tengu__feather-{warn,cast}.mp3`，末擊借用 `sakura-tengu__rush-{warn,cast}.mp3`。
+
+| 待供稿 | 建議路徑 |
+| --- | --- |
+| 透明羽扇預警／掃刃、連斬風刃、末擊重刃 | `art/stage3-sakura-pass/characters/sakura-tengu__{fan-tell,fan-sweep,combo-slash,combo-finisher}.png`。核准後輸出到 `art/dev-runtime/img/vfx/enemies/sakura-tengu/`。 |
+| 揚扇、橫掃、連斬重擊、收招的本體姿勢 | `art/stage3-sakura-pass/characters/sakura-tengu__{fan-windup,fan-swing,combo-finisher,recover}.png`，沿用 B3R2 透明裁切及腳底錨點。 |
+| 羽扇前搖／橫掃、連斬提示／出刃、末擊預警／擊飛 | `art/stage3-sakura-pass/characters/audio/sakura-tengu__{fan-warn,fan-sweep,combo-warn,combo-cut,finisher-warn,finisher-hit}.wav`。 |
+
+**已驗證**　語法與 diff 檢查通過。聚焦 62 PASS，現行 `npm test` 1863 PASS／0 FAIL／1 既有 TODO。Chrome 159 固定種子 3817，HD-2D／Canvas 各完成三組逐擊命中、走位避開、反擊，合計 18 段各驗證預警與出圖；另有 8 組 C1R1／C2／舊招對照。30／60／120 Hz 受控步進通過，實測開放地面末擊位移 104、矩形牆前 25.88，追擊繞牆每步合法且停步後距離擾動無漂移。封印同樣只留下原 10 油近擊，解封才用新招；暫停、玩家護盾、擊殺清場通過。排程於 540 秒且無前王擊殺時保持前三王，受控擊殺後 540.03 秒出現封印尾王。六張 Boss 高清圖和四張花瓣均 HTTP 200 `no-store`，違規來源／網址回 403，0 pageerror。首輪排程探針未生成前王，等待開場素材並略過教學後重跑通過。收據見 [Chrome](../scratch/hd2d-v08-sakura/c3a/chrome.json)、[現行回歸](../scratch/hd2d-v08-sakura/c3a/current.log)。待玩家驗收手感、正式圖音及真 iPad。未跑自動自然長局、未提交或部署。幻櫻分身、百櫻風暴與半血換向留後續。
+
+<a id="v08-c2"></a>
+
+## 2026-12-12｜V0.8-C2 夜櫻鬼姬
+
+累進候選限 8858 loopback，僅妖櫻山道 6:00 正式出場的第 2 波使用鬼姬三招。第 1／3 波沿用玩家已驗收的 C1R1，第 4 波沿用舊招。進度用 `yokai-hd2d-v08-sakura-pass-c2-v1`，Lab 配置用 `yokai-hd2d-v08-sakura-pass-v1:boss-lab-v1:c2`。出場條件、650 HP、35 掉落油、成長、配送及小怪規則沿用現值。解封後鬼姬在中距離施法，接近速度上限 92，追近到 256 後停步，超出 306 才再追近。低於 146 可沿合法路徑後撤至 188，上限 78，每次施法及收招期間停步。三招承接既有玩家護盾、受擊間隔和 Boss 封印。
+
+1. 開 [C2 Boss Lab](http://[::1]:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c2)，選「第 2 波」及「夜櫻鬼姬招式」下的單招或輪替。可取消「先回答封印題」，將四格主動技能設為空槽，使用「相同配置重新挑戰」。需要練反擊時保留妖刀，等收招靠近。
+2. 飛扇走出粉色扇形路線。C2R1 返魂出程抵達終點立即沿原路折返（冷色風刃），無停留與二次預警；離開粉色初始預警路線後，須等風刃完成往返再踏回。瞬身先看散開及聚攏的花瓣，再往側方離開新出現的三道預警。右上「畫面模式」可切 HD-2D／Canvas。
+3. [C2 山道入口](http://[::1]:8858/?dev=1&hd2d=v08&sakuraBoss=c2)、[C1R1 Lab](http://[::1]:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c1)、[未帶候選旗標的舊招 Lab](http://[::1]:8858/?dev=1&hd2d=v08&bossLab=configure)。此輪原驗收使用 IPv6 loopback；已重啟持續運作的 IPv4 8858 預覽並確認 C2 頁面、高清鬼姬與花瓣均 HTTP 200，非 DEV 私有圖仍 403。[IPv4 C2 Boss Lab](http://127.0.0.1:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c2)。
+
+| 招式 | 啟動距離／有效範圍（世界單位） | 預警／飛行速率／收招（秒、世界單位／秒） | 油傷 |
+| --- | --- | --- | --- |
+| 落櫻飛扇 | 336 內啟動，5 路等分 ±.64 rad，最長 424、路線半徑 24 | .85–1.09／1020（最長 .42 秒）／1.35 | 每輪至多 14 |
+| 返魂之舞 | 340 內啟動，單路最長 412、半徑 26，從實際終點立即反向沿原路返回 | 初始 .81–1.05／950（最長 .43 秒），直接折返 860（最長 .48 秒），無停留或二次預警，末段後收招 1.50 | 出程 12、回程 13，各至多一次碰撞命中，仍受玩家既有無敵限制 |
+| 幻櫻瞬身 | 308 內啟動，預選距玩家 176 的側方，位移上限 338；現身仍須距玩家 120–224。現身後 3 路 ±.31 rad，最長 224、半徑 24 | 花瓣消失 .24，現身預警 .77–1.01／1240（最長 .18 秒）／1.65 | 每輪至多 16 |
+
+風刃按地形截短，預警與判定共用同一地面路線，飛行時仍檢查障礙。初始預警及瞬身現身前用當下步速、.14 秒反應餘裕和地形碰撞確認可走到安全點。返魂抵達終點直接折返，沿實際飛行路線按地形重新截短；返程無合法路線時直接收招。瞬身前後檢查腳底與角色碰撞錨點的完整路徑，重新檢查落點與出口。遇到阻擋或玩家進入落點內圈就原地收招；隱身期間仍可受傷。三招收招後另有 .78 秒冷卻。所有傷害都由遊戲既有護盾與燈油管線結算。
+
+B3R2 高清待機／攻擊裁切、tilt .60 及角色深度排序照舊。路線落在地面預警 pass，風刃及現身／消失花瓣獨立出圖。試作借用 `assets/img/vfx/enemies/sakura-tengu/sakura-tengu__{wind-blade,bloom-warning}.webp`、B3R2 的四款手繪花瓣，以及 `assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-{warn,cast}.mp3`。鬼姬原稿為 `art/stage3-sakura-pass/characters/night-sakura-princess__poses.png`。
+
+| 待供稿 | 建議路徑 |
+| --- | --- |
+| 粉色前行刃、冷色返刃、方向帶、折返動態與現身揮扇 | `art/stage3-sakura-pass/characters/night-sakura-princess__{fan-blade,return-blade,lane-tell,return-anchor,blink-slash}.png`。透明原畫核准後輸出至 `art/dev-runtime/img/vfx/enemies/night-sakura-princess/`。 |
+| 消失／聚合的花瓣畫格與專用施法身段 | `art/stage3-sakura-pass/characters/night-sakura-princess__{petal-out,petal-in,fan-windup,blink-swing,recover}.png`。本體沿用既有腳底錨點，核准後輸出至 `art/dev-runtime/img/enemies/night-sakura-princess/`。 |
+| 三招獨立提示及出手音 | `art/stage3-sakura-pass/characters/audio/night-sakura-princess__{fan-warn,fan-cast,return-lock,return-cast,blink-out,blink-in,blink-swing}.wav`。優先讓回程鎖定與現身揮扇聽感分開。 |
+
+**C2R1 現行驗證**　聚焦 65 PASS，`npm test` 1864 PASS、0 FAIL、1 既有 TODO。Chrome 159 雙後端 6 組命中／躲避與 6 組舊招比較，折返無第二次預警，單獨回程命中實扣 13 油；站定出程中招後受既有 1 秒無敵保護，未連續扣油。收據 [Chrome](../scratch/hd2d-v08-sakura/c2r1/chrome.json)、[現行回歸](../scratch/hd2d-v08-sakura/c2r1/current.log)。
+
+**原 C2 歷史驗證**　語法／diff 檢查通過，聚焦 51 PASS，`npm test` 當時 1850 PASS、0 FAIL、1 既有 TODO。Chrome 159 在 HD-2D／Canvas 共完成 6 組命中、躲避與反擊，另有 6 組 C1R1／舊招對照。返魂站定實扣 12 和 13，瞬身在 25% HP 使用同招；另驗暫停、護盾、封印保留 10 油近擊、飛扇截牆、瞬身落點被擋、消失中擊殺與清場。聚焦時間步進 30／60／120 Hz，Chrome 受控步進 60／30 Hz。HD-2D 預警為地面貼圖，角色晚一層，風刃及花瓣分開出圖。六張 Boss 圖與四款花瓣均 HTTP 200，私有圖為 `no-store`；錯誤網址／來源回 403，Chrome Service Worker 啟用時 Cache Storage 也無私有圖命中。收據見 [Chrome](../scratch/hd2d-v08-sakura/c2/chrome.json)、[現行回歸](../scratch/hd2d-v08-sakura/c2/current.log)。待玩家驗收走位、手感、正式圖音及真 iPad。自然長局、C3 與發布留待後續。
+
+<a id="v08-c1"></a>
+
+## 2026-12-12｜V0.8-C0/C1 千年櫻守
+
+候選限 port 8858 的 loopback、精確的 `dev=1&hd2d=v08&sakuraBoss=c1`，可另加 `bossLab=configure`。遊戲沿用 `yokai-hd2d-v08-sakura-pass-v1`；候選 Lab 配置以 `:boss-lab-v1:c1` 隔離。只有妖櫻山道正式出場的第 1、3 波千年櫻守進候選。3:00／8:00 的時間、300／1100 HP、35／20 掉落油及 130／150 基礎走速沿用現值。封印題與結界內共用近身攻擊沿用原規則。解封後只由有預警的招式造成 Boss 傷害；近身追擊用 82／102 世界單位的接敵／恢復追擊距離。
+
+1. 開 [C1 Boss Lab](http://[::1]:8858/?dev=1&hd2d=v08&bossLab=configure&sakuraBoss=c1)。選「第 1 波」或「第 3 波」，再從「千年櫻守招式」選輪替或單招循環。可取消「先回答封印題」，把主動技能設為空槽，並用「相同配置重新挑戰」複測。
+2. 地脈突根看到圈就離開，下一圈鎖在下一拍開始時玩家已到過的位置。百根蔓延往未染紅的寬扇區或相鄰空隙移動。巨木重擊須退到以王腳底為中心的圓形範圍外，待收招再進身（C1R1）。第三波可把血量設 25% 比對同一套招式。
+3. 右上「畫面模式」切 HD-2D／Canvas，比對預警與角色遮擋。可另開 [候選山道](http://[::1]:8858/?dev=1&hd2d=v08&sakuraBoss=c1) 或 [舊招對照 Lab](http://[::1]:8858/?dev=1&hd2d=v08&bossLab=configure)。本機重啟預覽用 `$env:YOKAI_PREVIEW_PORT='8858'; $env:YOKAI_PREVIEW_HOST='::1'; node tools/serve-tilt.cjs`。
+
+| 招式 | 3:00／8:00 | 啟動距離與範圍（世界單位） | 預警／生效／收招（秒） | 單次傷害 |
+| --- | --- | --- | --- | --- |
+| 地脈突根 | 2／3 次 | 王腳底 390 內逐次鎖定，圈半徑 62 | 每次 .82–1.06／.24，末次後 1.45 | 16 |
+| 百根蔓延 | 最多 5／7 根 | 330 內啟動。根從王腳底外 64 開始，沿路徑最長 288、膠囊半徑 29，共用警示／碰撞，遇地形截短。兩端根軸間留約 120° 寬口 | 1.08–1.32／.32／1.60 | 16 |
+| 巨木重擊 | 1／1 次 | 124 內啟動，王腳底為圓心、全向半徑 288（直徑 576，原直徑 288），建築仍擋住打擊與玩家擊退 | 1.35–1.59／.26／1.65 | 18，向外擊退 96／.24 秒 |
+
+警示線即玩家地面中心的判定邊界。每次施放至多命中一次，收招後另有 .70 秒冷卻。離開 390 或找不到可達出口時停止接續突根；初次找不到安全空間時放棄該次並延 .75 秒重試。可走出口用遊戲碰撞、當下步速（計算上限 230）和 .14 秒反應餘裕檢查。百根蔓延以留白顯示寬扇區，旋轉根陣找可達出口。
+
+預警沿用 B3R2 地面 pass 與 tilt .60。Canvas／HD-2D 共用已鎖定的地面座標、形狀與命中；高清本體沿用 B3R2 原圖裁切，生效後另畫地裂／根系。借用 `assets/img/vfx/enemies/sakura-tengu/` 的 `__bloom-warning`、`__earth-break`、`__root-bloom` WebP，與 `assets/audio/sfx/enemies/sakura-tengu/` 的 `__root-warn`、`__root-impact` MP3。原稿在 `art/stage3-sakura-pass/characters/`。缺圖時地面仍畫同範圍安全警示。
+
+| 待供稿 | 建議檔名及路徑 |
+| --- | --- |
+| 樹根連段與放射的原畫 | `art/stage3-sakura-pass/characters/ancient-sakura-guardian__root-{tell,eruption,lane}.png`。透明俯視警示、細長根路徑、底部落地爆發各一份。核准後出到 `art/dev-runtime/img/vfx/enemies/ancient-sakura-guardian/`。 |
+| 巨木橫掃弧與本體時間序列 | `art/stage3-sakura-pass/characters/ancient-sakura-guardian__branch-sweep.png` 和 `ancient-sakura-guardian__{windup,swing,recover}.png`。掃擊弧用獨立透明層，本體三姿勢沿用現有 `ancient-sakura-guardian__poses.png` 的腳底錨點，核准後出到同名 DEV VFX／`art/dev-runtime/img/enemies/ancient-sakura-guardian/`。目前橫掃生效只借地裂與既有攻擊姿勢。 |
+| 三招獨立音效 | `art/stage3-sakura-pass/characters/audio/ancient-sakura-guardian__{root-lock,root-pop,spread-warn,spread-erupt,sweep-windup,sweep-impact}.wav`。分離木質前搖、低頻土裂與枝幹橫掃，便於逐招試聽。 |
+
+夜櫻鬼姬（6:00）見 [C2 試作](#v08-c2)。C3 花天狗（9:00）保留妖風連斬、幻櫻分身、百櫻風暴，待定半血節奏、分身辨識與換區時機。
+
+Chrome 159 機制短測與圖層取樣使用真 Boss Lab 開戰，在已出場場景定點、以遊戲更新步進控制截圖。六組候選命中、三招出口避開、玩家護盾、封印、暫停、牆面截停及三組舊招對照通過。HD-2D 預警 pass 2，角色 pass 5；生效後只見獨立地裂／樹根 raster。 [Chrome 收據](../scratch/hd2d-v08-sakura/c1/chrome.json) · [HD-2D 放射預警](../scratch/hd2d-v08-sakura/c1/w3-guardianSpread-warning-hd2d.png) · [Canvas 放射預警](../scratch/hd2d-v08-sakura/c1/w3-guardianSpread-warning-canvas.png)。
+
+<a id="v08-b0"></a>
+
+## 2026-12-12｜V0.8-B0 妖櫻山道隔離 DEV
+
+第三關 HD-2D 只存在於 loopback 或私網 IPv4、port 8858、查詢恰好 `dev=1` 與 `hd2d=v08`。公開站、其他 port、多參數都不載入 Three.js。存檔鍵 `yokai-hd2d-v08-sakura-pass-v1`，不寫 `yokai-delivery-v1`。此 URL 的 `supportedStage` 只有 `sakura-pass`；夜町與雨港的 public／v07 判斷不變，也不建立雨港 wet、礁岩或岸浪。
+
+地面呼叫既有 `paintTerrainRegion(..., "sakura-pass")`，512 世界單位加 12px pad，經 `sink.tile` 串流。泥土未載入時先空著，確認缺檔才 `unsupported` 回到 Canvas。房屋、森林、古櫻與道具用原圖 UV 與 `{dx:-w/2, dy:-h}` 腳底；森林可沿用 Canvas 的左右翻轉，招牌、道具與房屋不鏡像。WebGL context lost 沿用既有釋放並改畫 Canvas。tilt 仍是 0.60。
+
+本機 Chrome 桌機：HD-2D、約 60 FPS、1% low 約 59.5、0 pageerror、步行後石階、神社與櫻樹仍在。Context lost 1 次後 backend 為 Canvas。同機 `?dev=1&stage=sakura-pass` 不建立 HD-2D。模擬觸控有進 HD-2D，截圖時暫停選單蓋住場景。沒有真 iPad。現行回歸 1818 PASS／0 FAIL／1 TODO。B2 起的遮擋、可切換光影與效能預算尚未做。未提交、未部署。
+
+B1/B2 接地與遮擋核對（2026-12-12，B0 之後）：沒有找到需要修的腳底錨點或排序錯誤，故未改執行檔。房屋仍是 `h.y+48` 腳底與 `sakuraHouseMetrics`；招牌 raster 以 `upright(h.x,h.y+46)` 畫在 `h.y+59`，換算約腳底上 7.4px，Canvas 為 6.6px，差 <1px；先前 v08/Canvas 50% overlay 的高度差是兩次相機取景不同。真 Chrome 1280×720、v08 入口 0 pageerror、0 fallback、兩段 2 秒 59.997／60.000 FPS（1% low 59.52／57.80）。`sakura-house` 2、`sakura-sign` 2、mirrored 0；森林 35–37、mirrored 11–14（沿用 Canvas 的左右翻轉）。`b2-desktop.png` 有石階、神社與「神社」招牌、山宿與「山宿」招牌；`b2-tree-front/back.png` 用同一棵右側櫻樹證明 larger-y 前景與北側背景。`?dev=1&stage=sakura-pass` 仍是 Canvas。現行回歸 1819／1818 PASS／0 FAIL／1 TODO。收據 `scratch/hd2d-v08-sakura/t1-b1b2.json`。未提交、未部署。
+
+B3（2026-12-12）：v08 面板可各自開關光影、墨霧、櫻花動態與局部景深。預設前三項開、景深關，以便角色、招牌與石階維持可讀。開關只進 `sakura-pass` v08，不建立雨港 wet、海霧、礁岩、岸浪或港町光影，也不新增 URL。花瓣沿用既有 28 顆粒子，樹用原 raster 微擺。真 Chrome 1280×720、0 pageerror、約 60 FPS。現行回歸 1824／1823 PASS／0 FAIL／1 TODO。收據 `scratch/hd2d-v08-sakura/t2-b3.json`。未提交、未部署。
+
+B4（2026-12-12）：沒有改效能路徑。玩家匯出不在專案內，沿用給定的 v08-b0：HD-2D、won、最近 7200 幀 59.958 FPS、1% low 55.693、0 context loss、fallbacks 空、貼圖 71,541,648／100,663,296 B、1879 evictions、620 reuploads。預算正好是粗指標 96 MiB；結束時約 71%，最後兩分鐘不是卡頓。淘汰每 120 幀（超預算則 30 幀）只處理超過 120 幀沒看到的冷貼圖，超過預算或動態 sheet 超過 360 幀沒看到才釋放；重傳只計同一張 key 再被要到。真 Chrome 1280×720 桌機短測 119 幀 59.995 FPS、1% low 59.52、貼圖 40,199,056／167,772,160 B、0 eviction、0 pageerror。右移後 3 evictions、0 reuploads、約 60 FPS。回旅路地圖 `releases` 0→1 且貼圖計數清空；同一 v08 網址的夜町維持 Canvas。再進山道是新的 33,908,992 B。手動 Canvas 不計 loss；loseContext 恰好 1 次並回到 Canvas。模擬觸控 coarse pointer、phase 仍是 play：148 幀 59.596 FPS、1 幀超過 25ms、貼圖 40,199,056／100,663,296 B、0 eviction、離開後同樣釋放。`?dev=1&stage=sakura-pass` 不建立 HD-2D。無真 iPad。現行回歸 1824／1823 PASS／0 FAIL／1 TODO。收據 `scratch/hd2d-v08-sakura/t3-b4.json`。未提交、未部署。
 
 ## 2026-12-10｜V0.7 視覺收尾決策
 

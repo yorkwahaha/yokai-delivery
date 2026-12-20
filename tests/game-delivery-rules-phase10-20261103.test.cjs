@@ -145,31 +145,56 @@ function traceFactory(out) {
 function distFactory(out) {
  return (a,b)=>{out.push([a.id,b.id]);return Math.hypot(a.x-b.x,a.y-b.y)};
 }
-test('Phase10: port pickup candidate order, fallback and chunk callback count identical',()=>{
+test('V0.7.2: port pickups use two-dimensional distance from current player, preserve order and input',()=>{
  const actual=api().portPickupPool;
- for(const ref of [-1500,-720,0,480,700,1650,2800]){
+ for(const ref of [-1500,-720,0,480,700,1650,2800])for(const y of [0,300,700]){
   for(const count of [0,1,5,16,26]){
-   const list=houses.slice(0,count);
-   const prev=[],now=[];
+   const list=houses.slice(0,count), player={x:ref,y};
    const before=JSON.stringify(list);
-   const old=oldPickup(list,ref,traceFactory(prev));
-   const next=actual(list,ref,traceFactory(now));
-   assert.equal(JSON.stringify(ids(next)),JSON.stringify(ids(old)),JSON.stringify({ref,count}));
-   assert.equal(JSON.stringify(now),JSON.stringify(prev),'house-column traversal order changed');
-   assert.equal(JSON.stringify(list),before,'filtered original list is mutated');
+   const next=actual(list,player);
+   const expected=list.filter(h=>{const d=Math.hypot(h.x-ref,h.y-y);return d>=400&&d<=1400;});
+   assert.deepEqual(ids(next),ids(expected));
+   assert.equal(JSON.stringify(list),before);
   }
  }
 });
-test('Phase10: port destination candidate groups preserve far/near order and same-house exclusion',()=>{
- const select=api().portDestinationPools;
- for(const from of houses.slice(0,10))for(const count of [0,1,7,16,26]){
-  const list=houses.slice(0,count),before=[],after=[];
-  const old=oldDest(list,from,traceFactory(before));
-  const got=select(list,from,traceFactory(after));
-  for(const name of ['pool','far','near'])
-   assert.equal(JSON.stringify(ids(got[name])),JSON.stringify(ids(old[name])),JSON.stringify({from:from.id,count,name}));
-  assert.equal(JSON.stringify(after),JSON.stringify(before));
+test('V0.7.2: destination groups obey 1500 and combined 2600 world-unit caps',()=>{
+ const rules=api(), d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ for(const from of houses)for(const offset of [400,500,900,1400])for(const count of [0,1,7,16,26]){
+  const player={x:from.x-offset,y:from.y},list=houses.slice(0,count),before=JSON.stringify(list);
+  const expected=list.filter(h=>h.id!==from.id&&Math.abs(h.x-from.x)>=470&&d(h,from)<=1500&&offset+d(h,from)<=2600);
+  const got=rules.portDestinationPools(list,from,player);
+  assert.deepEqual(ids(got.pool),ids(expected));
+  assert.deepEqual(ids(got.far),ids(expected.filter(h=>d(h,from)>=850)));
+  assert.deepEqual(ids(got.near),ids(expected.filter(h=>d(h,from)<850)));
+  for(const h of expected)assert.ok(rules.portRouteValid(from,h,player));
+  assert.equal(JSON.stringify(list),before);
  }
+});
+test('V0.7.2: repeated rain-port deliveries produce legal, reachable orders',()=>{
+ let count=0,uniqueTotal=0;
+ const rules=api();
+ for(let seed=1;seed<=24;seed++){
+  const g=loadGame({stage:'rain-port',seed});g.start();g.stopSpawns();
+  const visited=new Set();
+  for(let turn=0;turn<8;turn++){
+   g.setState('play');g.setElapsed(180);g.makeOrder();g.makeOrder();g.makeOrder();
+   const p=g.snapshot(),orders=Array.from(g.ordersNow());
+   assert.ok(orders.length,'no available delivery '+seed+':'+turn);
+   assert.equal(new Set(orders.map(o=>o.from.id)).size,orders.length);
+   for(const o of orders){assert.ok(rules.portRouteValid(o.from,o.to,p),JSON.stringify({seed,turn,order:o}));count++;}
+   visited.add(orders[0].from.id);visited.add(orders[0].to.id);
+   assert.ok(g.prepareOrder());g.atAnswer();
+   for(let f=0;f<120&&g.snapshot().job;f++){
+    if(g.snapshot().state==='levelup'){g.waitLevelUpCooldown(50);g.resolveLevelUps(40);}
+    g.update(1/60);
+   }
+   assert.equal(g.snapshot().delivered,turn+1);
+  }
+  uniqueTotal+=visited.size;
+ }
+ assert.ok(count>=192);
+ assert.ok(uniqueTotal>=24*9,`exploration regression: ${uniqueTotal/24} houses`);
 });
 test('Phase10: town destination pools preserve distance-callback order and original identity exclusion',()=>{
  const select=api().townDestinationPools;
@@ -222,11 +247,11 @@ test('Phase10: all RNG and order mutation remain in game.js; module loaded befor
  const rules=api();
  assert.ok(Object.isFrozen(rules));
  assert.doesNotMatch(moduleText,/Math\.random\s*\(|orders\.push\s*\(|localStorage|WORLD_STATE/);
- assert.match(game,/GAME_DELIVERY_RULES\.portPickupPool\(openHouses, referenceX, colsBetween\)/);
- assert.match(game,/GAME_DELIVERY_RULES\.portDestinationPools\(destinationHouses, from, colsBetween\)/);
+ assert.match(game,/rules\.portPickupPool\(openHouses,player\)/);
+ assert.match(game,/rules\.portDestinationPools\(portHousesNear\(from.x\),from,player\)/);
  assert.match(game,/GAME_DELIVERY_RULES\.townDestinationPools\(houses, from2, dist\)/);
  assert.match(game,/const dispatch = route => orders\.push\(\{\s*\.\.\.route, word: chosenWord/);
- assert.match(game,/dispatch\(\{ from, to \}\)/);
+ assert.match(game,/dispatch\(\{ from:route.from,to:route.to \}\)/);
  const html=fs.readFileSync('index.html','utf8');
  assert.ok(html.includes(scriptUrl('game-delivery-rules')));
  assert.ok(html.includes(scriptUrl('game')));

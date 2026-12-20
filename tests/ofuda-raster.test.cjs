@@ -85,6 +85,38 @@ test('Lv1–Lv5 upright flying talismans use main image and small rank increment
   assert.ok(draws[0].alpha<.26,'returning boomerang fades near its owner');
 });
 
+test('V0.7.1 shared projectile presentation preserves all five ranks and opacity',()=>{
+ const {env,named,ready}=harness();
+ env.ofudaRasterArt('main');const image=named('ofuda_projectile');ready(image);
+ for(let rank=1;rank<=5;rank++)for(const age of [.01,.2])for(const life of [.025,1]){
+  const p={x:60,y:80,age,life,exitAlpha:.8};
+  const spec=env.SKILLFX.ofudaProjectileSpec(rank,p);
+  const {ctx,draws}=drawHarness();
+  env.SKILLFX.paint(ctx,'boom',rank,p);
+  assert.equal(spec.image,image);assert.equal(spec.y,58);
+  assert.equal(spec.w,draws[0].w);assert.equal(spec.h,draws[0].h);
+  assert.equal(spec.a,draws[0].alpha);
+ }
+});
+test('V0.7.1 cached debris geometry preserves 17 sparks and five smoke ellipses',()=>{
+ const {env}=harness();
+ for(const t of [0,.25,.5,.75,1]){
+  const fx={x:70,y:100,radius:220,life:1-t,maxLife:1};
+  const rows=env.SKILLFX.ofudaDebrisParticles(fx);
+  assert.equal(rows.length,22);
+  for(let i=0;i<17;i++){
+   const a=i*2.3999632+.38,jump=220*(.12+(i%5)*.06)*t*1.8;
+   assert.equal(rows[i].x,70+Math.cos(a)*jump);
+   assert.equal(rows[i].y,100+Math.sin(a)*jump*.58-60*4*t*(1-t));
+   assert.equal(rows[i].rx,Math.max(.25,(2.3+i%4*.8)*(1-t)));
+   assert.equal(rows[i].alpha,(1-t)*(i%3===0?.94:.72));
+  }
+  for(let i=0;i<5;i++){
+   const p=rows[17+i];assert.equal(p.rx,10+22*t);assert.equal(p.ry,6+14*t);
+   assert.equal(p.alpha,.23*(1-t));assert.equal(p.color,i%2?4:3);
+  }
+ }
+});
 test('Lv1-Lv4 use opaque regular impact; Lv5 burst is visibly 97% opaque',()=>{
   const {env,named,ready,uprights}=harness();
   env.ofudaRasterArt('hit');env.ofudaRasterArt('max');

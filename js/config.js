@@ -61,6 +61,17 @@
     return MOB_DIFFICULTY_PROFILES.hard;
   }
 
+  // V0.7.2 candidate: restore early pressure and soften midgame briefly;
+  // only newly spawned ordinary rain-port Normal mobs are affected.
+  function mobHpScaleAt(profile, elapsed) {
+    if (profile !== MOB_DIFFICULTY_PROFILES.rainPortNormal) return profile.hpScale;
+    const t = clampElapsed(elapsed);
+    if (t <= 120) return 1;
+    if (t <= 240) return 1 - (t - 120) / 1200;
+    if (t <= 360) return .9;
+    return Math.min(.95, .9 + (t - 360) / 2400);
+  }
+
   const CONFIG = {
     RUN_SECONDS,
     // 最低配送通關門檻已取消（原為 6）；標準通關條件改為擊敗全部四王。
@@ -106,7 +117,7 @@
       return 3;
     },
     MOB_DIFFICULTY_PROFILES,
-    resolveMobDifficultyProfile
+    resolveMobDifficultyProfile, mobHpScaleAt
   };
 
   root.GAME_CONFIG = CONFIG;

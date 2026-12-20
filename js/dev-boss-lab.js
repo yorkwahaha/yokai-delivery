@@ -1,7 +1,14 @@
 "use strict";
 
 if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => {
-  const storageKey = "yokai-delivery-dev-v1:boss-lab-v1";
+  // With the boss-mechanics gate on, the lab config/summary live under the
+  // gate's own isolated progress key, never the layered entry's namespace.
+  const baseStorageKey = window.DEV_MODE.bossMechanicsEnabled?.(location) === true
+    ? window.DEV_MODE.sessionKey(location)+":boss-lab-v1"
+    : window.DEV_MODE.hd2dLabVersion?.(location) === "v08"
+      ? "yokai-hd2d-v08-sakura-pass-v1:boss-lab-v1" : "yokai-delivery-dev-v1:boss-lab-v1";
+  const sakuraTrial = window.DEV_MODE.sakuraBossTrial?.(location);
+  const storageKey = sakuraTrial ? baseStorageKey+":"+sakuraTrial : baseStorageKey;
   const armors = [50,80,90];
   const presets = {
     melee: ["妖刀／靈針／靈陣／符咒 Lv5", ["katana","needle","barrier","boom"], 2],
@@ -13,8 +20,8 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
   };
   function mount(doc, model, actions) {
     const defaults = {
-      schema:1, armorRules:2, stage:"night-town", wave:4, level:20, oil:100, hp:100, armor:model.armor.intact,
-      pillar:0, crowd:true, quiz:true, phase:0, skills:{katana:5,needle:5,barrier:5,boom:5},
+      schema:1, armorRules:2, stage:model.defaultStage || "night-town", wave:4, level:20, oil:100, hp:100, armor:model.armor.intact,
+      pillar:0, crowd:!model.solo, quiz:!model.solo, phase:0, skills:{katana:5,needle:5,barrier:5,boom:5},
       mutations:[], passives:{spd:2}, late:{}
     };
     const e = (tag, text) => {
@@ -53,6 +60,11 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       return node;
     };
     const validInt = (value,min,max) => Number.isInteger(value) && value >= min && value <= max;
+    const bossMechanicsMoves = model.bossMechanicsMoves || null;
+    const bossMoveApplicable = (stage,wave) => !!(bossMechanicsMoves && +wave === 4 && bossMechanicsMoves[stage]);
+    const guardianWave = (stage,wave) => model.guardianMoves && stage === "sakura-pass" && [1,3].includes(wave);
+    const princessWave = (stage,wave) => model.princessMoves && stage === "sakura-pass" && wave === 2;
+    const tenguWave = (stage,wave) => model.tenguMoves && stage === "sakura-pass" && wave === 4;
     function validate(config) {
       const record = data => !!data && typeof data === "object" && !Array.isArray(data);
       const c = config;
@@ -81,7 +93,20 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       }
       const capacity = model.oilCapacity(c);
       if (!validInt(c.oil,1,capacity)) throw new Error(`玩家起始油量須介於 1 至 ${capacity}。`);
-      return {...c, armorRules:defaults.armorRules, phase:c.stage === "night-town" && c.wave === 4 ? c.phase : 0};
+      const {sakuraMove,bossMove,...rest} = c;
+      const sanitized = {...rest,...(model.solo ? {crowd:false,quiz:false} : {}),armorRules:defaults.armorRules,phase:c.stage === "night-town" && c.wave === 4 ? c.phase : 0};
+      const moves = guardianWave(c.stage,c.wave) ? model.guardianMoves :
+        princessWave(c.stage,c.wave) ? model.princessMoves : tenguWave(c.stage,c.wave) ? model.tenguMoves : null;
+      if (moves && sakuraMove) {
+        if (!Object.hasOwn(moves,sakuraMove)) throw new Error("請選擇此波 Boss 的招式。");
+        sanitized.sakuraMove = sakuraMove;
+      }
+      if (bossMove) {
+        const mechMoves = bossMoveApplicable(c.stage,c.wave) ? bossMechanicsMoves[c.stage] : null;
+        if (!mechMoves || !Object.hasOwn(mechMoves,bossMove)) throw new Error("請選擇此波 Boss 機制候選招式。");
+        sanitized.bossMove = bossMove;
+      }
+      return sanitized;
     }
     function readLocal(key,fallback) {
       try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -118,7 +143,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const dialog = e("dialog");
     dialog.id = "boss-lab-config";
     dialog.setAttribute("aria-labelledby","boss-lab-title");
-    const title = Object.assign(e("h2","Boss Lab"),{id:"boss-lab-title",tabIndex:-1});
+    const title = Object.assign(e("h2",model.solo ? "八關 Boss 單挑驗收" : "Boss Lab"),{id:"boss-lab-title",tabIndex:-1});
     const form = e("form");
     form.setAttribute("aria-labelledby",title.id);
     const notice = e("p");
@@ -126,7 +151,9 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const error = e("p");
     error.setAttribute("role","alert");
     const preset = select([["custom","自訂配置"],...Object.entries(presets).map(([id,row])=>[id,row[0]])]);
-    form.append(title, label("快速配置",preset));
+    form.append(title);
+    if (model.solo) form.append(e("p","任選小王或尾王，直接開始一對一決戰。不配送、不答題、不生成一般小怪。第三至八關尾王候選招式仍為 DEV 原型。"));
+    form.append(label("快速配置",preset));
     const basic = group("戰鬥設定",form);
     const stage = select(Object.entries(model.stages).map(([id,s])=>[id,s.name]));
     const wave = select([]);
@@ -135,13 +162,35 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const pillar = select([[0,"0/3"],[1,"1/3"],[2,"2/3"],[3,"已破壞"]]);
     const crowd = check(), quiz = check();
     basic.append(label("關卡",stage),label("Boss 波次",wave),label("玩家等級",playerLevel),
-      label("玩家初始油量",oil),label("Boss 初始血量 %",hp),label("先回答封印題",quiz));
+      label("玩家初始油量",oil),label("Boss 初始血量 %",hp));
+    if (!model.solo) basic.append(label("先回答封印題",quiz));
+    const sakuraMove = model.guardianMoves && select([["","輪替"],...Object.entries(model.guardianMoves)]);
+    const sakuraMoveLabel = sakuraMove && label("千年櫻守招式",sakuraMove);
+    if (sakuraMoveLabel) basic.append(sakuraMoveLabel);
+    const princessMove = model.princessMoves && select([["","輪替"],...Object.entries(model.princessMoves)]);
+    const princessMoveLabel = princessMove && label("夜櫻鬼姬招式",princessMove);
+    if (princessMoveLabel) basic.append(princessMoveLabel);
+    const tenguMove = model.tenguMoves && select([["","輪替"],...Object.entries(model.tenguMoves)]);
+    const tenguMoveLabel = tenguMove && label("花天狗招式",tenguMove);
+    if (tenguMoveLabel) basic.append(tenguMoveLabel);
+    const bossMove = bossMechanicsMoves && select([["","輪替"]]);
+    const bossMoveLabel = bossMove && label("Boss 機制候選招式",bossMove);
+    if (bossMoveLabel) basic.append(bossMoveLabel);
+    function fillBossMoves(stageId,wave) {
+      if (!bossMove) return;
+      const keep = bossMove.value;
+      const moves = bossMoveApplicable(stageId,wave) ? bossMechanicsMoves[stageId] : null;
+      bossMove.replaceChildren(...select([["","輪替"],...Object.entries(moves || {})]).children);
+      bossMove.value = moves && Object.hasOwn(moves,keep) ? keep : "";
+    }
     const oni = group("夜行町第四波",form);
     const armorNote = e("p",`石柱完整時使用所選減傷。石柱破壞後減傷 ${model.armor.broken}%，永久停止回血。`);
     armorNote.id = "boss-lab-armor-note";
     armor.setAttribute("aria-describedby",armorNote.id);
     const armorLabel=label("石柱減傷",armor),pillarLabel=label("石柱受擊",pillar);
-    oni.append(armorLabel,pillarLabel,label("百鬼圍觀 D3",crowd),armorNote);
+    oni.append(armorLabel,pillarLabel);
+    if (!model.solo) oni.append(label("百鬼圍觀 D3",crowd));
+    oni.append(armorNote);
     const skills = group(`主動技能（${model.slots} 槽）`,form);
     const skillRows = Array.from({length:model.slots},(_,i)=>{
       const skill = select([["","空槽"],...Object.entries(model.skills)]);
@@ -181,7 +230,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
           error.textContent = "";
         } catch (err) { error.textContent = err.message; }
       }));
-    const launch = button("開始戰鬥");
+    const launch = button(model.solo ? "開始單挑" : "開始戰鬥");
     launch.type = "submit";
     form.append(notice,error,transfer,launch);
     dialog.append(form);
@@ -222,18 +271,30 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     function readFields() {
       const values = fields => Object.fromEntries(Object.entries(fields)
         .filter(([,node])=>+node.value > 0).map(([id,node])=>[id,+node.value]));
+      const move = guardianWave(stage.value,+wave.value) ? sakuraMove.value
+        : princessWave(stage.value,+wave.value) ? princessMove.value
+        : tenguWave(stage.value,+wave.value) ? tenguMove.value : "";
+      const mechMove = bossMove && bossMoveApplicable(stage.value,+wave.value) &&
+        Object.hasOwn(bossMechanicsMoves[stage.value],bossMove.value) ? bossMove.value : "";
       return {schema:1,armorRules:defaults.armorRules,stage:stage.value,wave:+wave.value,level:+playerLevel.value,oil:+oil.value,
-        hp:+hp.value,armor:+armor.value,pillar:+pillar.value,crowd:crowd.checked,quiz:quiz.checked,
-        phase:configuredPhase,skills:skillValues(),passives:values(passives),late:values(late),mutations:[...chosen]};
+        hp:+hp.value,armor:+armor.value,pillar:+pillar.value,crowd:!model.solo && crowd.checked,quiz:!model.solo && quiz.checked,
+        phase:configuredPhase,skills:skillValues(),passives:values(passives),late:values(late),mutations:[...chosen],
+        ...(move ? {sakuraMove:move} : {}),...(mechMove ? {bossMove:mechMove} : {})};
     }
     function setWaves(next) {
       const count = model.stages[stage.value].waves;
-      const options = select(Array.from({length:count},(_,i)=>[i+1,`第 ${i+1} 波`]));
+      const options = select(Array.from({length:count},(_,i)=>[i+1, model.solo
+        ? `${i===count-1?"尾王":`小王 ${i+1}`}・${model.stages[stage.value].bossNames?.[i] || ""}`
+        : `第 ${i+1} 波`]));
       wave.replaceChildren(...options.children);
       wave.value = Math.min(next,count);
     }
     function refresh() {
       const c = readFields();
+      if (sakuraMoveLabel) sakuraMoveLabel.hidden = !guardianWave(c.stage,c.wave);
+      if (princessMoveLabel) princessMoveLabel.hidden = !princessWave(c.stage,c.wave);
+      if (tenguMoveLabel) tenguMoveLabel.hidden = !tenguWave(c.stage,c.wave);
+      if (bossMoveLabel) { fillBossMoves(c.stage,c.wave); bossMoveLabel.hidden = !bossMoveApplicable(c.stage,c.wave); }
       const harbor=c.stage==="rain-port"&&c.wave===4;
       oni.hidden = !harbor && (c.stage !== "night-town" || c.wave !== 4);
       oni.querySelector("legend").textContent=harbor?"雨夜港町第四波・C4-B1":"夜行町第四波";
@@ -276,6 +337,13 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       stage.value=c.stage; setWaves(c.wave); playerLevel.value=c.level;
       oil.value=c.oil; hp.value=c.hp; armor.value=c.armor; pillar.value=c.pillar;
       crowd.checked=c.crowd; quiz.checked=c.quiz; chosen=[...c.mutations]; configuredPhase=c.phase;
+      if (sakuraMove) sakuraMove.value=guardianWave(c.stage,c.wave) ? c.sakuraMove || "" : "";
+      if (princessMove) princessMove.value=princessWave(c.stage,c.wave) ? c.sakuraMove || "" : "";
+      if (tenguMove) tenguMove.value=tenguWave(c.stage,c.wave) ? c.sakuraMove || "" : "";
+      if (bossMove) {
+        fillBossMoves(c.stage,c.wave);
+        bossMove.value = bossMoveApplicable(c.stage,c.wave) && Object.hasOwn(bossMechanicsMoves[c.stage],c.bossMove || "") ? c.bossMove : "";
+      }
       const selected = Object.entries(c.skills);
       skillRows.forEach(({skill,rank},i)=>{
         skill.value=selected[i]?.[0] || "";

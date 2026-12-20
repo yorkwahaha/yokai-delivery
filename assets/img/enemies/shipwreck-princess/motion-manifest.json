@@ -1,0 +1,1013 @@
+{
+  "boss": "shipwreck-princess",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 232,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "death": {
+      "master_sha256": "9394499975042ab6d4f69774cceb3ec3e5fb2aa196bdb890995b09a7b9b1b7dd",
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "shipwreck-princess__death__collapse00.webp",
+          "sha256": "0da2a3815d6bc077520ceed524384b9ef210431e468307e745f9c68e2af4a4ab",
+          "bytes": 136840,
+          "alpha_bbox": [
+            225,
+            127,
+            544,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "shipwreck-princess__death__collapse01.webp",
+          "sha256": "9ac961539839b2f161e63d3a51c7844cd94ff99a7b867ff69dca2f8c2d4eb35a",
+          "bytes": 123342,
+          "alpha_bbox": [
+            238,
+            136,
+            531,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__death__collapse02.webp",
+          "sha256": "1e2b09517e122b589ef6e5db679c75a3a9a95e33c5b4b74e5a8018a10332bb43",
+          "bytes": 93078,
+          "alpha_bbox": [
+            220,
+            186,
+            541,
+            540
+          ],
+          "bottom_y": 540,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 3,
+          "frame": 85,
+          "t": 3.542,
+          "file": "shipwreck-princess__death__collapse03.webp",
+          "sha256": "ef80b33b9491af88b5cd059e56f9612fa4dbd52322b40422338db46a0e2391af",
+          "bytes": 97020,
+          "alpha_bbox": [
+            204,
+            204,
+            552,
+            541
+          ],
+          "bottom_y": 541,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 4,
+          "frame": 119,
+          "t": 4.958,
+          "file": "shipwreck-princess__death__collapse04.webp",
+          "sha256": "61060435d03fa8619a3be092d4758c554d0006cabd99513e9e4ca52a09b2737b",
+          "bytes": 93662,
+          "alpha_bbox": [
+            204,
+            204,
+            552,
+            541
+          ],
+          "bottom_y": 541,
+          "touches_edge": false
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "04b99fe81d2af682667a0cbd11dfaf58ac2207c813027c335c5d771a7db3dd9b",
+      "frames": [
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "shipwreck-princess__hurt__hurt00.webp",
+          "sha256": "bcc39b55269ce52a1d5c56162e0f56c4abf3b628156d526a10f40a7a2a8e311b",
+          "bytes": 136286,
+          "alpha_bbox": [
+            216,
+            125,
+            551,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 44,
+          "t": 1.833,
+          "file": "shipwreck-princess__hurt__hurt01.webp",
+          "sha256": "40d90a5bd75785c31cdde2d295838958abf14acda523ada7605e3327afd0587b",
+          "bytes": 133738,
+          "alpha_bbox": [
+            215,
+            125,
+            551,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__hurt__recovery00.webp",
+          "sha256": "6f2debf32e91412ae0aa8d36a64a1a6997129de8058e06747419b8bdc627d424",
+          "bytes": 122014,
+          "alpha_bbox": [
+            205,
+            144,
+            501,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        }
+      ]
+    },
+    "idle": {
+      "master_sha256": "60265c7e8515883ef9d0a730e5e183fe447b723a5c8ba6699ebd3e8b19c0b029",
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 17,
+          "t": 0.708,
+          "file": "shipwreck-princess__idle__loop00.webp",
+          "sha256": "d0f53f31c9fd9cd0def672edb6b2c8e02b66bde456239391ff6153b8cc571493",
+          "bytes": 136972,
+          "alpha_bbox": [
+            206,
+            133,
+            558,
+            548
+          ],
+          "bottom_y": 548,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "shipwreck-princess__idle__loop01.webp",
+          "sha256": "5358fb5644c1fc7162542a1b9ffc43ff7714eefe7b99e1b3e96345633238c6da",
+          "bytes": 137164,
+          "alpha_bbox": [
+            216,
+            125,
+            544,
+            526
+          ],
+          "bottom_y": 526,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__idle__loop02.webp",
+          "sha256": "93303519b81092bc7708b23f56ad8b02c330d3394e047f1435aa43bef3bb4935",
+          "bytes": 132232,
+          "alpha_bbox": [
+            209,
+            130,
+            544,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 91,
+          "t": 3.792,
+          "file": "shipwreck-princess__idle__loop03.webp",
+          "sha256": "8bd300bca2951740b7e6c487a9ed932efd4345fe4ad90875268e9c8b154a34f6",
+          "bytes": 140850,
+          "alpha_bbox": [
+            208,
+            130,
+            556,
+            543
+          ],
+          "bottom_y": 543,
+          "touches_edge": false
+        }
+      ]
+    },
+    "rainVortex": {
+      "master_sha256": "3dfc49797dbd4bb82ce2db72291a1390b26e4555e4feddd4de1a925e5a990699",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "shipwreck-princess__rainVortex__neutral00.webp",
+          "sha256": "268a3e986bae9ba5291a0452bb779c4767991afcbf0142c02c27bf5728ff5dfd",
+          "bytes": 137404,
+          "alpha_bbox": [
+            215,
+            125,
+            551,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "shipwreck-princess__rainVortex__windup00.webp",
+          "sha256": "0b9bd1b93ccc2b32db67ea3f426de8c97b796edceb736c4c2cf0c2a3dfd22869",
+          "bytes": 134528,
+          "alpha_bbox": [
+            217,
+            125,
+            551,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "shipwreck-princess__rainVortex__windup01.webp",
+          "sha256": "4830e15786358793a2f26763dc3466c4747fd166717e2549f13f7760046d565d",
+          "bytes": 122070,
+          "alpha_bbox": [
+            218,
+            125,
+            558,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "shipwreck-princess__rainVortex__windup02.webp",
+          "sha256": "6f557847cabd4aaa77a26edacb72fbe05ed527d6828d780da23c14dbecceff71",
+          "bytes": 111182,
+          "alpha_bbox": [
+            220,
+            125,
+            531,
+            523
+          ],
+          "bottom_y": 523,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 60,
+          "t": 2.5,
+          "file": "shipwreck-princess__rainVortex__active00.webp",
+          "sha256": "7fa9fb2600908aef1e1426cb68c003c317e207bf36b34e41af7c7416001a7c65",
+          "bytes": 128314,
+          "alpha_bbox": [
+            183,
+            127,
+            611,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 66,
+          "t": 2.75,
+          "file": "shipwreck-princess__rainVortex__active01.webp",
+          "sha256": "9b123948e7fe0943b5925ca9e35346f71b5dec3195ee9b508b009314f5021ddc",
+          "bytes": 151666,
+          "alpha_bbox": [
+            182,
+            129,
+            614,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__rainVortex__active02.webp",
+          "sha256": "4111e91641054116b523eb4454665a6078996622f3fe8d683eedf6958ab02422",
+          "bytes": 162458,
+          "alpha_bbox": [
+            163,
+            129,
+            626,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 84,
+          "t": 3.5,
+          "file": "shipwreck-princess__rainVortex__recovery00.webp",
+          "sha256": "1f82767ddb7a49dd738c5bcedf30e02c50ceb5c2293cc72ed95ebfc2009cdfef",
+          "bytes": 164622,
+          "alpha_bbox": [
+            131,
+            129,
+            640,
+            526
+          ],
+          "bottom_y": 526,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 96,
+          "t": 4.0,
+          "file": "shipwreck-princess__rainVortex__recovery01.webp",
+          "sha256": "b1ac326b20225aa7b57df21c7f6b3fb64671447470a8448ddd94aeeef41cb5f3",
+          "bytes": 160408,
+          "alpha_bbox": [
+            136,
+            129,
+            636,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        }
+      ]
+    },
+    "tidalFan": {
+      "master_sha256": "87fad9ae32219dc1e9d67a98181d5b57681b889c31a091c52bd630c9134e2dbf",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "shipwreck-princess__tidalFan__neutral00.webp",
+          "sha256": "56fd1e2d6b009f2b903fb63286404297964405aefd50216be7fc84a972e41b6e",
+          "bytes": 135178,
+          "alpha_bbox": [
+            210,
+            125,
+            548,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 28,
+          "t": 1.167,
+          "file": "shipwreck-princess__tidalFan__windup00.webp",
+          "sha256": "f3f79c181ebec0ef6bc11c4f494144bd940125a800a40e910aea2ea2cd1ab97e",
+          "bytes": 132296,
+          "alpha_bbox": [
+            215,
+            125,
+            547,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "shipwreck-princess__tidalFan__windup01.webp",
+          "sha256": "07972ef6c54b66c1421463c18d44e5ba58d98d50904ccaf05bebb02a65508118",
+          "bytes": 138672,
+          "alpha_bbox": [
+            217,
+            125,
+            551,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 38,
+          "t": 1.583,
+          "file": "shipwreck-princess__tidalFan__windup02.webp",
+          "sha256": "3be9ecc5ed336135e67683a0b294fbcda3fb7dbab78656fd468fa815f8e75ca5",
+          "bytes": 124368,
+          "alpha_bbox": [
+            216,
+            126,
+            549,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 51,
+          "t": 2.125,
+          "file": "shipwreck-princess__tidalFan__active00.webp",
+          "sha256": "a7d88a0b36860d70c61ebd6d7d8c9e98cc7d4ee85402f5a4b76aa1da34758548",
+          "bytes": 119590,
+          "alpha_bbox": [
+            222,
+            135,
+            593,
+            522
+          ],
+          "bottom_y": 522,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 50,
+          "t": 2.083,
+          "file": "shipwreck-princess__tidalFan__active01.webp",
+          "sha256": "564a9d33f7986e276df2ae9244c57ef5f8f2a06748981ef72de6afef83bfa5a0",
+          "bytes": 117138,
+          "alpha_bbox": [
+            220,
+            134,
+            584,
+            523
+          ],
+          "bottom_y": 523,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 55,
+          "t": 2.292,
+          "file": "shipwreck-princess__tidalFan__active02.webp",
+          "sha256": "3dac38db5283288dc88190ee96e6a36db35460f0d26e903bf1b269c19134511c",
+          "bytes": 116574,
+          "alpha_bbox": [
+            226,
+            134,
+            619,
+            514
+          ],
+          "bottom_y": 514,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__tidalFan__active03.webp",
+          "sha256": "b5df9b03fe6e3fd820bf8e394026359ff44b526a9104aadc479c405c4924c2a0",
+          "bytes": 136430,
+          "alpha_bbox": [
+            105,
+            124,
+            587,
+            525
+          ],
+          "bottom_y": 525,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 85,
+          "t": 3.542,
+          "file": "shipwreck-princess__tidalFan__recovery00.webp",
+          "sha256": "82e36e0c9480610124aa7e571e2122c9677e29a038a9673ed269ff3ae9afa884",
+          "bytes": 144990,
+          "alpha_bbox": [
+            118,
+            124,
+            600,
+            528
+          ],
+          "bottom_y": 528,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 102,
+          "t": 4.25,
+          "file": "shipwreck-princess__tidalFan__recovery01.webp",
+          "sha256": "b05ecfa65d5678a59a219d8cee9aca6acc991f3c627071b2977cbbb653f52dc5",
+          "bytes": 141032,
+          "alpha_bbox": [
+            205,
+            125,
+            553,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        }
+      ]
+    },
+    "tidalFan-reverse": {
+      "master_sha256": "4be0898b8309b0f53503ec5c4074d67488933d4bae0a98af0253657b78525614",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "shipwreck-princess__tidalFan-reverse__neutral00.webp",
+          "sha256": "e43a3859f57ea54a995f33284d2f7761f623df428bb8721f5148b4757dffdaea",
+          "bytes": 136356,
+          "alpha_bbox": [
+            216,
+            125,
+            551,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "shipwreck-princess__tidalFan-reverse__windup00.webp",
+          "sha256": "04eb10647432c9ae937cc9c6b5e89159319c2e28bd124baee2da7adb87a0e76d",
+          "bytes": 136774,
+          "alpha_bbox": [
+            216,
+            125,
+            551,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 37,
+          "t": 1.542,
+          "file": "shipwreck-princess__tidalFan-reverse__windup01.webp",
+          "sha256": "7e825043c98850f4663c747a475bbd6e662076024d1840d4ce6b154ced7d9be6",
+          "bytes": 131656,
+          "alpha_bbox": [
+            217,
+            125,
+            551,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 38,
+          "t": 1.583,
+          "file": "shipwreck-princess__tidalFan-reverse__windup02.webp",
+          "sha256": "521421082546a4e4e711a8d027b02f2132c75a21d564d605c78cd4296dd8b54c",
+          "bytes": 129398,
+          "alpha_bbox": [
+            217,
+            126,
+            552,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 51,
+          "t": 2.125,
+          "file": "shipwreck-princess__tidalFan-reverse__active00.webp",
+          "sha256": "1a9a6355397b3ae2a5ecdb6a869ae13833f5bc755c325f3a7259faa12ff912cb",
+          "bytes": 113826,
+          "alpha_bbox": [
+            188,
+            128,
+            513,
+            520
+          ],
+          "bottom_y": 520,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 58,
+          "t": 2.417,
+          "file": "shipwreck-princess__tidalFan-reverse__active01.webp",
+          "sha256": "98e4bae02f73495379f510aedf3a085cb75c38b3a30f1700b9a975c19d9b189d",
+          "bytes": 131286,
+          "alpha_bbox": [
+            192,
+            154,
+            733,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 63,
+          "t": 2.625,
+          "file": "shipwreck-princess__tidalFan-reverse__active02.webp",
+          "sha256": "856c4359384892698009dc147d18145d4698bc946e759a16639b5554fc72c94a",
+          "bytes": 137496,
+          "alpha_bbox": [
+            196,
+            159,
+            743,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__tidalFan-reverse__active03.webp",
+          "sha256": "a567510ee95940ee6e157fa468ddbf9c48d390e6a842a3534985d989b9c6079a",
+          "bytes": 147802,
+          "alpha_bbox": [
+            206,
+            161,
+            743,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 82,
+          "t": 3.417,
+          "file": "shipwreck-princess__tidalFan-reverse__recovery00.webp",
+          "sha256": "fe3f2a8ec3617ea48d860ce23bd58a1c279a74a355cebde52e6d6df791a6f5fd",
+          "bytes": 149638,
+          "alpha_bbox": [
+            212,
+            161,
+            743,
+            526
+          ],
+          "bottom_y": 526,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 102,
+          "t": 4.25,
+          "file": "shipwreck-princess__tidalFan-reverse__recovery01.webp",
+          "sha256": "486205275316f0006c8e0057c6be0e7661b1d2a6ba54d7d0a9993dd32bbc4acd",
+          "bytes": 133586,
+          "alpha_bbox": [
+            215,
+            127,
+            577,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        }
+      ]
+    },
+    "tide": {
+      "master_sha256": "c973b7d7791861eba2cfabe0fe0872b04e0a07438af3b169b25b3926a3f50e54",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "shipwreck-princess__tide__neutral00.webp",
+          "sha256": "d98f26e4606f7837b1dc52ef4bf7f9ddde39b35c712f2cec79c8aea3e41893fd",
+          "bytes": 135782,
+          "alpha_bbox": [
+            216,
+            125,
+            551,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "shipwreck-princess__tide__windup00.webp",
+          "sha256": "8e9c718cdccc630258d5db1e1226ec57e80f2a4d3934d25af4f85e5622fd7227",
+          "bytes": 132766,
+          "alpha_bbox": [
+            216,
+            126,
+            550,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "shipwreck-princess__tide__windup01.webp",
+          "sha256": "42f2e1761929761112951747db184afb7c1874bb8ae1468cb67e1285479d5917",
+          "bytes": 117732,
+          "alpha_bbox": [
+            220,
+            100,
+            543,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 44,
+          "t": 1.833,
+          "file": "shipwreck-princess__tide__windup02.webp",
+          "sha256": "32cdb0a3e7fb64757189e53dd1e5719369e8b9f9160facb48421df43d8886737",
+          "bytes": 117098,
+          "alpha_bbox": [
+            205,
+            105,
+            541,
+            528
+          ],
+          "bottom_y": 528,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 58,
+          "t": 2.417,
+          "file": "shipwreck-princess__tide__active00.webp",
+          "sha256": "1106a6bb0d26ad9ef96f96c4e3172486bc4441945c9b095727275b629ad21e45",
+          "bytes": 134780,
+          "alpha_bbox": [
+            208,
+            173,
+            634,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 64,
+          "t": 2.667,
+          "file": "shipwreck-princess__tide__active01.webp",
+          "sha256": "a3b62069f4df995c3e7e1f1d128ada899878e349f908094095ad39b178825c58",
+          "bytes": 131260,
+          "alpha_bbox": [
+            212,
+            180,
+            620,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__tide__active02.webp",
+          "sha256": "c9fbc86090f109da84c52b3e2a7f226f366138ee63959d1fb7087de34bc50eb0",
+          "bytes": 129166,
+          "alpha_bbox": [
+            217,
+            179,
+            619,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 82,
+          "t": 3.417,
+          "file": "shipwreck-princess__tide__recovery00.webp",
+          "sha256": "9a866f9ab9c70a41019fb9e8acddc64ad4d9f2d208cd3ac2f5bbca347fd32dba",
+          "bytes": 134758,
+          "alpha_bbox": [
+            219,
+            179,
+            620,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 108,
+          "t": 4.5,
+          "file": "shipwreck-princess__tide__recovery01.webp",
+          "sha256": "7dd10dab997141aa5e4a7fe2f44f4aff0a2223ae348400afb347007f9ab4d5c1",
+          "bytes": 132082,
+          "alpha_bbox": [
+            228,
+            125,
+            545,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "9bca1eb3989a5cc57368e6a64910a7c516b6a38049d55b99c36f2e8231193b80",
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "shipwreck-princess__walk__loop00.webp",
+          "sha256": "39fdadbaa29073f681ea4bba9060bea9435b7da3dd61756f996b806a9f06d099",
+          "bytes": 136606,
+          "alpha_bbox": [
+            208,
+            140,
+            568,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "shipwreck-princess__walk__loop01.webp",
+          "sha256": "5d280c56c87b8b8329f3e013592d30bc20c51a0409b7595573cd5f0a5dda70b4",
+          "bytes": 141846,
+          "alpha_bbox": [
+            208,
+            143,
+            571,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "shipwreck-princess__walk__loop02.webp",
+          "sha256": "63a23c8e45157030cc593c5e16fae4a9c4b9a0cb725c9804588e4a78692d5e1b",
+          "bytes": 137708,
+          "alpha_bbox": [
+            215,
+            128,
+            555,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "shipwreck-princess__walk__loop03.webp",
+          "sha256": "5f8eebc9dd19df54c855f46e20e9d8db7e1f3cb3693f0fe64e72374aecd8ef01",
+          "bytes": 131770,
+          "alpha_bbox": [
+            205,
+            127,
+            548,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "file": "shipwreck-princess__walk__loop04.webp",
+          "sha256": "085be9f571fc9213c768cf48c8703ad5ef4285c148ffac9412b1b2d284062acd",
+          "bytes": 138322,
+          "alpha_bbox": [
+            207,
+            143,
+            572,
+            526
+          ],
+          "bottom_y": 526,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 102,
+          "t": 4.25,
+          "file": "shipwreck-princess__walk__loop05.webp",
+          "sha256": "c73a0cb870db29871791402c476706e7395334534195b2f76de76b28e3045f72",
+          "bytes": 137692,
+          "alpha_bbox": [
+            210,
+            135,
+            562,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "notes": "Frames from A10 local H3 clips (see scratch receipts). No per-frame resize/stretch; full canvas preserved; loader integration pending player review + dedicated slice.",
+  "frame_count": 56,
+  "total_bytes": 7399304,
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/shipwreck-princess/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}

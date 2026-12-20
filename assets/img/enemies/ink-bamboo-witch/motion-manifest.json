@@ -1,0 +1,859 @@
+{
+  "boss": "ink-bamboo-witch",
+  "status": "STUDENT_TRIAL candidate (not player approved; technical threshold only, pending per-frame player review and real-iPad check)",
+  "height_world": 220,
+  "canvas": [
+    768,
+    576
+  ],
+  "clips": {
+    "bambooCut": {
+      "master_sha256": "d2c8ac7665e4f41d1a9f9c2407d18468b80b65a2dd8f2a0f06c406af6326b307",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "ink-bamboo-witch__bambooCut__neutral00.webp",
+          "sha256": "b74e1cf71b9b8b2b32b1b76fd27d552e1d7c93ba61db1e62d2c3df59205ff39e",
+          "bytes": 180622,
+          "alpha_bbox": [
+            187,
+            125,
+            577,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "ink-bamboo-witch__bambooCut__windup00.webp",
+          "sha256": "a03ebab67738349ff7489a1afffcd3ea3d329991730d4eb9a2b19facf1dad07f",
+          "bytes": 170246,
+          "alpha_bbox": [
+            191,
+            125,
+            577,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__bambooCut__windup01.webp",
+          "sha256": "2aed8f461373995cdd89c2f81796617bb19133013ad55729f78b0800ee7d3872",
+          "bytes": 161292,
+          "alpha_bbox": [
+            195,
+            127,
+            578,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 48,
+          "t": 2.0,
+          "file": "ink-bamboo-witch__bambooCut__windup02.webp",
+          "sha256": "06e32773b7088e1aaa78c24b03e06cc5c3b17053cbe7c0739e5ec72d082675aa",
+          "bytes": 147218,
+          "alpha_bbox": [
+            187,
+            130,
+            564,
+            528
+          ],
+          "bottom_y": 528,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ink-bamboo-witch__bambooCut__active00.webp",
+          "sha256": "da7c12f19667e89b16bdd8ca34dff9cdbfecaa5426d78d619d44a40fb69dc1d0",
+          "bytes": 146530,
+          "alpha_bbox": [
+            189,
+            131,
+            551,
+            529
+          ],
+          "bottom_y": 529,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 50,
+          "t": 2.083,
+          "file": "ink-bamboo-witch__bambooCut__active01.webp",
+          "sha256": "4d157479123dba597f6cd525d64d4373c1a171408bb5eb391de35890d8f6bb0d",
+          "bytes": 146424,
+          "alpha_bbox": [
+            189,
+            131,
+            552,
+            528
+          ],
+          "bottom_y": 528,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 56,
+          "t": 2.333,
+          "file": "ink-bamboo-witch__bambooCut__active02.webp",
+          "sha256": "ae4e80ca1dc91189110a1a85710468fa1755ae06a0539fb32724f27c5939273b",
+          "bytes": 142906,
+          "alpha_bbox": [
+            199,
+            131,
+            553,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ink-bamboo-witch__bambooCut__active03.webp",
+          "sha256": "a1f6fe874e91536dbe070941ace15f47ecb2e5c0bc6a3e5685ad822ad65ca60e",
+          "bytes": 170222,
+          "alpha_bbox": [
+            151,
+            124,
+            618,
+            548
+          ],
+          "bottom_y": 548,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 85,
+          "t": 3.542,
+          "file": "ink-bamboo-witch__bambooCut__recovery00.webp",
+          "sha256": "91d91be0bbdfbf5562a23f251057886ed8adaada656b222b4c898524ea18d63b",
+          "bytes": 188690,
+          "alpha_bbox": [
+            131,
+            123,
+            613,
+            564
+          ],
+          "bottom_y": 564,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 102,
+          "t": 4.25,
+          "file": "ink-bamboo-witch__bambooCut__recovery01.webp",
+          "sha256": "651eebb973945c9a12290ac7549a54705422a20b078ac87a1c722faf6e412d30",
+          "bytes": 166008,
+          "alpha_bbox": [
+            169,
+            124,
+            598,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        }
+      ]
+    },
+    "bambooShoots": {
+      "master_sha256": "dab2ab1ad28cc9020f5a58f437d2aedfa1ab3083893fffd6afa3177720cea2f0",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "ink-bamboo-witch__bambooShoots__neutral00.webp",
+          "sha256": "6b8c45ea1fc611488f0b1dde9a4e163ca5e86bd7de0fbfa825bd65278193488e",
+          "bytes": 180364,
+          "alpha_bbox": [
+            188,
+            125,
+            578,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "ink-bamboo-witch__bambooShoots__windup00.webp",
+          "sha256": "57881f208d02025d4dd3dd6f4ae991c3381c62f4f8a0a6036a15851335aeaacc",
+          "bytes": 178652,
+          "alpha_bbox": [
+            191,
+            125,
+            577,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__bambooShoots__windup01.webp",
+          "sha256": "435d99306076268a2e2f11d1a88d38bf206ae70e927886e884a3ab2d259c8e33",
+          "bytes": 168714,
+          "alpha_bbox": [
+            189,
+            130,
+            577,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ink-bamboo-witch__bambooShoots__windup02.webp",
+          "sha256": "0c26ec662356f977f7de47fb4e773184e9412f2dfbf21e38338b98f8505b3cff",
+          "bytes": 167396,
+          "alpha_bbox": [
+            167,
+            83,
+            573,
+            516
+          ],
+          "bottom_y": 516,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 50,
+          "t": 2.083,
+          "file": "ink-bamboo-witch__bambooShoots__active00.webp",
+          "sha256": "1b01655875ed2aef222a969d05bb46460f7b4ba30a9ce67a3966ed62698ede45",
+          "bytes": 164122,
+          "alpha_bbox": [
+            168,
+            83,
+            571,
+            518
+          ],
+          "bottom_y": 518,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ink-bamboo-witch__bambooShoots__active01.webp",
+          "sha256": "5d24c9fddb54d2f0715bd9dc93462666d8c8e0a9acf39e32458ac9b567ee016f",
+          "bytes": 170204,
+          "alpha_bbox": [
+            192,
+            123,
+            599,
+            540
+          ],
+          "bottom_y": 540,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 81,
+          "t": 3.375,
+          "file": "ink-bamboo-witch__bambooShoots__active02.webp",
+          "sha256": "0a57ff1810070d4590f204511e32545eb6d6d15fde9f8373a57f212321f01dfd",
+          "bytes": 151586,
+          "alpha_bbox": [
+            216,
+            123,
+            575,
+            540
+          ],
+          "bottom_y": 540,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 95,
+          "t": 3.958,
+          "file": "ink-bamboo-witch__bambooShoots__recovery00.webp",
+          "sha256": "9a4731b93b51f5e4b086ef471a1a2aed7e2c1c4126a14addb986a8f90d138fa6",
+          "bytes": 162774,
+          "alpha_bbox": [
+            206,
+            123,
+            577,
+            541
+          ],
+          "bottom_y": 541,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 118,
+          "t": 4.917,
+          "file": "ink-bamboo-witch__bambooShoots__recovery01.webp",
+          "sha256": "4fdbf9c2602926e3f110f3d49e8cb20f8309ec19723ebcc1caca3c1b6c1936ca",
+          "bytes": 165342,
+          "alpha_bbox": [
+            191,
+            125,
+            577,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        }
+      ]
+    },
+    "idle": {
+      "master_sha256": "87aac6c03bb04d3f8a5bb97a6a5f674123b2caf4f4bf8039364dfea6f43a9c6a",
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "ink-bamboo-witch__idle__loop00.webp",
+          "sha256": "fe883b710712c3caedc6c3e38a61f7bde6a6c213b404e526fbe19ef351b38b04",
+          "bytes": 179134,
+          "alpha_bbox": [
+            186,
+            125,
+            577,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__idle__loop01.webp",
+          "sha256": "d27661cb3a6be1899e7ee25735b639ddef9cfd44a772d5d2d58d184b30a788c3",
+          "bytes": 173566,
+          "alpha_bbox": [
+            187,
+            131,
+            577,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ink-bamboo-witch__idle__loop02.webp",
+          "sha256": "d889ac820eca51211aeba4c7e3c9e46cb44f01a05fc031f301e583c67632a32b",
+          "bytes": 175768,
+          "alpha_bbox": [
+            185,
+            126,
+            577,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 93,
+          "t": 3.875,
+          "file": "ink-bamboo-witch__idle__loop03.webp",
+          "sha256": "260edeb9699c619b0ad3f4c1f32f7dbc5371dc3daed07210a9d0c26dc607e0db",
+          "bytes": 173350,
+          "alpha_bbox": [
+            187,
+            131,
+            577,
+            535
+          ],
+          "bottom_y": 535,
+          "touches_edge": false
+        }
+      ]
+    },
+    "walk": {
+      "master_sha256": "107150a3fdfd315fada4e5466a3db321a899325e9ab8e3a8d9a5d8ad0330de1c",
+      "frames": [
+        {
+          "phase": "loop",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "ink-bamboo-witch__walk__loop00.webp",
+          "sha256": "769c2d31f02849b56b23756e1e51d01e6a6bc20fe95d8cfbf75e628da6dbe145",
+          "bytes": 175532,
+          "alpha_bbox": [
+            181,
+            142,
+            576,
+            545
+          ],
+          "bottom_y": 545,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__walk__loop01.webp",
+          "sha256": "07b25825f8f201a5da88a86e3d05da1a2f78eb42d0311b956916061dfcbae0c2",
+          "bytes": 176544,
+          "alpha_bbox": [
+            182,
+            142,
+            577,
+            546
+          ],
+          "bottom_y": 546,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 2,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ink-bamboo-witch__walk__loop02.webp",
+          "sha256": "608bce1066f4e9bd0bebc0d730cac3f44672fc82d194c4fe909c7a3e85a7a8b4",
+          "bytes": 175872,
+          "alpha_bbox": [
+            188,
+            125,
+            578,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 3,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ink-bamboo-witch__walk__loop03.webp",
+          "sha256": "130f2e38e79737d827d2061f5be11cc89d1ec64a37d69cd251751970a7cbcb4b",
+          "bytes": 165626,
+          "alpha_bbox": [
+            185,
+            129,
+            577,
+            537
+          ],
+          "bottom_y": 537,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 4,
+          "frame": 85,
+          "t": 3.542,
+          "file": "ink-bamboo-witch__walk__loop04.webp",
+          "sha256": "db23370808bd130f4336543357a41e866dbacc9d9f1ca665dfece3de862d3cd5",
+          "bytes": 178788,
+          "alpha_bbox": [
+            182,
+            142,
+            577,
+            546
+          ],
+          "bottom_y": 546,
+          "touches_edge": false
+        },
+        {
+          "phase": "loop",
+          "seq": 5,
+          "frame": 102,
+          "t": 4.25,
+          "file": "ink-bamboo-witch__walk__loop05.webp",
+          "sha256": "c4204d542d78898ff4ba637cda7057caff80cd2f448177f2199e76cc675613e1",
+          "bytes": 175486,
+          "alpha_bbox": [
+            188,
+            126,
+            577,
+            531
+          ],
+          "bottom_y": 531,
+          "touches_edge": false
+        }
+      ]
+    },
+    "hurt": {
+      "master_sha256": "070bf739e6e4d72dc49df6e96e344beaf762e9c3f80d72a8946515bcb0f606a3",
+      "frames": [
+        {
+          "phase": "neutral",
+          "seq": 0,
+          "frame": 8,
+          "t": 0.333,
+          "file": "ink-bamboo-witch__hurt__neutral00.webp",
+          "sha256": "bac30ce63165a0c8989d35e5ef4579d24569dc6185560ae725119e41897b4a77",
+          "bytes": 181194,
+          "alpha_bbox": [
+            188,
+            125,
+            578,
+            530
+          ],
+          "bottom_y": 530,
+          "touches_edge": false
+        },
+        {
+          "phase": "hurt",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__hurt__hurt00.webp",
+          "sha256": "fdf807fdd5614f0c96514af185970864002af80993b44161eaa0fc794cf7f6e8",
+          "bytes": 163874,
+          "alpha_bbox": [
+            113,
+            160,
+            577,
+            523
+          ],
+          "bottom_y": 523,
+          "touches_edge": false
+        },
+        {
+          "phase": "hurt",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ink-bamboo-witch__hurt__hurt01.webp",
+          "sha256": "2f89523e08ebdb8c4d58c9bfd189edd5701ef1d93160a5e3d45f261eb8985ce0",
+          "bytes": 156400,
+          "alpha_bbox": [
+            125,
+            164,
+            567,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ink-bamboo-witch__hurt__recovery00.webp",
+          "sha256": "4a0c2ab34c02c2f318c0947cda350e0e3718fbd7025e433a870652ba32e2e7b9",
+          "bytes": 162640,
+          "alpha_bbox": [
+            128,
+            164,
+            567,
+            534
+          ],
+          "bottom_y": 534,
+          "touches_edge": false
+        }
+      ],
+      "master_note": "v2 slice08 focused retry (seed 2026171011); v1 master 1e07102c retained in scratch videos/"
+    },
+    "death": {
+      "master_sha256": "058b80adc4cc6b14a9f3a722dde50c2e444bcb8b113e6fafb66e03445ec8dcc1",
+      "frames": [
+        {
+          "phase": "collapse",
+          "seq": 0,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__death__collapse00.webp",
+          "sha256": "f84800d42464e82e39707f5ab75cf87b797383b8627a618134e588419dc19341",
+          "bytes": 177506,
+          "alpha_bbox": [
+            191,
+            126,
+            577,
+            533
+          ],
+          "bottom_y": 533,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 1,
+          "frame": 51,
+          "t": 2.125,
+          "file": "ink-bamboo-witch__death__collapse01.webp",
+          "sha256": "b0993730a8ad8a9a8ad927140acecb72be468b93d982f92586b8a2f5a54ad109",
+          "bytes": 158920,
+          "alpha_bbox": [
+            190,
+            134,
+            576,
+            536
+          ],
+          "bottom_y": 536,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 2,
+          "frame": 68,
+          "t": 2.833,
+          "file": "ink-bamboo-witch__death__collapse02.webp",
+          "sha256": "ce3439f7714ca6e4c21736c5ec4974b76028caae07ef8f158df7a9dd8ea48881",
+          "bytes": 122536,
+          "alpha_bbox": [
+            183,
+            187,
+            585,
+            551
+          ],
+          "bottom_y": 551,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 3,
+          "frame": 91,
+          "t": 3.792,
+          "file": "ink-bamboo-witch__death__collapse03.webp",
+          "sha256": "7cc0ad0230d35bb44b8d8adc8ea219dfdb46e3958359d8ecf45cbb260afecfbd",
+          "bytes": 124958,
+          "alpha_bbox": [
+            173,
+            197,
+            599,
+            551
+          ],
+          "bottom_y": 551,
+          "touches_edge": false
+        },
+        {
+          "phase": "collapse",
+          "seq": 4,
+          "frame": 119,
+          "t": 4.958,
+          "file": "ink-bamboo-witch__death__collapse04.webp",
+          "sha256": "66f2329dcdb15253606a68abf34c9b0396d69dd34e94b872c0552ece7f4169b2",
+          "bytes": 125802,
+          "alpha_bbox": [
+            173,
+            197,
+            599,
+            551
+          ],
+          "bottom_y": 551,
+          "touches_edge": false
+        }
+      ]
+    },
+    "basicSlash": {
+      "master_sha256": "f02b23a59e772b41f83c7d529a78e00ad437ebdf1be58857a14484865d17e565",
+      "seed": 2026121501,
+      "source": "V3-I slice10 one directed local H3 clip (I:\\Projects\\yokai-delivery\\scratch\\muse-night-20261214\\V3-I-long-student-release\\10-boss-missing-strike\\gen\\witch-basicSlash-master.mp4); 8 frames rembg u2net lossless, full 768x576",
+      "frames": [
+        {
+          "phase": "windup",
+          "seq": 0,
+          "frame": 24,
+          "t": 1.0,
+          "file": "ink-bamboo-witch__basicSlash__windup00.webp",
+          "sha256": "a8fdcdecf234ff8627b39cd26b70fc932e3294fcfc12b2842c09abf151730f1b",
+          "bytes": 174322,
+          "alpha_bbox": [
+            192,
+            125,
+            579,
+            532
+          ],
+          "bottom_y": 532,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 1,
+          "frame": 34,
+          "t": 1.417,
+          "file": "ink-bamboo-witch__basicSlash__windup01.webp",
+          "sha256": "4c4c38f9a34e1d48444a2efca38776b7acdc958b740df605c48182904e1f10e0",
+          "bytes": 152328,
+          "alpha_bbox": [
+            189,
+            134,
+            604,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "windup",
+          "seq": 2,
+          "frame": 48,
+          "t": 2.0,
+          "file": "ink-bamboo-witch__basicSlash__windup02.webp",
+          "sha256": "f6d5a12601abcdf8c5531e6f0d7bdbc850ab05af0e29a6d30a2604a366eda674",
+          "bytes": 152012,
+          "alpha_bbox": [
+            185,
+            141,
+            635,
+            527
+          ],
+          "bottom_y": 527,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 0,
+          "frame": 53,
+          "t": 2.208,
+          "file": "ink-bamboo-witch__basicSlash__active00.webp",
+          "sha256": "b6f26b3d507e052df794f5218c749d00686171ea6fef090a0f7524f01940336e",
+          "bytes": 152336,
+          "alpha_bbox": [
+            132,
+            126,
+            582,
+            544
+          ],
+          "bottom_y": 544,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 1,
+          "frame": 58,
+          "t": 2.417,
+          "file": "ink-bamboo-witch__basicSlash__active01.webp",
+          "sha256": "494b28102f4d65360babd036b3f7712c9abf421a0ebb16a46908b779e540ecc6",
+          "bytes": 168208,
+          "alpha_bbox": [
+            110,
+            127,
+            606,
+            547
+          ],
+          "bottom_y": 547,
+          "touches_edge": false
+        },
+        {
+          "phase": "active",
+          "seq": 2,
+          "frame": 64,
+          "t": 2.667,
+          "file": "ink-bamboo-witch__basicSlash__active02.webp",
+          "sha256": "2f700a5189bb43389cca94e3a62f3e2be33a6723943319692e3d233f097ce138",
+          "bytes": 181722,
+          "alpha_bbox": [
+            114,
+            128,
+            637,
+            550
+          ],
+          "bottom_y": 550,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 0,
+          "frame": 80,
+          "t": 3.333,
+          "file": "ink-bamboo-witch__basicSlash__recovery00.webp",
+          "sha256": "37b3916e9b4d39ec5b4562ef06efd3e3ac9d6f76bad98600de6a2a7400918b7c",
+          "bytes": 173392,
+          "alpha_bbox": [
+            126,
+            128,
+            603,
+            536
+          ],
+          "bottom_y": 536,
+          "touches_edge": false
+        },
+        {
+          "phase": "recovery",
+          "seq": 1,
+          "frame": 94,
+          "t": 3.917,
+          "file": "ink-bamboo-witch__basicSlash__recovery01.webp",
+          "sha256": "047bb739b8b140b9121b828c83d598376766b489caa92ceb902b88709d99c636",
+          "bytes": 170034,
+          "alpha_bbox": [
+            130,
+            127,
+            585,
+            542
+          ],
+          "bottom_y": 542,
+          "touches_edge": false
+        }
+      ]
+    }
+  },
+  "missing_states": [],
+  "excluded_frames": [
+    {
+      "clip": "bambooCut",
+      "file": "ink-bamboo-witch__bambooCut__neutral00.webp",
+      "reason": "staged frame not in loader plan (idle covers neutral; hurt recovery unused, same as A10 pattern)"
+    },
+    {
+      "clip": "bambooShoots",
+      "file": "ink-bamboo-witch__bambooShoots__neutral00.webp",
+      "reason": "staged frame not in loader plan (idle covers neutral; hurt recovery unused, same as A10 pattern)"
+    },
+    {
+      "clip": "hurt",
+      "file": "ink-bamboo-witch__hurt__recovery00.webp",
+      "reason": "staged frame not in loader plan (idle covers neutral; hurt recovery unused, same as A10 pattern)"
+    }
+  ],
+  "notes": "Frames from A11 slice07 local H3 clips (see scratch receipts; slice07 simple manifest backed up as receipts/motion-manifest-slice07-simple.json). No per-frame resize; full 768x576 canvas preserved; flat staged copies at runtime root, per-clip subdir copies retained. Slice08: hurt replaced by v2 focused retry (violent snap-back, seed 2026171011, master 070bf739e6e4); bambooShoots v2 retry REJECTED (active01/02 still side-crouch drift, master retained in scratch), v1 kept. Known gap: bambooShoots active01/02 side-crouch drift (agent review). Player review pending. Slice10 (V3-I): basicSlash added - dedicated physical basic-strike clip wired to genericBasicVisual only; no special-hazard mapping.",
+  "frame_count": 46,
+  "total_bytes": 7577162,
+  "loader_plan_frames": 42,
+  "formal_student_trial_slice11": {
+    "source": "art/dev-runtime/img/enemies/ink-bamboo-witch/motion-manifest.json",
+    "byte_identical_frames": true,
+    "cropped_frames_promoted": false,
+    "note": "Full-frame DEV candidate frames promoted for public classroom student trial per 2026-12-15 authorization; not final player art approval. A17 cropped variants remain DEV-only."
+  }
+}
