@@ -79,7 +79,9 @@ window.AUDIO = (() => {
   const BOSS_MUSIC_LIFT_DB = 4.5;
   const BOSS_MUSIC_LIFT = 10 ** (BOSS_MUSIC_LIFT_DB / 20);
   const STAGE_BOSS_TRIM_DB = Object.freeze({
-    "night-town": -2.9, "rain-port": -1, "sakura-pass": .7, "bamboo-maze": 1.1,
+    // S1-S4 recalibrated 2026-12-22 for the six replacement BGM (all
+    // normalized near -14.5 LUFS); S5-S8 unchanged. Boss lead stays 4.5 LU.
+    "night-town": -.1, "rain-port": -.1, "sakura-pass": -.2, "bamboo-maze": .4,
     "hyakki-kyoto": -1.7, "snow-temple": -.1, "spirit-ferry": -.2, yomi: -.6
   });
   const bossTrackGain = (stageId, event = "boss") =>
