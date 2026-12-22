@@ -31,18 +31,14 @@ test('STAGE2 以實際 runtime 核准清單為準：20 個場景檔、20 個使�
       assert.ok(v.path.startsWith('assets/img/stages/rain-port/'));
       assert.equal(hash(v.path),v.sha256);
       if(v.category==='buildings'){
-        assert.match(v.path,/^assets\/img\/stages\/rain-port\/objects\/rain-port__building-/);
+        assert.match(v.path,/^assets\/img\/stages\/rain-port\/scenery\/houses\/rain-port__building-/);
         assert.equal(v.legacy_source_path,undefined);
         assert.equal(v.source_raw_sha256,v.sha256);
-        assert.match(v.source_raw,/\/b25r34-approved\//);
+        assert.match(v.source_raw,/\/candidates\/buildings-20261221\/processed\/H_rain_/);
+        assert.equal(v.supersedes,undefined);
         if(fs.existsSync(path.join(ROOT,v.source_raw)))assert.equal(hash(v.source_raw),v.sha256);
-        assert.ok(v.width>=705&&v.height>=576);
-        const retired=inventory.retired.find(x=>x.path===v.supersedes.path);
-        assert.equal(retired?.sha256,v.supersedes.sha256);
-        assert.equal(retired?.archive,v.supersedes.archive);
-        assert.ok(!fs.existsSync(path.join(ROOT,v.supersedes.path)));
-        assert.notEqual(retired.sha256,v.sha256);
-        if(fs.existsSync(path.join(ROOT,retired.archive)))assert.equal(hash(retired.archive),retired.sha256);
+        assert.equal(v.width,768);
+        assert.ok(v.height>=531&&v.height<=768);
       }else{
         assert.ok(v.legacy_source_path.startsWith('assets/img/rain-port/s2-production/'));
         assert.ok(!fs.existsSync(path.join(ROOT,v.legacy_source_path)));
@@ -67,7 +63,7 @@ test('STAGE2 四張敵人動作圖有明確使用者核准紀錄，錨點、檔�
   assert.equal(enemy.status, 'USER_APPROVED_FOR_RUNTIME');
   assert.equal(Object.keys(enemy.runtime_sprites).length,4);
   for(const [name,record] of Object.entries(enemy.runtime_sprites)){
-    assert.ok(record.runtime_path.startsWith('assets/img/enemies/'));
+    assert.ok(record.runtime_path.startsWith('assets/img/stages/rain-port/'));
     assert.ok(record.legacy_runtime_path.startsWith('assets/img/rain-port/enemies/'));
     assert.equal(routes.resolve(record.legacy_runtime_path),record.runtime_path);
     assert.equal(hash(record.runtime_path),record.sha256);
@@ -85,7 +81,7 @@ test('STAGE2 新核准的四張石地主變體正式接入，未核准的水王�
   for(let i=1;i<=4;i++){
     const stem='g_stone_0'+i;
     const source='assets/img/rain-port/s2-production/'+stem+'.webp';
-    const rejected='assets/img/stages/rain-port/tiles/rain-port__g-stone-0'+i+'.webp';
+    const rejected='assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-0'+i+'.webp';
     const archived='art/stage2-rain-port/archive/replaced-stone-copies-20261031/rain-port__g-stone-0'+i+'.webp';
     assert.ok(!fs.existsSync(path.join(ROOT,source)));
     assert.equal(fs.existsSync(path.join(ROOT,rejected)),true);
@@ -97,7 +93,7 @@ test('STAGE2 新核准的四張石地主變體正式接入，未核准的水王�
   assert.equal(Object.keys(hazards).length,3);
   for(const record of Object.values(hazards)){
     assert.equal(record.status,'BLOCKED');
-    assert.ok(record.path.startsWith('assets/img/vfx/boss-water-r8/'));
+    assert.ok(record.path.startsWith('assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/'));
     assert.equal(routes.resolve(record.path),record.path);
   }
   const active=registry.aliases.filter(x=>x.route&&

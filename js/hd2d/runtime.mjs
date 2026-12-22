@@ -130,7 +130,7 @@ export function mountHD2D() {
   const portHouseFinish=panel.querySelector('#hd2d-port-house-finish');
   const portReefs=panel.querySelector('#hd2d-port-reefs'),portReefFiles=panel.querySelector('#hd2d-port-reef-files'),portReefStatus=panel.querySelector('#hd2d-port-reef-status');
   const reefNames=['rain-port__reef-shelf.webp','rain-port__reef-fault.webp','rain-port__reef-islets.webp'];
-  const portArtBase=new URL('../../assets/img/stages/rain-port/scene/',import.meta.url);
+  const portArtBase=new URL('../../assets/img/stages/rain-port/scenery/terrain/',import.meta.url);
   let reefImages=null,reefSources=[],reefStatus='idle';
   const reefNotice=document.createElement('div'),reefMessage=document.createElement('span'),reefRetry=document.createElement('button');
   reefNotice.id='hd2d-reef-notice';reefNotice.hidden=true;
@@ -787,6 +787,7 @@ export function mountHD2D() {
       return {antialias:next,recreated:!!changed};
     },
     invalidateTextures(){world?.invalidateTextures?.();},
+    releaseTexturesForSourceSubstring(needle){return world?.releaseTexturesForSourceSubstring?.(needle) ?? 0;},
     sakuraMotion(){return currentSakura().motion;},
     pillarSampleTime(pillar,elapsed) {
       return pillarGlowSample(pillar,elapsed)?.sampleTime??elapsed;

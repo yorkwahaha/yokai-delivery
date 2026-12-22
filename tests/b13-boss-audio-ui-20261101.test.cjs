@@ -37,14 +37,14 @@ test('B13 one raster boss charge lane has no extra arrows, line strokes or boxed
  assert.match(section,/h\.r/);
  assert.doesNotMatch(section,/c\.stroke\(|c\.rect\(|c\.lineTo\(|for\s*\(/);
  assert.match(renderer,/charge_single_b13/);
- const file=fs.readFileSync(path.join(root,'assets/img/vfx/boss-night-town/charge_single_b13.webp'));
+ const file=fs.readFileSync(path.join(root,'assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__charge-single-b13.webp'));
  assert.equal(file.toString('ascii',8,12),'WEBP');
 });
 test('B13 painted surge, active pause/exit boards and two runtime button variants are backed by real rasters',()=>{
- const files={exitBlank:'menu/exit__blank.webp',pauseApproved:'menu/pause__approved.webp',
-  shrineButtonNormal:'menu/approved__button_normal.webp',shrineButtonDanger:'menu/result__button.webp'};
- for(const file of [...Object.values(files),'b14/surge_brush.webp']){
-   const asset='assets/img/ui/'+file;
+ const files={exitBlank:'other/exit__blank.webp',pauseApproved:'other/pause__approved.webp',
+  shrineButtonNormal:'other/approved__button_normal.webp',shrineButtonDanger:'other/result__button.webp'};
+ for(const file of [...Object.values(files),'stage-ui/surge_brush.webp']){
+   const asset='assets/img/'+file;
    const f=fs.readFileSync(path.join(root,asset));
    assert.equal(f.toString('ascii',0,4),'RIFF',file);
    assert.equal(f.toString('ascii',8,12),'WEBP',file);
@@ -53,7 +53,7 @@ test('B13 painted surge, active pause/exit boards and two runtime button variant
    assert.equal(f.length,row.bytes,file);
    assert.equal(createHash('sha256').update(f).digest('hex'),row.sha256,file);
  }
- for(const [key,file] of Object.entries(files)) assert.ok(ui.includes(`${key}:"assets/img/ui/${file}?v=`),key);
+ for(const [key,file] of Object.entries(files)) assert.ok(ui.includes(`${key}:"assets/img/${file}?v=`),key);
  assert.match(ui,/tone==="danger"\?"shrineButtonDanger":"shrineButtonNormal"/);
  assert.match(ui,/const art=b14SurgeBrush/);
  assert.match(ui,/drawB13MenuButton\(ctx,b,label/);
@@ -88,7 +88,7 @@ test('B13 real three-rank permanent passive capacity light bar is narrow and sof
  assert.match(passive,/Date\.now\(\)\/1000\*2\.4/);
  const n=['shield','dmg','rate','crit','spd','dash','oil_max','mag','oil_heal'];
  for(const id of n){
-  const f=fs.readFileSync(path.join(root,'assets/img/ui/b13/passive_'+id+'.webp'));
+  const f=fs.readFileSync(path.join(root,'assets/img/passive-icons/passive_'+id+'.webp'));
   assert.equal(f.toString('ascii',8,12),'WEBP');
  }
 });

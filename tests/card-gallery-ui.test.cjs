@@ -62,7 +62,7 @@ function overlaps(a, b) {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-const paper = { naturalWidth: 640, naturalHeight: 160, src: "assets/img/ui/illustrated/button_secondary.webp" };
+const paper = { naturalWidth: 640, naturalHeight: 160, src: "assets/img/ui/button_secondary.webp" };
 
 test("eight cards use the approved paper image and locked text stays sealed", () => {
   const cards = Array.from({ length: 10 }, (_, i) => card({

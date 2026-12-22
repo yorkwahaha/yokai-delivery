@@ -454,7 +454,7 @@ test('pursuit rush sweeps the widened locked lane and overshoots, with forward-o
   s.opts.nightTownOniMoves=true;
   s.tick();
   const h=s.e.hazard;
-  assert.deepEqual([h.dash.r,h.dash.endX,h.duration],[192,380,1.20]);
+  assert.deepEqual([h.dash.r,h.dash.endX,h.duration],[192,520,1.10]);
   s.p.y+=185;
   const hits=[];
   let end=h.dash.endX;
@@ -463,7 +463,7 @@ test('pursuit rush sweeps the widened locked lane and overshoots, with forward-o
     if(event.hit) hits.push(event.hit);
     if(h.phase==='recovery') {end=s.e.x;break;}
   }
-  assert.equal(end,380);
+  assert.equal(end,520);
   assert.equal(hits.length,1);
   assert.equal(hits[0].knock.remaining,280);
   assert.equal(hits[0].knock.duration,.33);
@@ -482,10 +482,12 @@ test('wide rush clears a side-step beyond 192 and clips the locked route at wall
   const wall=scene(newMoves);
   wall.e.oniCast=2;
   wall.p.x=230;
-  Object.assign(wall.opts,{nightTownOniMoves:true,escapeBlocked:(x,y,r)=>x+r>340});
+  // Wall clips the 520 lane to 488 (still >= the 480 minimum), so the rush
+  // is cast and stops at the clipped endpoint rather than crossing the wall.
+  Object.assign(wall.opts,{nightTownOniMoves:true,escapeBlocked:(x,y,r)=>x+r>540});
   wall.tick();
   const path=wall.e.hazard.dash;
-  assert.ok(path.endX<=295 && path.endX>wall.p.x);
+  assert.ok(path.endX<=533 && path.endX>=480 && path.endX>wall.p.x);
   const hit=Array.from({length:78},()=>wall.tick(.025).event.hit).filter(Boolean);
   assert.equal(hit.length,1);
   assert.equal(wall.e.x,path.endX);

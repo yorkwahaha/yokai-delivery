@@ -170,12 +170,12 @@ test('safe-lane tide moves continuously through fade without modifying collision
     assert.equal(h.progress,280);
   }
 });
-test('chase starts outside the viewport, extends one width beyond launch player, no house wake',()=>{
+test('chase starts outside the viewport, extends 1.25 widths beyond launch player, no house wake (M6-03-R3)',()=>{
   const p={x:400,y:270}, road={minY:0,maxY:600}, opts={escapeBlocked:()=>false,playerWalkSpeed:230};
   for(const [random,dir] of [[()=>0,'right'],[()=>.99,'left']]){
     const h=wave.planChase(p,view,road,opts,ai.walkingExit,random);
     assert.equal(h.kind,'harborChase');assert.equal(h.direction,dir);
-    assert.equal(h.distance,800);assert.ok(Math.abs(h.speed-264.5)<1e-8);
+    assert.equal(h.distance,1000);assert.ok(Math.abs(h.speed-299)<1e-8); // 800-wide view x1.25; 230x1.30
     assert.equal(h.from,dir==='right'?-48:-848);assert.equal(h.fullSpan,true);
     assert.equal(h.warning,1.8);assert.deepEqual(wave.shadowRects(h),[]);
     assert.equal(wave.advance(h,1,p).hit,false);
@@ -192,7 +192,7 @@ test('chase scales to current speed, gives early runners a lead and skips if no 
   for(let t=0;t<12;t+=.025){q.x-=230*.025;hit=wave.advance(h,.025,q).hit||hit;}
   assert.equal(hit,false);assert.equal(h.phase,'done'); // early running from offscreen earns a lead
   const fast=wave.planChase(p,view,road,{escapeBlocked:()=>false,playerWalkSpeed:310},ai.walkingExit,()=>0);
-  assert.ok(Math.abs(fast.speed-356.5)<1e-8);
+  assert.ok(Math.abs(fast.speed-403)<1e-8); // 310 x 1.30
   const runner={...p};let struck=false;
   for(let t=0;t<12;t+=.025){
     const sp=fast.phase==='active'&&fast.t<.22?780:310;

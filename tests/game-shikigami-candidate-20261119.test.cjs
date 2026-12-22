@@ -368,7 +368,7 @@ test("白狼讀齊十格畫面（含雙待機幀）並用相同腳點繪製，�
   assert.equal(wolf.idle.length,2);
   assert.equal(wolf.idle[0],wolf.hound);
   assert.equal(wolf.hound.path,skill.ART_PATHS.hound);
-  assert.equal(skill.CARD_ART_PATH,"assets/img/skills/shikigami/cards/shikigami__card.webp");
+  assert.equal(skill.CARD_ART_PATH,"assets/img/cards/shikigami/cards/shikigami__card.webp");
   assert.ok(fs.existsSync(skill.CARD_ART_PATH));
   assert.equal(wolf.whiteBite.length,4);
   assert.equal(wolf.run.length,4);

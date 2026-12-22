@@ -2,7 +2,7 @@
 // retain the current renderer. Source master/metadata must be reviewed first.
 (() => {
   const root=typeof window!=="undefined"?window:globalThis;
-  const BASE="assets/img/enemies/ikari-umibozu/";
+  const BASE="assets/img/stages/rain-port/bosses/ikari-umibozu/";
   const MOVES=Object.freeze(["idle","walk","sweep","slam","charge","tsunami","chase","pillars","tidal-fan","tide","submerge","stalk","emerge","hurt","exhausted","death"]);
   const clips=new Map();
   let loading=null;
@@ -47,10 +47,12 @@
       if(h.phase==="submerge")return {move:"submerge",u:t/(h.submerge||.6)};
       if(h.phase==="stalk")return {move:"stalk",time:elapsed};
       if(h.phase==="warn"){
-        const duration=h.warn||.6,lead=Math.min(.25,duration);
+        const duration=h.warn||.65,lead=Math.min(.25,duration);
         return t<duration-lead?{move:"stalk",time:elapsed}:{move:"emerge",phase:"telegraph",u:(t-duration+lead)/lead};
       }
-      if(h.phase==="burst")return {move:"emerge",phase:"active",u:t/(h.burst||.12)};
+      // M6-03-R2: burst is a 1.5s emergence presentation; the emerge clip
+      // plays its full impact->recovery span over that duration.
+      if(h.phase==="burst")return {move:"emerge",phase:"active",u:t/(h.burst||1.5)};
       if(h.phase==="recovery")return {move:"emerge",phase:"recovery",u:t/(h.recover||1.5)};
       return null;
     }

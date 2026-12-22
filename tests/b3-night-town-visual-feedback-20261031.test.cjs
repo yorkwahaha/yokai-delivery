@@ -50,7 +50,7 @@ test('B3 slam is ComfyUI WebP trial, not procedural earth canvas', () => {
  assert.match(renderer,/slam_earth_warning/);assert.match(renderer,/slam_earth_impact/);
  assert.doesNotMatch(renderer,/function drawNightSlamEarth/);
  for(const n of ['slam_earth_warning','slam_earth_impact']) {
-  const b=fs.readFileSync(path.join(root,'assets/img/vfx/boss-night-town',n+'.webp'));
+  const b=fs.readFileSync(path.join(root,'assets/img/stages/night-town/bosses/night-town-boss/vfx','night-town-boss__'+n.replaceAll('_','-')+'.webp'));
   assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
  }
 });

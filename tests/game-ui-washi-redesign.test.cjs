@@ -25,7 +25,7 @@ function scene({approved=true,blank=false,sideBearings}={}){
       this._src=value;
       requests.push(value);
       if(!blank && /exit__blank\.(png|webp)/.test(value))return;
-      if(!approved && /assets\/img\/ui\/(menu|buttons)\//.test(value))return;
+      if(!approved && /assets\/img\/other\//.test(value))return;
       this.onload?.();
     }
     get src(){return this._src;}
@@ -38,7 +38,7 @@ function scene({approved=true,blank=false,sideBearings}={}){
 
 test('startup never requests the retired delivery awakening seal or exposes its painter',()=>{
  const s=scene();
- assert.ok(s.requests.some(url=>url.includes('/illustrated/title_tag.webp')),'image fixture exercises real startup loads');
+ assert.ok(s.requests.some(url=>url.includes('/ui/title_tag.webp')),'image fixture exercises real startup loads');
  assert.ok(!s.requests.some(url=>url.includes('awaken_seal')));
  assert.equal(s.UI.drawAwakeningTag,undefined);
 });
@@ -79,15 +79,15 @@ test('short landscape home keeps both footer lines below the touch target with o
 test('pause uses one approved five-slot board without duplicate painted buttons',()=>{
  const s=scene();
  s.UI.drawPauseMenu(s.ctx,false,0);
- const boards=s.images.filter(v=>v.src?.includes('menu/pause__approved.webp'));
+ const boards=s.images.filter(v=>v.src?.includes('other/pause__approved.webp'));
  assert.equal(boards.length,1,'one complete uncut portrait board');
  assert.equal(boards[0].args.length,4,'render full sprite with no source cropping rectangle');
- assert.equal(s.images.some(v=>v.src?.includes('menu/pause__board.webp')),false,'never render the obsolete lettered pause frame');
+ assert.equal(s.images.some(v=>v.src?.includes('other/pause__board.webp')),false,'never render the obsolete lettered pause frame');
  assert.ok(s.labels.some(v=>v.text==='繼續夜行'),'no-canvas fallback still labels the built-in slot');
  assert.ok(s.labels.some(v=>v.text==='夜櫻暫歇'),'fallback retains the reduced title');
  assert.equal(s.images.some(v=>v.src?.includes('menu__button__hover.webp')),false,'no extra stretched hover card');
- assert.ok(s.images.some(v=>v.src?.includes('menu/result__button.webp')),'sixth option is an independent approved danger button');
- assert.equal(s.images.filter(v=>v.src?.includes('menu/approved__button_normal.webp')).length,0,
+ assert.ok(s.images.some(v=>v.src?.includes('other/result__button.webp')),'sixth option is an independent approved danger button');
+ assert.equal(s.images.filter(v=>v.src?.includes('other/approved__button_normal.webp')).length,0,
   'five normal slots are already painted into the board, never render smaller buttons over them');
  const rows=s.UI.pauseButtons('main');
  assert.equal(rows.length,6);
@@ -97,10 +97,10 @@ test('pause uses one approved five-slot board without duplicate painted buttons'
 test('missing new art never resurrects old pause or beige button paintings',()=>{
  const s=scene({approved:false});
  s.UI.drawPauseMenu(s.ctx,false,0);
- assert.equal(s.images.filter(v=>v.src?.includes('phase42/pause_board.webp')).length,0);
- assert.equal(s.images.filter(v=>v.src?.includes('menu/pause__board.webp')).length,0);
+ assert.equal(s.images.filter(v=>v.src?.includes('other/pause_board.webp')).length,0);
+ assert.equal(s.images.filter(v=>v.src?.includes('other/pause__board.webp')).length,0);
  assert.ok(s.labels.some(v=>v.text==='夜櫻暫歇'));
- assert.equal(s.images.some(v=>v.src?.includes('phase42/button_normal.webp')),false);
+ assert.equal(s.images.some(v=>v.src?.includes('other/button_normal.webp')),false);
 });
 
 test('two-column mobile pause uses the complete wide frame without stretching portrait trim',()=>{
@@ -110,20 +110,20 @@ test('two-column mobile pause uses the complete wide frame without stretching po
    bounds:()=>({left:0,top:0,right:900,bottom:600,width:900,height:600})
  };
  s.UI.drawPauseMenu(s.ctx,false,0);
- const frames=s.images.filter(v=>v.src?.includes('menu/result__board.webp'));
+ const frames=s.images.filter(v=>v.src?.includes('other/result__board.webp'));
  assert.equal(frames.length,1);
  assert.equal(frames[0].args.length,4);
  assert.ok(frames[0].args[2]>frames[0].args[3],'compact board has landscape geometry');
- assert.equal(s.images.some(v=>v.src?.includes('phase42/pause_board.webp')),false);
+ assert.equal(s.images.some(v=>v.src?.includes('other/pause_board.webp')),false);
 });
 
 test('exit confirmation shares the same raster components and brush lettering',()=>{
  const s=scene();
  s.UI.drawExitConfirm(s.ctx,0,'world');
- const boards=s.images.filter(v=>v.src?.includes('menu/result__board.webp'));
+ const boards=s.images.filter(v=>v.src?.includes('other/result__board.webp'));
  assert.equal(boards.length,1,'exit must use a separate full wide frame');
  assert.equal(boards[0].args.length,4,'wide panel must not draw a cropped source');
- assert.ok(s.images.some(v=>v.src?.includes('menu/result__button.webp')));
+ assert.ok(s.images.some(v=>v.src?.includes('other/result__button.webp')));
  for(const part of ['是否放棄本局？','尚未結算的戰果將隨夜色散去。','繼續本局','放棄並回地圖']){
    assert.ok(s.labels.some(v=>v.text===part&&v.font.includes('MoonStars Kai T')),
      part+' must retain calligraphic typography');
@@ -133,7 +133,7 @@ test('exit confirmation shares the same raster components and brush lettering',(
 test('home confirmation uses shared button hitboxes while the new illustration loads',()=>{
  const s=scene();
  s.UI.drawExitConfirm(s.ctx,1,'home');
- assert.equal(s.images.filter(v=>v.src?.includes('menu/result__board.webp')).length,1);
+ assert.equal(s.images.filter(v=>v.src?.includes('other/result__board.webp')).length,1);
  for(const [i,label] of ['繼續本局','放棄並回首頁'].entries()){
   const b=s.UI.EXIT_BTNS[i];
   assert.ok(s.images.some(v=>v.args.length===4 && v.args.every((value,j)=>value===[b.x,b.y,b.w,b.h][j])),label);
@@ -180,7 +180,7 @@ test('new blank landscape art supports live text for either exit target and both
   assert.equal(frames[0].args.length,4);
   assert.ok(s.labels.some(v=>v.text==='是否放棄本局？'));
   assert.ok(s.labels.some(v=>v.text=== (target==='home'?'放棄並回首頁':'放棄並回地圖')));
-  assert.equal(s.images.filter(v=>v.src?.includes('menu/result__button.webp')).length,0,
+  assert.equal(s.images.filter(v=>v.src?.includes('other/result__button.webp')).length,0,
    'exit__blank already has both button frames; never stack another button over them');
   assert.ok(s.labels.some(v=>v.text===(target==='home'?'放棄並回首頁':'放棄並回地圖')&&v.shadowBlur>=8),
    'selected action glows around its ink only; preserve the single approved painted button frame');
@@ -211,12 +211,12 @@ test('map two-line header and stage ledger use separate, properly padded painted
  s.UI.drawMapInfoPanel(s.ctx,{x:231,y:454,w:438,h:128});
  const infoArt=s.images.slice(n);
  assert.equal(infoArt.length,9,'image-backed nine-slice stage ledger preserves artwork corners');
- assert.ok(infoArt.every(v=>v.src?.includes('illustrated/result_panel.webp')),
+ assert.ok(infoArt.every(v=>v.src?.includes('ui/result_panel.webp')),
   'stage information uses the dedicated painted parchment, never a red action button');
 });
 test('upgraded card detail panel uses its own high-resolution decorated raster plaque',()=>{
  const code=fs.readFileSync('js/ui-upgrade-trial.js','utf8');
- assert.ok(code.includes('assets/img/ui/upgrade/approved_details_blank.webp'));
+ assert.ok(code.includes('assets/img/stage-ui/approved_details_blank.webp'));
  assert.ok(code.includes('術式效果'));
  assert.doesNotMatch(code,/fontPicker|readPreviewZip|upgrade-art-picker-trigger/);
 });

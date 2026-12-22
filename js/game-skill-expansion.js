@@ -463,7 +463,9 @@ const YOKAI_SKILL_EXPANSION = (() => {
         const x=env.player.x-i*(Math.sin(angle)*18+Math.cos(angle)*8);
         const y=env.player.y+i*(Math.cos(angle)*18-Math.sin(angle)*8);
         balls.push({x,y,id,event:"ball",target,s,cast,
-          scale:i===0 ? 1 : .55, life:s.life, hits:new Set(), angle, spin:angle});
+          scale:i===0 ? 1 : .55, life:s.life, hits:new Set(), angle, spin:angle,
+          visualWidth:43,
+          ...(s.field?.wideTrail && {trailSolids:env.solids,trailBounds:env.bounds})});
       }
       flash(id,"cast",env.player.x,env.player.y);
       env.cue?.(id,"cast");
@@ -485,7 +487,9 @@ const YOKAI_SKILL_EXPANSION = (() => {
       const cap=Math.min(s.shards,14-shards.length);
       const targets=[];
       grid.circle(lastImpact,s.shardRange,(e,d)=>{
-        if (s.field && env.solids?.some(wall=>fieldRules.crossesSolid(x,y,e,wall))) return;
+        // Wall culling is part of the Lv3+ field behaviour; the Lv1–2 trail
+        // profile must not change which targets the shards can reach.
+        if (s.field?.billiards && env.solids?.some(wall=>fieldRules.crossesSolid(x,y,e,wall))) return;
         if (e.type==="boss" && cast.bossShatter.has(e)) return;
         targets.push({e,d});
       });
@@ -583,6 +587,9 @@ const YOKAI_SKILL_EXPANSION = (() => {
           p.launchLeft-=travel;
           end={x:p.x+Math.cos(p.launchAngle)*travel,y:p.y+Math.sin(p.launchAngle)*travel};
         } else end=advance(p,dt,p.s.speed);
+        // Straight-flight yokai balls leave the same approved ribbon trail as
+        // the billiard path; iceTrail caps the ribbon at five ball diameters.
+        if (p.s.field?.ribbon) iceTrail(p,end.x,end.y);
         const margin=p.s.radius+34;
         let target, time=Infinity;
         grid.visit(Math.min(p.x,end.x)-margin,Math.min(p.y,end.y)-margin,
@@ -1253,7 +1260,7 @@ const YOKAI_SKILL_EXPANSION = (() => {
   }
 
   const localArt=typeof window==="undefined" || !window.location || lab(window);
-  const artRoot=localArt ? "art/skill-expansion-10-13/" : "assets/img/skills/";
+  const artRoot=localArt ? "art/skill-expansion-10-13/" : "assets/img/cards/";
   const trialImages=new Map();
   const trialCards=new Map();
   const touchArt=(Number(globalThis.navigator?.maxTouchPoints)||0)>0 ||

@@ -60,8 +60,8 @@ test('RAIN-DELIVERY game image/audio route is canonical and supports Google Japa
  assert.equal(window.DELIVERY_MEDIA.isApproved('image','rain-port'),true);
  assert.equal(window.DELIVERY_MEDIA.isTrial('image','rain-port'),false);
  assert.equal(window.DELIVERY_MEDIA.isTrial('audio','rain-port'),true);
- assert.equal(window.DELIVERY_MEDIA.pathForWord('image','さけ'),'assets/img/delivery/rain-port/02.webp');
- assert.equal(window.DELIVERY_ICON_ART.pathFor({jp:'さけ',packId:'delivery-rain-port-2'}),'assets/img/delivery/rain-port/02.webp');
+ assert.equal(window.DELIVERY_MEDIA.pathForWord('image','さけ'),'assets/img/vocabulary-icons/rain-port/02.webp');
+ assert.equal(window.DELIVERY_ICON_ART.pathFor({jp:'さけ',packId:'delivery-rain-port-2'}),'assets/img/vocabulary-icons/rain-port/02.webp');
  assert.equal(window.DELIVERY_FISH_AUDIO.pathFor('さけ'),'assets/audio/delivery/rain-port/02.mp3');
  window.AUDIO.speak('さけ');
  assert.equal(sounds.at(-1).src,'assets/audio/delivery/rain-port/02.mp3');
@@ -69,7 +69,7 @@ test('RAIN-DELIVERY game image/audio route is canonical and supports Google Japa
  assert.equal(voices.at(-1).text,'さけ');
  assert.equal(voices.at(-1).lang,'ja-JP');
  assert.equal(voices.at(-1).voice.name,'Google 日本語');
- assert.equal(window.DELIVERY_MEDIA.pathForWord('image','さくら'),'assets/img/delivery/sakura-pass/01.webp');
+ assert.equal(window.DELIVERY_MEDIA.pathForWord('image','さくら'),'assets/img/vocabulary-icons/sakura-pass/01.webp');
  assert.equal(window.DELIVERY_MEDIA.pathForWord('audio','さくら'),'assets/audio/delivery/sakura-pass/01.mp3');
 });
 
@@ -79,6 +79,6 @@ test('RAIN-DELIVERY preview page JavaScript parses; image inputs are already-gen
  assert.equal(scripts.length,1);
  new vm.Script(scripts[0][1]);
  assert.ok(html.includes('待'));
- const p=cp.spawnSync('python',['-c', 'from PIL import Image; from pathlib import Path; images=list(Path("assets/img/delivery/rain-port").glob("[0-9][0-9].webp")); assert len(images)==20; assert all(Image.open(f).mode=="RGBA" and Image.open(f).size==(256,256) for f in images)'],{cwd:ROOT,encoding:'utf8',timeout:25000});
+ const p=cp.spawnSync('python',['-c', 'from PIL import Image; from pathlib import Path; images=list(Path("assets/img/vocabulary-icons/rain-port").glob("[0-9][0-9].webp")); assert len(images)==20; assert all(Image.open(f).mode=="RGBA" and Image.open(f).size==(256,256) for f in images)'],{cwd:ROOT,encoding:'utf8',timeout:25000});
  assert.equal(p.status,0,(p.stdout||'')+'\n'+(p.stderr||''));
 });

@@ -334,3 +334,35 @@ test('s4br motion toleration stays exact: one param, value 1, pinned ports only'
   assert.equal(gate.hd2dLabVersion(plain), 's4br');
   assert.equal(gate.isBambooBRBossLabHD2D(plain), true);
 });
+
+test('M6-08B: v08 gates accept one exact perf=1 (loopback 8858) and stay isolated; fuzzy/other-version perf rejected', () => {
+  const acc = [
+    ['?dev=1&hd2d=v08&perf=1', 'v08'],
+    ['?perf=1&dev=1&hd2d=v08', 'v08'],
+  ];
+  for (const [search, want] of acc) assert.equal(gate.hd2dLabVersion(L('127.0.0.1', 8858, search)), want, search);
+  // Isolated DEV save retained with perf (never the formal key) — M5-63 guardrail.
+  assert.equal(gate.sessionKey(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&perf=1')), 'yokai-hd2d-v08-sakura-pass-v1');
+  assert.equal(gate.sessionKey(L('127.0.0.1', 8858, '?dev=1&hd2d=v08')), 'yokai-hd2d-v08-sakura-pass-v1');
+  // Trial gates with the diagnostic opt-in.
+  assert.equal(gate.sakuraBossTrial(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&sakuraBoss=c1&sakuraMotion=1&perf=1')), 'c1');
+  assert.equal(gate.sakuraBossTrial(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&sakuraBoss=c2&perf=1')), 'c2');
+  assert.equal(gate.sakuraBossTrial(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&sakuraBoss=c3a&bossLab=configure&perf=1')), 'c3a');
+  // Universal Boss Lab v08 route with perf.
+  assert.equal(gate.hd2dLabVersion(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&bossLab=configure&perf=1')), 'v08');
+  assert.equal(gate.isUniversalBossLab(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&bossLab=configure&perf=1')), true);
+  // Rejections: wrong value, duplicate, extra fuzzy param, wrong port, other version, public host.
+  for (const [host, port, search] of [
+    ['127.0.0.1', 8858, '?dev=1&hd2d=v08&perf=2'],
+    ['127.0.0.1', 8858, '?dev=1&hd2d=v08&perf=1&perf=1'],
+    ['127.0.0.1', 8858, '?dev=1&hd2d=v08&perf=1&foo=bar'],
+    ['127.0.0.1', 8857, '?dev=1&hd2d=v08&perf=1'],
+    ['127.0.0.1', 8857, '?dev=1&hd2d=v07&perf=1'],
+    ['example.com', 8858, '?dev=1&hd2d=v08&perf=1'],
+    ['127.0.0.1', 8858, '?dev=1&hd2d=v08&sakuraBoss=c1&sakuraMotion=1&perf=0'],
+  ]) assert.equal(gate.hd2dLabVersion(L(host, port, search)), null, `${host}:${port} ${search}`);
+  assert.equal(gate.sakuraBossTrial(L('127.0.0.1', 8858, '?dev=1&hd2d=v08&sakuraBoss=c1&sakuraMotion=1&perf=0')), null);
+  // LAN export exact combo untouched (M5-63): perf there still requires the v06Export route.
+  assert.equal(gate.isV06LanExport(new URL('http://192.168.1.2:8857/?v06Export=1&perf=1')), true);
+  assert.equal(gate.isV06LanExport(new URL('http://192.168.1.2:8858/?dev=1&hd2d=v08&perf=1')), false);
+});

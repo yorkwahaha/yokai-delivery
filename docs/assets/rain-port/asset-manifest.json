@@ -8,34 +8,34 @@
       "stoneVariants": [
         {
           "id": "g_stone_01",
-          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
-          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-01.webp",
+          "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-01.webp",
           "status": "USER_SELECTED_LIGHTWEIGHT"
         },
         {
           "id": "g_stone_02",
-          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
-          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-02.webp",
+          "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-02.webp",
           "status": "USER_SELECTED_LIGHTWEIGHT"
         },
         {
           "id": "g_stone_03",
-          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
-          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-03.webp",
+          "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-03.webp",
           "status": "USER_SELECTED_LIGHTWEIGHT"
         },
         {
           "id": "g_stone_04",
-          "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
-          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-04.webp",
+          "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-04.webp",
           "status": "USER_SELECTED_LIGHTWEIGHT"
         }
       ],
       "woodVariants": [
         {
           "id": "g_wood_01",
-          "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
-          "path_webp": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-01.webp",
+          "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-01.webp",
           "status": "USER_SELECTED_LIGHTWEIGHT"
         }
       ],
@@ -43,8 +43,8 @@
         "h": [
           {
             "id": "t_stone_wood_v01",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
-            "path_webp": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp",
+            "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp",
             "status": "USER_SELECTED_LIGHTWEIGHT"
           }
         ],
@@ -56,8 +56,8 @@
     {
       "id": "building_port_warehouse",
       "name": "港口風化大倉庫",
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
-      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-warehouse.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-warehouse.webp",
       "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-warehouse.webp",
       "source_raw_sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
       "width": 768,
@@ -83,8 +83,8 @@
     {
       "id": "building_fish_workshop",
       "name": "港町海產魚行魚舖",
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
-      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-fish-workshop.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/houses/rain-port__building-fish-workshop.webp",
       "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-fish-workshop.webp",
       "source_raw_sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
       "width": 768,
@@ -110,8 +110,8 @@
     {
       "id": "building_port_tavern",
       "name": "港町海潮酒肆",
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
-      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-tavern.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-tavern.webp",
       "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-tavern.webp",
       "source_raw_sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
       "width": 705,
@@ -137,8 +137,8 @@
     {
       "id": "building_wharf_shop",
       "name": "碼頭乾貨雜糧商屋",
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
-      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-wharf-shop.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/houses/rain-port__building-wharf-shop.webp",
       "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-wharf-shop.webp",
       "source_raw_sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
       "width": 768,
@@ -164,8 +164,8 @@
     {
       "id": "building_port_teahouse",
       "name": "港町泊船番所茶屋",
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
-      "path_webp": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-teahouse.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-teahouse.webp",
       "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-teahouse.webp",
       "source_raw_sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
       "width": 768,
@@ -193,8 +193,8 @@
     {
       "id": "prop_anchor_gear",
       "name": "港口鐵錨與絞盤齒輪",
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
-      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-anchor-gear.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-anchor-gear.webp",
       "source_raw": "art/stage2-rain-port/scene/O_prop_anchor_gear_nano_nb21_v1.png",
       "source_raw_sha256": "dba213c5766656c33141b51f9e67b404af6c8860acbc24906f8258b6b3406952",
       "width": 146,
@@ -216,8 +216,8 @@
     {
       "id": "prop_cargo_crates",
       "name": "碼頭堆疊貨物木箱",
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
-      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-cargo-crates.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-cargo-crates.webp",
       "source_raw": "art/stage2-rain-port/scene/O_prop_cargo_crates_nano_nb21_v1.png",
       "source_raw_sha256": "e362bb2b46abeb3d9b032cc217207baa70a0b35f36934a1a9caa664cfd7139dc",
       "width": 177,
@@ -239,8 +239,8 @@
     {
       "id": "prop_mooring_post",
       "name": "港埠繫船木樁",
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
-      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-mooring-post.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-mooring-post.webp",
       "source_raw": "art/stage2-rain-port/scene/O_prop_mooring_post_nano_nb21_v1.png",
       "source_raw_sha256": "a74154bed0c848d7fdab5b3c2786b98e74737e64a0c8ea013df181868ff39eae",
       "width": 121,
@@ -262,8 +262,8 @@
     {
       "id": "prop_port_boat",
       "name": "港口繫泊木舟",
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
-      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-boat.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-boat.webp",
       "source_raw": "art/stage2-rain-port/scene/O_prop_port_boat_nano_nb21_v1.png",
       "source_raw_sha256": "2141d9608493c7dc6701361d3455f308b7bcc4e125a7ef220923571d4afd816f",
       "width": 268,
@@ -285,8 +285,8 @@
     {
       "id": "prop_port_lighthouse",
       "name": "港口常夜石燈台",
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
-      "path_webp": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-lighthouse.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-lighthouse.webp",
       "source_raw": "art/stage2-rain-port/scene/O_prop_port_lighthouse_nano_nb21_v1.png",
       "source_raw_sha256": "888514f3431b9ce2652c1e8f9badce8a7bc4a1f6f12cf198cd7ec2c26c4846ca",
       "width": 209,
@@ -310,8 +310,8 @@
     {
       "id": "surface_sea_canonical",
       "name": "港口深水海面無縫地表",
-      "path": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
-      "path_webp": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__surface-sea-canonical.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__surface-sea-canonical.webp",
       "source_raw": "art/stage2-rain-port/scene/G_port_sea_surface_nano_nb21_v1.png",
       "width": 512,
       "height": 512,
@@ -322,8 +322,8 @@
     {
       "id": "cliff_north_rock",
       "name": "北側礁石海蝕斷崖",
-      "path": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
-      "path_webp": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__cliff-north-rock.webp",
+      "path_webp": "assets/img/stages/rain-port/scenery/terrain/rain-port__cliff-north-rock.webp",
       "source_raw": "art/stage2-rain-port/scene/O_port_north_cliff_nano_nb21_v1.png",
       "width": 568,
       "height": 512,

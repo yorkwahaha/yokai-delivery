@@ -36,7 +36,7 @@ test('variation cards have nine unique illustrations and night-town boss spells 
   assert.ok(fs.existsSync(path.join(root,'assets/img/ui/upgrade/illustrations/'+id+'.webp')));
   assert.ok(ui.includes('"'+id+'"'),'formal illustration id: '+id);
  }
- for(const kind of ['slam','charge','ring']) assert.ok(fs.existsSync(path.join(root,'assets/img/vfx/boss-night-town/'+kind+'.webp')));
+ for(const kind of ['slam','charge','ring']) assert.ok(fs.existsSync(path.join(root,'assets/img/vfx/enemies/night-town-boss/night-town-boss__'+kind+'.webp')));
  assert.match(ren,/function drawNightBossImage/);
  assert.match(ren,/return drawNightBossImage\(c,h,elapsed\)/);
 });

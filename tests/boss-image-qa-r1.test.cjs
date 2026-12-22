@@ -355,10 +355,10 @@ test('A. BOSS_HAZARD_ART 所有 kind 使用真 WebP 來源，尺寸／bbox／狀
   }
   // 不是全部 ripple；至少 slam/charge 各有獨立來源。
   assert.notEqual(DEFS.slam.source, DEFS.charge.source);
-  assert.equal(DEFS.slam.source, 'assets/img/vfx/boss-water-r8/tide_v03.webp');
-  assert.equal(DEFS.charge.source, 'assets/img/vfx/boss-water-r8/tidalFan_v01.webp');
+  assert.equal(DEFS.slam.source, 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp');
+  assert.equal(DEFS.charge.source, 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp');
   // tide 現用專用 tide_v03.webp；ring 仍用 katana_l5
-  assert.equal(DEFS.tide.source, 'assets/img/vfx/boss-water-r8/tide_v03.webp');
+  assert.equal(DEFS.tide.source, 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp');
   assert.equal(DEFS.ring.source, 'assets/img/vfx/raster/katana_l5.webp');
   assert.ok(assetsSrc.includes('BOSS_HAZARD_ART_MISSING'), '缺件清單必須存在');
   assert.ok(assetsSrc.includes('tide, tidalFan, rainVortex now have DEV candidates'), 'tide/tidalFan/rainVortex 現有 DEV 候選');

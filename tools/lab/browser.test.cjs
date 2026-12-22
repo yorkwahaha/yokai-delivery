@@ -115,7 +115,7 @@ test("AutoPlay telemetry | loopback standard DEV only, with detached snapshots",
 
 test("Official C2 | standard URL, combat, approved art and night codex", async ({ page }) => {
   const manifest = JSON.parse(await readFile(path.resolve(__dirname,
-    "../../assets/img/skills/skill-refinements-manifest.json"), "utf8"));
+    "../../assets/img/cards/skill-refinements-manifest.json"), "utf8"));
   const expected = manifest.assets.filter(asset=>!asset.path.includes("/seal-nail/")).map(asset => "/" + asset.path);
   const loaded = new Set();
   const devRequests = [];

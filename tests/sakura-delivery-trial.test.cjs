@@ -103,7 +103,7 @@ test('SAKURA trial archive: tree and ant alpha repairs remain verifiable',()=>{
 });
 test('SAKURA trial: all icons are centered 256px alpha WebP, and preview has 20 local players',()=>{
   const proof=cp.spawnSync('python',['-c',
-    'from pathlib import Path;from PIL import Image\nfiles=sorted(Path("assets/img/delivery/sakura-pass").glob("[0-9][0-9].webp"))\nassert len(files)==20\nfor f in files:\n im=Image.open(f);assert im.mode=="RGBA" and im.size==(256,256),f\n b=im.getchannel("A").getbbox();assert b and b[0]>=4 and b[1]>=4 and b[2]<=252 and b[3]<=252,(f,b)'
+    'from pathlib import Path;from PIL import Image\nfiles=sorted(Path("assets/img/vocabulary-icons/sakura-pass").glob("[0-9][0-9].webp"))\nassert len(files)==20\nfor f in files:\n im=Image.open(f);assert im.mode=="RGBA" and im.size==(256,256),f\n b=im.getchannel("A").getbbox();assert b and b[0]>=4 and b[1]>=4 and b[2]<=252 and b[3]<=252,(f,b)'
   ],{cwd:ROOT,encoding:'utf8',timeout:30000});
   assert.equal(proof.status,0,(proof.stdout||'')+'\n'+(proof.stderr||''));
   const page=fs.readFileSync(path.join(ROOT,'art/delivery-icons/sakura-pass/preview.html'),'utf8');
@@ -140,12 +140,12 @@ test('SAKURA trial: router selects stage 3 A recording without disturbing earlie
     const lex=globalThis.DELIVERY_LEXICON.stages.find(s=>s.id===stage);
     for(let i=0;i<20;i++){
       const num=String(i+1).padStart(2,'0');
-      assert.equal(r.pathForWord('image',lex.words[i].jp),`assets/img/delivery/${stage}/${num}.webp`);
+      assert.equal(r.pathForWord('image',lex.words[i].jp),`assets/img/vocabulary-icons/${stage}/${num}.webp`);
       assert.equal(r.pathForWord('audio',lex.words[i].jp),`assets/audio/delivery/${stage}/${num}.mp3`);
     }
   }
   assert.equal(r.isApproved('image',STAGE),true);
   assert.equal(r.isTrial('image',STAGE),false);
   assert.equal(r.isTrial('audio',STAGE),true);
-  assert.equal(r.pathForWord('image','はな'),'assets/img/delivery/sakura-pass/02.webp');
+  assert.equal(r.pathForWord('image','はな'),'assets/img/vocabulary-icons/sakura-pass/02.webp');
 });

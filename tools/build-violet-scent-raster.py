@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ROOT / "assets/img/skills"
+SKILLS = ROOT / "assets/img/cards"
 VFX = ROOT / "assets/img/vfx/skills/violet-scent"
 RNG = random.Random(17011)
 
@@ -39,12 +39,12 @@ def overlay(canvas: Image.Image, src: Image.Image, xy: tuple[float, float],
 
 
 def backdrop(seed: int, shift: float) -> Image.Image:
-    original = art("assets/img/skills/mut-flamebind/cards/mut-flamebind__art.webp")
+    original = art("assets/img/cards/mut-flamebind/cards/mut-flamebind__art.webp")
     haze = original.convert("RGB").resize((820, 1230)).filter(ImageFilter.GaussianBlur(37))
     haze = ImageOps.colorize(ImageOps.grayscale(haze), "#0e1731", "#664478")
     haze = ImageEnhance.Color(haze).enhance(.76)
     # Horizontal luminosity from existing painted source, not vector/card geometry.
-    paper = art("assets/img/stages/sakura-pass/tiles/sakura-pass__ground-dirt.webp")
+    paper = art("assets/img/stages/sakura-pass/scenery/terrain/sakura-pass__ground-dirt.webp")
     paper = paper.convert("RGB").resize((820, 1230)).filter(ImageFilter.GaussianBlur(6))
     paper = ImageOps.colorize(ImageOps.grayscale(paper), "#17213d", "#a783a7")
     return Image.blend(haze, paper, .21 + shift).convert("RGBA")
@@ -74,12 +74,12 @@ def write_vfx() -> tuple[Image.Image, Image.Image, Image.Image]:
 
 
 def make_cards(cloud: Image.Image, poison: Image.Image, confuse: Image.Image) -> None:
-    flowering = violet(art("assets/img/stages/sakura-pass/props/sakura-pass__ancient-sakura.webp"),
+    flowering = violet(art("assets/img/stages/sakura-pass/scenery/objects/sakura-pass__ancient-sakura.webp"),
                        "#1e1b48", "#d7a6eb", .96)
-    young = violet(art("assets/img/stages/sakura-pass/props/sakura-pass__forest-spreading.webp"),
+    young = violet(art("assets/img/stages/sakura-pass/scenery/objects/sakura-pass__forest-spreading.webp"),
                    "#191d39", "#bc87cb", .84)
     blossoms = flowering.crop((80, 35, 730, 460))
-    ghost = violet(art("assets/img/enemies/sakura-kodama/sakura-kodama__sprite__idle.webp"),
+    ghost = violet(art("assets/img/stages/sakura-pass/enemies/sakura-kodama/sakura-kodama__sprite__idle.webp"),
                    "#24203d", "#da9fdd", .85)
     variants = [
         ("ink_trail", 0, [(-16, 24, 650, 560, -.4), (180, 490, 690, 480, .75),
@@ -131,7 +131,7 @@ def make_cards(cloud: Image.Image, poison: Image.Image, confuse: Image.Image) ->
 
     # Seal nail is intentionally a separate amber/stone impact scene, rather
     # than a purple ink trail or a translucent circular barrier.
-    seal = art("assets/img/skills/boom/cards/boom__art.webp").resize((820, 1230))
+    seal = art("assets/img/cards/boom/cards/boom__art.webp").resize((820, 1230))
     earth = art("assets/img/vfx/enemies/sakura-tengu/sakura-tengu__earth-break.webp")
     pin = art("assets/img/vfx/skills/ofuda/ofuda__cast.webp")
     overlay(seal, earth, (430, 935), (840, 580), .86, 0)

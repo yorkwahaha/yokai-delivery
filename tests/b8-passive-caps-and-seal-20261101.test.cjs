@@ -37,7 +37,7 @@ test('B8 painted icon sheets share format/dimensions and HUD uses source pick co
  assert.match(ui,/assets\/img\/ui\/b13\/passive_/);
 });
 test('B8 boss after correct answer uses one actual painted raster, no polygon crack rendering',()=>{
- const file=fs.readFileSync(path.join(root,'assets/img/vfx/boss-night-town/seal_break_painted.webp'));
+ const file=fs.readFileSync(path.join(root,'assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__seal-break-painted.webp'));
  assert.equal(file.toString('ascii',0,4),'RIFF');assert.equal(file.toString('ascii',8,12),'WEBP');
  const body=ui.slice(ui.indexOf('  function drawBossQuiz('),ui.indexOf('  // ---- 奧義融合',ui.indexOf('  function drawBossQuiz(')));
  assert.match(body,/paintedBossSealBreak/);

@@ -84,7 +84,7 @@ function play(voice,w,button){
 }
 for(const w of WORDS){
  const tr=document.createElement('tr'),ico=document.createElement('td'),word=document.createElement('td'),actions=document.createElement('td');
- const img=document.createElement('img');img.src='../../../../assets/img/delivery/night-town/'+String(w.index).padStart(2,'0')+'.webp';img.alt=w.zh;ico.append(img);
+ const img=document.createElement('img');img.src='../../../../assets/img/vocabulary-icons/night-town/'+String(w.index).padStart(2,'0')+'.webp';img.alt=w.zh;ico.append(img);
  const main=document.createElement('div');main.className='item';main.textContent=w.kanji?w.kanji+'（'+w.jp+'）':w.jp;
  const zh=document.createElement('div');zh.className='sub';zh.textContent=w.zh;word.append(main,zh);
  const text=document.createElement('div');text.className='sub';text.textContent='輸入：'+w.tts_text;actions.append(text);

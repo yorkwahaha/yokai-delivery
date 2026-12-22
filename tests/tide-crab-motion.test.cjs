@@ -7,7 +7,7 @@ const mode = require("../js/dev-mode.js");
 const motion = require("../js/boss-tide-crab-motion.js");
 
 const ROOT = path.join(__dirname, "..");
-const formalDir = path.join(ROOT, "assets/img/enemies/tide-crab");
+const formalDir = path.join(ROOT, "assets/img/stages/rain-port/bosses/tide-crab");
 const devRoot = path.join(ROOT, "art/dev-runtime");
 const devDir = path.join(devRoot, "img/enemies/tide-crab");
 const readManifest = dir => JSON.parse(fs.readFileSync(path.join(dir, "motion-manifest.json"), "utf8"));
@@ -74,7 +74,7 @@ test("sampling stays inside usable frame counts and box keeps a global scale wit
 test("slice19: rainVortex alone widens to 1024x576/anchor512; tangent specs fail closed; wide box keeps scale+anchor", () => {
   assert.deepEqual(motion.CLIP_CANVAS.rainVortex, { width: 1024, height: 576, anchorX: 512 });
   assert.deepEqual(motion.CLIP_CANVAS.idle, { width: 768, height: 576, anchorX: 384 });
-  const dirs = fs.existsSync(devRoot) ? [formalDir, devDir] : [formalDir];
+  const dirs = fs.existsSync(path.join(devDir, "motion-manifest.json")) ? [formalDir, devDir] : [formalDir];
   for (const dir of dirs) {
     const manifest = readManifest(dir);
     assert.ok(motion.validateManifest(manifest));
@@ -134,7 +134,7 @@ function assertRuntimeFrames(dir) {
 
 test("runtime manifest on disk matches the plan, hashes and decoded-size contract; chopped peak frames are absent by hash", () => {
   assertRuntimeFrames(formalDir);
-  if (fs.existsSync(devRoot)) assertRuntimeFrames(devDir);
+  if (fs.existsSync(path.join(devDir, "motion-manifest.json"))) assertRuntimeFrames(devDir);
 });
 
 test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () => {
@@ -142,7 +142,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const game = fs.readFileSync(path.join(ROOT, "js/game.js"), "utf8");
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /TIDE_CRAB_MOTION\?\.frame\(e,elapsed\)/);
-  assert.match(game, /boss-tide-crab-motion\.js\?v=20261215-tide-crab-motion-7/);
+  assert.match(game, /boss-tide-crab-motion\.js\?v=20261222-tide-crab-motion-8/);
   assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,tidePose\.img/);
   assert.match(serve, /tideCrabMotionArt/);
   assert.match(serve, /devGate\.tideCrabMotion\(ref\)/);

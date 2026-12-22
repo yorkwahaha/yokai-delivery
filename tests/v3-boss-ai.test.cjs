@@ -44,6 +44,20 @@ test('V3 Boss AI: charge uses swept wall collision and cannot cross a thin build
   AI.start(e,p,'night-town');run(e,p,1.8,{blocked:(x,y)=>x>=65&&x<=75});
   assert.ok(e.x<65,`charge crossed wall at ${e.x}`);assert.equal(e.hazard.phase,'recovery');
 });
+test('V3 Boss AI: charge always covers the previewed warning length at coarse frame rates',()=>{
+  const opts={stageId:'night-town',blocked:()=>false};
+  const e=fresh(1),p=player();AI.start(e,p,opts);run(e,{x:1000,y:1000},3,opts);
+  AI.start(e,p,opts);assert.equal(e.hazard.kind,'charge');
+  assert.equal(e.hazard.speed,1240,'night-town charge pace');
+  const previewed=e.hazard.length,startX=e.hazard.x,startY=e.hazard.y;
+  assert.ok(previewed>800,'full-length night-town preview');
+  // 30 fps steps previously ended the dash one frame short of the warning end.
+  let left=previewed/1240+1.2,guard=0;
+  while(left>1e-9&&guard++<600){const dt=Math.min(1/30,left);AI.step(e,p,dt,opts);left-=dt;}
+  const covered=Math.hypot(e.x-startX,e.y-startY);
+  assert.ok(Math.abs(covered-previewed)<1,`dash must reach the warning endpoint (moved ${covered.toFixed(1)} of ${previewed})`);
+  assert.equal(e.hazard.phase,'recovery');
+});
 test('V3 Boss AI: full-health final boss has no ring and half-health unlocks one',()=>{
   const p=player(),e=fresh(3,true);const before=[];
   for(let i=0;i<4;i++){AI.start(e,p,'night-town');before.push(e.hazard.kind);run(e,{x:1000,y:1000},3);}

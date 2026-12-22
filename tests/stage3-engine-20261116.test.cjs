@@ -239,9 +239,9 @@ test('S3 local loader requests the 39 existing rasters plus the trial root warni
   vm.runInContext(fs.readFileSync('js/sakura-art-data.js','utf8'),env);
   vm.runInContext(fs.readFileSync('js/assets.js','utf8'),env);
   env.refreshSakuraArt(); env.refreshSakuraScene();
-  const stageRequests=requests.filter(p=>p.includes('/sakura-pass/'));
+  const stageRequests=requests.filter(p=>p.includes('/sakura-pass/') && !p.includes('/enemies/') && !p.includes('/bosses/'));
   assert.equal(stageRequests.length,20);
-  const characters=requests.filter(p=>p.startsWith('assets/img/enemies/') && /sakura|hanakage|moss-tanuki|stone-lantern-kid|paper-umbrella/.test(p));
+  const characters=requests.filter(p=>/^assets\/img\/stages\/sakura-pass\/(enemies|bosses)\//.test(p));
   assert.equal(characters.length,16);
   const vfx=requests.filter(p=>p.startsWith('assets/img/vfx/enemies/sakura-tengu/'));
   assert.equal(vfx.length,4);for(const p of vfx)assert.ok(fs.existsSync(p.split('?')[0]),p);
@@ -288,13 +288,13 @@ test('S3 twenty trial word images and Fish A clips route to matching canonical f
   assert.equal(words.length,20);
   for(let i=0;i<words.length;i++) {
     const w=words[i], num=String(i+1).padStart(2,'0');
-    assert.equal(env.DELIVERY_ICON_ART.pathFor(w),'assets/img/delivery/sakura-pass/'+num+'.webp',w.jp);
+    assert.equal(env.DELIVERY_ICON_ART.pathFor(w),'assets/img/vocabulary-icons/sakura-pass/'+num+'.webp',w.jp);
     assert.equal(env.DELIVERY_MEDIA.pathForWord('audio',w.jp),'assets/audio/delivery/sakura-pass/'+num+'.mp3',w.jp);
   }
   assert.equal(env.DELIVERY_MEDIA.isApproved('image','sakura-pass'),true);
   assert.equal(env.DELIVERY_MEDIA.isTrial('image','sakura-pass'),false);
   assert.notEqual(env.DELIVERY_ICON_ART.pathFor(words[0]),env.DELIVERY_ICON_ART.pathFor(words[1]));
-  assert.ok(env.DELIVERY_ICON_ART.pathFor(env.CONTENT.getStageWords('night-town')[0]).startsWith('assets/img/delivery/night-town/'));
+  assert.ok(env.DELIVERY_ICON_ART.pathFor(env.CONTENT.getStageWords('night-town')[0]).startsWith('assets/img/vocabulary-icons/night-town/'));
 });
 
 test('S3 single delivery event records its word, and settlement/replay use the shared hooks', () => {

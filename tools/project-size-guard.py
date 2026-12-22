@@ -5,8 +5,8 @@ import os
 import stat
 import sys
 
-LIMIT = 5_000_000_000
-WARN = 4_500_000_000
+LIMIT = 3_000_000_000
+WARN = 2_700_000_000
 ROOT = Path(__file__).resolve().parent.parent
 
 

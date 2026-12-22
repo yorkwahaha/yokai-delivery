@@ -418,7 +418,7 @@ test('approved derived player atlases are registered in inventory and media cach
   const inv=require('../docs/ASSET_INVENTORY.json');
   const sw=fs.readFileSync('service-worker.js','utf8');
   for(const kind of ['idle','run','attack']){
-    const p='assets/img/player-actions/player__hd2d-'+kind+'.webp',data=fs.readFileSync(p);
+    const p='assets/img/player/player__hd2d-'+kind+'.webp',data=fs.readFileSync(p);
     const hash=crypto.createHash('sha256').update(data).digest('hex'),row=inv.files.find(r=>r.path===p);
     assert.equal(row?.status,'canonical');assert.equal(row?.sha256,hash);
     assert.ok(sw.includes(JSON.stringify(p)+': '+JSON.stringify(hash.slice(0,24))));

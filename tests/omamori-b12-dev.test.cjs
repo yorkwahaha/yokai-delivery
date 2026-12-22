@@ -79,7 +79,7 @@ test('shared charm loader switches all surfaces only behind the gate', () => {
     const env = { location: loc(query, host), DEV_MODE: mode, URLSearchParams };
     env.window = env;
     vm.runInNewContext(ui, env);
-    const dir = candidate ? B12_DIR : 'assets/img/ui/charm-passive/b11';
+    const dir = candidate ? B12_DIR : 'assets/img/passive-icons';
     const version = candidate ? '20261214-b12' : '20261101-b10';
     for (const id of IDS) {
       const expected = `${dir}/omamori_${id}.webp?v=${version}`;
@@ -89,7 +89,7 @@ test('shared charm loader switches all surfaces only behind the gate', () => {
   }
   assert.match(ui, /window\.DEV_MODE\?\.\omamoriB12\?\.\(window\.location\) === true/);
   assert.match(ui, /art\/dev-runtime\/img\/ui\/charm-passive\/b12\/omamori_\$\{id\}\.webp\?v=20261214-b12/);
-  assert.match(ui, /assets\/img\/ui\/charm-passive\/b11\/omamori_\$\{id\}\.webp\?v=20261101-b10/);
+  assert.match(ui, /assets\/img\/passive-icons\/omamori_\$\{id\}\.webp\?v=20261101-b10/);
   assert.match(ui, /img\.src = charmCardSrc\(id\);/, 'HUD/compendium charm loader uses the shared resolver');
   assert.match(ui, /key\.startsWith\("card_"\)\?charmCardSrc\(key\.slice\(5\)\)/, 'swap-screen card loader uses the shared resolver');
   assert.match(ui, /charmCardSrc: id => charmCardSrc\(/, 'upgrade trial reuses the shared resolver');
@@ -127,7 +127,7 @@ test('six B12 cards are 320x768 RGBA with transparent corners and match their ma
   }
   const inventory = JSON.parse(read('docs/ASSET_INVENTORY.json'));
   for (const id of IDS) {
-    const file = `assets/img/ui/charm-passive/b11/omamori_${id}.webp`;
+    const file = `assets/img/passive-icons/omamori_${id}.webp`;
     assert.ok(fs.existsSync(path.join(ROOT, file)), 'formal B11 fallback retained: ' + id);
     const row = inventory.files.find(item => item.path === file);
     assert.ok(row, file);

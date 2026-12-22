@@ -57,13 +57,13 @@ window.LATE_STAGE_ART = (() => {
       }
       const buildings = new Set(Object.values(houses).map(([role]) => role));
       if (stage === "yomi") buildings.add("bell-tower");
-      for (const role of props) request(role, `stages/${stage}/${buildings.has(role) ? "objects" : "scene"}/${stage}__${role}`);
-      for (let i = 0; i < 6; i++) request(`ground-${i}`, `stages/${stage}/tiles/${stage}__ground-${i}`);
-      const actors = [...mobs.map(([role, height]) => [`${prefix}-${role}`, height]),
-        ...roster.map(({ id, height }) => [id, height])];
-      for (const [id, height] of actors) for (const pose of ["idle", "windup", "action"]) {
+      for (const role of props) request(role, `stages/${stage}/${buildings.has(role) ? "scenery/houses" : "scenery/terrain"}/${stage}__${role}`);
+      for (let i = 0; i < 6; i++) request(`ground-${i}`, `stages/${stage}/scenery/terrain/${stage}__ground-${i}`);
+      const actors = [...mobs.map(([role, height]) => [`${prefix}-${role}`, height, "enemies"]),
+        ...roster.map(({ id, height }) => [id, height, "bosses"])];
+      for (const [id, height, kind] of actors) for (const pose of ["idle", "windup", "action"]) {
         if (pose !== "idle" && approvedIdleFrames[id]) { images.set(`${id}:${pose}`, images.get(`${id}:idle`)); continue; }
-        request(`${id}:${pose}`, `enemies/${id}/${id}__sprite__${pose}`, height);
+        request(`${id}:${pose}`, `stages/${stage}/${kind}/${id}/${id}__sprite__${pose}`, height);
       }
       for (const attack of new Set(roster.map(boss => boss.attack))) for (const phase of ["warning", "impact"])
         request(`${attack}:${phase}`, `vfx/enemies/${prefix}-${attack}/${prefix}-${attack}__${stage === "yomi" && attack === "cinder-burst" ? "base-" : ""}${phase}`);

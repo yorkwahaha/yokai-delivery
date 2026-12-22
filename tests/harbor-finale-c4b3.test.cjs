@@ -78,12 +78,13 @@ test('tracking subset follows moving player; wander subset ignores player motion
   const before=a.vortexes.map(v=>[v.x,v.y]);
   a.t=1.1;wave.advancePillars(a,()=>true,q);assert.deepEqual(a.vortexes.map(v=>[v.x,v.y]),before);
 });
-test('dive is invulnerable only while submerged, locks, and hits once', () => {
+test('dive is invulnerable only while submerged, locks, and hits once at hitAt', () => {
   const boss = bossAt(1400, {x: 100, y: 100});
   const player = {x: 420, y: 100};
   const options = {escapeBlocked: openBlocked(), playerBaseSpeed: 230};
   const h = wave.planDive(boss, player, options);
   assert.equal(h.speed, 345);
+  assert.deepEqual([h.warn, h.burst, h.hitAt, h.recover], [.65, 1.5, .4, .5]);
   assert.equal(wave.stepDive(h, boss, player, .59, options).invulnerable, false);
   assert.equal(h.phase, 'submerge');
   assert.equal(wave.stepDive(h, boss, player, .02, options).invulnerable, true);
@@ -112,12 +113,44 @@ test('dive is invulnerable only while submerged, locks, and hits once', () => {
   assert.equal(boss.hazard, undefined);
 });
 
-test('puddle crosses a house but surfaces only on legal ground; burst is 1.5x puddle diameter', () => {
+test('M6-03-R2: burst is a 1.5s presentation with a single hitAt instant and no invulnerability', () => {
+  const opts = {escapeBlocked: openBlocked()};
+  const plan = () => Object.assign(wave.planDive(bossAt(1400), {x: 400, y: 400}, opts),
+    {phase: 'burst', t: 0, lockX: 400, lockY: 400});
+  // No hit before hitAt, hit at hitAt, no second hit on a long dt.
+  const h = plan();
+  assert.equal(wave.stepDive(h, null, {x: 400, y: 400}, .39, opts).hit, null);
+  assert.equal(wave.stepDive(h, null, {x: 400, y: 400}, .02, opts).hit?.damage, 20);
+  assert.equal(wave.stepDive(h, null, {x: 400, y: 400}, 2, opts).hit, null);
+  assert.equal(h.phase, 'done');
+  // A single large dt still catches the hitAt instant.
+  const big = plan();
+  assert.equal(wave.stepDive(big, null, {x: 400, y: 400}, 1.5, opts).hit?.damage, 20);
+  // Entering the ellipse after hitAt does not hit.
+  const late = plan();
+  assert.equal(wave.stepDive(late, null, {x: 900, y: 400}, .5, opts).hit, null);
+  assert.equal(wave.stepDive(late, null, {x: 400, y: 400}, .5, opts).hit, null);
+  // Burst is vulnerable (invulnerable was stalk/warn only).
+  const vuln = plan();
+  assert.equal(wave.stepDive(vuln, null, {x: 900, y: 400}, .1, opts).invulnerable, false);
+  assert.equal(vuln.phase, 'burst');
+  // Safe exit (M6-03-R3): from the lock centre, moving vertically past
+  // radiusY (189) before hitAt escapes, because warn 0.65 + hitAt 0.4 = 1.05s
+  // at base speed 230 allows ~242px. The shortest escape axis fits the time.
+  const escape = Object.assign(wave.planDive(bossAt(1400), {x: 400, y: 400}, opts),
+    {phase: 'warn', t: 0, lockX: 400, lockY: 400});
+  assert.ok(h.radiusY / 230 < h.warn + h.hitAt,
+    `vertical escape ${h.radiusY}/230 needs ${(h.radiusY / 230).toFixed(2)}s < ${h.warn + h.hitAt}s`);
+  assert.equal(wave.stepDive(escape, null, {x: 400, y: 590}, .65 + .4, opts).hit, null);
+});
+
+test('puddle crosses a house but surfaces only on legal ground; burst is 2x the ORIGINAL attack diameter (M6-03-R3)', () => {
   const boss = bossAt(800, {x:40,y:200}),player={x:800,y:200};
   const wall=(x,y,r=18)=>x+r>100&&x-r<300&&y+r>100&&y-r<300;
   const opts={escapeBlocked:wall,playerBaseSpeed:230,bounds:{minX:0,maxX:1200,minY:0,maxY:800}};
   const h=wave.planDive(boss,player,opts);
-  assert.equal(h.radius,h.puddleRadius*1.5);
+  assert.equal(h.radius,378); // original attack radius 189 doubled, not puddle-based
+  assert.equal(h.radiusY,189); // original attack radiusY 94.5 doubled
   wave.stepDive(h,boss,player,.6,opts);
   wave.stepDive(h,boss,player,1,opts);
   assert.ok(h.puddleX>300);
@@ -134,17 +167,17 @@ test('puddle crosses a house but surfaces only on legal ground; burst is 1.5x pu
   assert.ok(open.puddleX - before > 300 && open.puddleX - before < 360);
 });
 
-test('dive bursts at the locked world-space ellipse and misses beyond either axis', () => {
+test('dive bursts at the locked world-space ellipse and misses beyond either axis (hit at hitAt)', () => {
   const player = {x:400,y:400};
   const opts = {escapeBlocked: openBlocked()};
   const plan = () => wave.planDive(bossAt(1400),player,opts);
   const h = plan();
-  assert.equal(h.radius, h.puddleRadius * 1.5);
-  assert.equal(h.radiusY, h.puddleRadiusY * 1.5);
+  assert.equal(h.radius, 378);
+  assert.equal(h.radiusY, 189);
   assert.ok(h.radiusY < h.radius);
-  for (const [dx,dy,hit] of [[189,0,true],[190,0,false],[0,94,true],[0,95,false],[150,65,false]]) {
-    const cast = Object.assign(plan(),{phase:'burst',lockX:400,lockY:400});
-    assert.equal(!!wave.stepDive(cast,null,{x:400+dx,y:400+dy},.01,opts).hit,hit,`${dx},${dy}`);
+  for (const [dx,dy,hit] of [[378,0,true],[379,0,false],[0,189,true],[0,190,false],[300,150,false]]) {
+    const cast = Object.assign(plan(),{phase:'burst',t:0,lockX:400,lockY:400});
+    assert.equal(!!wave.stepDive(cast,null,{x:400+dx,y:400+dy},.5,opts).hit,hit,`${dx},${dy}`);
   }
 });
 

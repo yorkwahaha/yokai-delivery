@@ -24,7 +24,7 @@ const atlas = '/art/dev-runtime/img/enemies/night-town-boss/night-town-boss__mot
 const pursuitAtlas = atlas.replace('__motion','__pursuit');
 const gaitAtlas = atlas.replace('__motion','__gait');
 const pillarAtlas = '/art/dev-runtime/img/stages/night-town/props/night-town__seal-pillar.webp';
-const wallAtlas = '/assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__block-wall.webp';
+const wallAtlas = '/assets/img/stages/hyakki-kyoto/scenery/terrain/hyakki-kyoto__block-wall.webp';
 const atlasFile = url => path.resolve(__dirname,'../..','.'+url.replace('/art/dev-runtime/','/assets/'));
 const base = '/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1'+(pursuit?'&oniMoves=1':'')+
   (c3b ? '&c3b='+c3b : '')+(duel?'&oniDuel=1':'');

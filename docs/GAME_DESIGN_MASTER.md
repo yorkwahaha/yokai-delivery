@@ -179,7 +179,7 @@ V2 的 31 波改動對應 29 組角色圖音，蟹將與山豬各有兩波共用
 
 旋轉實際扣油後沿王腳底朝玩家方向推開 220，直衝命中沿鎖定方向推開 280。位移各在 0.29 與 0.33 秒內先快後慢，沿用逐步牆碰撞、0.04 秒命中停頓、護盾與無敵。草履影響步行避招速度，受擊位移採相同規格。固定 153 單位起距的旋轉直退測試中，230 單位／秒若等追擊開始才跑會被追上，265 單位／秒或提早起步可拉開。Chrome 在開地實測兩段足額位移，薄牆測試截短至約 27.2。
 
-衝刺起步疊上鬼氣、朱墨風線與前衝殘影，播放 0.54 秒本機破風音，重撞音在實際扣油時播放。R3 七項玩家實機驗收全部通過，三招規格結案。[手繪衝刺預警](../assets/img/vfx/boss-night-town/charge_single_b13.webp) · [破風音](../art/dev-runtime/audio/sfx/enemies/c3a-oni-rush/c3a-oni-rush__impact.mp3) · [Chrome 受控收據](../scratch/balance-round2/night-town-boss-pursuit-r3/probe.json)
+衝刺起步疊上鬼氣、朱墨風線與前衝殘影，播放 0.54 秒本機破風音，重撞音在實際扣油時播放。R3 七項玩家實機驗收全部通過，三招規格結案。[手繪衝刺預警](../assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__charge-single-b13.webp) · [破風音](../art/dev-runtime/audio/sfx/enemies/c3a-oni-rush/c3a-oni-rush__impact.mp3) · [Chrome 受控收據](../scratch/balance-round2/night-town-boss-pursuit-r3/probe.json)
 
 #### 夜行町大妖鬼普通追蹤步態
 

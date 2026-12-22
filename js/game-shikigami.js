@@ -35,9 +35,9 @@ window.GAME_SHIKIGAMI = (() => {
     black:{radius:[80,180],speed:[.25,.45],rest:[1.2,3],deadline:[2,4]}
   };
   const BLACK_FRAMES = new WeakMap();
-  const houndPath = (pose, frame) => `assets/img/characters/shikigami/shikigami__sprite__hound-${pose}__f0${frame}.webp`;
+  const houndPath = (pose, frame) => `assets/img/vfx/shikigami/shikigami__sprite__hound-${pose}__f0${frame}.webp`;
   const houndIdle = houndPath("idle", 1);
-  const CARD_ART_PATH = "assets/img/skills/shikigami/cards/shikigami__card.webp";
+  const CARD_ART_PATH = "assets/img/cards/shikigami/cards/shikigami__card.webp";
   const LEGACY_CARD = Object.freeze({ id: "shikigami", jp: "しきがみ・しょうかん",
     zh: "式神・召喚", type: "active", category: "召喚夥伴", artPath: CARD_ART_PATH,
     desc: "白狼主動追擊並吸引小怪。Lv5 喚出黑白雙狼分頭獵殺，一口擊倒普通怪、兩口擊倒坦克。Boss 不受嘲諷，撲咬另計傷害。" });
@@ -74,7 +74,7 @@ window.GAME_SHIKIGAMI = (() => {
     howl:"assets/audio/sfx/skills/shikigami/shikigami__summon.mp3",
     howlWave:"assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3"
   });
-  const TRIAL_HOWL_PATH = "art/dev-runtime/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3";
+  const TRIAL_HOWL_PATH = "assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3";
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const distanceSquared = (a,b) => (a.x-b.x)**2+(a.y-b.y)**2;
   const targetable = e => !!e && e.hp > 0 && !e.dying && !e.vanish &&
@@ -94,7 +94,7 @@ window.GAME_SHIKIGAMI = (() => {
     return image;
   }
   const wolfFrames = (pose, count = 4) => Array.from({ length: count }, (_, i) =>
-    loadImage(`assets/img/characters/shikigami/shikigami__sprite__${pose}__f0${i + 1}.webp`));
+    loadImage(`assets/img/vfx/shikigami/shikigami__sprite__${pose}__f0${i + 1}.webp`));
   function loadBlackArt(art) {
     if (typeof window.Image !== "function" || art.black) return;
     art.black = { idle: wolfFrames("black-idle", 2), run: wolfFrames("black-run"), bite: wolfFrames("black-bite") };
@@ -112,20 +112,20 @@ window.GAME_SHIKIGAMI = (() => {
     }
     return Object.fromEntries([species, "attack", "vanish"].map(key => [key, loadImage(ART_PATHS[key])]));
   }
-  function loadMeteorArt(art, historical = true) {
+  // Formal asset root only: the pre-awakened historical branch is retired;
+  // prepareApprovedSkillArt already loads this awakened set before play.
+  function loadMeteorArt(art) {
     if (art.meteor || typeof window.Image !== "function") return;
-    const root = historical ? "art/dev-runtime/img/characters/shikigami/shikigami__sprite__black-" :
-      "assets/img/characters/shikigami/shikigami__sprite__black-awakened-";
+    const root = "assets/img/vfx/shikigami/shikigami__sprite__black-awakened-";
     const frames = pose => [1,2,3,4].map(i=>loadImage(root+pose+"__f0"+i+".webp"));
-    const fx = part => loadImage("art/dev-runtime/img/vfx/skills/shikigami/shikigami__"+part+"__lv05.webp");
     art.meteor = {
       bite:frames("bite"),run:frames("run"),
-      white:historical ? {aura:fx("white-aura"),tail:fx("white-tail")} : {aura:art.vanish,tail:art.vanish},
-      black:historical ? {aura:fx("black-aura"),tail:fx("black-tail")} : {aura:art.vanish},
+      white:{aura:art.vanish,tail:art.vanish},
+      black:{aura:art.vanish},
       flash:loadImage("assets/img/vfx/skills/hamaya/hamaya__impact.webp")
     };
   }
-  function loadRoleArt(art,waveHowl=false,historical=true){
+  function loadRoleArt(art,waveHowl=false){
     if(typeof window.Image!=="function")return;
     if(!art.roles){
       art.roles={
@@ -137,7 +137,7 @@ window.GAME_SHIKIGAMI = (() => {
     }
     if(waveHowl && !art.v31){
       art.roles.wave=loadImage("assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__warning-ring.webp");
-      const root=historical?"art/dev-runtime/img/":"assets/img/";
+      const root="assets/img/";
       const frames=(prefix,count)=>Array.from({length:count},(_,i)=>loadImage(root+prefix+"__f0"+(i+1)+".webp"));
       const vfx=(name,count)=>frames("vfx/skills/shikigami/shikigami__"+name+"__lv05",count);
       art.v31={
@@ -147,7 +147,7 @@ window.GAME_SHIKIGAMI = (() => {
         blackAura:vfx("black-spirit-aura",5),
         blackHit:vfx("black-bite-impact",4),
         armor:vfx("armor-crack",3),
-        howl:frames("characters/shikigami/shikigami__sprite__black-howl",6),
+        howl:frames("vfx/shikigami/shikigami__sprite__black-howl",6),
         wave:vfx("ink-howl-ring",6),
         fear:vfx("fear-mark",4)
       };
@@ -1127,3 +1127,4 @@ window.GAME_SHIKIGAMI = (() => {
   return Object.freeze({ spec, create, loadArt, loadBlackArt, loadMeteorArt, loadRoleArt, METEOR, SPECIES, ART_PATHS,
     SFX_PATHS, TRIAL_HOWL_PATH, CARD_ART_PATH, CARD, LEGACY_CARD, UPGRADES, GROWTH_DESC, GROWTH_UPGRADES, V32_AWAKENING });
 })();
+

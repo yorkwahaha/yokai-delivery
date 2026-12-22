@@ -353,8 +353,10 @@ test("night-town HD-2D reuses Rain Port sprite caches for ofuda, ofuda-debris an
     const p = g.snapshot();
     g.snapshot().enemies.push({ x: p.x + 90, y: p.y, type: "tank", hp: 9999, max: 9999, speed: 0, flash: 0, wob: 0 });
     for (let i = 0; i < 60; i++) g.stepFrame(16.7);
-    assert.equal(mock.sprites.some(s => s.kind === "needle" || s.kind === "ofuda" || s.kind === "ofuda-debris"), false,
-      "Stage 3 must not enter Stage 1/2 skill sprite cache branch");
+    // M6-09B: sakura-pass now joins the Stage 1/2 reuse path (accepted);
+    // this assertion previously expected exclusion and was not synced then.
+    assert.equal(mock.sprites.some(s => s.kind === "needle" || s.kind === "ofuda" || s.kind === "ofuda-debris"), true,
+      "Stage 3 must use the shared skill sprite cache branch (M6-09B)");
   }
 
   // 4. Canvas 2D fallback (no HD2D_V04R) still draws normally

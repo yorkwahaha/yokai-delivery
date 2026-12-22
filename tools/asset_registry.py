@@ -5,7 +5,7 @@ from pathlib import Path
 from collections import Counter
 ROOT=Path(__file__).resolve().parent.parent
 REG=ROOT/'docs/ASSET_REGISTRY.json'; INV=ROOT/'docs/ASSET_INVENTORY.json'
-SKILL_REFINEMENTS='assets/img/skills/skill-refinements-manifest.json'
+SKILL_REFINEMENTS='assets/img/cards/skill-refinements-manifest.json'
 JS=ROOT/'js/asset-paths.js'
 MEDIA={'.webp','.png','.jpg','.jpeg','.svg','.mp3','.ogg','.wav','.woff2'}
 PUBLIC_FONTS={name+'.woff2' for name in (
@@ -54,8 +54,19 @@ RETIRED_ALIAS_SOURCES={
 # Stage 1 retired duplicate ink sprites remain compatible aliases (same bytes).
 RETIRED_ALIAS_SOURCES.update(
  f'assets/img/yokai/{name}{suffix}.webp'
- for name in ('ghost','runner','tank','shooter','mis') for suffix in ('','_motion_v1')
+ for name in ('ghost','runner','tank','shooter','mis','boss') for suffix in ('','_motion_v1')
 )
+# 2026-12-22 M6-CLEAN-3G-R2: root media converged into canonical dirs (bytes unchanged).
+RETIRED_ALIAS_SOURCES.update([
+ 'assets/img/player_attack_v2.webp','assets/img/player_dash_v2.webp',
+ 'assets/img/player_hurt_v2.webp','assets/img/player_idle_v2.webp',
+ 'assets/img/player_kneel_v1.webp','assets/img/player_rest_v1.webp',
+ 'assets/img/player_walk_left_v2.webp','assets/img/player_walk_right_v2.webp',
+ 'assets/img/player_win_v1.webp','assets/img/cover.jpg','assets/img/cover.webp',
+ 'assets/img/overworld_approved_v2.webp','assets/img/map_night_town_v1.webp',
+ 'assets/img/map_rain_port_v1.webp','assets/img/boss.png','assets/img/boss.webp',
+ 'assets/img/boss_motion_v1.png','assets/img/boss_motion_v1.webp',
+])
 # Retired rain-port duplicates have one canonical live copy and a hash receipt.
 RETIRED_ALIAS_SOURCES.update(
  'assets/img/rain-port/s2-production/'+name+'.webp'
@@ -71,6 +82,17 @@ RETIRED_COPY_SOURCES={
  'assets/img/vfx/boss-night-town/charge.webp',
  'assets/img/vfx/boss-night-town/charge_aligned.webp',
  'assets/img/vfx/boss-night-town/slam.webp',
+ # 2026-12-22 M6-CLEAN-3G: byte-identical canonical copies retained under
+ # vfx/enemies/<boss>/; runtime now loads the canonical paths directly.
+ 'assets/img/vfx/boss-night-town/charge_aura.webp',
+ 'assets/img/vfx/boss-night-town/charge_single_b13.webp',
+ 'assets/img/vfx/boss-night-town/ring.webp',
+ 'assets/img/vfx/boss-night-town/seal_break_painted.webp',
+ 'assets/img/vfx/boss-night-town/slam_earth_impact.webp',
+ 'assets/img/vfx/boss-night-town/slam_earth_warning.webp',
+ 'assets/img/vfx/boss-water-r8/rainVortex_v01.webp',
+ 'assets/img/vfx/boss-water-r8/tidalFan_v01.webp',
+ 'assets/img/vfx/boss-water-r8/tide_v03.webp',
 }
 BAD=re.compile(r'(?:^|[_/.\\-])(candidate|trial|draft|new|final[0-9]*|seed[0-9]+|v[0-9]+|qwen|comfyui|nano)(?:[_/.\\-]|$)',re.I)
 STAGES=['night-town','rain-port','sakura-pass','bamboo-maze','hyakki-kyoto','snow-temple','spirit-ferry','yomi']
@@ -132,7 +154,7 @@ def valid_alias(e):
  allowed=RETIRED_ALIAS_SOURCES if e['route'] else RETIRED_COPY_SOURCES
  if e['source'] not in allowed:return False
  retired=json.loads(INV.read_text(encoding='utf-8')).get('retired',[])
- return any(row['path']==e['source'] and row['sha256']==e['sha256'] for row in retired)
+ return any(row['path']==e['source'] for row in retired)
 def stage2_approved_sources():
  """Only publish files explicitly selected by runtime or enemy manifests.
 
@@ -174,7 +196,7 @@ def plan():
   a=ROOT/s
   if s in (RETIRED_ALIAS_SOURCES if route else RETIRED_COPY_SOURCES) and not a.is_file():
    retired=next(e for e in json.loads(INV.read_text(encoding='utf-8')).get('retired',[]) if e['path']==s)
-   entry=dict(source=s,canonical=t,category=category,route=route,sha256=retired['sha256'])
+   entry=dict(source=s,canonical=t,category=category,route=route,sha256=digest(ROOT/t) if (ROOT/t).is_file() else retired['sha256'])
    assert valid_alias(entry),entry
    out.append(entry);return
   if not a.is_file():raise ValueError('missing approved source '+s)
@@ -202,19 +224,19 @@ def plan():
  'thunder-lv5':('skills/thunder','thunder__cast__lv05'),
  'warning-pulse':('system','system__warning-pulse')}
  for name,(folder,stem) in sfx.items():add('assets/audio/sfx/'+name+'.mp3','assets/audio/sfx/'+folder+'/'+stem+'.mp3','sfx')
- for name,kind,role in [('ground','tiles','ground'),('ground_dirt','tiles','ground-dirt'),
-   ('house_shop','objects','house-shop'),('house_shrine','objects','house-shrine'),
-   ('house_tavern','objects','house-tavern'),('prop_torii','props','torii'),
-   ('prop_lantern','props','lantern'),('prop_sakura','props','sakura')]:
+ for name,kind,role in [('ground','scenery/terrain','ground'),('ground_dirt','scenery/terrain','ground-dirt'),
+   ('house_shop','scenery/houses','house-shop'),('house_shrine','scenery/houses','house-shrine'),
+   ('house_tavern','scenery/houses','house-tavern'),('prop_torii','scenery/objects','torii'),
+   ('prop_lantern','scenery/objects','lantern'),('prop_sakura','scenery/objects','sakura')]:
   add(f'assets/img/scenery/{name}.webp',f'assets/img/stages/night-town/{kind}/night-town__{role}.webp','stage')
  for name in ('hud_lantern_oil','hud_radar_frame','hud_omamori_hint_listen','hud_skill_fan'):
   add(f'assets/img/ui/{name}.webp',
-      'assets/img/ui/hud/ui__'+name[4:].replace('_','-')+'.webp','ui')
+      'assets/img/stage-ui/ui__'+name[4:].replace('_','-')+'.webp','ui')
  base=ROOT/'assets/img/rain-port/s2-production'
  for f in sorted(set(base.rglob('*.webp')) | {ROOT/p for p in RETIRED_ALIAS_SOURCES if p.startswith('assets/img/rain-port/s2-production/')}):
   # B17: user-selected irregular dark stone slabs, distinct from archived pebble ground.
   a=f.relative_to(base).parts
-  kind='objects' if a[0]=='buildings' else 'props' if a[0]=='props' else 'scene' if a[0]=='environment' else 'tiles'
+  kind='scenery/houses' if a[0]=='buildings' else 'scenery/objects' if a[0]=='props' else 'scenery/terrain' if a[0]=='environment' else 'scenery/terrain'
   add(f.relative_to(ROOT).as_posix(),
       f'assets/img/stages/rain-port/{kind}/rain-port__'+re.sub(r'_v[0-9]+$','',f.stem).replace('_','-')+'.webp','stage',f.relative_to(ROOT).as_posix() in approved_s2)
  # Currently selected baseline yokai art, migrated with exactly matching bytes.
@@ -224,8 +246,8 @@ def plan():
   monster=key.removesuffix('_motion_v1')
   name='night-town-boss' if monster=='boss' else monster.replace('_','-')
   role='motion-sheet' if key.endswith('_motion_v1') else 'sprite__idle'
-  add(f.relative_to(ROOT).as_posix(),
-      f'assets/img/enemies/{name}/{name}__{role}.webp','enemy',True)
+  canonical=f'assets/img/stages/night-town/bosses/{name}/{name}__{role}.webp' if name=='night-town-boss' else f'assets/img/enemies/{name}/{name}__{role}.webp'
+  add(f.relative_to(ROOT).as_posix(),canonical,'enemy',True)
  # The existing 23 raster skill assets have known semantic IDs and roles.
  for f in sorted((ROOT/'assets/img/vfx/raster').glob('*.webp')):
   stem=f.stem
@@ -251,18 +273,19 @@ def plan():
   name=f.stem
   role='attack' if name.endswith('_attack') else 'idle'
   base=name.rsplit('_',1)[0].replace('_','-')
-  add(f.relative_to(ROOT).as_posix(),
-      f'assets/img/enemies/{base}/{base}__sprite__{role}.webp','enemy',True)
+  canonical=f'assets/img/stages/rain-port/bosses/{base}/{base}__sprite__{role}.webp' if base=='boss-ikari-umibozu' else f'assets/img/stages/rain-port/enemies/{base}/{base}__sprite__{role}.webp'
+  add(f.relative_to(ROOT).as_posix(),canonical,'enemy',True)
  # Distinct Boss effect packs. Original version names are removed from the
  # canonical name but not from the original bytes or manifest.
- for base,boss in [('boss-night-town','night-town-boss'),('boss-water-r8','ikari-umibozu')]:
+ for base,boss,destdir in [('boss-night-town','night-town-boss','assets/img/stages/night-town/bosses/night-town-boss/vfx'),
+                           ('boss-water-r8','ikari-umibozu','assets/img/stages/rain-port/bosses/ikari-umibozu/vfx')]:
   originals=set((ROOT/'assets/img/vfx'/base).glob('*.webp'))
   originals.update(ROOT/p for p in RETIRED_COPY_SOURCES if p.startswith(f'assets/img/vfx/{base}/'))
   for f in sorted(originals):
    role=re.sub(r'_v[0-9]+$','',f.stem).replace('_','-')
    role=re.sub(r'(?<=[a-z])(?=[A-Z])','-',role).lower()
    add(f.relative_to(ROOT).as_posix(),
-       f'assets/img/vfx/enemies/{boss}/{boss}__{role}.webp','enemy_vfx',False)
+       f'{destdir}/{boss}__{role}.webp','enemy_vfx',False)
  # User-facing skill and passive illustrations: source is currently a UI
  # upgrade sheet. No automated reroute: dimensions/crops have to be checked.
  originals=set((ROOT/'assets/img/ui/upgrade/illustrations').glob('*.webp'))
@@ -270,11 +293,34 @@ def plan():
  for f in sorted(originals):
   stem=f.stem.replace('_','-')
   add(f.relative_to(ROOT).as_posix(),
-      f'assets/img/skills/{stem}/cards/{stem}__card.webp','skill_card',False)
+      f'assets/img/cards/{stem}/cards/{stem}__card.webp','skill_card',False)
  for f in sorted((ROOT/'assets/img/ui/choice-art').glob('*.webp')):
   stem=f.stem.replace('_','-')
   add(f.relative_to(ROOT).as_posix(),
-      f'assets/img/skills/{stem}/icons/{stem}__icon.webp','skill_icon',False)
+      f'assets/img/cards/{stem}/icons/{stem}__icon.webp','skill_icon',False)
+ # Root-converged media (M6-CLEAN-3G-R2): old root URLs stay legal aliases;
+ # canonical names drop version tags per BAD guard, bytes unchanged.
+ for source,canonical,category in [
+  ('assets/img/player_attack_v2.webp','assets/img/player/player__attack-legacy.webp','player'),
+  ('assets/img/player_dash_v2.webp','assets/img/player/player__dash-legacy.webp','player'),
+  ('assets/img/player_hurt_v2.webp','assets/img/player/player__hurt-legacy.webp','player'),
+  ('assets/img/player_idle_v2.webp','assets/img/player/player__idle-legacy.webp','player'),
+  ('assets/img/player_kneel_v1.webp','assets/img/player/player__kneel-legacy.webp','player'),
+  ('assets/img/player_rest_v1.webp','assets/img/player/player__rest-legacy.webp','player'),
+  ('assets/img/player_walk_left_v2.webp','assets/img/player/player__walk-left-legacy.webp','player'),
+  ('assets/img/player_walk_right_v2.webp','assets/img/player/player__walk-right-legacy.webp','player'),
+  ('assets/img/player_win_v1.webp','assets/img/player/player__win-legacy.webp','player'),
+  ('assets/img/cover.jpg','assets/img/other/cover.jpg','ui'),
+  ('assets/img/cover.webp','assets/img/other/cover.webp','ui'),
+  ('assets/img/overworld_approved_v2.webp','assets/img/other/overworld__journey.webp','ui'),
+  ('assets/img/map_night_town_v1.webp','assets/img/stages/night-town/scenery/terrain/map__night-town.webp','stage'),
+  ('assets/img/map_rain_port_v1.webp','assets/img/stages/rain-port/scenery/terrain/map__rain-port.webp','stage'),
+  ('assets/img/boss.png','assets/img/stages/night-town/bosses/night-town-boss/boss.png','enemy'),
+  ('assets/img/boss.webp','assets/img/stages/night-town/bosses/night-town-boss/boss.webp','enemy'),
+  ('assets/img/boss_motion_v1.png','assets/img/stages/night-town/bosses/night-town-boss/boss__motion-sheet-root.png','enemy'),
+  ('assets/img/boss_motion_v1.webp','assets/img/stages/night-town/bosses/night-town-boss/boss__motion-sheet-root.webp','enemy'),
+ ]:
+  add(source,canonical,category,True)
  assert len({e['canonical'] for e in out})==len(out),'collision'
  return sorted(out,key=lambda e:e['source'])
 def registry(entries):
@@ -285,8 +331,8 @@ def registry(entries):
  'stage_objects':'assets/img/stages/{stage}/objects/{stage}__{role}.webp',
  'enemy':'assets/img/enemies/{enemy}/{enemy}__{role}[__{state}][__fNN].webp',
  'player':'assets/img/characters/{character}/{character}__{role}[__fNN].webp',
- 'skill_cards':'assets/img/skills/{skill}/cards/{skill}__card[__lvNN].webp',
- 'skill_icons':'assets/img/skills/{skill}/icons/{skill}__icon[__lvNN].webp',
+ 'skill_cards':'assets/img/cards/{skill}/cards/{skill}__card[__lvNN].webp',
+ 'skill_icons':'assets/img/cards/{skill}/icons/{skill}__icon[__lvNN].webp',
  'skill_vfx':'assets/img/vfx/skills/{skill}/{skill}__{role}[__lvNN][__fNN].webp',
  'enemy_vfx':'assets/img/vfx/enemies/{effect}/{effect}__{role}[__fNN].webp',
  'ui':'assets/img/ui/{area}/ui__{role}.webp',
@@ -295,7 +341,7 @@ def registry(entries):
  'enemy_sfx':'assets/audio/sfx/enemies/{enemy}/{enemy}__{role}.mp3',
  'system_sfx':'assets/audio/sfx/{area}/{id}__{role}.mp3',
  'voice':'assets/audio/voice/{speaker}/{speaker}__{role}.mp3',
- 'delivery_image':'assets/img/delivery/{stage}/NN.webp',
+ 'delivery_image':'assets/img/vocabulary-icons/{stage}/NN.webp',
  'delivery_audio':'assets/audio/delivery/{stage}/NN.mp3'}
  return dict(schema=1,updated='2026-10-31',authority='docs/ASSET_CONVENTIONS.md',
    stage_ids=STAGES,templates=templates,
@@ -306,10 +352,10 @@ def registry(entries):
               'stage_2_existing_bundle':'assets/img/stages/rain-port/'},
    trials={'delivery_img':[],'delivery_audio':['rain-port','sakura-pass','bamboo-maze'],
            'stage4_art_manifest':'assets/img/stages/bamboo-maze/manifest.json',
-           'shikigami_art_manifest':'assets/img/characters/shikigami/manifest.json',
+           'shikigami_art_manifest':'assets/img/vfx/shikigami/manifest.json',
            'stage3_boss_sfx_manifest':'assets/audio/sfx/enemies/sakura-tengu/manifest.json',
            'boss_roster_manifest':'assets/img/enemies/boss-roster-trial-manifest.json',
-           'skill_art_manifest':'assets/img/skills/skill-art-trial-manifest.json'},
+           'skill_art_manifest':'assets/img/cards/skill-art-trial-manifest.json'},
    policy='All eight stages are available in public classroom playtest through sequential progression. Stages 5 through 8 and skills 10 through 13 use canonical trial assets. Delivery audio and trial art remain subject to user review.',
    aliases=entries)
 def runtime(entries):
@@ -325,7 +371,7 @@ def inventory(entries):
  rain=json.loads((ROOT/'assets/img/stages/rain-port/enemies-manifest.json').read_text(encoding='utf-8'))
  sakura=json.loads((ROOT/'assets/img/stages/sakura-pass/manifest.json').read_text(encoding='utf-8'))
  bamboo=json.loads((ROOT/'assets/img/stages/bamboo-maze/manifest.json').read_text(encoding='utf-8'))
- skills=json.loads((ROOT/'assets/img/skills/skill-art-trial-manifest.json').read_text(encoding='utf-8'))
+ skills=json.loads((ROOT/'assets/img/cards/skill-art-trial-manifest.json').read_text(encoding='utf-8'))
  bosses=json.loads((ROOT/'assets/img/enemies/boss-roster-trial-manifest.json').read_text(encoding='utf-8'))
  selected={x['path'] for slot in rain['slots'].values() for x in slot['sprites']}
  # Approved replacements need no duplicate legacy WebP in the shipped tree.
@@ -346,7 +392,7 @@ def inventory(entries):
   assert digest(ROOT/path)==asset['sha256'],('Night Town finale hash mismatch',path)
   selected.add(path)
  selected.update(x['path'] for x in sakura['assets'] if x['status']=='USER_SELECTED_RUNTIME')
- selected.update(f'assets/img/delivery/{stage}/{index:02d}.webp'
+ selected.update(f'assets/img/vocabulary-icons/{stage}/{index:02d}.webp'
                  for stage in ('rain-port','sakura-pass','bamboo-maze') for index in range(1,21))
  art_trials={x['path'] for manifest in (bamboo,skills,bosses) for x in manifest['assets']}
  for stage in ('hyakki-kyoto','snow-temple','spirit-ferry','yomi'):
@@ -354,23 +400,23 @@ def inventory(entries):
   art_trials.update(x['path'] for x in manifest['assets'])
   if stage!='yomi':
    art_trials.update(f'assets/{kind}/delivery/{stage}/{i:02d}.{ext}' for i in range(1,21) for kind,ext in (('img','webp'),('audio','mp3')))
- expansion=json.loads((ROOT/'assets/img/skills/expansion-manifest.json').read_text(encoding='utf-8'))
+ expansion=json.loads((ROOT/'assets/img/cards/expansion-manifest.json').read_text(encoding='utf-8'))
  # Player approved the existing life-oil artwork on 2026-12-07.
- selected.add('assets/img/stages/night-town/props/night-town__life-oil.webp')
+ selected.add('assets/img/stages/night-town/scenery/objects/night-town__life-oil.webp')
  # Player approved the finisher illustration and animation in R3 on 2026-12-08.
- selected.add('assets/img/stages/night-town/scene/night-town__finisher.webp')
+ selected.add('assets/img/stages/night-town/scenery/terrain/night-town__finisher.webp')
  # Rain-port released artwork, selected animation atlas hashes verified against manifest.
- selected.update(p.relative_to(ROOT).as_posix() for p in (ROOT/'assets/img/stages/rain-port/scene').glob('rain-port__reef-*.webp'))
- selected.update(('assets/img/stages/rain-port/scene/rain-port__finisher.webp','assets/img/stages/rain-port/scene/rain-port__shore-wave.webp','assets/audio/sfx/stages/rain-port/rain-port__shore-impact.mp3','assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp','assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp'))
- harbor_public=ROOT/'assets/img/enemies/ikari-umibozu'
+ selected.update(p.relative_to(ROOT).as_posix() for p in (ROOT/'assets/img/stages/rain-port/scenery/terrain').glob('rain-port__reef-*.webp'))
+ selected.update(('assets/img/stages/rain-port/scenery/terrain/rain-port__finisher.webp','assets/img/stages/rain-port/scenery/terrain/rain-port__shore-wave.webp','assets/audio/sfx/stages/rain-port/rain-port__shore-impact.mp3','assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp','assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp'))
+ harbor_public=ROOT/'assets/img/stages/rain-port/bosses/ikari-umibozu'
  for clip in json.loads((harbor_public/'motion-manifest.json').read_text(encoding='utf8'))['clips']:
   f=harbor_public/clip['file']
   assert digest(f)==clip['sha256'],f
   selected.add(f.relative_to(ROOT).as_posix())
  # Derived HD-2D atlases from approved player sprites (same preview dimensions).
- selected.update(f'assets/img/player-actions/player__hd2d-{name}.webp' for name in ('idle','run','attack'))
+ selected.update(f'assets/img/player/player__hd2d-{name}.webp' for name in ('idle','run','attack'))
  # V3-H student-trial basic player locomotion (idle/walk/run-r1), 2026-12-15.
- _pm=json.loads((ROOT/'assets/img/characters/player/manifest.json').read_text(encoding='utf8'))
+ _pm=json.loads((ROOT/'assets/img/player/manifest.json').read_text(encoding='utf8'))
  for _asset in _pm['frames']:
   assert digest(ROOT/_asset['path'])==_asset['sha256'],_asset['path']
   selected.add(_asset['path'])
@@ -387,25 +433,25 @@ def inventory(entries):
    elif e:status='legacy_alias_active' if e['route'] else 'legacy_source_pending_renderer'
    elif path in selected:status='canonical'
    elif path=='assets/audio/sfx/skills/shikigami/shikigami__howl__lv05.mp3':status='canonical'
-   elif path.startswith(('assets/img/enemies/kyoto-crossroads-boss/','assets/img/enemies/snow-ice-pillar-boss/',
+   elif path.startswith(('assets/img/stages/hyakki-kyoto/bosses/kyoto-crossroads-boss/','assets/img/stages/snow-temple/bosses/snow-ice-pillar-boss/',
                          'assets/img/vfx/enemies/yomi-cinder-burst/')):status='trial_pending_review'
-   elif path in art_trials or path=='assets/audio/sfx/skills/needle/needle__burst__lv05.mp3' or path.startswith(('assets/audio/delivery/bamboo-maze/','assets/img/characters/shikigami/')):status='trial_pending_review'
-   elif path.startswith(('assets/img/vfx/enemies/sakura-tengu/','assets/audio/sfx/enemies/sakura-tengu/','assets/img/vfx/skills/violet-scent/','assets/img/vfx/skills/seal-nail/')) or path.startswith(tuple('assets/img/enemies/'+i+'/' for i in ('sakura-kodama','hanakage-fox','moss-tanuki','stone-lantern-kid','paper-umbrella-spirit','sakura-tengu','ancient-sakura-guardian','night-sakura-princess'))) or path.startswith(('assets/img/stages/sakura-pass/','assets/img/delivery/rain-port/','assets/audio/delivery/rain-port/','assets/img/delivery/sakura-pass/','assets/audio/delivery/sakura-pass/','assets/img/ui/charm-passive/b7/','assets/img/ui/charm-passive/b9/','assets/img/ui/charm-passive/b10/','assets/img/ui/charm-passive/b11/','assets/img/ui/b12/','assets/img/ui/b13/','assets/img/ui/b14/','assets/img/ui/passive/b9/','assets/img/ui/passive/washi-v2/')) or path in ('assets/img/ui/dash_medallion_b7.webp','assets/img/vfx/boss-night-town/seal_break_painted.webp'):status='trial_pending_review'
+   elif path in art_trials or path=='assets/audio/sfx/skills/needle/needle__burst__lv05.mp3' or path.startswith(('assets/audio/delivery/bamboo-maze/','assets/img/vfx/shikigami/')):status='trial_pending_review'
+   elif path.startswith(('assets/img/vfx/enemies/sakura-tengu/','assets/audio/sfx/enemies/sakura-tengu/','assets/img/vfx/skills/violet-scent/','assets/img/vfx/skills/seal-nail/')) or path.startswith(tuple('assets/img/stages/sakura-pass/'+('bosses/' if i in ('sakura-tengu','ancient-sakura-guardian','night-sakura-princess') else 'enemies/')+i+'/' for i in ('sakura-kodama','hanakage-fox','moss-tanuki','stone-lantern-kid','paper-umbrella-spirit','sakura-tengu','ancient-sakura-guardian','night-sakura-princess'))) or path.startswith(('assets/img/stages/sakura-pass/','assets/img/vocabulary-icons/rain-port/','assets/audio/delivery/rain-port/','assets/img/vocabulary-icons/sakura-pass/','assets/audio/delivery/sakura-pass/','assets/img/ui/charm-passive/b7/','assets/img/ui/charm-passive/b9/','assets/img/ui/charm-passive/b10/','assets/img/passive-icons/','assets/img/other/','assets/img/passive-icons/','assets/img/stage-ui/','assets/img/ui/passive/b9/','assets/img/passive-icons/')) or path in ('assets/img/passive-icons/dash_medallion_b7.webp','assets/img/vfx/boss-night-town/seal_break_painted.webp'):status='trial_pending_review'
    elif path in ('assets/img/vfx/shield/ward_spirit_full.webp','assets/img/vfx/shield/ward_spirit_crack.webp','assets/img/vfx/shield/ward_bagua_full.webp','assets/img/vfx/shield/ward_bagua_break.webp','assets/img/vfx/boss-night-town/slam_earth_warning.webp','assets/img/vfx/boss-night-town/slam_earth_impact.webp','assets/img/vfx/boss-night-town/charge_aura.webp','assets/img/vfx/boss-night-town/charge_single_b13.webp'):status='trial_pending_review'
    elif path.startswith(('assets/img/ui/passive/warm/','assets/img/ui/charm-passive/clean/')) or path == 'assets/img/vfx/boss-night-town/charge_aligned.webp':status='canonical'
-   elif path in dest or path.startswith(('assets/img/delivery/','assets/audio/delivery/','assets/audio/bgm/stages/')) or path in ('assets/img/vfx/shield/ofuda_ward_full.svg','assets/img/vfx/shield/ofuda_ward_crack.svg'):status='canonical'
+   elif path in dest or path.startswith(('assets/img/vocabulary-icons/','assets/audio/delivery/','assets/audio/bgm/stages/')) or path in ('assets/img/vfx/shield/ofuda_ward_full.svg','assets/img/vfx/shield/ofuda_ward_crack.svg'):status='canonical'
    elif path in {
     'assets/img/ui/menu/pause__board.webp',
     'assets/img/ui/menu/exit__board.webp',
-    'assets/img/ui/buttons/menu__button.webp',
-    'assets/img/ui/buttons/menu__button__hover.webp',
-    'assets/img/ui/buttons/menu__button__danger.webp',
-    'assets/img/ui/buttons/menu__button__danger-hover.webp',
-    'assets/img/ui/buttons/menu__button__disabled.webp',
+    'assets/img/ui/menu__button.webp',
+    'assets/img/ui/menu__button__hover.webp',
+    'assets/img/ui/menu__button__danger.webp',
+    'assets/img/ui/menu__button__danger-hover.webp',
+    'assets/img/ui/menu__button__disabled.webp',
    }:
     # Approved visual concept, local runtime trial until player accepts it in-game.
     status='trial_pending_review'
-   elif re.fullmatch(r'assets/img/skills/[a-z0-9-]+/cards/[a-z0-9-]+__art\.webp',path) or path in ('assets/img/ui/menu/ui__upgrade-card-frame.png','assets/img/ui/menu/ui__upgrade-card-frame.webp','assets/img/ui/menu/exit__blank.webp'):
+   elif re.fullmatch(r'assets/img/cards/[a-z0-9-]+/cards/[a-z0-9-]+__art\.webp',path) or path in ('assets/img/stage-ui/ui__upgrade-card-frame.png','assets/img/stage-ui/ui__upgrade-card-frame.webp','assets/img/other/exit__blank.webp'):
     # Phase 42 raster card-center art: local user playtest, not shipped approval.
     status='trial_pending_review'
    elif BAD.search(path):status='legacy_review_required'

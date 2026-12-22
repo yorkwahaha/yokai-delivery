@@ -17,7 +17,7 @@
   const maxCardCenters=touchDevice?10:26;
   const cardCenterUse=new Map();
   const touchCardCenter=src=>{
-    if(!src.startsWith("assets/img/skills/")||!src.includes("/cards/"))return;
+    if(!src.startsWith("assets/img/cards/")||!src.includes("/cards/"))return;
     cardCenterUse.delete(src);
     cardCenterUse.set(src,true);
     while(cardCenterUse.size>maxCardCenters){
@@ -90,13 +90,13 @@
   // deployed as replaceable raster trial artwork with the same approved frame.
   const approvedSharedCards=new Set([...approvedActive,...passiveCards,...mutationCards]);
   const sharedCards=approvedSharedCards;
-  const framePath="assets/img/ui/menu/ui__upgrade-card-frame.webp";
-  const frameFallback="assets/img/ui/menu/ui__upgrade-card-frame.png";
+  const framePath="assets/img/stage-ui/ui__upgrade-card-frame.webp";
+  const frameFallback="assets/img/stage-ui/ui__upgrade-card-frame.png";
   const trialCenters={ink_trail:"incense",seal_nail:"ritual"};
   const centerPath=(id,refreshed=true)=>{
     const slug=String(id).replace(/_/g,"-");
     const variant=refreshed&&Object.hasOwn(trialCenters,id)?"__"+trialCenters[id]:"";
-    return "assets/img/skills/"+slug+"/cards/"+slug+"__art"+variant+".webp";
+    return "assets/img/cards/"+slug+"/cards/"+slug+"__art"+variant+".webp";
   };
   const artworkBox={x:102,y:65,w:820,h:1230,clipX:112,clipY:216,clipW:802,clipH:868};
   const titlePoint={x:512,y:1158,w:560,h:160},classPoint={x:512,y:1341,w:400,h:86};
@@ -329,7 +329,7 @@
     // High-resolution approved plate may be swapped without altering the
     // geometry/text layer. Existing plaque remains a safe raster fallback.
     // Original crop contained the mockup's dark rectangular screenshot background.
-    const approvedTitle=image("assets/img/ui/upgrade/approved_title_clean.webp");
+    const approvedTitle=image("assets/img/stage-ui/approved_title_clean.webp");
     const titleArt=approvedTitle;
     if(titleArt)ctx.drawImage(titleArt,t.x,t.y,t.w,t.h);
     else{
@@ -402,7 +402,7 @@
     if(c.type==="coins"){
       // Post-cap reward is currency, not an uncapped passive. Reuse the
       // approved card base and lettering, without fake pictorial artwork.
-      const board=image("assets/img/ui/upgrade/card_dark.webp");
+      const board=image("assets/img/stage-ui/card_dark.webp");
       if(board)ctx.drawImage(board,f.x,f.y,f.w,f.h);
       else paint(ctx,f.x,f.y,f.w,f.h,"#1c2436",10);
       ctx.shadowBlur=0;
@@ -442,7 +442,7 @@
       if(!companion)write(ctx,candidate ? "候選插畫待審" : "卡片素材載入中",f.x+f.w/2,f.y+f.h*.4,f.w-12,14);
     }
     else{
-      const card=image("assets/img/ui/upgrade/card_dark.webp");
+      const card=image("assets/img/stage-ui/card_dark.webp");
       if(card)ctx.drawImage(card,f.x,f.y,f.w,f.h);
       else{
         paint(ctx,f.x,f.y,f.w,f.h,"#192236",10);
@@ -451,7 +451,7 @@
       const src=formalArt.has(c.id)
         ?"assets/img/ui/upgrade/illustrations/"+c.id+".webp"
         :(c.id||"").startsWith("charm_")
-          ?(window.UI?.charmCardSrc?.(c.id)||"assets/img/ui/charm-passive/b11/omamori_"+c.id.slice(6)+".webp"):"";
+          ?(window.UI?.charmCardSrc?.(c.id)||"assets/img/passive-icons/omamori_"+c.id.slice(6)+".webp"):"";
       const art=image(src);
       if(art){
         const a={x:f.x+13,y:f.y+26,w:f.w-26,h:136};
@@ -473,7 +473,7 @@
     if(shared && c.type!=="coins"){
       const sx=f.w/1024,sy=f.h/1536;
       const plaqueKey=cat.key==="consumable"?"passive":cat.key;
-      const plaque=["passive","mutation","oil"].includes(plaqueKey)?image(`assets/img/ui/menu/ui__upgrade-plaque-${plaqueKey}.webp`):null;
+      const plaque=["passive","mutation","oil"].includes(plaqueKey)?image(`assets/img/stage-ui/ui__upgrade-plaque-${plaqueKey}.webp`):null;
       if(frame&&plaque)ctx.drawImage(plaque,f.x+275*sx,f.y+1290*sy,475*sx,110*sy);
       const names=window.GAME_CATALOG?.mutationCardNames(c.id);
       const titleX=f.x+titlePoint.x*sx,titleY=f.y+titlePoint.y*sy;
@@ -522,7 +522,7 @@
     const d=L.details;
     // Real gilded frame extracted from the user-approved design; its demo
     // text was replaced with blank washi, while actual copy is dynamic.
-    const approved=image("assets/img/ui/upgrade/approved_details_quiet.webp","assets/img/ui/upgrade/approved_details_blank.webp");
+    const approved=image("assets/img/stage-ui/approved_details_quiet.webp","assets/img/stage-ui/approved_details_blank.webp");
     if(approved){
       ctx.save();
       ctx.shadowColor="rgba(0,0,0,.50)";ctx.shadowBlur=12;
@@ -545,9 +545,9 @@
   }
   function drawReroll(ctx,L,amount,mode,hovered){
     const r=L.reroll;
-    const formal=image("assets/img/ui/menu/result__button.webp");
+    const formal=image("assets/img/other/result__button.webp");
     const bg=formal||
-      image("assets/img/ui/upgrade/reroll_"+(amount>0?"normal":"disabled")+".webp");
+      image("assets/img/stage-ui/reroll_"+(amount>0?"normal":"disabled")+".webp");
     if(bg){
       if(formal){
         ctx.save();if(!amount)ctx.globalAlpha=.67;
@@ -585,12 +585,12 @@
   }
   image(framePath,frameFallback);
   // Preload approved full-raster layers before the first upgrade offer.
-  for(const path of ["assets/img/ui/upgrade/approved_title_clean.webp",
-    "assets/img/ui/upgrade/approved_details_quiet.webp",
-    "assets/img/ui/menu/ui__upgrade-plaque-passive.webp",
-    "assets/img/ui/menu/ui__upgrade-plaque-mutation.webp",
-    "assets/img/ui/menu/ui__upgrade-plaque-oil.webp",
-    "assets/img/ui/menu/result__button.webp"])image(path);
+  for(const path of ["assets/img/stage-ui/approved_title_clean.webp",
+    "assets/img/stage-ui/approved_details_quiet.webp",
+    "assets/img/stage-ui/ui__upgrade-plaque-passive.webp",
+    "assets/img/stage-ui/ui__upgrade-plaque-mutation.webp",
+    "assets/img/stage-ui/ui__upgrade-plaque-oil.webp",
+    "assets/img/other/result__button.webp"])image(path);
 
   UI.drawLevelUp=(ctx,level,choices,WL,WI,rerolls=0,time=0,focus=0,mode="keyboard",awakening=null,rerollHovered=false)=>{
     const L=UI.levelUpLayout(choices.length),i=Math.max(0,Math.min(choices.length-1,focus));

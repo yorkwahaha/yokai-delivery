@@ -90,7 +90,10 @@ test('D1/D2: runtime.mjs bounds mis-badge cache and game.js excludes Stage 3 sak
   const runtimeSrc = fs.readFileSync('js/hd2d/runtime.mjs', 'utf8');
   assert.match(runtimeSrc, /cacheKey\.startsWith\('mis-badge:'\)[\s\S]*badgeKeys >= 32/);
   const gameSrc = fs.readFileSync('js/game.js', 'utf8');
-  assert.match(gameSrc, /ofuda:\s*!sakuraStage\s*\?/);
+  // M6-17: ofuda impact now uses the shared GPU-parameter present on every
+  // HD-2D stage; only the mis-badge/freeze exclusions above remain sakura-only.
+  assert.match(gameSrc, /ofuda: \(p,image,data\) => \{/);
+  assert.doesNotMatch(gameSrc, /ofuda:\s*!sakuraStage/);
   assert.match(gameSrc, /!sakuraStage && e\.type==="mis" && e\.w/);
   assert.match(gameSrc, /!sakuraStage && e\.freezeT>0/);
 });

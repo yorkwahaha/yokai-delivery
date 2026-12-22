@@ -244,10 +244,10 @@ test("公開試玩卡與封印釘特效由可讀取的遊戲 WebP 提供",()=>{
   for(const id of ["mut_ink_bloom","mut_ink_razor","mut_ink_linger","mut_ink_echo"]){
     assert.ok(ui.includes(id));
     const slug=id.replace(/_/g,"-");
-    assert.equal(fs.readFileSync(path.join(root,"assets/img/skills",slug,"cards",slug+"__art.webp"))
+    assert.equal(fs.readFileSync(path.join(root,"assets/img/cards",slug,"cards",slug+"__art.webp"))
       .subarray(8,12).toString(),"WEBP");
   }
-  const manifest=JSON.parse(fs.readFileSync(path.join(root,"assets/img/skills/skill-art-trial-manifest.json")));
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,"assets/img/cards/skill-art-trial-manifest.json")));
   const seal=manifest.assets.filter(asset=>asset.path.includes("/seal-nail/"));
   assert.equal(seal.length,8);
   for(const {path:file} of seal){

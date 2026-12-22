@@ -16,7 +16,7 @@
         "ground": {
           "id": "ground",
           "category": "ground",
-          "path": "assets/img/stages/night-town/tiles/night-town__ground.webp",
+          "path": "assets/img/stages/night-town/scenery/terrain/night-town__ground.webp",
           "sha256": "4bf18cb0c29a256947d3008e23b44c61642181fc1b7cae328ba46cd7983e15ea",
           "bytes": 131198,
           "source_status": "RUNTIME_ACTIVE",
@@ -26,7 +26,7 @@
         "ground_dirt": {
           "id": "ground_dirt",
           "category": "ground",
-          "path": "assets/img/stages/night-town/tiles/night-town__ground-dirt.webp",
+          "path": "assets/img/stages/night-town/scenery/terrain/night-town__ground-dirt.webp",
           "sha256": "d8a5a5d885cff6c64f7912a5c8e58498acb2111ba59b9ab99592ed6f0407eb45",
           "bytes": 134446,
           "source_status": "RUNTIME_ACTIVE",
@@ -36,9 +36,9 @@
         "house_shop": {
           "id": "house_shop",
           "category": "buildings",
-          "path": "assets/img/stages/night-town/objects/night-town__house-shop.webp",
-          "sha256": "dd584fee0c1cb0cb94718ad477428b62a5a6e6e26f89b7e4b7570f743424840e",
-          "bytes": 60570,
+          "path": "assets/img/stages/night-town/scenery/houses/night-town__house-shop.webp",
+          "sha256": "bc7810e9090849e8a154cb546ba4f04c222223215eefb7e3985ad8022e152dd4",
+          "bytes": 38182,
           "source_status": "RUNTIME_ACTIVE",
           "runtime_status": "APPROVED_RUNTIME",
           "status": "APPROVED"
@@ -46,9 +46,9 @@
         "house_shrine": {
           "id": "house_shrine",
           "category": "buildings",
-          "path": "assets/img/stages/night-town/objects/night-town__house-shrine.webp",
-          "sha256": "3698802dfa7d8e4092b08a65e38b7dc69a0e89628089487ef91a3979574dc30f",
-          "bytes": 58326,
+          "path": "assets/img/stages/night-town/scenery/houses/night-town__house-shrine.webp",
+          "sha256": "1bbdfe27bcb753a23087158740ad1b361178115df74ec617001c2b8506112ef2",
+          "bytes": 41316,
           "source_status": "RUNTIME_ACTIVE",
           "runtime_status": "APPROVED_RUNTIME",
           "status": "APPROVED"
@@ -56,9 +56,9 @@
         "house_tavern": {
           "id": "house_tavern",
           "category": "buildings",
-          "path": "assets/img/stages/night-town/objects/night-town__house-tavern.webp",
-          "sha256": "81e3465f890cd7b3fb1b6afc4a25e35608ae481252edb6254ecf8d24c2848259",
-          "bytes": 68148,
+          "path": "assets/img/stages/night-town/scenery/houses/night-town__house-tavern.webp",
+          "sha256": "5cb1afbb6d6cbafb856e519fed178420845f9502f40b2d3638ec1ea96ad57e71",
+          "bytes": 45496,
           "source_status": "RUNTIME_ACTIVE",
           "runtime_status": "APPROVED_RUNTIME",
           "status": "APPROVED"
@@ -66,7 +66,7 @@
         "prop_lantern": {
           "id": "prop_lantern",
           "category": "props",
-          "path": "assets/img/stages/night-town/props/night-town__lantern.webp",
+          "path": "assets/img/stages/night-town/scenery/objects/night-town__lantern.webp",
           "sha256": "f68b511b421fd7be0aaa7df57504e9dc502cd0f87566e0e31c8ddee661a2c992",
           "bytes": 32570,
           "source_status": "RUNTIME_ACTIVE",
@@ -76,7 +76,7 @@
         "prop_sakura": {
           "id": "prop_sakura",
           "category": "props",
-          "path": "assets/img/stages/night-town/props/night-town__sakura.webp",
+          "path": "assets/img/stages/night-town/scenery/objects/night-town__sakura.webp",
           "sha256": "3e12eec863b60d3322dbcbd5b49a60eb85b4867a6ca7f35126a9273b4de98519",
           "bytes": 66220,
           "source_status": "RUNTIME_ACTIVE",
@@ -86,9 +86,29 @@
         "prop_torii": {
           "id": "prop_torii",
           "category": "props",
-          "path": "assets/img/stages/night-town/props/night-town__torii.webp",
+          "path": "assets/img/stages/night-town/scenery/objects/night-town__torii.webp",
           "sha256": "1aa6ac94059c85aaeee685dbac2761868cfd09143e25704fd279e7ce72c5aedd",
           "bytes": 47486,
+          "source_status": "RUNTIME_ACTIVE",
+          "runtime_status": "APPROVED_RUNTIME",
+          "status": "APPROVED"
+        },
+        "house_machiya_small": {
+          "id": "house_machiya_small",
+          "category": "buildings",
+          "path": "assets/img/stages/night-town/scenery/houses/night-town__house-machiya-small.webp",
+          "sha256": "645dd1835e3c349297747f632aaaf06a807fd25de34aa6c57ff37947a220eb17",
+          "bytes": 36536,
+          "source_status": "RUNTIME_ACTIVE",
+          "runtime_status": "APPROVED_RUNTIME",
+          "status": "APPROVED"
+        },
+        "house_machiya_tall": {
+          "id": "house_machiya_tall",
+          "category": "buildings",
+          "path": "assets/img/stages/night-town/scenery/houses/night-town__house-machiya-tall.webp",
+          "sha256": "9903d386f8bbd9788bbcff80cd7ff7a97b7b2a059a2c170c9b1f4d444f953d8b",
+          "bytes": 48786,
           "source_status": "RUNTIME_ACTIVE",
           "runtime_status": "APPROVED_RUNTIME",
           "status": "APPROVED"
@@ -110,7 +130,7 @@
           {
             "id": "g_stone_01",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-01.webp",
             "sha256": "2baa4406b6331754d99938a0896e2fbe230a222bb05896ee658589f5cc980c7e",
             "bytes": 511976,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -121,7 +141,7 @@
           {
             "id": "g_stone_02",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-02.webp",
             "sha256": "e9df01a0974d5b96f1dbe7f827ac540e371b27e0655941c0c6491e6440912557",
             "bytes": 492192,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -132,7 +152,7 @@
           {
             "id": "g_stone_03",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-03.webp",
             "sha256": "0b587a3d25a405f31d62ccf9c438d6c02717795224fa4a55e75631ad1873aad6",
             "bytes": 529378,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -143,7 +163,7 @@
           {
             "id": "g_stone_04",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-04.webp",
             "sha256": "3ae81461a455831dcb123baa46891952a1265c07f5be1a8a8fb78e7361eee37b",
             "bytes": 490756,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -156,7 +176,7 @@
           {
             "id": "g_wood_01",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-01.webp",
             "sha256": "05b9ff8a48fd4b747338a69a5fba5900406457d034ef269d6b2857b380535929",
             "bytes": 464156,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -167,7 +187,7 @@
           {
             "id": "g_wood_02",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-02.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-02.webp",
             "sha256": "1153d849555f5e73b85f03e37d9acdf33d53e44a5e6ae9ec301846ea7c56978b",
             "bytes": 477160,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -178,7 +198,7 @@
           {
             "id": "g_wood_03",
             "category": "ground",
-            "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-03.webp",
+            "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-03.webp",
             "sha256": "b79e3d29141af77f71cbf9695bdba5bc63291bdb68168146da0cd5e71ed34948",
             "bytes": 482280,
             "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -192,7 +212,7 @@
             {
               "id": "t_stone_wood_v01",
               "category": "ground",
-              "path": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
+              "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp",
               "sha256": "e615a98837b3da05824231529ba9198038bdbcc54dd11bcd4275bf1ecaf2c041",
               "bytes": 572832,
               "source_status": "USER_SELECTED_LIGHTWEIGHT",
@@ -210,16 +230,16 @@
           "id": "building_port_warehouse",
           "name": "港口風化大倉庫",
           "category": "buildings",
-          "path": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
-          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-warehouse.webp",
-          "source_raw_sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
-          "sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
-          "bytes": 196186,
+          "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-warehouse.webp",
+          "source_raw": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_port_warehouse_01.webp",
+          "source_raw_sha256": "9b07254f9c1a3099ae1dafce33a6266a38168fe092dc3b13e8df9f2e3e381318",
+          "sha256": "9b07254f9c1a3099ae1dafce33a6266a38168fe092dc3b13e8df9f2e3e381318",
+          "bytes": 75142,
           "width": 768,
-          "height": 607,
+          "height": 549,
           "footAnchor": {
             "x": 384,
-            "y": 607
+            "y": 549
           },
           "displaySize": {
             "width": 490,
@@ -227,27 +247,22 @@
           },
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
-          "status": "APPROVED_RUNTIME",
-          "supersedes": {
-            "path": "assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp",
-            "sha256": "62c0613796dda9bbbd3f57ede80c312ca983f8d9526f5401adaca19ee1a1c02a",
-            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_warehouse.webp"
-          }
+          "status": "APPROVED_RUNTIME"
         },
         {
           "id": "building_fish_workshop",
           "name": "港町海產魚行魚舖",
           "category": "buildings",
-          "path": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
-          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-fish-workshop.webp",
-          "source_raw_sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
-          "sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
-          "bytes": 225922,
+          "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-fish-workshop.webp",
+          "source_raw": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_fish_workshop_01.webp",
+          "source_raw_sha256": "092378249c3a79ac41ea845a3ac7ef57aa7b8cbc55faa0fcfebbf5d5cff58da0",
+          "sha256": "092378249c3a79ac41ea845a3ac7ef57aa7b8cbc55faa0fcfebbf5d5cff58da0",
+          "bytes": 77980,
           "width": 768,
-          "height": 636,
+          "height": 531,
           "footAnchor": {
             "x": 384,
-            "y": 636
+            "y": 531
           },
           "displaySize": {
             "width": 456,
@@ -255,27 +270,22 @@
           },
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
-          "status": "APPROVED_RUNTIME",
-          "supersedes": {
-            "path": "assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp",
-            "sha256": "930a02b22c4534f985f2cee38e550824007885d7687d36d0d506565e11d33ae7",
-            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_fish_workshop.webp"
-          }
+          "status": "APPROVED_RUNTIME"
         },
         {
           "id": "building_port_tavern",
           "name": "港町海潮酒肆",
           "category": "buildings",
-          "path": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
-          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-tavern.webp",
-          "source_raw_sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
-          "sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
-          "bytes": 226992,
-          "width": 705,
-          "height": 768,
+          "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-tavern.webp",
+          "source_raw": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_port_tavern_01.webp",
+          "source_raw_sha256": "06c41c19a928159a6c6a3c3221f84e60ec011cdb5f56c0a20a2a84b65a4c54ed",
+          "sha256": "06c41c19a928159a6c6a3c3221f84e60ec011cdb5f56c0a20a2a84b65a4c54ed",
+          "bytes": 105616,
+          "width": 768,
+          "height": 723,
           "footAnchor": {
-            "x": 352,
-            "y": 768
+            "x": 384,
+            "y": 723
           },
           "displaySize": {
             "width": 411,
@@ -283,27 +293,22 @@
           },
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
-          "status": "APPROVED_RUNTIME",
-          "supersedes": {
-            "path": "assets/img/rain-port/s2-production/buildings/building_port_tavern.webp",
-            "sha256": "ffff6257a39e91cdfb699c12bb95b929e3b5790e42606d239eae51924a6254ad",
-            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_tavern.webp"
-          }
+          "status": "APPROVED_RUNTIME"
         },
         {
           "id": "building_wharf_shop",
           "name": "碼頭乾貨雜糧商屋",
           "category": "buildings",
-          "path": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
-          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-wharf-shop.webp",
-          "source_raw_sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
-          "sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
-          "bytes": 210900,
+          "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-wharf-shop.webp",
+          "source_raw": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_wharf_shop_01.webp",
+          "source_raw_sha256": "c6916ed05ad244d0347383649db2771ac623c7384591eadb1278c8d10a19fe54",
+          "sha256": "c6916ed05ad244d0347383649db2771ac623c7384591eadb1278c8d10a19fe54",
+          "bytes": 87102,
           "width": 768,
-          "height": 576,
+          "height": 629,
           "footAnchor": {
             "x": 384,
-            "y": 576
+            "y": 629
           },
           "displaySize": {
             "width": 435,
@@ -311,27 +316,22 @@
           },
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
-          "status": "APPROVED_RUNTIME",
-          "supersedes": {
-            "path": "assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp",
-            "sha256": "eb226e478044fdcc7f1c4e9581673cd6fe50c5ac1c5b539b17d4c4ff54fd20d0",
-            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_wharf_shop.webp"
-          }
+          "status": "APPROVED_RUNTIME"
         },
         {
           "id": "building_port_teahouse",
           "name": "港町泊船番所茶屋",
           "category": "buildings",
-          "path": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
-          "source_raw": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-teahouse.webp",
-          "source_raw_sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
-          "sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
-          "bytes": 206060,
+          "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-teahouse.webp",
+          "source_raw": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_port_teahouse_01.webp",
+          "source_raw_sha256": "8d9dbf7d0ff4bb3a2b3acda054f5a563c1bf5854d70393dd8eca94e92a88f350",
+          "sha256": "8d9dbf7d0ff4bb3a2b3acda054f5a563c1bf5854d70393dd8eca94e92a88f350",
+          "bytes": 76584,
           "width": 768,
-          "height": 701,
+          "height": 537,
           "footAnchor": {
             "x": 384,
-            "y": 701
+            "y": 537
           },
           "displaySize": {
             "width": 430,
@@ -339,12 +339,7 @@
           },
           "source_status": "ART_CANDIDATE",
           "runtime_status": "USER_SELECTED_RUNTIME",
-          "status": "APPROVED_RUNTIME",
-          "supersedes": {
-            "path": "assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp",
-            "sha256": "e49b4306fa73c59fbf9501e84dab37335446848f448d7663496187995e28c755",
-            "archive": ".cleanup-archive/images/assets/img/rain-port/s2-production/buildings/building_port_teahouse.webp"
-          }
+          "status": "APPROVED_RUNTIME"
         }
       ],
       "props": [
@@ -352,7 +347,7 @@
           "id": "prop_anchor_gear",
           "name": "港口鐵錨與絞盤齒輪",
           "category": "props",
-          "path": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
+          "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-anchor-gear.webp",
           "source_raw": "art/stage2-rain-port/scene/O_prop_anchor_gear_nano_nb21_v1.png",
           "source_raw_sha256": "dba213c5766656c33141b51f9e67b404af6c8860acbc24906f8258b6b3406952",
           "sha256": "08e9c1f476a9842a32cf8c13875ec9e86b830bf5c6d6b4397c0056a3f30f0644",
@@ -376,7 +371,7 @@
           "id": "prop_cargo_crates",
           "name": "碼頭堆疊貨物木箱",
           "category": "props",
-          "path": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
+          "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-cargo-crates.webp",
           "source_raw": "art/stage2-rain-port/scene/O_prop_cargo_crates_nano_nb21_v1.png",
           "source_raw_sha256": "e362bb2b46abeb3d9b032cc217207baa70a0b35f36934a1a9caa664cfd7139dc",
           "sha256": "756a67c6a1cfe2058ccc47e868d45ec363fb3b7138b2c36ce0aa45ae53116974",
@@ -400,7 +395,7 @@
           "id": "prop_mooring_post",
           "name": "港埠繫船木樁",
           "category": "props",
-          "path": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
+          "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-mooring-post.webp",
           "source_raw": "art/stage2-rain-port/scene/O_prop_mooring_post_nano_nb21_v1.png",
           "source_raw_sha256": "a74154bed0c848d7fdab5b3c2786b98e74737e64a0c8ea013df181868ff39eae",
           "sha256": "086ef5b1a93e463046993141e24c6b966fd7335c841565300b6b7c5b77f96d53",
@@ -424,7 +419,7 @@
           "id": "prop_port_boat",
           "name": "港口繫泊木舟",
           "category": "props",
-          "path": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
+          "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-boat.webp",
           "source_raw": "art/stage2-rain-port/scene/O_prop_port_boat_nano_nb21_v1.png",
           "source_raw_sha256": "2141d9608493c7dc6701361d3455f308b7bcc4e125a7ef220923571d4afd816f",
           "sha256": "9796f43b2eacb6a0ebbc434aa792fc4199a72e6f20ee980ea3f6ddfb32ef996b",
@@ -448,7 +443,7 @@
           "id": "prop_port_lighthouse",
           "name": "港口常夜石燈台",
           "category": "props",
-          "path": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
+          "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-lighthouse.webp",
           "source_raw": "art/stage2-rain-port/scene/O_prop_port_lighthouse_nano_nb21_v1.png",
           "source_raw_sha256": "888514f3431b9ce2652c1e8f9badce8a7bc4a1f6f12cf198cd7ec2c26c4846ca",
           "sha256": "43f976b353456a7801425474b7bf76a50a79d9ff02250f0ff633c3fba7a7b151",
@@ -474,7 +469,7 @@
           "id": "surface_sea_canonical",
           "name": "港口深水海面無縫地表",
           "category": "environment",
-          "path": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__surface-sea-canonical.webp",
           "source_raw": "art/stage2-rain-port/scene/G_port_sea_surface_nano_nb21_v1.png",
           "sha256": "0bd211fd1ffecce020fc2683f452faae358d2dbf5fb3ba67b33caef2134cba98",
           "bytes": 107660,
@@ -489,7 +484,7 @@
           "id": "cliff_north_rock",
           "name": "北側礁石海蝕斷崖",
           "category": "environment",
-          "path": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
+          "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__cliff-north-rock.webp",
           "source_raw": "art/stage2-rain-port/scene/O_port_north_cliff_nano_nb21_v1.png",
           "sha256": "22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff",
           "bytes": 86146,
@@ -528,7 +523,7 @@
     "tide": {
       "id": "tide",
       "name": "潮汐浪帶",
-      "path": "assets/img/vfx/boss-water-r8/tide_v03.webp",
+      "path": "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp",
       "sha256": "db54ef1e0896d7a60cbec43239ac7ef910dc2d1f11c7dbd4200d5742489a899b",
       "bytes": 713252,
       "width": 1254,
@@ -549,7 +544,7 @@
     "tidalFan": {
       "id": "tidalFan",
       "name": "潮汐扇面",
-      "path": "assets/img/vfx/boss-water-r8/tidalFan_v01.webp",
+      "path": "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp",
       "sha256": "05f063ac4ff595de1f5f1b50cebaa8614f23cd522145161fb5087175820819c0",
       "bytes": 1371806,
       "width": 1254,
@@ -570,7 +565,7 @@
     "rainVortex": {
       "id": "rainVortex",
       "name": "雨夜渦流",
-      "path": "assets/img/vfx/boss-water-r8/rainVortex_v01.webp",
+      "path": "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__rain-vortex.webp",
       "sha256": "f3c65902f3f8f1e3e73345262d8e5ba9ce45d9900d9b501b8756a0416f294981",
       "bytes": 1476550,
       "width": 1254,
@@ -848,7 +843,7 @@
       "actions": {
         "idle_atlas": {
           "id": "player_idle_atlas",
-          "path": "assets/img/player-actions/idle.webp",
+          "path": "assets/img/player/idle.webp",
           "bytes": 316326,
           "sha256": "d7973a9fba7a45ac4fe366565069ec0ab03ead9fb5fafee93c6b576f25feb665",
           "frames": 8,
@@ -861,7 +856,7 @@
         },
         "walk_atlas": {
           "id": "player_walk_atlas",
-          "path": "assets/img/player-actions/walk.webp",
+          "path": "assets/img/player/walk.webp",
           "bytes": 384180,
           "sha256": "2e0308cefd9315aeffe835d53695cb2d07202942bfc8e431acc38c52f5e3b854",
           "frames": 8,
@@ -874,7 +869,7 @@
         },
         "run_atlas": {
           "id": "player_run_atlas",
-          "path": "assets/img/player-actions/run.webp",
+          "path": "assets/img/player/run.webp",
           "bytes": 466386,
           "sha256": "06d4372826a95f064dac64b65a357e4c5ff18c1a46c39aad7f2ba2c562056c33",
           "frames": 10,
@@ -887,7 +882,7 @@
         },
         "attack_atlas": {
           "id": "player_attack_atlas",
-          "path": "assets/img/player-actions/attack.webp",
+          "path": "assets/img/player/attack.webp",
           "bytes": 440860,
           "sha256": "719eef9202432ce08723d0734b0b7c70e05bd1a95c2cc40db377bdd024472eef",
           "frames": 8,
@@ -907,7 +902,7 @@
         },
         "idle_v2": {
           "id": "player_idle_v2",
-          "path": "assets/img/player_idle_v2.webp",
+          "path": "assets/img/player/player__idle-legacy.webp",
           "bytes": 122904,
           "sha256": "9d48b4b0325c6692cf85ca579e23220d365a3101042a152647a4f1c479147b05",
           "status": "APPROVED"
@@ -956,7 +951,7 @@
         },
         "win_v1": {
           "id": "player_win_v1",
-          "path": "assets/img/player_win_v1.webp",
+          "path": "assets/img/player/player__win-legacy.webp",
           "bytes": 204736,
           "sha256": "61b3e33373004750fcbe1a2d0b1049ea5e4eb967be3f2b996fbc157a8432cca9",
           "status": "APPROVED"
@@ -1115,42 +1110,42 @@
     "illustrated": {
       "button_primary": {
         "id": "button_primary",
-        "path": "assets/img/ui/illustrated/button_primary.webp",
+        "path": "assets/img/ui/button_primary.webp",
         "bytes": 6952,
         "sha256": "d793eb710115d0d0ef742ea71e50c8c734a8bf66684ff700fc75cf97481aed91",
         "status": "APPROVED"
       },
       "button_secondary": {
         "id": "button_secondary",
-        "path": "assets/img/ui/illustrated/button_secondary.webp",
+        "path": "assets/img/ui/button_secondary.webp",
         "bytes": 8506,
         "sha256": "0e5c4d8a8f651f7b5235c44fe691153a3cc0f673752481f8180b8770202a97d3",
         "status": "APPROVED"
       },
       "button_danger": {
         "id": "button_danger",
-        "path": "assets/img/ui/illustrated/button_danger.webp",
+        "path": "assets/img/ui/button_danger.webp",
         "bytes": 7780,
         "sha256": "f718a91dbcbbc11b05d3d7aef5661825848fca88e3d1a3bbc1d89f72c08d26d1",
         "status": "APPROVED"
       },
       "pause_panel": {
         "id": "pause_panel",
-        "path": "assets/img/ui/illustrated/pause_panel.webp",
+        "path": "assets/img/ui/pause_panel.webp",
         "bytes": 30140,
         "sha256": "da0da663e132ae89ec4cde3a3d6726b11ab1cb4981115e2899bef9ce56848e4b",
         "status": "APPROVED"
       },
       "result_panel": {
         "id": "result_panel",
-        "path": "assets/img/ui/illustrated/result_panel.webp",
+        "path": "assets/img/ui/result_panel.webp",
         "bytes": 38316,
         "sha256": "48d7e7c46010a6f38d38b086a87c6e26d0f4092e42faa8ee34295123885cdb60",
         "status": "APPROVED"
       },
       "title_tag": {
         "id": "title_tag",
-        "path": "assets/img/ui/illustrated/title_tag.webp",
+        "path": "assets/img/ui/title_tag.webp",
         "bytes": 8298,
         "sha256": "cc5b01601f3d9ec7a36b6730f9298cc7edfc7076c5848dc4306648561c3db0f6",
         "status": "APPROVED"

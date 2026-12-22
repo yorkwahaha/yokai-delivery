@@ -31,7 +31,7 @@ before(async () => {
   originalManifests = {};
   croppedManifests = {};
   for (const [id] of BOSSES) {
-    originalManifests[id] = read(path.join(dev, "img/enemies", id, "motion-manifest.json"));
+    originalManifests[id] = read(path.join(ROOT, "assets/img/stages/rain-port/bosses", id, "motion-manifest.json"));
     croppedManifests[id] = read(path.join(dev, "img/enemies", id, "cropped/motion-cropped-manifest.json"));
   }
   readCrop = (boss, file) => fs.readFileSync(path.join(dev, "img/enemies", boss, "cropped", file));
@@ -83,10 +83,10 @@ test("all 102 crops match their candidate SHA and originals are untouched (excep
   for (const e of entries) {
     assert.equal(crypto.createHash("sha256").update(readCrop(e.boss, e.file)).digest("hex"), e.candidate.sha256, `cropped ${e.file}`);
     if (e.boss === "tide-crab" && wideFiles.has(e.file)) {
-      assert.equal(sha(path.join(ROOT, e.sourcePath)), wideManifestSha.get(e.file), `slice19 wide original ${e.file}`);
+      assert.equal(sha(path.join(ROOT, e.sourcePath.replace("art/dev-runtime/img/enemies/", "assets/img/stages/rain-port/bosses/"))), wideManifestSha.get(e.file), `slice19 wide original ${e.file}`);
       assert.notEqual(wideManifestSha.get(e.file), e.original.sha256, `slice19 wide original differs from A15 ${e.file}`);
     } else {
-      assert.equal(sha(path.join(ROOT, e.sourcePath)), e.original.sha256, `original untouched ${e.file}`);
+      assert.equal(sha(path.join(ROOT, e.sourcePath.replace("art/dev-runtime/img/enemies/", "assets/img/stages/rain-port/bosses/"))), e.original.sha256, `original untouched ${e.file}`);
     }
     const f = croppedManifests[e.boss].frames.find(x => x.file === e.file);
     assert.equal(f.candidate.sha256, e.candidate.sha256, e.file);
@@ -100,7 +100,7 @@ test("geometry: cropped box preserves original logical anchor/scale for every fr
   // and of the fixture generator, including the eight widened tide-crab frames.
   const publicFeet = {};
   for (const [id] of BOSSES) {
-    const source = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/img/enemies", id, "motion-manifest.json"), "utf8"));
+    const source = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/img/stages/rain-port/bosses", id, "motion-manifest.json"), "utf8"));
     for (const clip of Object.values(source.clips)) {
       for (const frame of clip.frames ?? Object.values(clip.phases).flat()) publicFeet[frame.file] = frame.bottom_y;
     }

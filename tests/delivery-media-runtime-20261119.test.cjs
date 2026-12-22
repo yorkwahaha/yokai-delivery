@@ -13,7 +13,7 @@ test('DELIVERY-MEDIA 前四關各 20 張重繪正式字圖，索引、SHA256 與
   const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT,file))).digest('hex');
   for(const stage of lex.stages.slice(0,4)){
     for(const [kind,ext] of [['img','webp'],['audio','mp3']]){
-      const folder=`assets/${kind}/delivery/${stage.id}/`;
+      const folder=`assets/${kind}/${kind === 'img' ? 'vocabulary-icons' : 'delivery'}/${stage.id}/`;
       const media=JSON.parse(fs.readFileSync(path.join(ROOT,folder,'manifest.json'),'utf8'));
       assert.equal(media.count,20);
       assert.equal(media.items.length,20);
@@ -55,7 +55,7 @@ test('DELIVERY-MEDIA 公開版竹影迷宮由正式載入器播放成對圖音',
   assert.equal(media.isTrial('audio',stage),true);
   for(const [i,word] of content.getStageWords(stage).entries()){
     const num=String(i+1).padStart(2,'0');
-    const img=`assets/img/delivery/${stage}/${num}.webp`;
+    const img=`assets/img/vocabulary-icons/${stage}/${num}.webp`;
     assert.equal(art.pathFor(word),img);
     assert.equal(art.imageFor(word),null);
     const request=requests.at(-1);
@@ -72,7 +72,7 @@ test('DELIVERY-MEDIA 公開版竹影迷宮由正式載入器播放成對圖音',
   ]){
     sandbox.location=location;
     const garlic=content.getStageWords(stage)[3];
-    assert.equal(art.pathFor(garlic),`assets/img/delivery/${stage}/04.webp`);
+    assert.equal(art.pathFor(garlic),`assets/img/vocabulary-icons/${stage}/04.webp`);
     assert.equal(fish.pathFor(garlic.jp),`assets/audio/delivery/${stage}/04.mp3`);
   }
   sandbox.location={hostname:'127.0.0.1',search:'?dev=1&stageLab=1&fishVoice=google'};

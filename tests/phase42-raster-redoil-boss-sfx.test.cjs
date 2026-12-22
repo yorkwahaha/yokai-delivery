@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 
 test('Phase42 retains the original raster set and loads approved menu and card images',()=>{
- const root=path.join(__dirname,'../assets/img/ui/phase42');
+ const root=path.join(__dirname,'../assets/img/other');
  for(const file of ['pause_board','exit_board','button_normal','button_danger','title_plaque','detail_board']){
    const p=path.join(root,file+'.webp'),bytes=fs.readFileSync(p);
    assert.equal(bytes.subarray(0,4).toString('latin1'),'RIFF');
@@ -19,14 +19,14 @@ test('Phase42 retains the original raster set and loads approved menu and card i
  assert.match(ui,/pause_board/);
  assert.match(ui,/exit_board/);
  assert.match(ui,/title_plaque/);
- assert.match(ui,/phase42\/"\+key/);
- const pause='assets/img/ui/menu/pause__approved.webp';
- const exit='assets/img/ui/menu/exit__blank.png';
+ assert.match(ui,/other\/"\+key/);
+ const pause='assets/img/other/pause__approved.webp';
+ const exit='assets/img/other/exit__blank.png';
  assert.ok(ui.includes(pause) && ui.includes(exit));
  assert.equal(fs.readFileSync(pause).toString('ascii',8,12),'WEBP');
  assert.equal(fs.readFileSync(exit).toString('ascii',1,4),'PNG');
  const cards=fs.readFileSync('js/ui-upgrade-trial.js','utf8');
- const detail='assets/img/ui/upgrade/approved_details_blank.webp';
+ const detail='assets/img/stage-ui/approved_details_blank.webp';
  assert.ok(cards.includes(detail));
  assert.equal(fs.readFileSync(detail).toString('ascii',8,12),'WEBP');
 });

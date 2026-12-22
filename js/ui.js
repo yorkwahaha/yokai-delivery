@@ -270,7 +270,7 @@ window.UI = (() => {
       img.decoding = "async";
       img.onload = () => { resultTrialArt[key] = img; };
       img.onerror = () => { /* retain the previous results board */ };
-      img.src = `assets/img/ui/menu/result__${key}.webp?v=20261109-result-panel-trial-r1`;
+      img.src = `assets/img/other/result__${key}.webp?v=20261109-result-panel-trial-r1`;
     }
   }
   const hasResultTrialArt = () =>
@@ -282,7 +282,7 @@ window.UI = (() => {
   const omamoriB12Gate = window.DEV_MODE?.omamoriB12?.(window.location) === true;
   const charmCardSrc = id => omamoriB12Gate
     ? `art/dev-runtime/img/ui/charm-passive/b12/omamori_${id}.webp?v=20261214-b12`
-    : `assets/img/ui/charm-passive/b11/omamori_${id}.webp?v=20261101-b10`;
+    : `assets/img/passive-icons/omamori_${id}.webp?v=20261101-b10`;
 
   const CHARM_PRESENTATION = Object.freeze({
     power:{glyph:'力',color:'#dc6246'},step:{glyph:'速',color:'#52c798'},
@@ -302,7 +302,7 @@ window.UI = (() => {
   if(typeof window.Image==="function"){
     const img=new window.Image();img.decoding="async";
     img.onload=()=>{b14SurgeBrush=img;};
-    img.src="assets/img/ui/b14/surge_brush.webp?v=20261103-surge-brush-r2";
+    img.src="assets/img/stage-ui/surge_brush.webp?v=20261103-surge-brush-r2";
   }
   const b12Art = Object.create(null);
   // Phase42 UI components are new transparent RGBA raster assets built from
@@ -316,17 +316,17 @@ window.UI = (() => {
     for(const key of ["button_normal","button_danger","pause_board","exit_board","title_plaque"]){
       const img=new window.Image();img.decoding="async";
       img.onload=()=>{phase42MenuArt[key]=img;};
-      img.src="assets/img/ui/phase42/"+key+".webp?v=20261109-ui-restyle-r3";
+      img.src="assets/img/other/"+key+".webp?v=20261109-ui-restyle-r3";
     }
     for(const [key,src] of Object.entries({
-      exitBlank:"assets/img/ui/menu/exit__blank.webp?v=20261127-f10",
-      pauseApproved:"assets/img/ui/menu/pause__approved.webp?v=20261109-five-slot",
-      shrineButtonNormal:"assets/img/ui/menu/approved__button_normal.webp?v=20261109",
-      shrineButtonDanger:"assets/img/ui/menu/result__button.webp?v=20261109"
+      exitBlank:"assets/img/other/exit__blank.webp?v=20261127-f10",
+      pauseApproved:"assets/img/other/pause__approved.webp?v=20261109-five-slot",
+      shrineButtonNormal:"assets/img/other/approved__button_normal.webp?v=20261109",
+      shrineButtonDanger:"assets/img/other/result__button.webp?v=20261109"
     })){
       const img=new window.Image();img.decoding="async";
       img.onload=()=>{approvedSystemArt[key]=img;};
-      if(key==='exitBlank') img.onerror=()=>{img.onerror=null;img.src='assets/img/ui/menu/exit__blank.png?v=20261109-exit-dynamic-r2';};
+      if(key==='exitBlank') img.onerror=()=>{img.onerror=null;img.src='assets/img/other/exit__blank.png?v=20261109-exit-dynamic-r2';};
       img.src=src;
     }
   }
@@ -335,7 +335,7 @@ window.UI = (() => {
       "camera_medallion","view_flat_medallion"]){
       const img=new window.Image();img.decoding="async";
       img.onload=()=>{b12Art[name]=img;};
-      img.src="assets/img/ui/b12/"+name+".webp?v=20261101-b12";
+      img.src="assets/img/other/"+name+".webp?v=20261101-b12";
     }
   }
 
@@ -343,14 +343,14 @@ window.UI = (() => {
   if(typeof window.Image === "function" && releasedUiArt){
     const img=new window.Image();img.decoding="async";
     img.onload=()=>{paintedBossSealBreak=img;};
-    img.src="assets/img/vfx/boss-night-town/seal_break_painted.webp?v=20261101-b8";
+    img.src="assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__seal-break-painted.webp?v=20261101-b8";
   }
 
   if(typeof window.Image==="function"){
     const img=new window.Image();
     img.decoding="async";img.fetchPriority="low";
     img.onload=()=>{illustratedArt.dashAction=img;};
-    img.src="assets/img/ui/dash_medallion_b7.webp?v=20261031-b7";
+    img.src="assets/img/passive-icons/dash_medallion_b7.webp?v=20261031-b7";
   }
 
   if (typeof window.Image === "function") {
@@ -364,7 +364,7 @@ window.UI = (() => {
       image.fetchPriority = "low";
       image.onload = () => { illustratedArt[name] = image; };
       image.onerror = () => { /* 無素材時維持程式備援 */ };
-      image.src = `assets/img/ui/illustrated/${file}.webp?v=20261009-final-art1`;
+      image.src = `assets/img/ui/${file}.webp?v=20261009-final-art1`;
     }
     // 2026-10-23 御守與被動技能專用素材
     for (const id of ["power", "step", "gather", "cadence", "reach", "guard"]) {
@@ -376,7 +376,7 @@ window.UI = (() => {
     for (const id of ["shield", "dmg", "rate", "crit", "spd", "dash", "oil_max", "mag", "oil_heal"]) {
       const img = new window.Image();
       img.onload = () => { illustratedPassives[id] = img; };
-      img.src = `assets/img/ui/b13/passive_${id}.webp?v=20261101-b9`;
+      img.src = `assets/img/passive-icons/passive_${id}.webp?v=20261101-b9`;
       compendiumItemPaths[id] = img.src;
     }
   }
@@ -393,7 +393,7 @@ window.UI = (() => {
       image.decoding = "async";
       image.onload = () => { formalUpgradeArt[key] = image; };
       image.onerror = () => { /* preserve currently working gameplay UI */ };
-      image.src = `assets/img/ui/upgrade/${key}.webp?v=20261028-onepiece-board3`;
+      image.src = `assets/img/stage-ui/${key}.webp?v=20261028-onepiece-board3`;
     }
   }
   // B11: separate illustrated BLANK gameplay layers, all game data is dynamic.
@@ -407,7 +407,7 @@ window.UI = (() => {
         else charmScreenArt[key]=img;
       };
       const file=key==="hud"?"hud_wisps":key;
-      img.src=key.startsWith("card_")?charmCardSrc(key.slice(5)):'assets/img/ui/charm-passive/b11/'+file+'.webp?v=20261101-b11';
+      img.src=key.startsWith("card_")?charmCardSrc(key.slice(5)):'assets/img/passive-icons/'+file+'.webp?v=20261101-b11';
     }
   }
   const formalSkillIllustrations = Object.create(null);

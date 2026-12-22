@@ -117,15 +117,15 @@ test('本機首領繪出核准待機圖，未重畫者保留獨立攻擊圖，�
       if(!trialBoss.height)continue;
       tested.add(trialBoss.id);
       const approved = ['tide-crab','shipwreck-princess','bamboo-boar','ink-bamboo-witch'].includes(trialBoss.id);
-      const idleMeta=JSON.parse(fs.readFileSync('assets/img/enemies/boss-roster-trial-manifest.json')).assets.find(row=>row.path===`assets/img/enemies/${trialBoss.id}/${trialBoss.id}__sprite__idle.webp`);
+      const idleMeta=JSON.parse(fs.readFileSync('assets/img/enemies/boss-roster-trial-manifest.json')).assets.find(row=>row.path===`assets/img/stages/${stage}/bosses/${trialBoss.id}/${trialBoss.id}__sprite__idle.webp`);
       for(const pose of approved ? ['idle'] : ['idle','attack']){
-        const url=`assets/img/enemies/${trialBoss.id}/${trialBoss.id}__sprite__${pose}.webp`;
+        const url=`assets/img/stages/${stage}/bosses/${trialBoss.id}/${trialBoss.id}__sprite__${pose}.webp`;
         const image=requests.find(i=>i.src===url);
         assert.ok(image,url);
         assert.equal(fs.readFileSync(url).subarray(8,12).toString(),'WEBP');
         [image.naturalWidth,image.naturalHeight]=approved ? idleMeta.size : [640,512];
       }
-      if(approved) assert.ok(!requests.some(i=>i.src===`assets/img/enemies/${trialBoss.id}/${trialBoss.id}__sprite__attack.webp`));
+      if(approved) assert.ok(!requests.some(i=>i.src===`assets/img/stages/${stage}/bosses/${trialBoss.id}/${trialBoss.id}__sprite__attack.webp`));
       const enemy={type:'boss',x:0,y:0,umibozu:stage==='rain-port',shield:true,trialBoss};
       env.RENDERER.drawMonster(enemy,{x:1},0);
       assert.match(drawn.at(-1)[0].src,/__sprite__idle\.webp$/);
@@ -150,7 +150,7 @@ test('正式雨港進關讀四種專屬敵圖，跑者與攻擊畫格實際繪�
   for (const [type, id] of Object.entries(portMobs)) {
     const frames = ['idle', 'attack', ...(type === 'runner' ? ['run__f01', 'run__f02'] : [])];
     for (const pose of frames) {
-      const rel = `assets/img/enemies/${id}/${id}__sprite__${pose}.webp`;
+      const rel = `assets/img/stages/rain-port/enemies/${id}/${id}__sprite__${pose}.webp`;
       const img = requests.find(i => i.src?.split('?')[0] === rel);
       assert.ok(img, rel);
       const art = manifest.slots[type].sprites.find(item => item.pose === pose);

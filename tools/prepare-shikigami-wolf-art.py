@@ -49,7 +49,7 @@ def main(source_index):
             media['pivot_px'] = pivot
         items.append(media)
 
-    wolf_dir = 'characters/shikigami'
+    wolf_dir = 'vfx/shikigami'
     black = 'wolf-black-run'
     atlas = open_sheet(black)
     art = [cutout(cell) for row in cells(atlas, 2, 3) for cell in row]
@@ -73,7 +73,7 @@ def main(source_index):
         image.thumbnail((224, 224), FILTER)
         write(image, 'vfx/skills/shikigami', f'shikigami__{role}.webp', 'wolf-fx')
     manifest = {'status': STATUS, 'sources': sources, 'items': items, 'count': len(items)}
-    (ROOT / 'assets/img/skills/shikigami/manifest.json').write_text(
+    (ROOT / 'assets/img/cards/shikigami/manifest.json').write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
     print(f'Shikigami: {len(items)} WebPs / {sum(row["bytes"] for row in items):,} bytes')
 

@@ -10,6 +10,15 @@
     interval:.40, speed:760, inner:42, depth:28,
     angles:[45,60,90,120,150], reaches:[400,440,475,510,550]
   };
+  // M6-10B DEV personalization candidate (options.sakuraPersonal): compact
+  // cadence — shorter tells and recoveries only. windup/interval stay on
+  // the base values because the motion pass normalizes on those absolute
+  // timings; damage, ranges, reaches and speeds are inherited unchanged.
+  const PERSONAL_SWEEP = {recovery: 1.0};
+  const PERSONAL_COMBO = {warning: .95, extended: 1.18, recovery: 1.35};
+  const tuning = options => options?.sakuraPersonal
+    ? {sweep: {...sweep, ...PERSONAL_SWEEP}, combo: {...combo, ...PERSONAL_COMBO}}
+    : {sweep, combo};
   const eps = 1e-9;
   const supports = e => e?.type === "boss" && e.stageId === "sakura-pass" &&
     e.officialWaveBoss === true && e.bossIndex === 3 && e.final === true &&
@@ -44,18 +53,19 @@
     const turn = e.tenguTurn || 0;
     const kind = forced ? options.tenguMove : order[turn % order.length];
     const basic = kind === "tenguSweep";
+    const tuned = tuning(options);
     const h = {x:e.x,y:e.y+(options.bossVisualFootOffsetY || 0),kind,sakura:true,tengu:true,
       count:basic ? 1 : e.hp <= e.max*.5 ? 5 : 3,t:0};
-    if (distance(h,p) > (basic ? sweep : combo).range || !clearStrike(h,p,options)) return false;
+    if (distance(h,p) > (basic ? tuned.sweep : tuned.combo).range || !clearStrike(h,p,options)) return false;
     if (!forced) e.tenguTurn = turn+1;
     const angle = aim(h,p);
     if (basic) {
-      Object.assign(h,{phase:"windup",duration:sweep.windup,reach:sweep.r,
-        shapes:[{type:"sector",x:h.x,y:h.y,r:sweep.r,half:sweep.half,angle}]});
+      Object.assign(h,{phase:"windup",duration:tuned.sweep.windup,reach:tuned.sweep.r,
+        shapes:[{type:"sector",x:h.x,y:h.y,r:tuned.sweep.r,half:tuned.sweep.half,angle}]});
     } else {
       // The tell marks the cast, and either the close pocket or terrain cover
       // has to be reachable before the first live-aimed blade leaves the fan.
-      const safe = root.BOSS_AI.walkingExit(p,options,combo.warning,combo.extended,[
+      const safe = root.BOSS_AI.walkingExit(p,options,tuned.combo.warning,tuned.combo.extended,[
         q => distance(h,q) <= combo.inner-8 || !clearStrike(h,q,options,2)
       ]);
       if (!safe) {
@@ -98,8 +108,8 @@
   }
 
   function launch(e,h,p,options) {
-    const beat=h.nextBeat++, angle=aim(h,p), reach=combo.reaches[beat];
-    const degrees=combo.angles[beat], half=degrees*Math.PI/360;
+    const beat=h.nextBeat++, angle=aim(h,p), reach=tuning(options).combo.reaches[beat];
+    const degrees=tuning(options).combo.angles[beat], half=degrees*Math.PI/360;
     const n=Math.ceil(degrees/5), width=2*half/n;
     const sections=Array.from({length:n},(_,i)=>{
       const start=angle-half+i*width;
@@ -163,7 +173,7 @@
   }
 
   function moveBlades(h,a,b,dt,options,result) {
-    const delta=combo.speed*dt;
+    const delta=tuning(options).combo.speed*dt;
     let first=result.hit ? 0 : Infinity;
     for (const shot of h.shots) {
       if (!shot.hit) {
@@ -193,7 +203,7 @@
     const from=options.tenguPlayerFrom || p;
     const point = t => ({x:from.x+(p.x-from.x)*t/dt,y:from.y+(p.y-from.y)*t/dt});
     let advanced=0;
-    while (h.nextBeat<h.count && h.nextBeat*combo.interval <= h.t+dt+eps) {
+    while (h.nextBeat<h.count && h.nextBeat*tuning(options).combo.interval <= h.t+dt+eps) {
       const next=Math.max(advanced,h.nextBeat*combo.interval-h.t);
       if (next>advanced) moveBlades(h,point(advanced),point(next),next-advanced,options,result);
       launch(e,h,p,options);
@@ -202,7 +212,7 @@
     }
     moveBlades(h,point(advanced),p,Math.max(0,dt-advanced),options,result);
     h.t+=dt;
-    if (h.nextBeat===h.count && !h.shots.length) recover(e,h,combo.recovery);
+    if (h.nextBeat===h.count && !h.shots.length) recover(e,h,tuning(options).combo.recovery);
   }
 
   function step(e,p,dt,options) {
@@ -236,16 +246,16 @@
       launch(e,h,p,options);
       result.impact=true;
     } else if (h.phase === "windup") {
-      Object.assign(h,{phase:"active",t:0,duration:sweep.active});
+      Object.assign(h,{phase:"active",t:0,duration:tuning(options).sweep.active});
       e.slamT=0;
       result.impact=true;
       if (covers(h.shapes[0],p) && clearStrike(h,p,options))
-        result.hit={kind:h.kind,beat:0,damage:sweep.damage};
+        result.hit={kind:h.kind,beat:0,damage:tuning(options).sweep.damage};
     } else if (h.phase === "active") {
-      recover(e,h,sweep.recovery);
+      recover(e,h,tuning(options).sweep.recovery);
     } else {
       clear(e);
-      e.attackCd = .72;
+      e.attackCd = options?.sakuraPersonal ? .60 : .72;
       result.finished = true;
     }
     return result;

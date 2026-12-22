@@ -55,9 +55,9 @@ test('candidate water Boss effects load for stage2 playtest only; stage1 gate re
  // Enter via the real stage loader rather than requesting Boss art manually.
  env.loadStageAssets('rain-port');
  assert.equal(env.isBossHazardArtEnabled(),true);
- const src=images.map(i=>i.src).filter(s=>s?.includes('boss-water-r8/'));
+ const src=images.map(i=>i.src).filter(s=>s?.includes('bosses/ikari-umibozu/vfx/ikari-umibozu__'));
  assert.equal(src.length,3);
- for(const file of ['tide_v03.webp','tidalFan_v01.webp','rainVortex_v01.webp'])
+ for(const file of ['ikari-umibozu__tide.webp','ikari-umibozu__tidal-fan.webp','ikari-umibozu__rain-vortex.webp'])
   assert.ok(src.some(s=>s.includes(file)),file+' not requested');
  env.__ACTIVE_STAGE='night-town';
  assert.equal(env.isBossHazardArtEnabled(),false);

@@ -13,6 +13,15 @@
     princessBlink: {range:308, length:224, r:24, angles:[-.31,0,.31],
       warning:.77, speed:1240, damage:16, recovery:1.65}
   };
+  // M6-10B DEV personalization candidate (options.sakuraPersonal): fast and
+  // dense — shorter warnings/recoveries and a six-lane fan. Damage, length,
+  // radius and speeds are inherited from stats unchanged.
+  const PERSONAL = {
+    princessFan: {warning: .78, recovery: 1.20, angles: [-.70, -.42, -.14, .14, .42, .70]},
+    princessReturn: {warning: .75, recovery: 1.35},
+    princessBlink: {warning: .70, recovery: 1.50}
+  };
+  const stat = (kind, options) => options?.sakuraPersonal ? {...stats[kind], ...PERSONAL[kind]} : stats[kind];
   const returnSpeed = 860, returnDamage = 13;
   const vanishDuration = .24, minLandingGap = 120, maxBlinkTravel = 338, bodyRadius = 24;
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
@@ -61,7 +70,7 @@
   }
 
   function warnFan(h,p,options) {
-    const s = stats[h.kind];
+    const s = stat(h.kind, options);
     h.angle = aim(h,p);
     const shapes = s.angles.map(turn=>makeLane({x:h.x,y:h.y},h.angle+turn,s.length,s.r,options.escapeBlocked));
     if (h.kind !== "princessFan" && !covers(shapes[Math.floor(shapes.length/2)],p)) return false;
@@ -97,9 +106,9 @@
     const forced = Object.hasOwn(moves,options.princessMove);
     const kind = forced ? options.princessMove : order[turn % order.length];
     const gap = distance(origin,p);
-    if (gap > stats[kind].range) {
+    if (gap > stat(kind, options).range) {
       // At the edge of the preferred distance let the next move try to acquire.
-      if (!forced && gap <= stats.princessReturn.range) e.princessTurn = turn+1;
+      if (!forced && gap <= stat("princessReturn", options).range) e.princessTurn = turn+1;
       return false;
     }
     if (!forced) e.princessTurn = turn+1;
@@ -116,8 +125,8 @@
     return true;
   }
 
-  function recover(e,h) {
-    Object.assign(h,{phase:"recovery",t:0,duration:stats[h.kind].recovery});
+  function recover(e,h,options) {
+    Object.assign(h,{phase:"recovery",t:0,duration:stat(h.kind, options).recovery});
     e.slamT = 0;
     e.slamRecoverT = h.duration;
   }
@@ -126,11 +135,11 @@
     const shot = h.shots[0], from = {x:shot.x,y:shot.y};
     const lane = makeLane(from,shot.angle+Math.PI,shot.travelled,shot.r,options.escapeBlocked);
     if (lane.length <= 1e-6) {
-      recover(e,h);
+      recover(e,h,options);
       return;
     }
     Object.assign(h,{leg:"return",shapes:[lane],hit:false});
-    launch(h);
+    launch(h, options);
     e.slamT = 0;
   }
 
@@ -138,7 +147,7 @@
     const target = h.landing;
     const cast = {...h,...target};
     if (!legalLanding(e,target,p,options) || !warnFan(cast,p,options)) {
-      recover(e,h);
+      recover(e,h,options);
       return false;
     }
     Object.assign(h,cast,{arrived:true});
@@ -147,15 +156,15 @@
     return true;
   }
 
-  function launch(h) {
+  function launch(h, options) {
     h.shots = h.shapes.map(s=>({...s,travelled:0,done:false}));
     h.phase = "active";
     h.t = 0;
-    h.duration = Math.max(...h.shots.map(s=>s.length))/(h.leg === "return" ? returnSpeed : stats[h.kind].speed);
+    h.duration = Math.max(...h.shots.map(s=>s.length))/(h.leg === "return" ? returnSpeed : stat(h.kind, options).speed);
   }
 
-  function fly(h,p,dt,blocked) {
-    const s = stats[h.kind], returning = h.leg === "return";
+  function fly(h,p,dt,blocked,options) {
+    const s = stat(h.kind, options), returning = h.leg === "return";
     let hit = null;
     for (const shot of h.shots) {
       if (shot.done) continue;
@@ -195,16 +204,16 @@
     const prior = h.t;
     h.t += dt;
     if (h.phase === "active") {
-      result.hit = fly(h,p,Math.min(dt,h.duration-prior),options.escapeBlocked);
+      result.hit = fly(h,p,Math.min(dt,h.duration-prior),options.escapeBlocked,options);
       if (h.t >= h.duration || h.shots.every(shot=>shot.done)) {
         if (h.kind === "princessReturn" && h.leg === "out") returnFlight(e,h,options);
-        else recover(e,h);
+        else recover(e,h,options);
       }
     } else if (h.phase === "recovery") {
       e.slamRecoverT = Math.max(0,h.duration-h.t);
       if (h.t >= h.duration) {
         clear(e);
-        e.attackCd = .78;
+        e.attackCd = options?.sakuraPersonal ? .62 : .78;
         result.finished = true;
       }
     } else {
@@ -212,7 +221,7 @@
       if (h.t >= h.duration) {
         if (h.phase === "vanish") result.warning = reappear(e,h,p,options);
         else {
-          launch(h);
+          launch(h, options);
           result.impact = true;
         }
       }

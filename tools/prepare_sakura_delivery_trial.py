@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE_IMG = ROOT / "art/delivery-icons/sakura-pass"
 STAGED_IMG = SOURCE_IMG / "selected"
 SOURCE_AUDIO = ROOT / "art/audio/fish-sakura-pass/a-common-ja"
-IMG = ROOT / "assets/img/delivery/sakura-pass"
+IMG = ROOT / "assets/img/vocabulary-icons/sakura-pass"
 AUDIO = ROOT / "assets/audio/delivery/sakura-pass"
 PREVIEW = SOURCE_IMG / "preview.html"
 STATUS = "IN_GAME_TRIAL_PENDING_USER_REVIEW"
@@ -117,7 +117,7 @@ def main():
         number = f"{i:02}"
         rows.append(
             f'<tr><td>{number}</td>'
-            f'<td><img src="../../../assets/img/delivery/sakura-pass/{number}.webp" alt="{html.escape(word["zh"])}" loading="lazy"></td>'
+            f'<td><img src="../../../assets/img/vocabulary-icons/sakura-pass/{number}.webp" alt="{html.escape(word["zh"])}" loading="lazy"></td>'
             f'<td><strong>{html.escape(word["jp"])}</strong><div>{html.escape(word["zh"])}</div></td>'
             f'<td>{html.escape(audios[i-1]["tts_text"])}</td>'
             f'<td><button data-src="../../../assets/audio/delivery/sakura-pass/{number}.mp3">▶ 試聽</button></td></tr>')

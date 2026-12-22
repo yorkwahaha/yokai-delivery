@@ -269,7 +269,13 @@ test('atlas crops stay inside shipped images and every frame shares its requeste
     let image;
     if(mob||/^(player_|map_)/.test(name)){
       // Validate current WebP pixels instead of retired PNG masters.
-      const webp=fs.readFileSync(mob?`assets/img/enemies/${mob[1]}/${mob[1]}__motion-sheet.webp`:`assets/img/${name}.webp`);
+      const webpPath=mob?`assets/img/enemies/${mob[1]}/${mob[1]}__motion-sheet.webp`
+        :name==='player_win_v1'?'assets/img/player/player__win-legacy.webp'
+        :name==='player_kneel_v1'?'assets/img/player/player__kneel-legacy.webp'
+        :name==='map_night_town_v1'?'assets/img/stages/night-town/scenery/terrain/map__night-town.webp'
+        :name==='map_rain_port_v1'?'assets/img/stages/rain-port/scenery/terrain/map__rain-port.webp'
+        :`assets/img/${name}.webp`;
+      const webp=fs.readFileSync(webpPath);
       assert.equal(webp.toString('ascii',0,4),'RIFF');
       assert.equal(webp.toString('ascii',8,12),'WEBP');
       const kind=webp.toString('ascii',12,16);
@@ -284,7 +290,7 @@ test('atlas crops stay inside shipped images and every frame shares its requeste
         image={naturalWidth:webp.readUInt16LE(26)&0x3fff,naturalHeight:webp.readUInt16LE(28)&0x3fff};
       }
     }else{
-      const png=fs.readFileSync(`assets/img/${name}.png`);
+      const png=fs.readFileSync(name==='boss_motion_v1'?'assets/img/stages/night-town/bosses/night-town-boss/boss__motion-sheet-root.png':`assets/img/${name}.png`);
       image={naturalWidth:png.readUInt32BE(16),naturalHeight:png.readUInt32BE(20)};
     }
     for(const i of [0,1]){

@@ -295,6 +295,7 @@ const server=http.createServer((req,res)=>{
   const harborMotion=harborPreview && /^\/art\/dev-runtime\/img\/enemies\/ikari-umibozu\/(?:motion-manifest\.json|ikari-umibozu__(?:idle|walk|sweep|slam|charge|tsunami|chase|pillars|tidal-fan|tide|submerge|stalk|emerge|hurt|exhausted|death)__(?:grok|agy)\.webp)$/.test(name);
   const harborFinisherArt=harborPreview && name==='/art/dev-runtime/img/stages/rain-port/scene/rain-port__finisher.webp';
   const sakuraTrial=ref && devGate.sakuraBossTrial(ref);
+  const sakuraLanHd=ref && devGate.isSakuraLanHd?.(ref); // M6-16: iPad stage-3 HD acceptance entry
   const sakuraPreview=port===8858 && !!ref && devGate.hd2dLabVersion(ref)==='v08' &&
     (sakuraTrial!=='c2' && sakuraTrial!=='c3a' || localRequest);
   const sakuraB3R2Art=sakuraPreview && (
@@ -302,13 +303,13 @@ const server=http.createServer((req,res)=>{
     /^\/art\/dev-runtime\/img\/stages\/sakura-pass\/props\/sakura-pass__petal__f0[1-4]\.webp$/.test(name)
   );
   const guardianMotion=/^\/art\/dev-runtime\/img\/enemies\/ancient-sakura-guardian\/(?:motion-manifest\.json|ancient-sakura-guardian__motion__(?:idle|walk|root-burst|root-spread|wood-slam)\.webp)$/.test(name);
-  if(guardianMotion && !(localRequest && ref && devGate.sakuraGuardianMotion(ref)))
+  if(guardianMotion && !((localRequest && ref && devGate.sakuraGuardianMotion(ref)) || sakuraLanHd))
     return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
   const princessMotion=/^\/art\/dev-runtime\/img\/enemies\/night-sakura-princess\/(?:motion-manifest\.json|night-sakura-princess__motion__(?:idle|drift|fan|blink)\.webp)$/.test(name);
-  if(princessMotion && !(localRequest && ref && devGate.sakuraPrincessMotion(ref)))
+  if(princessMotion && !((localRequest && ref && devGate.sakuraPrincessMotion(ref)) || sakuraLanHd))
     return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
   const tenguMotion=/^\/art\/dev-runtime\/img\/enemies\/sakura-tengu\/(?:motion-manifest\.json|sakura-tengu__motion__(?:idle|chase|fan)\.webp)$/.test(name);
-  if(tenguMotion && !(localRequest && ref && devGate.sakuraTenguMotion(ref)))
+  if(tenguMotion && !((localRequest && ref && devGate.sakuraTenguMotion(ref)) || sakuraLanHd))
     return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
   const tideCrabMotionArt=/^\/art\/dev-runtime\/img\/enemies\/tide-crab\/(?:motion-manifest\.json|tide-crab__(?:idle|walk|tidalFan|tidalFan-reverse|rainVortex|tide|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse)\d\d\.webp)$/.test(name);
   if(tideCrabMotionArt && !(localRequest && ref && devGate.tideCrabMotion(ref)))

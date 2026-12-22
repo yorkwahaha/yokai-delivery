@@ -60,8 +60,8 @@ test('B16 Boss music is prepared on spawn and only fades normal BGM after playba
 });
 
 test('B16 rain-port water boss VFX candidates are correctly staged, not silently shipped', () => {
-  for (const name of ['tide_v03', 'tidalFan_v01', 'rainVortex_v01']) {
-    assert.ok(fs.existsSync(path.join(root, 'assets/img/vfx/boss-water-r8', name + '.webp')));
+  for (const name of ['ikari-umibozu__tide.webp', 'ikari-umibozu__tidal-fan.webp', 'ikari-umibozu__rain-vortex.webp']) {
+    assert.ok(fs.existsSync(path.join(root, 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx', name)));
   }
   assert.match(assets, /window\.DEV_MODE\?\.isDevMode\?\.\(window\.location\) === true[\s\S]{0,80}bossart=1/);
   assert.match(assets, /USER_ART_REVIEW_PENDING/);
@@ -71,11 +71,11 @@ test('B17 second stage uses four approved distinct stone slab sprites and correc
   const manifest = JSON.parse(read('assets/img/runtime-art-manifest.json'));
   const s2 = manifest.stages['rain-port'].tiles.stoneVariants;
   assert.equal(s2.length, 4);
-  const stage1 = fs.readFileSync(path.join(root, 'assets/img/stages/night-town/tiles/night-town__ground.webp'));
+  const stage1 = fs.readFileSync(path.join(root, 'assets/img/stages/night-town/scenery/terrain/night-town__ground.webp'));
   const stage1SHA = crypto.createHash('sha256').update(stage1).digest('hex');
   const seen = new Set();
   for (const item of s2) {
-    assert.match(item.path, /^assets\/img\/stages\/rain-port\/tiles\/rain-port__g-stone-0[1-4]\.webp$/);
+    assert.match(item.path, /^assets\/img\/stages\/rain-port\/scenery\/terrain\/rain-port__g-stone-0[1-4]\.webp$/);
     const canonical = fs.readFileSync(path.join(root, item.path));
     const retired=JSON.parse(read('docs/ASSET_INVENTORY.json')).retired.find(x=>x.path===item.legacy_source_path);
     assert.ok(!fs.existsSync(path.join(root,item.legacy_source_path)));

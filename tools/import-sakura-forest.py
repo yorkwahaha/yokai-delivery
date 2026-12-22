@@ -25,7 +25,7 @@ def main():
     for source in batch['sources']:
         src = ROOT/source['path']
         dest = ROOT/(f"assets/img/vfx/enemies/sakura-tengu/sakura-tengu__{source['id']}.webp" if boss_vfx
-                     else f"assets/img/stages/sakura-pass/props/sakura-pass__{source['id']}.webp")
+                     else f"assets/img/stages/sakura-pass/scenery/objects/sakura-pass__{source['id']}.webp")
         record = previous.get(dest.relative_to(ROOT).as_posix())
         if not (record and dest.is_file() and art.sha(src) == record['source_sha256'] and art.sha(dest) == record['sha256']):
             with Image.open(src) as original:

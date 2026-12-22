@@ -14,7 +14,7 @@ test('All eight stages resolve current delivery art without retired word-image f
   for(const stage of [...sandbox.DELIVERY_MEDIA.stageIds,'yomi']){
     for(const word of sandbox.CONTENT.getStageWords(stage)){
       const asset=sandbox.DELIVERY_ICON_ART.pathFor(word);
-      assert.match(asset,/^assets\/img\/delivery\/[a-z-]+\/\d{2}\.webp$/);
+      assert.match(asset,/^assets\/img\/vocabulary-icons\/[a-z-]+\/\d{2}\.webp$/);
       assert.ok(fs.existsSync(path.join(ROOT,asset)),word.jp);
       count++;
     }

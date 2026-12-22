@@ -33,8 +33,8 @@ const DEFS = extractFrozenObject(assetsSrc, 'BOSS_HAZARD_ART_DEFS');
 // Mock images
 const MOCK_TIDALFAN = {
   naturalWidth: 1254, naturalHeight: 1254,
-  currentSrc: 'assets/img/vfx/boss-water-r8/tidalFan_v01.webp',
-  src: 'assets/img/vfx/boss-water-r8/tidalFan_v01.webp',
+  currentSrc: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp',
+  src: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp',
   kind: 'tidalFan'
 };
 

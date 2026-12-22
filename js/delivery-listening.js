@@ -2,7 +2,7 @@
 "use strict";
 
 // This wrapped parcel is excluded from picture questions (おみやげ).
-const CRATE_PATH = "assets/img/delivery/spirit-ferry/20.webp";
+const CRATE_PATH = "assets/img/vocabulary-icons/spirit-ferry/20.webp";
 const modeFor = marks => marks >= 2 ? "listening" : "text";
 const SEALED_PICKUP_TITLE = "密封貨箱";
 const pickupSteps = [0, 1, 2, 3, 4].map(marks => Object.freeze({

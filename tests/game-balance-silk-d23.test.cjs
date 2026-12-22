@@ -133,7 +133,7 @@ test("foreground wraps follow living targets by body size and disappear on exit 
 });
 
 test("native expansion paint resolves the registered transparent thread and bind rasters for both variants",async()=>{
-  const publicManifest="assets/img/skills/expansion-manifest.json";
+  const publicManifest="assets/img/cards/expansion-manifest.json";
   const locales=[[new URL("https://example.com/"),publicManifest]];
   const localRoot="art/skill-expansion-10-13";
   if (fs.existsSync(path.join(root,localRoot))) {

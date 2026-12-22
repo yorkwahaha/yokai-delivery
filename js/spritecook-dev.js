@@ -1,9 +1,9 @@
 // Shared player motion atlases for ALL stages and the overworld.
-// Production sprites live under assets/img/player-actions; original stills remain as fallback.
+// Production sprites live under assets/img/player/; original stills remain as fallback.
 // Keep this script path for existing page compatibility.
 (() => {
   const enabled = true;
-  const dir = "assets/img/player-actions/";
+  const dir = "assets/img/player/";
   const frames = Object.freeze({
     idle:   {name:"idle.webp", count:8, fps:8},
     walk:   {name:"walk.webp", count:8, fps:8},

@@ -6,7 +6,7 @@
 // clip fails closed to the approved runtime idle (return null).
 (() => {
   const root = typeof window !== "undefined" ? window : globalThis;
-  const BASE = "art/dev-runtime/img/enemies/bamboo-boar/";
+  const BASE = "assets/img/stages/bamboo-maze/bosses/bamboo-boar/";
   const CANVAS_W = 768, CANVAS_H = 576, ANCHOR_X = 384;
   const REF_VISIBLE_H = 402.5; // mean alpha height of the 4 idle loop frames
   const CLIPS = Object.freeze(["idle", "walk", "bambooCut", "bambooShoots", "hurt", "death"]);
@@ -55,7 +55,7 @@
     const devOn = root.DEV_MODE?.bambooBoarMotion?.(root.location) === true;
     const formalOn = !devOn && root.DEV_MODE?.bossTrialFormalMotion?.(root.location) === true;
     if (!devOn && !formalOn) return Promise.resolve(0);
-    const base = formalOn ? BASE.replace("art/dev-runtime/img/", "assets/img/") : BASE;
+    const base = formalOn ? "assets/img/stages/bamboo-maze/bosses/bamboo-boar/" : BASE;
     if (loading) return loading;
     if (typeof root.fetch !== "function" || typeof root.Image !== "function") return Promise.resolve(0);
     loadGateSeen = true;

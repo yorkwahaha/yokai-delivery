@@ -22,7 +22,7 @@ window.RENDERER = (() => {
   const W = 900, H = 600;
   // Avoid upscaling a 720p internal canvas on modern desktop displays.
   const SCENE_PIXELS_DESKTOP = 2073600, SCENE_PIXELS_MOBILE = 1280000, LIGHT_PIXELS = 280000;
-  const HOUSE_NAMES = { house_shop: "夜行商店", house_tavern: "宵待酒屋", house_shrine: "稻荷社" };
+  const HOUSE_NAMES = { house_shop: "夜行商店", house_tavern: "宵待酒屋", house_shrine: "稻荷社", house_machiya_small: "單層民房", house_machiya_tall: "二層民宅" };
   let depthStageId = "";
   function currentStageId() { return depthStageId || (typeof window !== "undefined" && window.STAGE?.id) || ""; }
 
@@ -2855,7 +2855,7 @@ window.RENDERER = (() => {
   function drawHouseShadow(h) {
     // Subtle contact shadow only - no large floating ellipse.
     // Keep material's baked-in shadows; add only a thin grounding line at building base.
-    const bw = h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" ? 175 : h.bType === "house_shrine" ? 158 : h.bType === "house_shop" ? 166 : 0;
+    const bw = h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" ? 175 : h.bType === "house_machiya_tall" ? 175 : h.bType === "house_shrine" ? 158 : h.bType === "house_shop" || h.bType === "house_machiya_small" ? 166 : 0;
     if (bw === 0) return;
     if (isBatchCStage12()) {
       return drawB3ContactShadow(h.x, h.y + 48, Math.round(bw * 0.46), 13, Math.round(bw * 0.35), 7.5);
@@ -3148,6 +3148,10 @@ window.RENDERER = (() => {
       houseSprite = window.ART.house_tavern;
     } else if (h.bType === "house_shrine" && window.ART.house_shrine) {
       houseSprite = window.ART.house_shrine;
+    } else if (h.bType === "house_machiya_small" && window.ART.house_machiya_small) {
+      houseSprite = window.ART.house_machiya_small;
+    } else if (h.bType === "house_machiya_tall" && window.ART.house_machiya_tall) {
+      houseSprite = window.ART.house_machiya_tall;
     } else if (window.ART.house_shop) {
       houseSprite = window.ART.house_shop;
     }
@@ -3175,8 +3179,8 @@ window.RENDERER = (() => {
     }
     // 第一關店寬 166、玩家立繪高 114。港倉 220／魚舖 236 約比町屋寬三成，候選再收 15%。
     const bw = s2Building ? Math.min(165, Math.max(145, s2Building.displaySize?.width ?? 160))
-      : h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" ? 175 : h.bType === "house_shrine" ? 158 : 166;
-    const canonicalPortHouse=houseSprite?.src?.includes("/stages/rain-port/objects/rain-port__building-");
+      : h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" || h.bType === "house_machiya_tall" ? 175 : h.bType === "house_shrine" ? 158 : 166;
+    const canonicalPortHouse=houseSprite?.src?.includes("/stages/rain-port/scenery/houses/rain-port__building-");
     const candidateSourceRect = s2Building || canonicalPortHouse ? null : (houseSprite === window.PORT_ART?.weatheredWarehouse)
       ? { sx: 13, sy: 130, sw: 1227, sh: 1019 }
       : (houseSprite === window.PORT_ART?.fishWorkshop)
@@ -5565,7 +5569,7 @@ window.RENDERER = (() => {
         ? (releasedNightBossArt()?"charge_single_b13":"charge_aligned")
         : kind;
       const revision=kind==="charge"&&releasedNightBossArt()?"b13-single1":"20261031-charge-path1";
-      img.src="assets/img/vfx/boss-night-town/"+rasterKind+".webp?v="+revision;
+      img.src="assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__"+rasterKind.replaceAll("_","-")+".webp?v="+revision;
     }
     return nightBossSpellImages[kind]?.naturalWidth ? nightBossSpellImages[kind] : null;
   }

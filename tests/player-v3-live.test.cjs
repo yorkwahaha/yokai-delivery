@@ -307,7 +307,7 @@ test("R3/S use the same world ground line and pixel scale, including normal-spee
 });
 
 test("canonical manifest matches disk bytes for all 104 production frames", () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/img/characters/player/manifest.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/img/player/manifest.json"), "utf8"));
   assert.equal(manifest.frames.length, 104);
   assert.deepEqual(manifest.locomotion_source_review.source_anchor, manifest.attack_source_review.source_anchor);
   assert.equal(manifest.locomotion_source_review.scale, manifest.attack_source_review.scale);

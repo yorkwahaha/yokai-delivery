@@ -81,7 +81,7 @@ test('京都場景與半 Q 敵人在試玩載入，戰鬥姿勢對齊同一腳�
       this.path = path;
       this.naturalWidth = 900;
       this.naturalHeight = 600;
-      if (path.startsWith('assets/img/stages/hyakki-kyoto/') || path.startsWith('assets/img/enemies/kyoto-') || path.startsWith('assets/img/vfx/enemies/kyoto-'))
+      if (path.startsWith('assets/img/stages/hyakki-kyoto/') || path.startsWith('assets/img/stages/hyakki-kyoto/') || path.startsWith('assets/img/vfx/enemies/kyoto-'))
         loaded.push(path);
     }
   }

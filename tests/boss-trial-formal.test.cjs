@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { bossMotionDirectories } = require("./helpers/boss-motion-assets.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const DEV_ROOT = path.join(ROOT, "art/dev-runtime");
@@ -46,7 +47,8 @@ test("formal manifests: all nine validate from assets, frames byte-identical to 
   };
   for (const [file, id] of NINE) {
     const mod = require(path.join(ROOT, "js", file));
-    const formalManifestPath = path.join(ROOT, "assets/img/enemies", id, "motion-manifest.json");
+      const formalDir = bossMotionDirectories(ROOT, id)[0];
+    const formalManifestPath = path.join(formalDir, "motion-manifest.json");
     const formal = JSON.parse(fs.readFileSync(formalManifestPath, "utf8"));
     assert.ok(String(formal.status).includes("STUDENT_TRIAL"), `${id} formal status`);
     assert.ok(mod.validateManifest(formal), `${id} formal manifest must validate`);
@@ -54,25 +56,26 @@ test("formal manifests: all nine validate from assets, frames byte-identical to 
     // against public data on every checkout, and the real bundle when present.
     const status = id === "tide-crab" ? "DEV_CANDIDATE_NOT_PROMOTED" : "DEV candidate";
     assert.ok(mod.validateManifest({ ...formal, status }), `${id} DEV manifest shape must still validate`);
-    if (fs.existsSync(DEV_ROOT)) {
-      const devManifest = JSON.parse(fs.readFileSync(path.join(DEV_ROOT, "img/enemies", id, "motion-manifest.json"), "utf8"));
+    const devDirs = bossMotionDirectories(ROOT, id);
+    if (devDirs.length > 1) {
+      const devManifest = JSON.parse(fs.readFileSync(path.join(devDirs[1], "motion-manifest.json"), "utf8"));
       assert.ok(mod.validateManifest(devManifest), `${id} DEV manifest must still validate`);
     }
     const files = new Map(); collect(formal.clips, files);
     assert.ok(files.size > 0, `${id} has frames`);
     for (const [fname, expected] of files) {
-      const p = path.join(ROOT, "assets/img/enemies", id, fname);
+      const p = path.join(formalDir, fname);
       assert.ok(fs.existsSync(p), `${id} missing formal frame ${fname}`);
       assert.equal(sha(p), expected, `${id} formal frame sha ${fname}`);
     }
-    assert.ok(fs.existsSync(path.join(ROOT, "assets/img/enemies", id, `${id}__sprite__idle.webp`)),
+    assert.ok(fs.existsSync(path.join(formalDir, `${id}__sprite__idle.webp`)),
       `${id} shipped formal idle retained as fallback`);
   }
 });
 
 test("A17 cropped frames are NOT promoted: no cropped dir in formal assets for rain-port pair", () => {
   for (const id of ["tide-crab", "shipwreck-princess"]) {
-    assert.equal(fs.existsSync(path.join(ROOT, "assets/img/enemies", id, "cropped")), false, `${id} cropped must stay DEV-only`);
+    assert.equal(fs.existsSync(path.join(bossMotionDirectories(ROOT, id)[0], "cropped")), false, `${id} cropped must stay DEV-only`);
   }
 });
 
@@ -98,13 +101,13 @@ test("load(): formal stub fetches assets manifest, DEV stub fetches dev-runtime,
   // crab (schema-1 manifest shape) + snow (flat manifest shape)
   let urls = await run("boss-tide-crab-motion.js", "tideCrabMotion",
     { tideCrabMotion: () => false, bossTrialFormalMotion: () => true });
-  assert.deepEqual(urls, ["assets/img/enemies/tide-crab/motion-manifest.json"]);
+  assert.deepEqual(urls, ["assets/img/stages/rain-port/bosses/tide-crab/motion-manifest.json"]);
   urls = await run("boss-tide-crab-motion.js", "tideCrabMotion",
     { tideCrabMotion: () => true, bossTrialFormalMotion: () => false });
-  assert.deepEqual(urls, ["art/dev-runtime/img/enemies/tide-crab/motion-manifest.json"]);
+  assert.deepEqual(urls, ["assets/img/stages/rain-port/bosses/tide-crab/motion-manifest.json"]);
   urls = await run("boss-snow-bear-motion.js", "snowBearMotion",
     { snowBearMotion: () => false, bossTrialFormalMotion: () => true });
-  assert.deepEqual(urls, ["assets/img/enemies/snow-mountain-lion/motion-manifest.json"]);
+  assert.deepEqual(urls, ["assets/img/stages/snow-temple/bosses/snow-mountain-lion/motion-manifest.json"]);
   urls = await run("boss-snow-bear-motion.js", "snowBearMotion",
     { snowBearMotion: () => false, bossTrialFormalMotion: () => false });
   assert.deepEqual(urls, []);
@@ -118,9 +121,12 @@ test("game wiring: formal generic-basic scoped to the nine ids, imports lazy-for
   assert.match(game, /bossTrialFormalMotion\?\.\(window\.location\) === true\) \{\s*\n\s*import\("\.\/boss-tide-crab-motion\.js/);
   // Formal import branch must not eagerly load frames (lazy via frame()).
   assert.match(game, /window\.DEV_MODE\?\.\w+Motion\?\.\(window\.location\) \? window\.SNOW_BEAR_MOTION\.load\(\) : 0/);
-  for (const [file] of NINE) {
+  const STAGE_BY_ID = { "tide-crab": "rain-port", "shipwreck-princess": "rain-port", "bamboo-boar": "bamboo-maze",
+    "ink-bamboo-witch": "bamboo-maze", "kyoto-crossroads-boss": "hyakki-kyoto", "snow-mountain-lion": "snow-temple",
+    "ferry-shore-lion": "spirit-ferry", "yomi-grave-samurai": "yomi", "yomi-word-soul-core": "yomi" };
+  for (const [file, id] of NINE) {
     const src = fs.readFileSync(path.join(ROOT, "js", file), "utf8");
     assert.ok(src.includes("bossTrialFormalMotion"), `${file} formal lazy trigger`);
-    assert.ok(src.includes('BASE.replace("art/dev-runtime/img/", "assets/img/")'), `${file} formal base`);
+    assert.ok(src.includes(`"assets/img/stages/${STAGE_BY_ID[id]}/bosses/${id}/"`), `${file} formal base`);
   }
 });

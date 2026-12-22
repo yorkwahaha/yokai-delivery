@@ -6,8 +6,8 @@ const vm = require('node:vm');
 const crypto = require('node:crypto');
 
 const RETIRED_URL = 'assets/img/rain-port/ground_stone_wood_transition_v2.webp';
-const URL = 'assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp';
-const SOURCE = 'art/stage2-rain-port/scene/G_stone_wood_transition_v2.webp';
+const URL = 'assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp';
+const SOURCE = 'art/stage2-rain-port/scenery/terrain/G_stone_wood_transition_v2.webp';
 const SHA = '8ba771c198b48fb601cfc3893d702c8e9540c11b3bf3b11e02def9ea91648215';
 const SY = 253;
 const SH = 72;

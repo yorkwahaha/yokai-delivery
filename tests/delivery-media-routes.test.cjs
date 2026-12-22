@@ -24,7 +24,7 @@ test('DELIVERY-MEDIA 全七關同一命名規則，前三關字圖正式使用�
       assert.equal(entry.index,j);
       for(const kind of ['image','audio']){
         if(stage==='night-town'||stage==='rain-port'||stage==='sakura-pass'){
-          const expected='assets/'+(kind==='image'?'img':'audio')+'/delivery/'+stage+'/'+String(j).padStart(2,'0')+(kind==='image'?'.webp':'.mp3');
+          const expected='assets/'+(kind==='image'?'img':'audio')+'/'+(kind==='image'?'vocabulary-icons':'delivery')+'/'+stage+'/'+String(j).padStart(2,'0')+(kind==='image'?'.webp':'.mp3');
           assert.equal(router.pathFor(kind,stage,j),expected);
           assert.equal(router.pathForWord(kind,word.jp),expected);
           assert.ok(fs.existsSync(path.join(ROOT,expected)));
@@ -42,7 +42,7 @@ test('DELIVERY-MEDIA 全七關同一命名規則，前三關字圖正式使用�
 });
 
 test('DELIVERY-MEDIA 第一關兩份正式 manifest 的20個編號與日語完全一致，歷史試音未誤放進 assets/audio',()=>{
-  const img=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/img/delivery/night-town/manifest.json'),'utf8'));
+  const img=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/img/vocabulary-icons/night-town/manifest.json'),'utf8'));
   const audio=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/audio/delivery/night-town/manifest.json'),'utf8'));
   assert.equal(img.status,'APPROVED_BY_USER');
   assert.equal(audio.status,'APPROVED_BY_USER');

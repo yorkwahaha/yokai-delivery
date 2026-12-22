@@ -13,6 +13,6 @@ for(const name of ['three.module.js','three.core.js']){
 }
 fs.copyFileSync(path.join(source,'LICENSE'),path.join(target,'LICENSE'));
 (async()=>{for(const name of ['idle','run','attack']){
-  const dir=path.join(root,'assets/img/player-actions');
+  const dir=path.join(root,'assets/img/player');
   await sharp(path.join(dir,name+'.webp')).resize({height:256}).webp({lossless:true}).toFile(path.join(dir,'player__hd2d-'+name+'.webp'));
 }})().catch(error=>{console.error(error);process.exitCode=1;});

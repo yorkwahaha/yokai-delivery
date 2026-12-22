@@ -5,7 +5,8 @@
 // closed to the approved runtime idle (return null).
 (() => {
   const root = typeof window !== "undefined" ? window : globalThis;
-  const BASE = "art/dev-runtime/img/enemies/shipwreck-princess/";
+  const BASE = "assets/img/stages/rain-port/bosses/shipwreck-princess/";
+  const CROPPED_BASE = "art/dev-runtime/img/enemies/shipwreck-princess/";
   const CANVAS_W = 768, CANVAS_H = 576, ANCHOR_X = 384;
   const REF_VISIBLE_H = 409.0; // mean alpha height of the 4 idle loop frames
   const CLIPS = Object.freeze(["idle", "walk", "tidalFan", "tidalFan-reverse", "rainVortex", "tide", "hurt", "death"]);
@@ -56,7 +57,7 @@
     const devOn = root.DEV_MODE?.shipwreckPrincessMotion?.(root.location) === true;
     const formalOn = !devOn && root.DEV_MODE?.bossTrialFormalMotion?.(root.location) === true;
     if (!devOn && !formalOn) return Promise.resolve(0);
-    const base = formalOn ? BASE.replace("art/dev-runtime/img/", "assets/img/") : BASE;
+    const base = formalOn ? "assets/img/stages/rain-port/bosses/shipwreck-princess/" : BASE;
     if (loading) return loading;
     if (typeof root.fetch !== "function" || typeof root.Image !== "function") return Promise.resolve(0);
     loadGateSeen = true;
@@ -88,7 +89,7 @@
         // sub-rects through the shared adapter; any failure leaves the
         // original frames above as the (only) fallback.
         if (gen === loadGeneration && root.DEV_MODE?.rainCropMotion?.(root.location)) {
-          try { await root.RAIN_CROPPED_ADAPTER?.loadBoss("shipwreck-princess", BASE, REF_VISIBLE_H); } catch { /* originals stay */ }
+          try { await root.RAIN_CROPPED_ADAPTER?.loadBoss("shipwreck-princess", CROPPED_BASE, REF_VISIBLE_H); } catch { /* originals stay */ }
         }
         return gen === loadGeneration ? loaded.size : 0;
       }).catch(() => 0);

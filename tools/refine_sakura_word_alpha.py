@@ -16,7 +16,7 @@ from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 ART=ROOT/'art/delivery-icons/sakura-pass'
 DEST=ART/'alpha-cleanup-20261116'
-RUNTIME=ROOT/'assets/img/delivery/sakura-pass'
+RUNTIME=ROOT/'assets/img/vocabulary-icons/sakura-pass'
 SELECTED=ART/'final-selected-20261116'
 MANIFEST=RUNTIME/'manifest.json'
 REVIEW=ART/'preview.html'

@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('comfy_dispatch',root/'tools/comfy_dispatch.py')
 comfy=importlib.util.module_from_spec(spec);spec.loader.exec_module(comfy)
 out=root/'art/night-town/b14-comfy';out.mkdir(parents=True,exist_ok=True)
-target=root/'assets/img/ui/b14';target.mkdir(parents=True,exist_ok=True)
+target=root/'assets/img/stage-ui';target.mkdir(parents=True,exist_ok=True)
 prompt=(
 "GAME ART SPRITE, single isolated horizontal Japanese sumi-e calligraphy warning brushstroke and integrated title. "
 "Traditional East Asian fantasy ink wash, ONE long wide vigorous irregular smear of rough dry vermilion-red and deep wine-crimson pigment with extremely ragged frayed hand-brushed bristle ends, torn sides, energetic direction sweeping fast from RIGHT to LEFT. "

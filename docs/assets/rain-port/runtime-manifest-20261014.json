@@ -10,7 +10,7 @@
   },
   "runtime_sprites": {
     "minion_shiome_idle": {
-      "runtime_path": "assets/img/enemies/minion-shiome/minion-shiome__sprite__idle.webp",
+      "runtime_path": "assets/img/stages/rain-port/enemies/minion-shiome/minion-shiome__sprite__idle.webp",
       "source_candidate_path": "art/stage2-rain-port/characters/E_shiome_idle.webp",
       "canvas_size": [
         250,
@@ -29,7 +29,7 @@
       "legacy_runtime_path": "assets/img/rain-port/enemies/minion_shiome_idle.webp"
     },
     "minion_shiome_attack": {
-      "runtime_path": "assets/img/enemies/minion-shiome/minion-shiome__sprite__attack.webp",
+      "runtime_path": "assets/img/stages/rain-port/enemies/minion-shiome/minion-shiome__sprite__attack.webp",
       "source_candidate_path": "art/stage2-rain-port/characters/E_shiome_attack.webp",
       "canvas_size": [
         250,
@@ -48,7 +48,7 @@
       "legacy_runtime_path": "assets/img/rain-port/enemies/minion_shiome_attack.webp"
     },
     "boss_ikari_umibozu_idle": {
-      "runtime_path": "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
+      "runtime_path": "assets/img/stages/rain-port/bosses/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
       "source_candidate_path": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__idle.webp",
       "canvas_size": [
         350,
@@ -67,7 +67,7 @@
       "legacy_runtime_path": "assets/img/rain-port/enemies/boss_ikari_umibozu_idle.webp"
     },
     "boss_ikari_umibozu_attack": {
-      "runtime_path": "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__attack.webp",
+      "runtime_path": "assets/img/stages/rain-port/bosses/boss-ikari-umibozu/boss-ikari-umibozu__sprite__attack.webp",
       "source_candidate_path": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__attack.webp",
       "canvas_size": [
         350,

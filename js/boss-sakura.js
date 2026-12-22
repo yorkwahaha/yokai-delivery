@@ -263,8 +263,32 @@
     const speed=Number.isFinite(options.speed) ? Math.max(0,options.speed) : e.speed || walkSpeed(e.bossIndex);
     if (!speed) return false;
     e._sakuraFootAge=(e._sakuraFootAge || 0)+dt;
-    const sign=(Math.floor(e._sakuraFootAge/1.8)+(e.bossIndex || 0))%2 ? -1 : 1;
-    const fx=(p.x-e.x)/d,fy=(p.y-e.y)/d,forward=d>310 ? .86 : d<160 ? -.55 : .28;
+    // M6-07A: the old hard distance bands flipped the forward factor
+    // (-.55/.28/.86) at 160/310 and the lateral sign every 1.8s even amid
+    // melee, which read as left-right shaking next to the player. Anchor
+    // points keep the old band centres, lerp between them, and the lateral
+    // sign is latched: it may only flip on schedule while d>=170, never
+    // while engaged close. Band edges (60/540) and speeds are unchanged.
+    const anchors=[[140,-.55],[190,.28],[280,.28],[340,.86]];
+    let forward;
+    if (d<=anchors[0][0]) forward=anchors[0][1];
+    else if (d>=anchors[3][0]) forward=anchors[3][1];
+    else {
+      forward=anchors[3][1];
+      for (let i=0;i<anchors.length-1;i++) {
+        const [d0,f0]=anchors[i],[d1,f1]=anchors[i+1];
+        if (d>=d0 && d<=d1) { forward=f0+(f1-f0)*((d-d0)/(d1-d0)); break; }
+      }
+    }
+    if (e._sakuraFootSign===undefined) e._sakuraFootSign=(e.bossIndex||0)%2 ? -1 : 1;
+    const period=Math.floor(e._sakuraFootAge/1.8);
+    if (e._sakuraFootPeriod===undefined) e._sakuraFootPeriod=period;
+    else if (period!==e._sakuraFootPeriod) {
+      e._sakuraFootPeriod=period;
+      if (d>=170) e._sakuraFootSign*=-1;
+    }
+    const sign=e._sakuraFootSign;
+    const fx=(p.x-e.x)/d,fy=(p.y-e.y)/d;
     const side=Math.sqrt(1-forward*forward)*sign;
     const vx=(fx*forward-fy*side)*speed*dt,vy=(fy*forward+fx*side)*speed*dt;
     const blocked=options.blocked || (()=>false),steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)/8));

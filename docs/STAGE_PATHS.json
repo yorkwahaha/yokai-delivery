@@ -34,13 +34,13 @@
       "source_scene": "art/stage1-night-town/scene/",
       "source_characters": "art/stage1-night-town/characters/",
       "boss_reference": "art/stage1-night-town/characters/boss-roster/night-town-oni__poses.png",
-      "buildings": "assets/img/stages/night-town/objects/",
+      "buildings": "assets/img/stages/night-town/scenery/houses/",
       "runtime": "assets/img/stages/night-town/",
       "legacy_runtime": null,
       "notes": "Canonical runtime; old identical files retired, compatibility URLs routed by ASSET_PATHS.",
       "boss_roster_index": "art/stage1-night-town/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/night-town/objects/",
-      "current_buildings": "assets/img/stages/night-town/objects/",
+      "canonical_buildings": "assets/img/stages/night-town/scenery/houses/",
+      "current_buildings": "assets/img/stages/night-town/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/night-town/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED"
@@ -54,7 +54,7 @@
       "source_characters": "art/stage2-rain-port/characters/",
       "boss_reference": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__idle.png",
       "boss_attack_reference": "art/stage2-rain-port/characters/boss-roster/ikari-umibozu__sprite__attack.png",
-      "buildings": "assets/img/stages/rain-port/objects/",
+      "buildings": "assets/img/stages/rain-port/scenery/houses/",
       "runtime": "assets/img/stages/rain-port/",
       "legacy_runtime": null,
       "live_runtime_bundle": "assets/img/stages/rain-port/",
@@ -65,8 +65,8 @@
       "selected_source": "art/stage2-rain-port/scene/",
       "dev_manifest": "art/stage2-rain-port/manifest-dev-runtime.json",
       "boss_roster_index": "art/stage2-rain-port/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/rain-port/objects/",
-      "current_buildings": "assets/img/stages/rain-port/objects/",
+      "canonical_buildings": "assets/img/stages/rain-port/scenery/houses/",
+      "current_buildings": "assets/img/stages/rain-port/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/rain-port/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED"
@@ -83,12 +83,12 @@
       "notes": "Canonical runtime; five unused old scene sprites retired. Public classroom playtest.",
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
       "boss_roster_index": "art/stage3-sakura-pass/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/sakura-pass/objects/",
-      "current_buildings": "assets/img/stages/sakura-pass/objects/",
+      "canonical_buildings": "assets/img/stages/sakura-pass/scenery/houses/",
+      "current_buildings": "assets/img/stages/sakura-pass/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/sakura-pass/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
-      "buildings": "assets/img/stages/sakura-pass/objects/"
+      "buildings": "assets/img/stages/sakura-pass/scenery/houses/"
     },
     {
       "order": 4,
@@ -102,12 +102,12 @@
       "art_status": "PUBLIC_PLAYTEST_PENDING_FEEDBACK",
       "notes": "Runtime manifest: assets/img/stages/bamboo-maze/manifest.json. Unlocks after a Stage 3 clear.",
       "boss_roster_index": "art/stage4-bamboo-maze/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/bamboo-maze/objects/",
-      "current_buildings": "assets/img/stages/bamboo-maze/objects/",
+      "canonical_buildings": "assets/img/stages/bamboo-maze/scenery/houses/",
+      "current_buildings": "assets/img/stages/bamboo-maze/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/bamboo-maze/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
-      "buildings": "assets/img/stages/bamboo-maze/objects/"
+      "buildings": "assets/img/stages/bamboo-maze/scenery/houses/"
     },
     {
       "order": 5,
@@ -123,12 +123,12 @@
       "notes": "Finite 3x3 market districts. Stage Lab opens via explicit DEV flags on loopback or a private LAN. Public stage unlocks after previous stage clear.",
       "public_manifest": "assets/img/stages/hyakki-kyoto/manifest.json",
       "boss_roster_index": "art/stage5-hyakki-kyoto/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/hyakki-kyoto/objects/",
-      "current_buildings": "assets/img/stages/hyakki-kyoto/objects/",
+      "canonical_buildings": "assets/img/stages/hyakki-kyoto/scenery/houses/",
+      "current_buildings": "assets/img/stages/hyakki-kyoto/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/hyakki-kyoto/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
-      "buildings": "assets/img/stages/hyakki-kyoto/objects/"
+      "buildings": "assets/img/stages/hyakki-kyoto/scenery/houses/"
     },
     {
       "order": 6,
@@ -144,12 +144,12 @@
       "notes": "Unbounded seeded chunk streaming with edge-matched snow and flagstone paths. Public stage unlocks after previous stage clear.",
       "public_manifest": "assets/img/stages/snow-temple/manifest.json",
       "boss_roster_index": "art/stage6-snow-temple/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/snow-temple/objects/",
-      "current_buildings": "assets/img/stages/snow-temple/objects/",
+      "canonical_buildings": "assets/img/stages/snow-temple/scenery/houses/",
+      "current_buildings": "assets/img/stages/snow-temple/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/snow-temple/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
-      "buildings": "assets/img/stages/snow-temple/objects/"
+      "buildings": "assets/img/stages/snow-temple/scenery/houses/"
     },
     {
       "order": 7,
@@ -165,12 +165,12 @@
       "notes": "63 WebPs; four boss waves; Progress opens after Snow Temple. Public stage unlocks after previous stage clear.",
       "public_manifest": "assets/img/stages/spirit-ferry/manifest.json",
       "boss_roster_index": "art/stage7-spirit-ferry/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/spirit-ferry/objects/",
-      "current_buildings": "assets/img/stages/spirit-ferry/objects/",
+      "canonical_buildings": "assets/img/stages/spirit-ferry/scenery/houses/",
+      "current_buildings": "assets/img/stages/spirit-ferry/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/spirit-ferry/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
-      "buildings": "assets/img/stages/spirit-ferry/objects/"
+      "buildings": "assets/img/stages/spirit-ferry/scenery/houses/"
     },
     {
       "order": 8,
@@ -186,12 +186,12 @@
       "notes": "56 WebPs; four boss waves and final result. 140 review words reuse the first seven stages. Public stage unlocks after previous stage clear.",
       "public_manifest": "assets/img/stages/yomi/manifest.json",
       "boss_roster_index": "art/stage8-yomi/characters/boss-roster/manifest.json",
-      "canonical_buildings": "assets/img/stages/yomi/objects/",
-      "current_buildings": "assets/img/stages/yomi/objects/",
+      "canonical_buildings": "assets/img/stages/yomi/scenery/houses/",
+      "current_buildings": "assets/img/stages/yomi/scenery/houses/",
       "building_layout_status": "CANONICAL",
       "dev_runtime": "art/dev-runtime/img/stages/yomi/",
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
-      "buildings": "assets/img/stages/yomi/objects/"
+      "buildings": "assets/img/stages/yomi/scenery/houses/"
     }
   ],
   "shared": {
@@ -219,7 +219,7 @@
     "scope": "delivery vocabulary word icons and spoken clips only (not scenery, bosses, BGM or skill SFX)",
     "authority": "docs/DELIVERY_MEDIA_PATHS.md",
     "runtime_router": "js/delivery-media.js",
-    "image_template": "assets/img/delivery/{stage-id}/{index:02}.webp",
+    "image_template": "assets/img/vocabulary-icons/{stage-id}/{index:02}.webp",
     "audio_template": "assets/audio/delivery/{stage-id}/{index:02}.mp3",
     "manifest_template": "assets/{img-or-audio}/delivery/{stage-id}/manifest.json",
     "approved_image_stages": [
@@ -296,6 +296,6 @@
     "status": "All eight stages use objects/ for delivery and identified architectural buildings. S4 reduced DEV buildings use objects/br/; nonbuilding player variants retain scene-br/. Indexed boss source masters physically colocated; not a claim of complete 32-wave source art.",
     "external_qa_archive_receipt": ".cleanup-archive/20261214-external-archive-receipt.json",
     "migration_receipt": ".cleanup-archive/20261214-layout-migration-plan.json",
-    "dev_building_br": "art/dev-runtime/img/stages/bamboo-maze/objects/br/"
+    "dev_building_br": "art/dev-runtime/img/stages/bamboo-maze/scenery/houses/br/"
   }
 }

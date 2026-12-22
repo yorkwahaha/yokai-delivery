@@ -127,8 +127,8 @@
     //   房屋拉回原高，所以一棟屋在螢幕上＝整張 sprite 高（bh），屋底錨點 = h.y+46。
     // ------------------------------------------------------------------
     const PORT_SPRITE = Object.freeze({
-      port_warehouse: Object.freeze({ w: 187, sw: 1227, sh: 1019 }),
-      port_fishmonger: Object.freeze({ w: 201, sw: 1221, sh: 923 })
+      port_warehouse: Object.freeze({ w: 187, sw: 768, sh: 549 }),
+      port_fishmonger: Object.freeze({ w: 201, sw: 768, sh: 531 })
     });
     const PORT_TILT = 0.6;              // viewport.js 預設 tilt（2.5D）
     const PORT_DEPTH = 1.06;            // renderer.js depthFactor = 1 + tiltFactor*0.06
@@ -451,11 +451,13 @@
             dx: baseX + position[0],
             dy: houseY + 60,
             color: pack.color,
-            // Night-town already ships three reviewed house illustrations.
-            // Its single pack theme selected only shop/tavern; include the
-            // existing shrine as a modest third visual variant (no word change).
-            bType: stage.id === "night-town" && phaseHash % 5 === 0
-              ? "house_shrine" : buildingType(pack.theme, slot),
+            // Night-town ships five reviewed house illustrations. Keep the
+            // theme choice, and add shrine / two machiya variants at fixed
+            // 20% / 10% / 10% shares (no word, density or geometry change).
+            bType: stage.id === "night-town" && phaseHash % 10 < 2 ? "house_shrine"
+              : stage.id === "night-town" && phaseHash % 10 === 2 ? "house_machiya_small"
+              : stage.id === "night-town" && phaseHash % 10 === 3 ? "house_machiya_tall"
+              : buildingType(pack.theme, slot),
             district: pack.name,
             packId: pack.id,
             word

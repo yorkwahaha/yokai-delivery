@@ -121,7 +121,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const game = fs.readFileSync(path.join(ROOT, "js/game.js"), "utf8");
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /YOMI_WORD_SOUL_CORE_MOTION\?\.frame\(e,elapsed\)/);
-  assert.match(game, /boss-yomi-word-soul-core-motion\.js\?v=20261215-yomi-word-soul-core-motion-5/);
+  assert.match(game, /boss-yomi-word-soul-core-motion\.js\?v=20261222-yomi-word-soul-core-motion-6/);
   assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,lordPose\.img/);
   assert.match(serve, /yomiFinalLordMotionArt/);
   assert.match(serve, /devGate\.yomiFinalLordMotion\?\.\(ref\)/);

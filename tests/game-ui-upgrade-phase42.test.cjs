@@ -104,7 +104,7 @@ test('mutation card paints the variant and its parent on separate centered plaqu
 
 test('式神中心圖缺檔時仍畫共用框、名稱與描述', () => {
   const view = trial('?dev=1&shikigami=1');
-  const artPath = 'assets/img/skills/shikigami/cards/shikigami__art.webp';
+  const artPath = 'assets/img/cards/shikigami/cards/shikigami__art.webp';
   const requests = [];
   view.env.window.Image = class {
     set src(value) {
@@ -121,7 +121,7 @@ test('式神中心圖缺檔時仍畫共用框、名稱與描述', () => {
     d: '召喚夥伴追擊附近妖怪', artPath
   }], {}, {}, 0, 0, 0, 'keyboard');
   assert.ok(requests.includes(artPath));
-  assert.ok(view.traces.some(t => t.image === 'assets/img/ui/menu/ui__upgrade-card-frame.webp'));
+  assert.ok(view.traces.some(t => t.image === 'assets/img/stage-ui/ui__upgrade-card-frame.webp'));
   assert.ok(view.traces.some(t => t.text === '式神・召喚'));
   assert.ok(view.traces.some(t => t.text === '召喚夥伴追擊附近妖怪'));
   assert.ok(!view.traces.some(t => t.image === artPath || t.text === '卡片素材載入中'));
@@ -407,11 +407,11 @@ test('Phase42 maps all 53 skills to distinct shared-frame center paths',()=>{
  const paths=cfg.sharedCardIds.map(cfg.centerPath);
  assert.equal(new Set(paths).size,53,'no two skills may share an illustration');
  assert.equal(cfg.centerPath('mut_armorbreak'),
-   'assets/img/skills/mut-armorbreak/cards/mut-armorbreak__art.webp');
+   'assets/img/cards/mut-armorbreak/cards/mut-armorbreak__art.webp');
  assert.equal(cfg.centerPath('oil_max'),
-   'assets/img/skills/oil-max/cards/oil-max__art.webp');
+   'assets/img/cards/oil-max/cards/oil-max__art.webp');
   assert.equal(cfg.centerPath('katana'),
-    'assets/img/skills/katana/cards/katana__art.webp');
+    'assets/img/cards/katana/cards/katana__art.webp');
 });
 
 test('第八／九招八張變異在公開模式使用各自的 WebP 與共用卡框',()=>{
@@ -444,20 +444,20 @@ test('violet fragrance and seal nail share the new main art on public and local 
     {id:'seal_nail',type:'weapon',n:'距爆・封印釘',lv:1,d:'走遠後蓄爆'}],{}, {},0,0,0,'keyboard');
   const cfg=local.env.window.__YOKAI_UPGRADE_PHASE42;
   const candidate=cfg.centerPath('ink_trail');
-  assert.equal(candidate,'assets/img/skills/ink-trail/cards/ink-trail__art__incense.webp');
+  assert.equal(candidate,'assets/img/cards/ink-trail/cards/ink-trail__art__incense.webp');
   assert.equal(cfg.sharedCardIds.length,53);
   assert.equal(local.traces.filter(t=>t.image===cfg.framePath).length,2);
   assert.equal(local.traces.filter(t=>t.image===candidate).length,1);
-  assert.equal(local.traces.filter(t=>t.image==='assets/img/skills/seal-nail/cards/seal-nail__art__ritual.webp').length,1);
-  assert.equal(cfg.centerPath('needle'),'assets/img/skills/needle/cards/needle__art.webp');
+  assert.equal(local.traces.filter(t=>t.image==='assets/img/cards/seal-nail/cards/seal-nail__art__ritual.webp').length,1);
+  assert.equal(cfg.centerPath('needle'),'assets/img/cards/needle/cards/needle__art.webp');
   assert.ok(local.traces.some(t=>t.text==='粉紫毒霧'));
   const publicHost=trial('','example.com');
   assert.equal(publicHost.env.window.__YOKAI_UPGRADE_PHASE42.sharedCardIds.length,53);
   assert.equal(publicHost.env.window.__YOKAI_UPGRADE_PHASE42.centerPath('ink_trail'),candidate);
   assert.equal(publicHost.env.window.__YOKAI_UPGRADE_PHASE42.centerPath('seal_nail'),
-    'assets/img/skills/seal-nail/cards/seal-nail__art__ritual.webp');
+    'assets/img/cards/seal-nail/cards/seal-nail__art__ritual.webp');
   assert.equal(publicHost.env.window.__YOKAI_UPGRADE_PHASE42.centerPath('mut_ink_bloom'),
-    'assets/img/skills/mut-ink-bloom/cards/mut-ink-bloom__art.webp');
+    'assets/img/cards/mut-ink-bloom/cards/mut-ink-bloom__art.webp');
 });
 
 test('passive, mutation and active cards use the identical raster frame with live labels',()=>{

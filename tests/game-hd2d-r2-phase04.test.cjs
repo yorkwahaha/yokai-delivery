@@ -177,12 +177,12 @@ test('石柱完整與已破都能正常擊殺大妖鬼，收尾清空續命燈�
 
 test('Stage 2 finisher is public, stage switching never reuses Stage 1, and absent art falls back',()=>{
   const formal=setup('game.example.com','rain-port','?dev=1&finisherStage=rain-port');
-  assert.equal(formal.p.finisherRoute('rain-port'),'assets/img/stages/rain-port/scene/rain-port__finisher.webp');
+  assert.equal(formal.p.finisherRoute('rain-port'),'assets/img/stages/rain-port/scenery/terrain/rain-port__finisher.webp');
   const local=setup('127.0.0.1','rain-port','?dev=1&finisherStage=rain-port');
-  assert.equal(local.p.finisherRoute('rain-port'),'assets/img/stages/rain-port/scene/rain-port__finisher.webp');
-  assert.equal(local.p.loadFinisherRoute('night-town'),'assets/img/stages/night-town/scene/night-town__finisher.webp');
+  assert.equal(local.p.finisherRoute('rain-port'),'assets/img/stages/rain-port/scenery/terrain/rain-port__finisher.webp');
+  assert.equal(local.p.loadFinisherRoute('night-town'),'assets/img/stages/night-town/scenery/terrain/night-town__finisher.webp');
   local.p.finisherReady();
-  assert.equal(local.p.loadFinisherRoute('rain-port'),'assets/img/stages/rain-port/scene/rain-port__finisher.webp');
+  assert.equal(local.p.loadFinisherRoute('rain-port'),'assets/img/stages/rain-port/scenery/terrain/rain-port__finisher.webp');
   assert.equal(local.p.startFinisher(),false);
   local.p.finisherReady();
   assert.equal(local.p.startFinisher(),true);
@@ -193,8 +193,8 @@ test('Stage 2 finisher is public, stage switching never reuses Stage 1, and abse
 test('rain-port waves 1-4 preload and render the same animated tide without changing hit geometry',()=>{
   const {game,p}=setup('classroom.example','rain-port');
   const urls=p.tidePreload();
-  assert.equal(urls.loop,'assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp');
-  assert.equal(urls.still,'assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp');
+  assert.equal(urls.loop,'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tsunami-loop.webp');
+  assert.equal(urls.still,'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__four-way-tsunami.webp');
   const h={kind:'tide',phase:'active',x:900,y:600,angle:0,safeOffset:100,safeWidth:130,progress:0,t:.125,duration:1,hit:false};
   assert.equal(p.tideArt(h),false,'failed/unready images retain the old safety fallback');
   p.tideArtReady();

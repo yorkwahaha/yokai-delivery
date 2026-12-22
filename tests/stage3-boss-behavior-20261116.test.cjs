@@ -90,3 +90,50 @@ test('pause/shield stop attack clocks, death clears hazards and slow/freeze spee
  assert.ok(Math.hypot(moving.x-old.x,moving.y-old.y)<=5.000001);
  assert.equal(AI.footwork(moving,p,.2,{...options,speed:0}),false);
 });
+test('M6-07A: footwork forward factor is continuous across old band edges (no approach/retreat snap)',()=>{
+ const forwardAt=d=>{
+  const e=boss(0),p={x:e.x+d,y:e.y},old={x:e.x,y:e.y};
+  assert.equal(SAKURA.footwork(e,p,.1,{...options,speed:130}),true);
+  const dx=e.x-old.x,dy=e.y-old.y,mag=Math.hypot(dx,dy);
+  assert.ok(mag>0.5,`boss must still move at d=${d}`);
+  return dx/mag; // displacement projected on the to-player axis
+ };
+ let prev=forwardAt(120),maxStep=0;
+ for(let d=130;d<=400;d+=10){
+  const f=forwardAt(d);
+  maxStep=Math.max(maxStep,Math.abs(f-prev));prev=f;
+ }
+ assert.ok(maxStep<0.25,`forward factor must not snap (max step ${maxStep.toFixed(3)})`);
+ assert.ok(Math.abs(forwardAt(400)-.86)<.05,'far approach factor preserved (.86)');
+ assert.ok(Math.abs(forwardAt(120)+.55)<.05,'melee retreat factor preserved (-.55)');
+});
+test('M6-07A: lateral sign is latched while engaged close and flips only at range',()=>{
+ const lateralSigns=(e,p,steps)=>{
+  const signs=[];
+  for(let i=0;i<steps;i++){
+   const old={x:e.x,y:e.y};
+   if(!SAKURA.footwork(e,p,.1,{...options,speed:100}))continue;
+   const fx=(p.x-old.x),fy=(p.y-old.y),m=Math.hypot(fx,fy)||1;
+   const lat=((e.x-old.x)*(-fy)+(e.y-old.y)*fx)/m; // left-normal component
+   if(Math.abs(lat)>0.01)signs.push(Math.sign(lat));
+  }
+  return signs;
+ };
+ const e=boss(0);
+ // Player tracks the boss at fixed melee range (retreat would otherwise
+ // carry the boss out of the suppression band and legitimize a flip).
+ const nearSigns=[];
+ for(let i=0;i<50;i++){
+  const p={x:e.x+120,y:e.y},old={x:e.x,y:e.y};
+  assert.equal(SAKURA.footwork(e,p,.1,{...options,speed:100}),true);
+  const lat=(e.y-old.y); // player due +x: lateral motion is y displacement
+  if(Math.abs(lat)>0.01)nearSigns.push(Math.sign(lat));
+ }
+ assert.ok(nearSigns.length>10);
+ assert.ok(nearSigns.every(s=>s===nearSigns[0]),'sign must not flip while d<170');
+ const farSigns=lateralSigns(e,{x:e.x+340,y:e.y},50);
+ assert.ok(farSigns.includes(nearSigns[0]) && farSigns.includes(-nearSigns[0]),
+  'sign must flip at range on the 1.8s schedule');
+ assert.equal(SAKURA.footwork(boss(0),{x:1600,y:900},.1,{...options,speed:100,blocked:()=>true}),false,
+  'fully blocked footwork reports no movement (pursuit fallback owns it)');
+});

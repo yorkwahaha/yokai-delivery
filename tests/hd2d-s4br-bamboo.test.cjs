@@ -26,15 +26,16 @@ async function bambooAssets() {
   // rasters with distinct ratios and the same 640px resize contract.
   const files = new Map();
   const layers = {
-    tiles: ['forest-duff', 'earth-track'],
-    props: ['bamboo-column', 'bamboo-thicket', 'bamboo-fork', 'bamboo-fence', 'stone-lantern', 'shoot-baskets', 'moss-rocks']
+    'scenery/terrain': ['forest-duff', 'earth-track'],
+    'scenery/objects': ['bamboo-column', 'bamboo-thicket', 'bamboo-fork', 'bamboo-fence', 'stone-lantern', 'shoot-baskets', 'moss-rocks']
   };
+  const devFolder = { 'scenery/terrain': 'tiles', 'scenery/objects': 'props' };
   for (const [folder, roles] of Object.entries(layers)) for (const role of roles) {
     const name = `${folder}/bamboo-maze__${role}.webp`;
     const row = formal.assets.find(a => a.path === `assets/img/${STAGE}/${name}`);
     assert.ok(row, name);
     assert.equal(sha(row.path), row.sha256, row.path);
-    dims.set(`${DEV_STAGE}/${name}`, row.size);
+    dims.set(`${DEV_STAGE}/${devFolder[folder]}/bamboo-maze__${role}.webp`, row.size);
   }
   const items = [];
   for (const [i, role] of ['tea-house', 'wagashi-shop', 'bamboo-craft-workshop', 'mountain-shrine', 'bamboo-inn'].entries()) {
@@ -139,7 +140,7 @@ test('S4BR loads downscaled objects/br buildings (equal ratio, sources intact) +
   // non-building candidates still resolve to the AB dev-runtime files
   for (const p of ['tiles/bamboo-maze__forest-duff.webp', 'props/bamboo-maze__bamboo-column.webp'])
     assert.ok(loaded.includes('art/dev-runtime/img/stages/bamboo-maze/' + p), p);
-  assert.equal(loaded.length, 38, 'same load count as AB (34 formal-equivalent + 4 extra buildings)');
+  assert.equal(loaded.length, 42, '38 formal (M6-04B six-building pool) + 4 extra BR buildings');
   // station mapping/widths identical to AB
   const stations = env.STAGE_ROUTE_LAYOUTS['bamboo-maze'].stations;
   stations.forEach(([x, y], i) => {
@@ -276,7 +277,7 @@ test('S4BR wiring: contract profiles, runtime panel, server gate, game hooks; fo
   assert.match(renderer, /homestead plots/);
   assert.match(renderer, /bambooMode/);
   const formal = JSON.parse(fs.readFileSync('assets/img/stages/bamboo-maze/manifest.json', 'utf8'));
-  for (const suffix of ['tiles/bamboo-maze__forest-duff.webp', 'objects/bamboo-maze__tea-house.webp', 'props/bamboo-maze__bamboo-column.webp']) {
+  for (const suffix of ['scenery/terrain/bamboo-maze__forest-duff.webp', 'scenery/houses/bamboo-maze__tea-house.webp', 'scenery/objects/bamboo-maze__bamboo-column.webp']) {
     const row = formal.assets.find(a => a.path.endsWith(suffix));
     assert.equal(sha(row.path), row.sha256, suffix);
   }

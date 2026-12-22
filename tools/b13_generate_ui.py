@@ -4,7 +4,7 @@ import importlib.util,random
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("comfy_dispatch",ROOT/"tools/comfy_dispatch.py")
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-out=ROOT/"assets/img/ui/b13"
+out=ROOT/"assets/img/passive-icons"
 out.mkdir(parents=True,exist_ok=True)
 source=ROOT/"art/night-town/b13-comfy"
 source.mkdir(parents=True,exist_ok=True)

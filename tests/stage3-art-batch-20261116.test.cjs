@@ -27,8 +27,18 @@ test('19 original designs produce 27 runtime rasters; all 39 selected file hashe
  assert.equal(new Set(batch.assets.map(a=>a.source)).size,19);
  const haveSources=fs.existsSync('art/stage3-sakura-pass');
  const outputs=[];
+ const supersededHouses=new Set(['shrine','mountain-house','tea-house','worship-hall','storehouse']);
  for(const design of batch.assets){
   assert.match(design.source,/^art\/stage3-sakura-pass\/(?:scene|characters(?:\/boss-roster)?)\/[a-z0-9_-]+\.png$/);
+  if(supersededHouses.has(design.id)){
+   // M6-04B: these five houses were replaced by approved processed WebP;
+   // their manifest rows now point at buildings-20261221/processed/.
+   const rows=manifest.assets.filter(a=>a.id===design.id);
+   assert.equal(rows.length,1,design.id);
+   assert.match(rows[0].source,/buildings-20261221\/processed\/H_sakura_/);
+   assert.equal(rows[0].path,data.scene[rows[0].role]?.path,design.id);
+   continue;
+  }
   if(haveSources)assert.ok(fs.existsSync(design.source),design.source);
   const rows=manifest.assets.filter(a=>a.source===design.source);
   assert.ok(rows.every(a=>a.id===design.id),design.id);
@@ -42,7 +52,7 @@ test('19 original designs produce 27 runtime rasters; all 39 selected file hashe
   }
   outputs.push(...rows.map(a=>a.path));
  }
- assert.equal(new Set(outputs).size,batch.runtime_count);
+ assert.equal(new Set(outputs).size,batch.runtime_count-5);
 });
 test('all character pairs carry bounded crops, shared scale and fixed foot pivot',()=>{
  for(const poses of Object.values(data.characters)){
@@ -91,7 +101,9 @@ test('source padding is cropped for building and prop contact with ground',()=>{
  env.SAKURA_ART.pavilion=img;env.RENDERER.drawHouse({x:200,y:300,bType:'shrine_pavilion'},400);
  const draw=draws.find(a=>a[0]===img);assert.deepEqual(Array.from(draw.slice(1,5)),[r.sx,r.sy,r.sw,r.sh]);
  assert.ok(Math.abs(draw[6]+draw[8]-348)<1e-6);
- env.SAKURA_ART.torii=img;env.RENDERER.drawSakuraProp({x:200,y:300,kind:'torii'},400);
+ const tr=data.scene.torii.rect;
+ const toriiImg={naturalWidth:tr.sw+48,naturalHeight:tr.sh+48,sakuraSourceRect:tr};
+ env.SAKURA_ART.torii=toriiImg;env.RENDERER.drawSakuraProp({x:200,y:300,kind:'torii'},400);
  const prop=draws.at(-1);assert.equal(prop[1],24);assert.ok(Math.abs(prop[6]+prop[8]-300)<1e-6);
 });
 

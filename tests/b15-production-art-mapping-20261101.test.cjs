@@ -28,20 +28,20 @@ test('B15 approved S2 base images are primed in parallel before loading variants
 });
 test('B15 official page chooses published hand-painted B13 icons and B11 UI, not local-only review paths',()=>{
  assert.match(ui,/const releasedUiArt = true/);
- assert.match(ui,/img\.src = `assets\/img\/ui\/b13\/passive_/);
+ assert.match(ui,/img\.src = `assets\/img\/passive-icons\/passive_/);
  assert.match(ui,/const charmCardSrc = id => omamoriB12Gate/);
- assert.match(ui,/assets\/img\/ui\/charm-passive\/b11\/omamori_\$\{id\}\.webp\?v=20261101-b10/);
+ assert.match(ui,/assets\/img\/passive-icons\/omamori_\$\{id\}\.webp\?v=20261101-b10/);
  assert.match(ui,/img\.src = charmCardSrc\(id\);/);
  assert.doesNotMatch(ui,/assets\/img\/ui\/(?:passive\/warm|charm-passive\/b7)\//);
  assert.match(ui,/if\(typeof window\.Image==="function" && releasedUiArt\)/);
- for(const id of ['dmg','shield','rate','spd','crit']) assert.ok(fs.existsSync(path.join(root,'assets/img/ui/b13/passive_'+id+'.webp')));
+ for(const id of ['dmg','shield','rate','spd','crit']) assert.ok(fs.existsSync(path.join(root,'assets/img/passive-icons/passive_'+id+'.webp')));
 });
 test('B15 real Boss painted slam and straight charge are published, prefetched, and never flash superseded slam raster',()=>{
  assert.match(renderer,/const releasedNightBossArt = \(\) => true/);
  assert.match(renderer,/const trial = releasedNightBossArt\(\) \? nightBossSpellImage/);
  assert.match(renderer,/const raster = releasedNightBossArt\(\) \? trial : nightBossSpellImage\("slam"\)/);
  assert.match(renderer,/for \(const kind of \["slam_earth_warning", "slam_earth_impact", "charge", "ring"\]\)/);
- for(const name of ['slam_earth_warning','slam_earth_impact','charge_single_b13'])assert.ok(fs.existsSync(path.join(root,'assets/img/vfx/boss-night-town',name+'.webp')));
+ for(const name of ['slam_earth_warning','slam_earth_impact','charge_single_b13'])assert.ok(fs.existsSync(path.join(root,'assets/img/stages/night-town/bosses/night-town-boss/vfx','night-town-boss__'+name.replaceAll('_','-')+'.webp')));
 });
 test('B15 skill offer does not paint old icon/card while a released illustration loads',()=>{
  assert.match(ui,/const waitingForFormal = formalSkillIds\.has\(c\.id\) && !formalSkillFailed\.has\(c\.id\)/);

@@ -30,7 +30,7 @@
     if (!(approved[kind].has(stage) || trial[kind].has(stage) || devTrial.has(stage) && isLab)) return null;
     if (stage === "bamboo-maze" && root.CONTENT?.getStage?.(stage)?.mapReleased !== true
       && !isLab) return null;
-    return "assets/" + def.folder + "/delivery/" + stage + "/" + indexName(index) + "." + def.ext;
+    return "assets/" + def.folder + "/" + (kind === "image" ? "vocabulary-icons" : "delivery") + "/" + stage + "/" + indexName(index) + "." + def.ext;
   }
   const entryFor = jp => wordIndex.get(jp) || null;
   const pathForWord = (kind, jp) => {

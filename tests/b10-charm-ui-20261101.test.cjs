@@ -31,7 +31,7 @@ for(const [w,h] of [[640,360],[844,390],[1280,720]]){
     const hits=ui.drawCharmSwap(ctx,{charms,pending:{id:'charm_step',name:'風步守'},selectedIndex:1});
     assert.deepEqual(Array.from(hits,x=>x.id),['swap_0','swap_1','swap_2','swap_discard']);
     for(const hit of hits){assert.ok(hit.w>=44&&hit.h>=44);assert.ok(hit.x>=0&&hit.y>=0&&hit.x+hit.w<=w&&hit.y+hit.h<=h);}
-    const portraits=draws.filter(d=>d.src.includes('/b11/omamori_'));
+    const portraits=draws.filter(d=>d.src.includes('/passive-icons/omamori_'));
     assert.equal(portraits.length,4,'new large banner and 3 existing art portraits');
     for(const d of portraits){assert.ok(d.w>15&&d.h>40);assert.ok(Math.abs(d.w/d.h-.5)<.002,'no squashed portrait '+d.src);}
     assert.ok(labels.some(t=>t.v.includes('御守替換')));
@@ -40,7 +40,7 @@ for(const [w,h] of [[640,360],[844,390],[1280,720]]){
   test('B10 lantern rail remains outside oil lantern painting '+w+'x'+h,()=>{
     const {ctx,ui,draws}=boot(w,h);
     ui.drawCharmHud(ctx,{charms,maxSlots:3});
-    const portraits=draws.filter(d=>d.src.includes('/b11/omamori_'));
+    const portraits=draws.filter(d=>d.src.includes('/passive-icons/omamori_'));
     assert.equal(portraits.length,3);
     const lanternRight=14+168*(384/512);
     for(const d of portraits){assert.ok(d.x>=lanternRight+7,'overlaps lantern');assert.ok(d.x+d.w<=w);assert.ok(Math.abs(d.w/d.h-.5)<.002);}
@@ -51,7 +51,7 @@ test('B9/B10 superseded source sprites archived, B11 current sprites and nine pa
  const ui=src;
  const retired=JSON.parse(fs.readFileSync(path.join(root,'docs/ASSET_INVENTORY.json'),'utf8')).retired;
  for(const id of ['power','step','gather','cadence','reach','guard']){
-  const file=fs.readFileSync(path.join(root,'assets/img/ui/charm-passive/b11','omamori_'+id+'.webp'));
+  const file=fs.readFileSync(path.join(root,'assets/img/passive-icons','omamori_'+id+'.webp'));
   assert.equal(file.toString('ascii',0,4),'RIFF');
   for(const gen of ['b9','b10']){
    const rel='assets/img/ui/charm-passive/'+gen+'/omamori_'+id+'.webp';
@@ -62,6 +62,6 @@ test('B9/B10 superseded source sprites archived, B11 current sprites and nine pa
    if(fs.existsSync(path.join(root,row.archive)))assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,row.archive))).digest('hex'),row.sha256);
   }
  }
- assert.match(ui,/assets\/img\/ui\/b13\/passive_/);
+ assert.match(ui,/assets\/img\/passive-icons\/passive_/);
  assert.doesNotMatch(ui,/illustratedCharms\[key\].*\.naturalHeight \* \(cardW\//);
 });

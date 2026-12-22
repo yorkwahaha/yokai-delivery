@@ -33,14 +33,15 @@ window.SNOW_TEMPLE_ART = (() => {
       img.src = root + path + ".webp";
     }
     const buildings = new Set(["shrine","temple","octagonal-shrine"]);
-    for (const role of props) request(role, `stages/snow-temple/${buildings.has(role) ? "objects" : "scene"}/snow-temple__${role}`);
-    for (let variant = 0; variant < 6; variant++) request(`ground-${variant}`, `stages/snow-temple/tiles/snow-temple__ground-${variant}`);
-    const actors = [...Object.values(mobs), ...bosses.map(({id, height, poses}) => [id, height, poses])];
-    for (const [id, height, poses] of actors) for (const pose of poses || ["idle", "windup", "action"]) {
+    for (const role of props) request(role, `stages/snow-temple/${buildings.has(role) ? "scenery/houses" : "scenery/terrain"}/snow-temple__${role}`);
+    for (let variant = 0; variant < 6; variant++) request(`ground-${variant}`, `stages/snow-temple/scenery/terrain/snow-temple__ground-${variant}`);
+    const actors = [...Object.values(mobs).map(([id, height]) => [id, height, undefined, "enemies"]),
+      ...bosses.map(({id, height, poses}) => [id, height, poses, "bosses"])];
+    for (const [id, height, poses, kind] of actors) for (const pose of poses || ["idle", "windup", "action"]) {
       if (pose !== "idle" && approvedIdleFrames[id]) { images.set(`${id}:${pose}`, images.get(`${id}:idle`)); continue; }
       const name = `${id}__sprite__${pose}`;
-      if (poses) request(`${id}:${pose}`, name, height, `assets/img/enemies/${id}/`);
-      else request(`${id}:${pose}`, `enemies/${id}/${name}`, height);
+      if (poses) request(`${id}:${pose}`, name, height, `assets/img/stages/snow-temple/${kind}/${id}/`);
+      else request(`${id}:${pose}`, `stages/snow-temple/${kind}/${id}/${name}`, height);
     }
     for (const attack of new Set(bosses.map(boss => boss.attack))) for (const phase of ["warning", "impact"])
       request(`${attack}:${phase}`, `vfx/enemies/snow-${attack}/snow-${attack}__${phase}`);

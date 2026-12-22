@@ -115,7 +115,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const game = fs.readFileSync(path.join(ROOT, "js/game.js"), "utf8");
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /BAMBOO_BOAR_MOTION\?\.frame\(e,elapsed\)/);
-  assert.match(game, /boss-bamboo-boar-motion\.js\?v=20261215-bamboo-boar-motion-5/);
+  assert.match(game, /boss-bamboo-boar-motion\.js\?v=20261222-bamboo-boar-motion-6/);
   assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,boarPose\.img/);
   assert.match(serve, /bambooBoarMotionArt/);
   assert.match(serve, /devGate\.bambooBoarMotion\?\.\(ref\)/);

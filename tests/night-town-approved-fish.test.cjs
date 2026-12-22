@@ -9,7 +9,7 @@ const ROOT=path.resolve(__dirname,'..');
 const LEXICON=globalThis.DELIVERY_LEXICON;
 
 test('NIGHT-APPROVED 第一關 20 張正式水墨 WebP 適配同一詞表',()=>{
-  const man=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/img/delivery/night-town/manifest.json'),'utf8'));
+  const man=JSON.parse(fs.readFileSync(path.join(ROOT,'assets/img/vocabulary-icons/night-town/manifest.json'),'utf8'));
   assert.equal(man.status,'APPROVED_BY_USER');
   assert.equal(man.count,20);
   const words=CONTENT.getStageWords('night-town');
@@ -17,7 +17,7 @@ test('NIGHT-APPROVED 第一關 20 張正式水墨 WebP 適配同一詞表',()=>{
   words.forEach((w,i)=>{
     const entry=man.items[i];
     assert.equal(entry.jp,w.jp);
-    const filepath=path.join(ROOT,'assets/img/delivery/night-town',entry.file);
+    const filepath=path.join(ROOT,'assets/img/vocabulary-icons/night-town',entry.file);
     const bytes=fs.readFileSync(filepath);
     assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF');
     assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP');
@@ -96,10 +96,10 @@ test('NIGHT-APPROVED 第一關保持核准，第二關試玩圖不需 dev；未�
   vm.runInNewContext(fs.readFileSync(path.join(ROOT,'js/delivery-media.js'),'utf8'),{window:w,URLSearchParams});
   vm.runInNewContext(fs.readFileSync(path.join(ROOT,'js/delivery-icon-art.js'),'utf8'),{window:w,URLSearchParams});
   for(const [i,word] of CONTENT.getStageWords('night-town').entries()){
-    assert.equal(w.DELIVERY_ICON_ART.pathFor(word),'assets/img/delivery/night-town/'+String(i+1).padStart(2,'0')+'.webp');
+    assert.equal(w.DELIVERY_ICON_ART.pathFor(word),'assets/img/vocabulary-icons/night-town/'+String(i+1).padStart(2,'0')+'.webp');
   }
   const stage2Trial=CONTENT.getStageWords('rain-port').find(w=>w.jp==='さけ');
-  assert.equal(w.DELIVERY_ICON_ART.pathFor(stage2Trial),'assets/img/delivery/rain-port/02.webp');
+  assert.equal(w.DELIVERY_ICON_ART.pathFor(stage2Trial),'assets/img/vocabulary-icons/rain-port/02.webp');
   const stage3Unreviewed=CONTENT.getStageWords('sakura-pass').find(w=>w.jp==='はなたば');
   assert.equal(w.DELIVERY_ICON_ART.pathFor(stage3Unreviewed),null);
 });

@@ -570,7 +570,10 @@
           hit = { damage: 18, kind: 'charge', x: e.x, y: contactY };
         }
 
-        if (wallHit || (h.travelled || 0) >= limit - 0.01 || h.t >= h.duration) {
+        // The dash must cover the previewed length: only a wall or the full
+        // distance ends it. Ending on h.t>=duration at coarse frame rates
+        // stopped the boss up to one frame of travel short of the warning end.
+        if (wallHit || (h.travelled || 0) >= limit - 0.01) {
           h.phase = 'recovery';
           h.t = 0;
           h.duration = h.nightTownC3a && e.final ? 1.80 : h.c3aMove === 'lanternCharge' ? 1.65 : 1.35;

@@ -10,7 +10,7 @@ const stage = globalThis.DELIVERY_LEXICON.stages.find(s=>s.id==='night-town');
 test('NIGHT-A-FREE 正式圖音同層級編號一致，音檔來源為A聲線S2.1免費版',()=>{
   const manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
   const historical=JSON.parse(fs.readFileSync(path.join(root,'art/audio/fish-night-town/archive/legacy/a-kanji/manifest.json'),'utf8'));
-  const images=JSON.parse(fs.readFileSync(path.join(root,'assets/img/delivery/night-town/manifest.json'),'utf8'));
+  const images=JSON.parse(fs.readFileSync(path.join(root,'assets/img/vocabulary-icons/night-town/manifest.json'),'utf8'));
   assert.equal(manifest.schema,1);
   assert.equal(manifest.stage,'night-town');
   assert.equal(manifest.status,'APPROVED_BY_USER');

@@ -17,7 +17,7 @@ async function rainCroppedAssets(root, bosses) {
   const entries = [];
 
   for (const [boss, , referenceVisibleHeight] of bosses) {
-    const dir = `assets/img/enemies/${boss}`;
+    const dir = `assets/img/stages/rain-port/bosses/${boss}`;
     const manifest = JSON.parse(fs.readFileSync(path.join(root, dir, 'motion-manifest.json'), 'utf8'));
     originalManifests[boss] = manifest;
     const frames = [];

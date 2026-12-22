@@ -88,9 +88,13 @@
   function planChase(player,view,road,options,walkingExit,random=Math.random){
     if(!player||!validRect(view)||!road||!Number.isFinite(road.minY)||!Number.isFinite(road.maxY)||
       road.minY>=road.maxY||typeof options?.escapeBlocked!=='function'||typeof walkingExit!=='function')return null;
-    const distance=view.x1-view.x0,warning=1.8;
-    const walk=options.playerWalkSpeed??230,speed=walk*1.15;
-    if(!(speed>0)||!Number.isFinite(distance)||distance<240)return null;
+    const width=view.x1-view.x0,warning=1.8;
+    // M6-03-R3: chase candidate — 30% faster than walk speed (was 1.15x) and
+    // 25% longer than one screen width. Damage and the two-hit / 1.05s-gap
+    // limits in advance() are unchanged.
+    const distance=width*1.25;
+    const walk=options.playerWalkSpeed??230,speed=walk*1.30;
+    if(!(speed>0)||!Number.isFinite(width)||width<240)return null;
     const first=random()<.5?1:-1;
     for(const dx of [first,-first]){
       const direction=dx>0?'right':'left',start=projectRect(direction,view).near-48;
@@ -341,12 +345,19 @@
     const move = cadence(boss);
     const base = Math.max(1, options.playerBaseSpeed ?? 230);
     // The stalk atlas footprint is about 252 × 76 after projection at tilt .60.
+    // M6-03-R3: attack ellipse is twice the ORIGINAL attack footprint
+    // (189×94.5 -> radius 378 / radiusY 189), not twice the puddle. The same
+    // ellipse drives the warn ring, the burst ground footprint and the hit
+    // check. The 1.5s burst is presentation only: damage is a single
+    // 20-damage check at hitAt, and the boss is vulnerable from burst start.
+    // Dodge space: lock-to-hit is warn .65 + hitAt .4 = 1.05s; the shortest
+    // escape (vertical, radiusY 189) needs 189/230 ~= 0.82s at base speed.
     const puddleRadius=126, puddleRadiusY=63;
-    const radius=puddleRadius*1.5, radiusY=puddleRadiusY*1.5;
-    return {kind: 'harborDive', phase: 'submerge', t: 0, submerge: 0.6, warn: 0.6, burst: 0.12,
-      recover: 1.5, puddleRadius, puddleRadiusY, radius, radiusY, speed: base * move.speedMul, stalkLimit: 4.5,
+    const radius=189*2, radiusY=94.5*2;
+    return {kind: 'harborDive', phase: 'submerge', t: 0, submerge: 0.6, warn: 0.65, burst: 1.5, hitAt: 0.4,
+      recover: 0.5, puddleRadius, puddleRadiusY, radius, radiusY, speed: base * move.speedMul, stalkLimit: 4.5,
       x: boss.x, y: boss.y, puddleX: boss.x, puddleY: boss.y, lockX: null, lockY: null,
-      r: radius, hit: false, band: move.band, lastLegalX:boss.x,lastLegalY:boss.y};
+      r: radius, hit: false, hitChecked: false, band: move.band, lastLegalX:boss.x,lastLegalY:boss.y};
   }
   function movePuddle(h, player, dt, options) {
     const blocked = options.escapeBlocked || (() => false);
@@ -368,7 +379,9 @@
   function stepDive(h, boss, player, dt, options = {}) {
     const out = {hit: null, finished: false, invulnerable: false};
     if (!h || h.kind !== 'harborDive') return out;
-    const hidden = () => ['stalk', 'warn', 'burst'].includes(h.phase);
+    // M6-03-R2: only submerged stalk/warn is invulnerable. The 1.5s burst is
+    // an emergence presentation, so the boss can be hit while it rises.
+    const hidden = () => ['stalk', 'warn'].includes(h.phase);
     if (!(dt > 0) || options.paused) {
       out.invulnerable = hidden();
       return out;
@@ -403,14 +416,24 @@
         h.t += use; left -= use;
         if (h.t >= h.warn - 1e-9) { h.phase = 'burst'; h.t = 0; }
       } else if (h.phase === 'burst') {
-        const dx=(player.x-h.lockX)/h.radius, dy=(player.y-h.lockY)/h.radiusY;
-        if (!h.hit && dx*dx+dy*dy <= 1) {
-          h.hit = true;
-          out.hit = {damage: 20, kind: 'harborDive', x: h.lockX, y: h.lockY};
+        // Split the presentation at hitAt so a large dt cannot skip the
+        // single damage instant, and a player who enters after hitAt is safe.
+        const hitAt = Number.isFinite(h.hitAt) ? h.hitAt : Math.min(h.burst, 0.4);
+        while (left > 0 && h.phase === 'burst') {
+          const target = !h.hitChecked && h.t < hitAt ? hitAt : h.burst;
+          const use = Math.min(left, Math.max(0, target - h.t));
+          if (use <= 0) break;
+          h.t += use; left -= use;
+          if (!h.hitChecked && h.t >= hitAt - 1e-9) {
+            h.hitChecked = true;
+            const dx=(player.x-h.lockX)/h.radius, dy=(player.y-h.lockY)/h.radiusY;
+            if (dx*dx+dy*dy <= 1) {
+              h.hit = true;
+              out.hit = {damage: 20, kind: 'harborDive', x: h.lockX, y: h.lockY};
+            }
+          }
+          if (h.t >= h.burst - 1e-9) { h.phase = 'recovery'; h.t = 0; }
         }
-        const use = Math.min(left, h.burst - h.t);
-        h.t += use; left -= use;
-        if (h.t >= h.burst - 1e-9) { h.phase = 'recovery'; h.t = 0; }
       } else {
         const use = Math.min(left, h.recover - h.t);
         h.t += use; left -= use;
@@ -427,7 +450,7 @@
   function syncDive(boss) {
     if (!boss) return;
     const h = boss.hazard;
-    const hidden = h?.kind === 'harborDive' && ['stalk', 'warn', 'burst'].includes(h.phase);
+    const hidden = h?.kind === 'harborDive' && ['stalk', 'warn'].includes(h.phase);
     boss.invulnerable = hidden;
     boss.untargetable = hidden;
     boss.harborHidden = hidden;

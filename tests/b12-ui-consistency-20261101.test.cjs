@@ -7,18 +7,18 @@ const area=(src,a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 test('B12 nine authentic ComfyUI ink-painted accessory icons in local runtime',()=>{
  const ids=['shield','dmg','rate','crit','spd','dash','oil_max','mag','oil_heal'];
  for(const id of ids){
-  const f=fs.readFileSync(path.join(root,'assets/img/ui/b12/passive_'+id+'.webp'));
+  const f=fs.readFileSync(path.join(root,'assets/img/passive-icons/passive_'+id+'.webp'));
   assert.equal(f.toString('ascii',0,4),'RIFF',id);
   assert.equal(f.toString('ascii',8,12),'WEBP',id);
  }
- assert.match(ui,/assets\/img\/ui\/b13\/passive_/);
+ assert.match(ui,/assets\/img\/passive-icons\/passive_/);
 });
 test('B12 permanent yōkai surge warning uses illustrated baked-text raster not software outlined box',()=>{
- const asset='assets/img/ui/b14/surge_brush.webp';
+ const asset='assets/img/stage-ui/surge_brush.webp';
  const f=fs.readFileSync(path.join(root,asset));
  assert.equal(f.toString('ascii',0,4),'RIFF');
  assert.equal(f.toString('ascii',8,12),'WEBP');
- assert.match(ui,/img\.onload=\(\)=>\{b14SurgeBrush=img;\};\s*img\.src="assets\/img\/ui\/b14\/surge_brush\.webp\?v=/);
+ assert.match(ui,/img\.onload=\(\)=>\{b14SurgeBrush=img;\};\s*img\.src="assets\/img\/stage-ui\/surge_brush\.webp\?v=/);
  const fn=area(ui,'  function drawSurgeWarning(','  // 9. 關卡標題卡');
  assert.match(fn,/const art=b14SurgeBrush/);
  assert.match(fn,/ctx\.drawImage\(art,cx-ww\/2,yy,ww,hh\)/);
@@ -52,7 +52,7 @@ test('B12 carried charms represent levels as beads and halo, no xN text',()=>{
 });
 test('B12 camera/pause UI has real fixed raster icons and same interactive controls',()=>{
  for(const id of ['pause_medallion','camera_medallion','view_flat_medallion']){
-  const f=fs.readFileSync(path.join(root,'assets/img/ui/b12',id+'.webp'));
+  const f=fs.readFileSync(path.join(root,'assets/img/other',id+'.webp'));
   assert.equal(f.toString('ascii',8,12),'WEBP');
  }
  assert.match(game,/UI\.drawViewMedallion\(ctx, btnView/);

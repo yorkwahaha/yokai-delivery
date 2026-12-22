@@ -407,7 +407,7 @@ async function verifyFallback(browser) {
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     let requests = 0;
-    await page.route("**/assets/img/delivery/night-town/01.webp",route=>{
+    await page.route("**/assets/img/vocabulary-icons/night-town/01.webp",route=>{
       requests++;
       return route.fulfill({status:404,body:"injected missing illustration"});
     });

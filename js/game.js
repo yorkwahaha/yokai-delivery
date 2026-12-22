@@ -969,7 +969,7 @@
       .then(() => window.SAKURA_TENGU_MOTION.load()).catch(() => {});
   }
   if (window.DEV_MODE?.tideCrabMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-tide-crab-motion.js?v=20261215-tide-crab-motion-7")
+    import("./boss-tide-crab-motion.js?v=20261222-tide-crab-motion-8")
       .then(async () => {
         // Slice40: shared cropped adapter must register before load()
         // attempts the exact rainCrop opt-in; failure keeps originals.
@@ -980,7 +980,7 @@
       }).catch(() => {});
   }
   if (window.DEV_MODE?.shipwreckPrincessMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-shipwreck-princess-motion.js?v=20261215-shipwreck-princess-motion-5")
+    import("./boss-shipwreck-princess-motion.js?v=20261222-shipwreck-princess-motion-6")
       .then(async () => {
         if (window.DEV_MODE?.rainCropMotion?.(window.location)) {
           try { await import("./boss-rain-cropped-adapter.js?v=20261215-rain-cropped-2"); } catch {}
@@ -989,31 +989,31 @@
       }).catch(() => {});
   }
   if (window.DEV_MODE?.bambooBoarMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-bamboo-boar-motion.js?v=20261215-bamboo-boar-motion-5")
+    import("./boss-bamboo-boar-motion.js?v=20261222-bamboo-boar-motion-6")
       .then(() => (window.DEV_MODE?.bambooBoarMotion?.(window.location) ? window.BAMBOO_BOAR_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   if (window.DEV_MODE?.inkBambooWitchMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-ink-bamboo-witch-motion.js?v=20261215-ink-bamboo-witch-motion-5")
+    import("./boss-ink-bamboo-witch-motion.js?v=20261222-ink-bamboo-witch-motion-6")
       .then(() => (window.DEV_MODE?.inkBambooWitchMotion?.(window.location) ? window.INK_BAMBOO_WITCH_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   if (window.DEV_MODE?.kyotoCrossroadsMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-kyoto-crossroads-motion.js?v=20261215-kyoto-crossroads-motion-4")
+    import("./boss-kyoto-crossroads-motion.js?v=20261222-kyoto-crossroads-motion-5")
       .then(() => (window.DEV_MODE?.kyotoCrossroadsMotion?.(window.location) ? window.KYOTO_CROSSROADS_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   if (window.DEV_MODE?.snowBearMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-snow-bear-motion.js?v=20261215-snow-bear-motion-5")
+    import("./boss-snow-bear-motion.js?v=20261222-snow-bear-motion-6")
       .then(() => (window.DEV_MODE?.snowBearMotion?.(window.location) ? window.SNOW_BEAR_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   if (window.DEV_MODE?.ferryLionMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-ferry-lion-motion.js?v=20261215-ferry-lion-motion-5")
+    import("./boss-ferry-lion-motion.js?v=20261222-ferry-lion-motion-6")
       .then(() => (window.DEV_MODE?.ferryLionMotion?.(window.location) ? window.FERRY_LION_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   if (window.DEV_MODE?.yomiLanternMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-yomi-grave-samurai-motion.js?v=20261215-yomi-grave-samurai-motion-5")
+    import("./boss-yomi-grave-samurai-motion.js?v=20261222-yomi-grave-samurai-motion-6")
       .then(() => (window.DEV_MODE?.yomiLanternMotion?.(window.location) ? window.YOMI_GRAVE_SAMURAI_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   if (window.DEV_MODE?.yomiFinalLordMotion?.(window.location) || window.DEV_MODE?.bossTrialFormalMotion?.(window.location) === true) {
-    import("./boss-yomi-word-soul-core-motion.js?v=20261215-yomi-word-soul-core-motion-5")
+    import("./boss-yomi-word-soul-core-motion.js?v=20261222-yomi-word-soul-core-motion-6")
       .then(() => (window.DEV_MODE?.yomiFinalLordMotion?.(window.location) ? window.YOMI_WORD_SOUL_CORE_MOTION.load() : 0)).catch(() => {}); // formal: lazy via frame()
   }
   const sakuraTenguTrial = sakuraBossTrial === "c3a" || allBossDuel;
@@ -1064,9 +1064,9 @@
   const oilDrops = [];
   const ONI_OIL_CHANCE = { player: .10, oni: .25 };
   const ONI_OIL_CAP = 5, ONI_OIL_LIFE = 25, ONI_OIL_RADIUS = 42, ONI_OIL_HEAL = .05;
-  const ONI_OIL_ART = "assets/img/stages/night-town/props/night-town__life-oil.webp";
+  const ONI_OIL_ART = "assets/img/stages/night-town/scenery/objects/night-town__life-oil.webp";
   // Existing raster icon for local review until the transparent prop arrives.
-  const ONI_OIL_PREVIEW = "assets/img/ui/passive/washi-v2/hud_passive_oil_heal.webp";
+  const ONI_OIL_PREVIEW = "assets/img/passive-icons/hud_passive_oil_heal.webp";
   let oniOilArt;
 
   function loadOniOilArt() {
@@ -1249,8 +1249,8 @@
   const FINISHER_SECONDS = 2;
   let finisherImage = null, finisherImagePath = null, finisherRemaining = 0, finisherDeathCuePending = false;
   function finisherArtPath(stageId) {
-    if(stageId==="night-town")return "assets/img/stages/night-town/scene/night-town__finisher.webp";
-    if(stageId==="rain-port")return "assets/img/stages/rain-port/scene/rain-port__finisher.webp";
+    if(stageId==="night-town")return "assets/img/stages/night-town/scenery/terrain/night-town__finisher.webp";
+    if(stageId==="rain-port")return "assets/img/stages/rain-port/scenery/terrain/rain-port__finisher.webp";
     return null;
   }
   function loadFinisher(stageId) {
@@ -1445,7 +1445,7 @@
         const candidate = expansionIds.length && expansionApi.artPath(item && expansionIds.includes(id) ? id+":icon" : id);
         if (candidate) return {path:candidate,card:!item || !expansionIds.includes(id)};
         if (expansionIds.length && (expansionApi.cards[id] || expansionApi.mutations[id]))
-          return {path:"assets/img/ui/upgrade/card_dark.webp",card:!item || !!expansionApi.mutations[id]};
+          return {path:"assets/img/stage-ui/card_dark.webp",card:!item || !!expansionApi.mutations[id]};
         if (id === "shikigami") return {path:window.GAME_SHIKIGAMI.CARD.artPath, card:true};
         const icon = UI.compendiumItemArt(id);
         if (item && icon) return {path:icon};
@@ -2101,8 +2101,8 @@
     if (id === "shikigami" && shikigamiModule) {
       const art = shikigamiArt.hound ??= shikigamiModule.loadArt("hound");
       shikigamiModule.loadBlackArt(art);
-      shikigamiModule.loadMeteorArt(art, false);
-      shikigamiModule.loadRoleArt(art, true, false);
+      shikigamiModule.loadMeteorArt(art);
+      shikigamiModule.loadRoleArt(art, true);
       if(hd)for(const image of [art.hound,art.black.idle[0],...art.whiteBite.slice(0,2),art.v31.whiteAura[0],art.meteor.run[0]])hd.decode(image,"shikigami");
       AUDIO.preloadOptionalCue?.(shikigamiModule.SFX_PATHS.howlWave);
     }
@@ -2123,6 +2123,7 @@
     crosscuts = []; barrierPulses = []; splitblasts = []; duoShockwaves = []; inkfireMarks = []; sacredSanctuary = null;
     enemyBullets = []; gems = [];
     oilDrops.length = 0;
+    resetSakuraMotionLifecycle();
     oniDuel = null;
     victorySeq = victoryBossEnt = victoryBossPos = null;
     FX.reset(); SKILLFX.reset();
@@ -2692,6 +2693,54 @@
     if (stageId === "rain-port") {
       window.HARBOR_WARNING_ART = null;
       window.resetS2ArtProdCache?.();
+    }
+  }
+
+  // M6-11B shared Sakura motion lifecycle: a kind's atlases are released only
+  // after every wave using them is defeated (Guardian serves W1+W3), a grace
+  // period has passed, state is still "play" (victory/death presentation
+  // retains frames), and no live supported Boss or same-kind hazard remains.
+  // Release clears the CPU clips via the existing unload() and discards the
+  // GPU entries through the shared world cache; a later request, if any,
+  // counts honestly as reupload. Guardian is never released on a W1 kill.
+  const SAKURA_MOTION_KINDS = {
+    guardian: { global: "SAKURA_GUARDIAN_MOTION", id: "ancient-sakura-guardian", indices: [0, 2], supports: e => window.SAKURA_GUARDIAN?.supports(e) },
+    princess: { global: "SAKURA_PRINCESS_MOTION", id: "night-sakura-princess", indices: [1], supports: e => window.SAKURA_PRINCESS?.supports(e) },
+    tengu: { global: "SAKURA_TENGU_MOTION", id: "sakura-tengu", indices: [3], supports: e => window.SAKURA_TENGU?.supports(e) },
+  };
+  const pendingSakuraMotionReleases = new Map();
+  const sakuraMotionDefeatedWaves = new Set();
+  function resetSakuraMotionLifecycle() {
+    pendingSakuraMotionReleases.clear();
+    sakuraMotionDefeatedWaves.clear();
+  }
+  function sakuraMotionKindForIndex(index) {
+    return Object.entries(SAKURA_MOTION_KINDS).find(([, cfg]) => cfg.indices.includes(index))?.[0] || null;
+  }
+  function queueSakuraMotionRelease(e) {
+    if (STAGE.id !== "sakura-pass" || e?.type !== "boss" || e.officialWaveBoss !== true || !Number.isInteger(e.bossIndex)) return;
+    const kind = sakuraMotionKindForIndex(e.bossIndex);
+    if (!kind) return;
+    sakuraMotionDefeatedWaves.add(e.bossIndex);
+    if (!SAKURA_MOTION_KINDS[kind].indices.every(i => sakuraMotionDefeatedWaves.has(i))) return;
+    if (!pendingSakuraMotionReleases.has(kind)) pendingSakuraMotionReleases.set(kind, elapsed + 1.2);
+  }
+  function releaseSakuraMotionKind(kind) {
+    const cfg = SAKURA_MOTION_KINDS[kind];
+    if (!cfg) return;
+    window[cfg.global]?.unload?.();
+    window.HD2D_V04R?.releaseTexturesForSourceSubstring?.(`${cfg.id}__motion__`);
+  }
+  function processSakuraMotionReleases() {
+    if (state !== "play" || !pendingSakuraMotionReleases.size) return;
+    for (const [kind, readyAt] of [...pendingSakuraMotionReleases]) {
+      if (elapsed < readyAt) continue;
+      const cfg = SAKURA_MOTION_KINDS[kind];
+      const hazardKinds = { guardian: ["guardianRoots", "guardianSpread", "guardianSweep"], princess: ["princessFan", "princessReturn", "princessBlink"], tengu: ["tenguSweep", "tenguCombo"] }[kind] || [];
+      const inUse = enemies.some(e => e.hp > 0 && !e.dying && (cfg.supports(e) || (e.hazard && hazardKinds.includes(e.hazard.kind))));
+      if (inUse) continue;
+      pendingSakuraMotionReleases.delete(kind);
+      releaseSakuraMotionKind(kind);
     }
   }
 
@@ -3999,6 +4048,7 @@
       if (isOfficialBoss) {
         if (metaGauge) earnMetaCharge(20);
         bossSchedule.recordDefeat(e);
+        queueSakuraMotionRelease(e);
         if (autoPlay) {
           const record = autoPlay.bosses.find(boss => boss.wave === e.bossIndex + 1);
           if (record) record.defeatedAt = elapsed;
@@ -4861,12 +4911,12 @@
     }
     if(harborTsunamiArt)return;
     harborTsunamiArt=new Image();harborTsunamiArt.decoding="async";
-    harborTsunamiArt.src="assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__four-way-tsunami.webp";
+    harborTsunamiArt.src="assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__four-way-tsunami.webp";
     // Grok is the player-selected main wave; AGY remains a comparison.
     const candidate=window.DEV_MODE?.isDevMode?.(location)?new URLSearchParams(location.search).get("harborWaveArt")||"grok":"grok";
     if(candidate==="grok"||candidate==="agy"){
       harborWaveLoop=new Image();harborWaveLoop.decoding="async";
-      harborWaveLoop.src=candidate==="agy"?"art/dev-runtime/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop-agy.webp":"assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop.webp";
+      harborWaveLoop.src=candidate==="agy"?"art/dev-runtime/img/vfx/enemies/ikari-umibozu/ikari-umibozu__tsunami-loop-agy.webp":"assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tsunami-loop.webp";
     }
   }
   function harborLoopReady(){
@@ -7397,6 +7447,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
 
   function update(dt, hitStopped = false) {
     if (state !== "play" || artPending()) return;
+    processSakuraMotionReleases();
     animElapsed += dt;
     if (isPortrait()) { suspend(); return; }
     if (!perfStressActive && !bossLabRun && !skillLabRank && !expansionLabRound && !listeningLabStorage) checkTutorial();
@@ -7884,6 +7935,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           random: () => window.HARBOR_TSUNAMI?.nextRandom(e),
           damageZones: [],
           stageId: STAGE.id,
+          sakuraPersonal: !!window.DEV_MODE?.sakuraPersonal?.(window.location), // M6-10B DEV-only candidate
           sakuraGuardian: !!guardianBoss,
           guardianMove: guardianBoss ? unifiedLabRun?.config.sakuraMove : undefined,
           sakuraPrincess: !!princessBoss,
@@ -7989,6 +8041,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           AUDIO.bossSlamImpact?.();
           RENDERER.triggerShake(chainEnd ? 8 : 5);
           burst(mark.x, mark.y, "#503130", chainEnd ? 18 : 10);
+        }
+        if (stepped?.rushStopped && oniMove === "body-rush") {
+          // M6-02-R2: the 520-1050 lane ends exactly where the warning ends;
+          // sell the stop with dust and a short shake at the boss's feet.
+          RENDERER.triggerShake(4);
+          burst(e.x, e.y + genericFoot, "#b09371", 12);
         }
         if (oniMove === "oni-spin" && e.hazard.phase === "active" &&
             (oldPhase !== "active" || Math.floor(oldHazardTime*3) !== Math.floor(e.hazard.t*3)))
@@ -9264,9 +9322,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   function paintHarborDive(h,owner){
     const {x,y,puddleRadius,puddleRadiusY,radius,radiusY}=h;
     const img=window.BOSS_HAZARD_ART_IMG?.rainVortex||window.BOSS_HAZARD_ART_IMG?.tide;
-    if((h.phase==="warn"||h.phase==="burst")&&harborWarnRing?.naturalWidth){
+    // M6-03-R2: the warning ring marks the locked hit ellipse during warn
+    // only. Burst uses the eruption painter below, whose ground ellipse is
+    // the same [radius, radiusY], so Canvas and HD-2D (same painter) agree.
+    if(h.phase==="warn"&&harborWarnRing?.naturalWidth){
       ctx.drawImage(harborWarnRing,x-radius,y-radiusY,radius*2,radiusY*2);
-    }else if(h.phase==="warn"||h.phase==="burst")h.artFallback="warning-ring";
+    }else if(h.phase==="warn")h.artFallback="warning-ring";
     // Real body frames already include the water base/puddle. Preserve the
     // gameplay warning ring and burst effect, but never draw a second puddle.
     if(!window.HARBOR_BOSS_MOTION?.frame(owner,elapsed)){
@@ -9281,9 +9342,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
     if(h.phase==="burst"){
-      RENDERER.drawBossHazard(ctx,{kind:"rainVortex",phase:"active",t:h.t,duration:h.burst||.12,x,y,
-        vortexes:[{x,y,r:radius*.65,groundEllipse:[radius,radiusY],
-          fallProgress:Math.max(.2,Math.min(.85,(h.t||0)/(h.burst||.12)))}]},0);
+      // Presentation only (hit is a single check at h.hitAt in stepDive):
+      // surge to full column by hitAt, hold, then subside in the last .35s.
+      const burst=h.burst||1.5, hitAt=Number.isFinite(h.hitAt)?h.hitAt:Math.min(burst,.4);
+      const t=h.t||0;
+      const fallProgress = t<=hitAt ? .2+.7*Math.min(1,hitAt?t/hitAt:1)
+        : t<=burst-.35 ? .9 : Math.max(.2,.9-.7*Math.min(1,(t-(burst-.35))/.35));
+      RENDERER.drawBossHazard(ctx,{kind:"rainVortex",phase:"active",t,duration:burst,x,y,
+        vortexes:[{x,y,r:radius*.65,groundEllipse:[radius,radiusY],fallProgress}]},0);
     }
   }
   function harborWavePicture(h){
@@ -9451,7 +9517,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (h.kind === "c3aSignature") {
       const move = h.moves[h.index].type;
       if (h.oni && move === "body-rush") {
-        if (warning && h.dash) RENDERER.drawNightTownRushWarning(ctx,h.dash,h.t/h.duration);
+        // M6-02-R2: ground warning only after the 0.20s prep; its progress
+        // spans the warning portion alone. Canvas and HD-2D both paint here.
+        const prep = h.rushPrep || 0;
+        if (warning && h.dash && h.t >= prep)
+          RENDERER.drawNightTownRushWarning(ctx,h.dash,Math.min(1,(h.t-prep)/Math.max(.001,h.duration-prep)));
         return;
       }
       const leap = move === "oni-leap";
@@ -10350,12 +10420,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         spatial.sprite(p,data.x,p.y,p.y,image,{dx:-data.w/2,dy:data.y-p.y-h/2,dw:data.w,dh:h},
           {pass:ground?pass.decal:pass.air,kind:"thunder",phase:p.thunderRaster,alpha:data.a,angle:data.ang});
       },
-      ofuda: !sakuraStage ? (p,image,data) => {
+      ofuda: (p,image,data) => {
         if (!nearView(p.x,p.y,420)) return;
         const h=data.h ?? data.w*image.naturalHeight/Math.max(1,image.naturalWidth);
         spatial.sprite(p,data.x,p.y,p.y,image,{dx:-data.w/2,dy:data.y-p.y-h/2,dw:data.w,dh:h},
           {pass:ground?pass.decal:pass.air,kind:"ofuda-impact",phase:p.ofudaImpact,alpha:data.a,angle:data.ang});
-      } : null
+      }
     });
     let paintedIceTrails=false;
     const wideIceTrail=e=>e.id==="ice_ball" && e.event==="iceTrail" && e.ball?.s.field.wideTrail;
@@ -11309,7 +11379,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       } else if (spatial && actor.house) {
         const h=actor.house, foot=h.y+48;
-        const kind=h.bType==="house_shrine"?"shrine":h.bType==="house_tavern"?"building":"shop";
+        const kind=h.bType==="house_shrine"?"shrine":h.bType==="house_tavern"||h.bType==="house_machiya_tall"?"building":"shop";
         const image=window.ART[h.bType] || window.ART.house_shop;
         if (!image?.naturalWidth) {spatial.unsupported("house art loading");continue;}
         const w=kind==="shrine"?158:kind==="building"?175:166;
@@ -11728,7 +11798,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // 8. Weapon projectiles (after depth-sorted actors).
     if (portPerf) beginFx("skillProjectiles");
     if (expansionView) for (const effect of expansionEffects) if (effect.foreground) paintExpansion(effect);
-    const reuseSkillSprites = STAGE.id === "night-town" || STAGE.id === "rain-port";
+    // M6-17: shared GPU-parameter reuse (ofuda / needle / debris) is keyed on
+    // HD-2D presence, not stage id, so DEV HD labs for S4-S8 inherit it
+    // without any formal gate change. Canvas (no spatial sink) keeps the
+    // local paint path; helpers still return null when art is missing.
+    const reuseSkillSprites = !!spatial;
     const ofudaData=q=>({x:q.x,y:q.y,spin: elapsed * (q.stuck ? 4 : 16), age:q.t, life:q.stuck ? 1 : q.life,exitAlpha:1});
     const paintOfuda=q=>SKILLFX.paint(ctx,"boom",q.level??WL.boom,ofudaData(q));
     if(spatial)for(const q of proj){

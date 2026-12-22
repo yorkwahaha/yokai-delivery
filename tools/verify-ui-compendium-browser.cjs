@@ -266,7 +266,7 @@ async function normal(browser) {
     const before = await probe("music");
     await tab(page,"cards").click();
     await tab(page,"words").click();
-    const deliveryBefore = requests.filter(p=>p.startsWith("/assets/img/delivery/")).length;
+    const deliveryBefore = requests.filter(p=>p.startsWith("/assets/img/vocabulary-icons/")).length;
     assert.equal(await page.locator(".yc-word button, button.yc-word").count(),0);
     assert.equal(await page.locator(".yc-word-art img").count(),0);
     await shot(page,"normal-locked-words",row.captures);
@@ -275,7 +275,7 @@ async function normal(browser) {
     assert.equal(after.source,before.source);
     assert.equal(after.paused,false);
     assert.ok(after.time > before.time+.25);
-    assert.equal(requests.filter(p=>p.startsWith("/assets/img/delivery/")).length,deliveryBefore);
+    assert.equal(requests.filter(p=>p.startsWith("/assets/img/vocabulary-icons/")).length,deliveryBefore);
     await key(page,"back").click();
     assert.equal(await probe("state"),"pause");
     await page.keyboard.press("p");
@@ -291,7 +291,7 @@ async function missingImage(browser) {
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
-    const missing = "/assets/img/delivery/night-town/01.webp";
+    const missing = "/assets/img/vocabulary-icons/night-town/01.webp";
     let intercepted = 0;
     await page.route("**"+missing,route=>{intercepted++; return route.fulfill({status:404,body:"forced missing art"});});
     await page.goto(origin + review + "&compendiumTab=words");

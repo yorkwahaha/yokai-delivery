@@ -5,7 +5,7 @@
 // closed to the approved runtime idle (return null).
 (() => {
   const root = typeof window !== "undefined" ? window : globalThis;
-  const BASE = "art/dev-runtime/img/enemies/ink-bamboo-witch/";
+  const BASE = "assets/img/stages/bamboo-maze/bosses/ink-bamboo-witch/";
   const CANVAS_W = 768, CANVAS_H = 576, ANCHOR_X = 384;
   const REF_VISIBLE_H = 406.75; // mean alpha height (bottom-top) of the 4 idle loop frames
   const CLIPS = Object.freeze(["idle", "walk", "bambooCut", "bambooShoots", "basicSlash", "hurt", "death"]);
@@ -55,7 +55,7 @@
     const devOn = root.DEV_MODE?.inkBambooWitchMotion?.(root.location) === true;
     const formalOn = !devOn && root.DEV_MODE?.bossTrialFormalMotion?.(root.location) === true;
     if (!devOn && !formalOn) return Promise.resolve(0);
-    const base = formalOn ? BASE.replace("art/dev-runtime/img/", "assets/img/") : BASE;
+    const base = formalOn ? "assets/img/stages/bamboo-maze/bosses/ink-bamboo-witch/" : BASE;
     if (loading) return loading;
     if (typeof root.fetch !== "function" || typeof root.Image !== "function") return Promise.resolve(0);
     loadGateSeen = true;

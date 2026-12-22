@@ -39,7 +39,7 @@ window.audioAsset = path => `${window.ASSET_PATHS?.resolve(path) || path}?v=${pa
 const GAME_ASSET_NAMES = [
   "player_idle_v2", "player_walk_left_v2", "player_walk_right_v2", "player_dash_v2", "player_hurt_v2", "player_attack_v2",
   "ghost", "mis", "boss", "runner", "tank", "shooter",
-  "house_shop", "house_shrine", "house_tavern", "prop_torii", "prop_lantern", "prop_sakura", "ground", "ground_dirt",
+  "house_shop", "house_shrine", "house_tavern", "house_machiya_small", "house_machiya_tall", "prop_torii", "prop_lantern", "prop_sakura", "ground", "ground_dirt",
   "ghost_motion_v1", "runner_motion_v1", "boss_motion_v1", "mis_motion_v1", "tank_motion_v1", "shooter_motion_v1",
   "player_win_v1", "player_kneel_v1", "map_night_town_v1", "map_rain_port_v1"
 ];
@@ -50,7 +50,7 @@ const PLAYER_ACTION_ART = Object.freeze([
 ]);
 // 第二階段正式場景圖獨立放置；舊版 PNG 僅在 WebP 無法解碼時備援。
 const SCENERY_ASSET_KEYS = new Set([
-  "house_shop", "house_tavern", "house_shrine", "prop_torii",
+  "house_shop", "house_tavern", "house_shrine", "house_machiya_small", "house_machiya_tall", "prop_torii",
   "prop_sakura", "prop_lantern", "ground", "ground_dirt"
 ]);
 // 第二刀：六類妖怪的靜態與動作素材共享木版畫色板；原 PNG 保留作備援。
@@ -65,7 +65,7 @@ const OVERWORLD_MAP_ASSET_NAMES = ["player_idle_v2", "overworld_approved_v2", "p
 const STAGE_MAP_ASSET_NAMES = ["map_night_town_v1", "map_rain_port_v1"];
 const MAP_ASSET_NAMES = [...OVERWORLD_MAP_ASSET_NAMES, ...STAGE_MAP_ASSET_NAMES];
 const CORE_ASSET_NAMES = ["player_idle_v2", "ghost", "mis", "boss", "runner", "tank", "shooter",
-  "house_shop", "house_shrine", "house_tavern", "prop_torii", "prop_lantern", "prop_sakura", "ground", "ground_dirt"];
+  "house_shop", "house_shrine", "house_tavern", "house_machiya_small", "house_machiya_tall", "prop_torii", "prop_lantern", "prop_sakura", "ground", "ground_dirt"];
 const HUD_ASSET_NAMES = ["hud_lantern_oil", "hud_radar_frame", "hud_omamori_hint_listen", "hud_skill_fan"];
 
 // 八關資產插槽定義（資料導向，審圖通過後只要換映射即可，不改引擎）
@@ -663,10 +663,10 @@ const S2_GROUND_KIT_PLACEMENT = Object.freeze({
 
 // Source reference: art/stage2-rain-port/manifest-dev-runtime.json
 // const S2_GROUND_KIT_BASE = 'art/stage2-rain-port/scene/';
-const S2_GROUND_KIT_BASE = 'assets/img/stages/rain-port/tiles/';
+const S2_GROUND_KIT_BASE = 'assets/img/stages/rain-port/scenery/terrain/';
 // A/B-only source of the same ten slots in WebP. Still a candidate set: nothing here
 // promotes it to a production asset and no production path may read it.
-const S2_GROUND_KIT_WEBP_BASE = 'assets/img/stages/rain-port/tiles/';
+const S2_GROUND_KIT_WEBP_BASE = 'assets/img/stages/rain-port/scenery/terrain/';
 const S2_GROUND_KIT_CACHE = {
   enabled: false, webp: false, started: false, loaded: false, loadError: null,
   items: [], stone: [], wood: [],
@@ -1402,7 +1402,7 @@ function portMobSlots(id, visibleHeight, idleHeight, walking = false) {
   return Object.fromEntries(Object.entries(poses).map(([role, pose]) => {
     const key = `${id}__sprite__${pose}`;
     PORT_MOB_IMAGES.set(key, {
-      url: `assets/img/enemies/${id}/${key}.webp?v=20261119-stage23-art`,
+      url: `assets/img/stages/rain-port/enemies/${id}/${key}.webp?v=20261119-stage23-art`,
       height: visibleHeight * 472 / idleHeight
     });
     return [role, key];
@@ -1412,7 +1412,7 @@ const STAGE_ASSET_SLOTS = Object.freeze({
   "night-town": Object.freeze({
     map: "map_night_town_v1",
     ground: "ground_dirt",
-    scene: ["house_shop", "house_shrine", "house_tavern", "prop_torii", "prop_lantern", "prop_sakura"],
+    scene: ["house_shop", "house_shrine", "house_tavern", "house_machiya_small", "house_machiya_tall", "prop_torii", "prop_lantern", "prop_sakura"],
     enemy: {
       ghost: { idle: "ghost", attack: "ghost_motion_v1" },
       runner: { idle: "runner", attack: "runner_motion_v1" },
@@ -2096,24 +2096,47 @@ const markFailedForRetry = key => {
 function canonicalPortPath(key) {
   const base="assets/img/stages/rain-port/";
   const tile={ground_wood_dock:"g-wood-01",ground_wood_dock_var1:"g-wood-02",ground_wood_dock_var2:"g-wood-03",ground_stone_wood_transition_v2:"t-stone-wood",ground_trans_stone_wood_h:"t-stone-wood",ground_trans_stone_wood_v:"t-stone-wood"};
-  if(tile[key])return base+"tiles/rain-port__"+tile[key]+".webp";
-  if(["prop_anchor_gear","prop_cargo_crates","prop_mooring_post","prop_port_boat","prop_port_lighthouse"].includes(key))return base+"props/rain-port__"+key.replaceAll("_","-")+".webp";
-  if(key==="vfx_rain_splash_ripple")return base+"scene/rain-port__rain-splash-ripple.webp";
-  if(key==="port_warehouse"||key==="port_fishmonger")return base+"objects/rain-port__building-"+(key==="port_warehouse"?"port-warehouse":"fish-workshop")+".webp";
+  if(tile[key])return base+"scenery/terrain/rain-port__"+tile[key]+".webp";
+  if(["prop_anchor_gear","prop_cargo_crates","prop_mooring_post","prop_port_boat","prop_port_lighthouse"].includes(key))return base+"scenery/objects/rain-port__"+key.replaceAll("_","-")+".webp";
+  if(key==="vfx_rain_splash_ripple")return base+"scenery/terrain/rain-port__rain-splash-ripple.webp";
+  if(key==="port_warehouse"||key==="port_fishmonger")return base+"scenery/houses/rain-port__building-"+(key==="port_warehouse"?"port-warehouse":"fish-workshop")+".webp";
   return null;
 }
 // Both renderers share one canonical house/mob source; no old raster path.
 function canonicalHouseOrMob(key) {
-  if (["house_shop","house_shrine","house_tavern"].includes(key))
-    return "assets/img/stages/night-town/objects/night-town__"+key.replace("_","-")+".webp?v=20261211-unified-buildings";
+  if (["house_shop","house_shrine","house_tavern","house_machiya_small","house_machiya_tall"].includes(key))
+    return "assets/img/stages/night-town/scenery/houses/night-town__"+key.replaceAll("_","-")+".webp?v=20261222-m6-04b-buildings";
   if (/^(ghost|runner|tank|shooter|mis)(?:_motion_v1)?$/.test(key)) {
     const id=key.replace(/_motion_v1$/,"");
     return "assets/img/enemies/"+id+"/"+id+"__"+(id===key?"sprite__idle":"motion-sheet")+".webp";
   }
   if(key==="port_warehouse"||key==="port_fishmonger")
-    return "assets/img/stages/rain-port/objects/rain-port__building-"+(key==="port_warehouse"?"port-warehouse":"fish-workshop")+".webp?v="+PORT_ART_REVISION;
+    return "assets/img/stages/rain-port/scenery/houses/rain-port__building-"+(key==="port_warehouse"?"port-warehouse":"fish-workshop")+".webp?v="+PORT_ART_REVISION;
   return null;
 }
+// Root-converged media (M6-CLEAN-3G-R2): single name->directory wiring for the
+// former assets/img root files; bytes unchanged, old root URLs stay legal via
+// ASSET_PATHS aliases generated by tools/asset_registry.py.
+const ROOT_ART_PATHS = Object.freeze({
+  player_attack_v2: "assets/img/player/player__attack-legacy.webp",
+  player_dash_v2: "assets/img/player/player__dash-legacy.webp",
+  player_hurt_v2: "assets/img/player/player__hurt-legacy.webp",
+  player_idle_v2: "assets/img/player/player__idle-legacy.webp",
+  player_kneel_v1: "assets/img/player/player__kneel-legacy.webp",
+  player_rest_v1: "assets/img/player/player__rest-legacy.webp",
+  player_walk_left_v2: "assets/img/player/player__walk-left-legacy.webp",
+  player_walk_right_v2: "assets/img/player/player__walk-right-legacy.webp",
+  player_win_v1: "assets/img/player/player__win-legacy.webp",
+  cover: "assets/img/other/cover.webp",
+  overworld_approved_v2: "assets/img/other/overworld__journey.webp",
+  map_night_town_v1: "assets/img/stages/night-town/scenery/terrain/map__night-town.webp",
+  map_rain_port_v1: "assets/img/stages/rain-port/scenery/terrain/map__rain-port.webp",
+});
+const FALLBACK_ART_PATHS = Object.freeze({
+  boss: "assets/img/stages/night-town/bosses/night-town-boss/boss.png",
+  boss_motion_v1: "assets/img/stages/night-town/bosses/night-town-boss/boss__motion-sheet-root.png",
+  cover: "assets/img/other/cover.jpg",
+});
 function loadArt(n, priority = "high") {
   if (!requestArt(n)) return;
   const img = new Image();
@@ -2154,7 +2177,7 @@ function loadArt(n, priority = "high") {
       // Retired first-generation raster must never flash on a failed load.
       stopTimeout(); markFailedForRetry(n); return;
     }
-    img.src = `assets/img/${n}.${n === "cover" ? "jpg" : "png"}`;
+    img.src = FALLBACK_ART_PATHS[n] || `assets/img/${n}.png`;
   };
   if (essential && typeof setTimeout === "function") {
     timeoutId = setTimeout(() => {
@@ -2165,11 +2188,13 @@ function loadArt(n, priority = "high") {
       }
     }, 10000);
   }
-  const originalArtPath = canonicalHouseOrMob(n) || (SCENERY_ASSET_KEYS.has(n)
+  const artVersion = PLAYER_ACTION_ART.includes(n)?"20261011-character-v3":["cover","player_win_v1","player_kneel_v1"].includes(n)?"20261010-character-set1":n==="overworld_approved_v2"?"20261012-approved-v2-4k":n.startsWith('map_')?"20261010-loading3":"20261010-loading2";
+  const originalArtPath = ROOT_ART_PATHS[n] ? `${ROOT_ART_PATHS[n]}?v=${artVersion}`
+    : canonicalHouseOrMob(n) || (SCENERY_ASSET_KEYS.has(n)
     ? `assets/img/scenery/${n}.webp?v=20261010-loading3`
     : YOKAI_ASSET_KEYS.has(n)
     ? `assets/img/yokai/${n}.webp?v=20261010-loading2`
-    : `assets/img/${n}.webp?v=${PLAYER_ACTION_ART.includes(n)?"20261011-character-v3":["cover","player_win_v1","player_kneel_v1"].includes(n)?"20261010-character-set1":n==="overworld_approved_v2"?"20261012-approved-v2-4k":n.startsWith('map_')?"20261010-loading3":"20261010-loading2"}`);
+    : `assets/img/${n}.webp?v=${artVersion}`);
   img.src = window.ASSET_PATHS?.resolve(originalArtPath) || originalArtPath;
 }
 
@@ -2185,7 +2210,7 @@ window.loadPauseRestArt = function loadPauseRestArt() {
   img.onerror = () => {
     console.warn("[Assets] 休息角色未載入，暫停畫面仍可正常使用。");
   };
-  img.src = "assets/img/player_rest_v1.webp?v=20261010-character-set1";
+  img.src = "assets/img/player/player__rest-legacy.webp?v=20261010-character-set1";
 };
 
 function loadHudArt(key) {
@@ -2477,14 +2502,14 @@ window.BOSS_HAZARD_ART_IMG = {};
 window.BOSS_HAZARD_ART_STATUS = {};
 const BOSS_HAZARD_ART_DEFS = Object.freeze({
   slam: Object.freeze({
-    source: "assets/img/vfx/boss-water-r8/tide_v03.webp",
+    source: "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp",
     bbox: Object.freeze([0, 117, 1254, 1061]),
     width: 1254, height: 1254,
     status: "ART_CANDIDATE",
     note: "雨港水妖地面潮浪；替換舊版玩家狐火地板候選"
   }),
   charge: Object.freeze({
-    source: "assets/img/vfx/boss-water-r8/tidalFan_v01.webp",
+    source: "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp",
     bbox: Object.freeze([12, 164, 1247, 1118]),
     width: 1254, height: 1254,
     status: "ART_CANDIDATE",
@@ -2498,7 +2523,7 @@ const BOSS_HAZARD_ART_DEFS = Object.freeze({
     note: "金墨月牙；ring 帶內多向旋轉複用，避免單向只覆蓋右側"
   }),
   tide: Object.freeze({
-    source: "assets/img/vfx/boss-water-r8/tide_v03.webp",
+    source: "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp",
     bbox: Object.freeze([0, 117, 1254, 1061]),
     width: 1254, height: 1254,
     sha256: "db54ef1e0896d7a60cbec43239ac7ef910dc2d1f11c7dbd4200d5742489a899b",
@@ -2508,7 +2533,7 @@ const BOSS_HAZARD_ART_DEFS = Object.freeze({
     limitations: ["VISIBLE_MARGIN_2PX", "CORRIDOR_25PX_ALPHA0", "LOW_ALPHA_FRINGE_178PX", "USER_ART_REVIEW_PENDING"]
   }),
   tidalFan: Object.freeze({
-    source: "assets/img/vfx/boss-water-r8/tidalFan_v01.webp",
+    source: "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp",
     bbox: Object.freeze([12, 164, 1247, 1118]),
     width: 1254, height: 1254,
     sha256: "05f063ac4ff595de1f5f1b50cebaa8614f23cd522145161fb5087175820819c0",
@@ -2518,7 +2543,7 @@ const BOSS_HAZARD_ART_DEFS = Object.freeze({
     limitations: ["VISIBLE_MARGIN_7PX", "SOURCE_160DEG_VS_HITBOX_120DEG", "EDGE_TOUCHES_LEFT_RIGHT_BOTTOM", "USER_ART_REVIEW_PENDING"]
   }),
   rainVortex: Object.freeze({
-    source: "assets/img/vfx/boss-water-r8/rainVortex_v01.webp",
+    source: "assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__rain-vortex.webp",
     bbox: Object.freeze([37, 39, 1226, 1227]),
     width: 1254, height: 1254,
     sha256: "f3c65902f3f8f1e3e73345262d8e5ba9ce45d9900d9b501b8756a0416f294981",
@@ -2530,7 +2555,7 @@ const BOSS_HAZARD_ART_DEFS = Object.freeze({
 });
 window.BOSS_HAZARD_ART = BOSS_HAZARD_ART_DEFS;
 window.BOSS_HAZARD_ART_MISSING = Object.freeze({
-  // tide, tidalFan, rainVortex now have DEV candidates in boss-water-r8/
+  // tide, tidalFan, rainVortex now load stages/rain-port/bosses/ikari-umibozu/vfx/ (PNG provenance in boss-water-r8/)
   // Status: ART_CANDIDATE with TECH_LIMITATIONS, USER_ART_REVIEW_PENDING
 });
 const isBossHazardArtEnabled = () => {
@@ -2575,9 +2600,9 @@ if (isBossHazardArtEnabled()) loadBossHazardArt();
 window.PORT_ART = {};
 window.PORT_ART_STATUS = {};
 const RAIN_PORT_ASSETS = Object.freeze({
-  stone: "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+  stone: "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-01.webp",
   dock: canonicalPortPath("ground_wood_dock"),
-  warehouse: "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
+  warehouse: "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-warehouse.webp",
   mooring: canonicalPortPath("prop_mooring_post"),
   beacon: canonicalPortPath("prop_port_lighthouse"),
   crate: canonicalPortPath("prop_cargo_crates"),
@@ -2586,16 +2611,16 @@ const RAIN_PORT_ASSETS = Object.freeze({
   ripple: canonicalPortPath("vfx_rain_splash_ripple")
 });
 const RAIN_PORT_FISH = Object.freeze({
-  fishmonger: "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp"
+  fishmonger: "assets/img/stages/rain-port/scenery/houses/rain-port__building-fish-workshop.webp"
 });
 const RAIN_PORT_GROUND = Object.freeze({
-  stoneVar1: "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
-  stoneVar2: "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+  stoneVar1: "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-02.webp",
+  stoneVar2: "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-03.webp",
   woodVar1: canonicalPortPath("ground_wood_dock_var1"),
   woodVar2: canonicalPortPath("ground_wood_dock_var2"),
-  transH: "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
-  transV: "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
-  stoneWoodV2: "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp"
+  transH: "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp",
+  transV: "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp",
+  stoneWoodV2: "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp"
 });
 const RAIN_PORT_CANDIDATE_ASSETS = Object.freeze({
   fishWorkshop: "assets/img/rain-port/port_fish_workshop_cutout_candidate.png",
@@ -2616,14 +2641,14 @@ const RAIN_PORT_SURFACE_CANDIDATE_ASSETS = Object.freeze({
 // north cliff silhouette) stays exclusive to that older gate, so the kit never downloads
 // three images it does not paint.
 const RAIN_PORT_COAST_KIT_ASSETS = Object.freeze({
-  coastSea: "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
-  coastCliff: "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp"
+  coastSea: "assets/img/stages/rain-port/scenery/terrain/rain-port__surface-sea-canonical.webp",
+  coastCliff: "assets/img/stages/rain-port/scenery/terrain/rain-port__cliff-north-rock.webp"
 });
 const COAST_KIT_ROLES = new Set(Object.keys(RAIN_PORT_COAST_KIT_ASSETS));
 const portSharedPaths = new Set(Object.values({...RAIN_PORT_ASSETS,...RAIN_PORT_FISH,...RAIN_PORT_GROUND,
   ...RAIN_PORT_COAST_KIT_ASSETS}).map(url => window.ASSET_PATHS?.resolve(url) || url));
 for(const id of ["fish-workshop","port-tavern","port-teahouse","port-warehouse","wharf-shop"])
-  portSharedPaths.add("assets/img/stages/rain-port/objects/rain-port__building-"+id+".webp");
+  portSharedPaths.add("assets/img/stages/rain-port/scenery/houses/rain-port__building-"+id+".webp");
 const portCatalog = () => ({
   ...RAIN_PORT_ASSETS,
   ...RAIN_PORT_FISH,
@@ -2672,10 +2697,10 @@ window.PORT_ENEMY_STATUS = {};
 // Four player-approved Stage2 enemy frames. Old paths are preserved as fallback;
 // ASSET_PATHS resolves each identity into its canonical assets/img/enemies/... URL.
 const PORT_ENEMY_ASSETS = Object.freeze({
-  shiomeIdle: "assets/img/enemies/minion-shiome/minion-shiome__sprite__idle.webp",
-  shiomeAttack: "assets/img/enemies/minion-shiome/minion-shiome__sprite__attack.webp",
-  bossIdle: "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
-  bossAttack: "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__attack.webp"
+  shiomeIdle: "assets/img/stages/rain-port/enemies/minion-shiome/minion-shiome__sprite__idle.webp",
+  shiomeAttack: "assets/img/stages/rain-port/enemies/minion-shiome/minion-shiome__sprite__attack.webp",
+  bossIdle: "assets/img/stages/rain-port/bosses/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
+  bossAttack: "assets/img/stages/rain-port/bosses/boss-ikari-umibozu/boss-ikari-umibozu__sprite__attack.webp"
 });
 const portEnemyRequested = new Set();
 const portEnemyFailureCount = Object.create(null);
@@ -2743,11 +2768,11 @@ if (typeof window !== "undefined") {
 window.SAKURA_ART = {};
 window.SAKURA_ART_STATUS = {};
 const SAKURA_GROUND_ASSETS = Object.freeze({
-  dirt: "assets/img/stages/sakura-pass/tiles/sakura-pass__ground-dirt.webp",
-  stoneStraight: "assets/img/stages/sakura-pass/tiles/sakura-pass__stone-path-straight.webp",
-  stoneLeft: "assets/img/stages/sakura-pass/tiles/sakura-pass__stone-path-left.webp",
-  stoneRight: "assets/img/stages/sakura-pass/tiles/sakura-pass__stone-path-right.webp",
-  stoneBroken: "assets/img/stages/sakura-pass/tiles/sakura-pass__stone-path-broken.webp",
+  dirt: "assets/img/stages/sakura-pass/scenery/terrain/sakura-pass__ground-dirt.webp",
+  stoneStraight: "assets/img/stages/sakura-pass/scenery/terrain/sakura-pass__stone-path-straight.webp",
+  stoneLeft: "assets/img/stages/sakura-pass/scenery/terrain/sakura-pass__stone-path-left.webp",
+  stoneRight: "assets/img/stages/sakura-pass/scenery/terrain/sakura-pass__stone-path-right.webp",
+  stoneBroken: "assets/img/stages/sakura-pass/scenery/terrain/sakura-pass__stone-path-broken.webp",
   stoneSparse: null, stoneMixed: null
 });
 // Stage3 art may be served publicly after the 2026-11-17 release authorization.
@@ -2922,7 +2947,9 @@ function loadStageAssets(stageId) {
         window.HARBOR_WARNING_ART = Object.fromEntries(["ring", "rail"].map(role => {
           const image = new Image();
           image.decoding = "async";
-          image.src = `assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__warning-${role}.webp`;
+          image.src = role === "ring"
+            ? "assets/img/vfx/enemies/ikari-umibozu/ikari-umibozu__warning-ring.webp"
+            : `assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__warning-${role}.webp`;
           return [role, image];
         }));
       }

@@ -38,7 +38,7 @@ test('KANJI-FISH 比較頁可本機離線試聽，不向前端洩漏 API Key',()
  assert.ok(page.includes('新 C'));
  assert.ok(page.includes('漢字'));
  assert.ok(page.includes('鋏'));
- assert.ok(page.includes('../../../../assets/img/delivery/night-town/'));
+ assert.ok(page.includes('../../../../assets/img/vocabulary-icons/night-town/'));
  assert.ok(!page.includes('FISH_AUDIO_API_KEY'));
  assert.ok(!page.includes('__WORDS__'));
  const scripts=[...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];

@@ -48,7 +48,7 @@
       "sha256": "88f096922227a70fc3d64b4dd482bd1e14aeab185f0fbc61be738e0a4fa5cd48",
       "prompt": "Redraw the attached reference's SAME boss as two new sprites for the same original Japanese Yokai game. Reference 1 is identity/gear only (its background and dark palette are obsolete). Preserve the recognizable elder powerful red oni, two tall dark horns, flowing straw-pale wild mane, chunky dark Edo lamellar armor, one massive old iron kanabo and muscular long arms. Give him more clearly delineated warm washi watercolor, hand-hewn heavy sepia outlines, distinct rust-red skin, purple-brown armor, aged ochre cord, matte hand-colored Japanese woodblock print colors, slightly exaggerated game silhouette. Not a different character. Output exactly two widely separated fully transparent isolated full-body poses in equal-width left and right halves (same facing 3/4 front towards right, same feet visible and scale). Left: idle leaning forward with club held across legs as reference. Right: aggressive forward swing where club is cocked to the right in a compressed stance with weapon fully contained. Crop no body parts, leave broad transparent margins and clear gutter. Entire canvas PNG transparency. Fit natural posture from mildly elevated angle, thick simple lines read at 120px, no scenery, no rectangular background, no lettering, no sparks.",
       "references": [
-        "assets/img/enemies/night-town-boss/night-town-boss__sprite__idle.webp"
+        "assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__sprite__idle.webp"
       ]
     },
     "harbor-umibozu": {
@@ -56,8 +56,8 @@
       "sha256": "1cc0af692de9d0f09293377233acc228bed55bc02907797a79590a77738d569d",
       "prompt": "Repaint the harbor final boss for the same original Japanese yokai game. Image 1 is the original identity and imposing asymmetrical silhouette: gigantic Umibozu sea wraith, bald shadowed blue human-like head, fierce sunken muted amber eyes, long heavily muscled upper-body anatomy, oversized single weathered iron ship anchor and heavy links, tapering storm-wave lower body. Image 2 (armored crab) is the target for hand-painted in-game detail, natural Japanese pigment colors and ink marks. Image 3 is the previous too rounded chibi repaint; carry forward only the desaturated rain-port mineral palette and paper grain. Definitely mature and intimidating, 7–8-head upper-body human proportions impression, small head relative to broad shoulders, long forearms, angular angled brow with a dark eye socket and tiny eyes, broken rough overlapping wave crests with ivory tips. No rounded cookie edges or cute expression. Dense tapered black and sepia brush outlines, blue-grey and slate shadows, subtle tarnished cyan and burnt umber on the iron anchor, coarse washi grain within shapes, picked cold moonlit edge highlights, restrained crisp contrast and active negative space, Japanese sumi-e meets hand-painted ukioye. Keep balanced detail with the crab boss rather than photorealism. Purpose: 2 interchangeable full-body game sprites on a WIDE horizontal sheet, separated cleanly by at least 100px of zero alpha. Use true transparent RGBA. Left half: heavy anchored ready stance, slight lean, one hand holding the colossal full anchor resting up behind ONE shoulder, loose hand visibly claw-like. Right half: imminent sweeping anchor strike, arms weighted and extended, tense side incline, still same face and sizes. 3/4 front facing right, posed for a 2.5D top-down adventure, lower wave base solidly planted, same grounded baseline and character scale. Keep anchor fully inside its cell and preserve at least 5% transparent outer margin. No background, floor tile, horizon, matte, legend, text, lighting aura or additional battlefield effects. The two clean silhouettes must read strongly at 170 pixels tall.",
       "references": [
-        "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
-        "assets/img/enemies/tide-crab/tide-crab__sprite__idle.webp",
+        "assets/img/stages/rain-port/bosses/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
+        "assets/img/stages/rain-port/bosses/tide-crab/tide-crab__sprite__idle.webp",
         "art/stage2-rain-port/characters/boss-roster/harbor-umibozu__rounded-idle.webp"
       ],
       "previous": {
@@ -65,17 +65,17 @@
         "sha256": "c723f314f03974fc9b3b7c0935f4656231ce8daa701093b8e479d0d41b6bb5b6",
         "prompt": "Redraw the SAME boss from image 1 (identity reference) to match the ink line weight and painted material of images 2–4 (style references only, do not draw those minions). He is the harbor fog Umibozu: large shoulder silhouette, bald rain-blue yokai with two luminous ochre eyes and a simple flattened face, enormous single patina-rust ship anchor on thick hemp rope, curling wave tail in subdued indigo, smoky slate blue and cream crests in architectural woodblock shape. Match the coarse black outline, paper grain, charcoal texture, flat warm greys, oatmeal linen, wood-grain and rusted boat metal of the three new sprites. Bigger and more intimidating than those creatures, consistent slightly rounded anatomy. Lose the glossy high contrast and thin wispy filigree of original, use dry pigment watercolor and broad clean shapes. True TRANSPARENT RGBA two-pose square sprite atlas, exactly two bare, centered full-body poses placed left and right in equally sized halves with broad alpha gutters. Left idle with anchor over right shoulder, anchored vertical center of wave tail. Right attacks with one-handed anchor sweep, same width and height bounds, same 3/4 front-right orientation. In both sprites whole anchor plus wave-tail fits with >8% transparent margin. Only the characters, no ground planes, art labels, or letters. Clear readable at 120px.",
         "references": [
-          "assets/img/enemies/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
-          "assets/img/enemies/wet-net-imp/wet-net-imp__sprite__idle.webp",
-          "assets/img/enemies/tidal-jar-kid/tidal-jar-kid__sprite__idle.webp",
-          "assets/img/enemies/anchor-shell-turtle/anchor-shell-turtle__sprite__idle.webp"
+          "assets/img/stages/rain-port/bosses/boss-ikari-umibozu/boss-ikari-umibozu__sprite__idle.webp",
+          "assets/img/stages/rain-port/enemies/wet-net-imp/wet-net-imp__sprite__idle.webp",
+          "assets/img/stages/rain-port/enemies/tidal-jar-kid/tidal-jar-kid__sprite__idle.webp",
+          "assets/img/stages/rain-port/enemies/anchor-shell-turtle/anchor-shell-turtle__sprite__idle.webp"
         ]
       }
     }
   },
   "assets": [
     {
-      "path": "assets/img/enemies/stone-lion/stone-lion__sprite__idle.webp",
+      "path": "assets/img/stages/night-town/bosses/stone-lion/stone-lion__sprite__idle.webp",
       "source": "stone-lion",
       "pose": "idle",
       "size": [
@@ -86,7 +86,7 @@
       "visibleHeight": 390
     },
     {
-      "path": "assets/img/enemies/stone-lion/stone-lion__sprite__attack.webp",
+      "path": "assets/img/stages/night-town/bosses/stone-lion/stone-lion__sprite__attack.webp",
       "source": "stone-lion",
       "pose": "attack",
       "size": [
@@ -97,7 +97,7 @@
       "visibleHeight": 416
     },
     {
-      "path": "assets/img/enemies/lantern-monk/lantern-monk__sprite__idle.webp",
+      "path": "assets/img/stages/night-town/bosses/lantern-monk/lantern-monk__sprite__idle.webp",
       "source": "lantern-monk",
       "pose": "idle",
       "size": [
@@ -108,7 +108,7 @@
       "visibleHeight": 390
     },
     {
-      "path": "assets/img/enemies/lantern-monk/lantern-monk__sprite__attack.webp",
+      "path": "assets/img/stages/night-town/bosses/lantern-monk/lantern-monk__sprite__attack.webp",
       "source": "lantern-monk",
       "pose": "attack",
       "size": [
@@ -119,7 +119,7 @@
       "visibleHeight": 413
     },
     {
-      "path": "assets/img/enemies/tide-crab/tide-crab__sprite__idle.webp",
+      "path": "assets/img/stages/rain-port/bosses/tide-crab/tide-crab__sprite__idle.webp",
       "source": "tide-crab",
       "pose": "idle",
       "size": [
@@ -143,7 +143,7 @@
       "motion_status": "idle-only; matching poses pending"
     },
     {
-      "path": "assets/img/enemies/shipwreck-princess/shipwreck-princess__sprite__idle.webp",
+      "path": "assets/img/stages/rain-port/bosses/shipwreck-princess/shipwreck-princess__sprite__idle.webp",
       "source": "shipwreck-princess",
       "pose": "idle",
       "size": [
@@ -167,7 +167,7 @@
       "motion_status": "idle-only; matching poses pending"
     },
     {
-      "path": "assets/img/enemies/bamboo-boar/bamboo-boar__sprite__idle.webp",
+      "path": "assets/img/stages/bamboo-maze/bosses/bamboo-boar/bamboo-boar__sprite__idle.webp",
       "source": "bamboo-boar",
       "pose": "idle",
       "size": [
@@ -191,7 +191,7 @@
       "motion_status": "idle-only; matching poses pending"
     },
     {
-      "path": "assets/img/enemies/ink-bamboo-witch/ink-bamboo-witch__sprite__idle.webp",
+      "path": "assets/img/stages/bamboo-maze/bosses/ink-bamboo-witch/ink-bamboo-witch__sprite__idle.webp",
       "source": "ink-bamboo-witch",
       "pose": "idle",
       "size": [
@@ -215,7 +215,7 @@
       "motion_status": "idle-only; matching poses pending"
     },
     {
-      "path": "assets/img/enemies/night-town-oni/night-town-oni__sprite__idle.webp",
+      "path": "assets/img/stages/night-town/bosses/night-town-oni/night-town-oni__sprite__idle.webp",
       "source": "night-town-oni",
       "pose": "idle",
       "size": [
@@ -226,7 +226,7 @@
       "visibleHeight": 390
     },
     {
-      "path": "assets/img/enemies/night-town-oni/night-town-oni__sprite__attack.webp",
+      "path": "assets/img/stages/night-town/bosses/night-town-oni/night-town-oni__sprite__attack.webp",
       "source": "night-town-oni",
       "pose": "attack",
       "size": [
@@ -237,7 +237,7 @@
       "visibleHeight": 365
     },
     {
-      "path": "assets/img/enemies/harbor-umibozu/harbor-umibozu__sprite__idle.webp",
+      "path": "assets/img/stages/rain-port/bosses/harbor-umibozu/harbor-umibozu__sprite__idle.webp",
       "source": "harbor-umibozu",
       "pose": "idle",
       "size": [
@@ -248,7 +248,7 @@
       "visibleHeight": 371
     },
     {
-      "path": "assets/img/enemies/harbor-umibozu/harbor-umibozu__sprite__attack.webp",
+      "path": "assets/img/stages/rain-port/bosses/harbor-umibozu/harbor-umibozu__sprite__attack.webp",
       "source": "harbor-umibozu",
       "pose": "attack",
       "size": [

@@ -260,7 +260,7 @@ test('DEV 技能試玩直接裝七八九招 Lv1 或 Lv5，重開仍有效且不�
   }
 });
 
-test('竹林載入 34 張現役真圖，竹守與竹筍妖姿態由戰鬥狀態選取', () => {
+test('竹林載入 38 張現役真圖（M6-04B 六棟池），竹守與竹筍妖姿態由戰鬥狀態選取', () => {
   const loaded = [];
   const manifest = JSON.parse(fs.readFileSync('assets/img/stages/bamboo-maze/manifest.json'));
   const dimensions = new Map(manifest.assets.filter(item => item.active !== false).map(item => [item.path, item.size]));
@@ -279,8 +279,8 @@ test('竹林載入 34 張現役真圖，竹守與竹筍妖姿態由戰鬥狀態�
   art.load();
   assert.equal(manifest.status, 'PUBLIC_PLAYTEST_PENDING_FEEDBACK');
   assert.deepEqual(new Set(loaded), new Set(dimensions.keys()));
-  assert.equal(new Set(loaded).size, 34);
-  assert.equal(loaded.length, 34);
+  assert.equal(new Set(loaded).size, 38);
+  assert.equal(loaded.length, 38);
   for (const path of loaded) assert.ok(fs.existsSync(path), path);
   assert.match(art.monster({ type: 'boss', shield: true }).path, /__sealed\.webp$/);
   assert.match(art.monster({ type: 'boss', hazard: { kind: 'bambooCut', phase: 'telegraph' } }).path, /__cut\.webp$/);

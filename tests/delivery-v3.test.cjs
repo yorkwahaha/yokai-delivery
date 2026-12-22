@@ -59,18 +59,18 @@ test('DELIVERY-V3 正式第一關與試玩第二關優先用 canonical，其他�
   const word=CONTENT.getStageWords('rain-port')[6];
   const art=globalThis.DELIVERY_ICON_ART;
   assert.equal(art.devEnabled(),true);
-  assert.equal(art.pathFor(word),'assets/img/delivery/rain-port/07.webp');
+  assert.equal(art.pathFor(word),'assets/img/vocabulary-icons/rain-port/07.webp');
   const redrawS1=CONTENT.getStageWords('night-town').find(w=>w.jp==='しんぶん');
   const keptS1=CONTENT.getStageWords('night-town').find(w=>w.jp==='とけい');
-  assert.equal(art.pathFor(redrawS1),'assets/img/delivery/night-town/02.webp');
+  assert.equal(art.pathFor(redrawS1),'assets/img/vocabulary-icons/night-town/02.webp');
   const redrawS2=CONTENT.getStageWords('rain-port').find(w=>w.jp==='さけ');
-  assert.equal(art.pathFor(redrawS2),'assets/img/delivery/rain-port/02.webp');
-  assert.equal(art.pathFor(keptS1),'assets/img/delivery/night-town/03.webp');
-  assert.equal(art.pathFor(redrawS1),'assets/img/delivery/night-town/02.webp', '第一關正式圖不再依賴開發模式');
+  assert.equal(art.pathFor(redrawS2),'assets/img/vocabulary-icons/rain-port/02.webp');
+  assert.equal(art.pathFor(keptS1),'assets/img/vocabulary-icons/night-town/03.webp');
+  assert.equal(art.pathFor(redrawS1),'assets/img/vocabulary-icons/night-town/02.webp', '第一關正式圖不再依賴開發模式');
   globalThis.location.search='?deliveryArt=1';
   assert.equal(art.devEnabled(),false);
-  assert.equal(art.pathFor(word),'assets/img/delivery/rain-port/07.webp', '第二關本機試玩以 canonical 圖為先');
-  assert.equal(art.pathFor(CONTENT.getStageWords('rain-port')[2]),'assets/img/delivery/rain-port/03.webp', '第二關明確授權試玩');
+  assert.equal(art.pathFor(word),'assets/img/vocabulary-icons/rain-port/07.webp', '第二關本機試玩以 canonical 圖為先');
+  assert.equal(art.pathFor(CONTENT.getStageWords('rain-port')[2]),'assets/img/vocabulary-icons/rain-port/03.webp', '第二關明確授權試玩');
   assert.equal(art.pathFor(CONTENT.getStageWords('sakura-pass').find(w=>w.jp==='はなたば')),null, '第三關未授權的候選不載入');
 });
 
@@ -160,5 +160,5 @@ test('DELIVERY-V4 六張 ComfyUI seed 抽選、透明 WebP 與非目標詞原樣
   assert.ok(fs.existsSync(path.join(v4,'review_contact.webp')));
   const pencil=CONTENT.getStageWords('night-town').find(w=>w.jp==='えんぴつ');
   globalThis.location.search='?dev=1&deliveryArt=1';
-  assert.equal(globalThis.DELIVERY_ICON_ART.pathFor(pencil),'assets/img/delivery/night-town/12.webp');
+  assert.equal(globalThis.DELIVERY_ICON_ART.pathFor(pencil),'assets/img/vocabulary-icons/night-town/12.webp');
 });

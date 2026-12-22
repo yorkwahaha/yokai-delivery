@@ -401,7 +401,8 @@ async function run(browser,{query='',stage='night-town',blockedGL=false,touch=fa
    }
    await p.locator('#hd2d-port-wet').selectOption('off');
   }
-  if(!touch){
+  assert.equal(await p.locator('#hd2d-panel').count(),portLab?1:0,'panel mounts only on exact DEV lab routes (runtime.mjs J1 hardening)');
+  if(!touch&&await p.locator('#hd2d-panel').count()){
    if(!await p.locator('#hd2d-panel').evaluate(el=>el.open))await p.locator('#hd2d-panel summary').click();await p.locator('#hd2d-mode').selectOption('canvas');
    await p.waitForFunction(()=>HD2D_V04R.summary().backend==='Canvas'&&HD2D_V04R.summary().releases>=1);
    pixels.canvas=await visibleWorld(p,'Canvas fallback');
@@ -409,6 +410,14 @@ async function run(browser,{query='',stage='night-town',blockedGL=false,touch=fa
    await p.evaluate(()=>document.querySelector('#hd2d-world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
    try{await p.waitForFunction(()=>HD2D_V04R.summary().losses===1&&HD2D_V04R.summary().backend==='Canvas',null,{timeout:6000});}catch(e){console.error('loss diagnostics',JSON.stringify(await p.evaluate(()=>{const x=HD2D_V04R.summary();return {losses:x.losses,backend:x.backend,releases:x.releases,requested:x.requested,reason:x.frameReason,fallbacks:x.fallbacks,glAttempts,visible:!document.querySelector('#hd2d-world').hidden};})));throw e;}
    await p.locator('#hd2d-mode').selectOption('three');await p.waitForFunction(()=>HD2D_V04R.summary().backend==='HD-2D',null,{timeout:45000});
+  }
+  if(stage==='night-town'&&!touch&&!await p.locator('#hd2d-panel').count()){
+   // Public routes mount no mode panel (J1 hardening); trigger the same
+   // context-loss fallback directly so loss recovery stays covered.
+   // (Rain-port public asserts the HD backend at the end; its loss cycle
+   // remains covered by the panel-driven portLab runs.)
+   await p.evaluate(()=>document.querySelector('#hd2d-world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+   try{await p.waitForFunction(()=>HD2D_V04R.summary().losses===1&&HD2D_V04R.summary().backend==='Canvas',null,{timeout:6000});}catch(e){console.error('loss diagnostics',JSON.stringify(await p.evaluate(()=>{const x=HD2D_V04R.summary();return {losses:x.losses,backend:x.backend,reason:x.frameReason,fallbacks:x.fallbacks,glAttempts};})));throw e;}
   }
  }else if(hd)await p.waitForFunction(()=>HD2D_V04R.summary().canvasFrames>=15,null,{timeout:25000});
  else await p.waitForTimeout(350);

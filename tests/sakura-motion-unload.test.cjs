@@ -116,3 +116,32 @@ test("F4: game wiring releases sakura-pass subset on true exit, not on boss kill
   const victory = game.slice(game.indexOf("function startVictorySequence"), game.indexOf("function startVictorySequence") + 3000);
   assert.ok(!victory.includes("releaseTrialBossMotion"), "victory sequence keeps death frames");
 });
+
+test("M6-11B: wave release is kind-gated, grace-delayed, live-guarded, and shared with the world cache", () => {
+  const game = fs.readFileSync(path.join(ROOT, "js/game.js"), "utf8");
+  // Guardian serves W1+W3: indices [0,2]; Princess W2, Tengu W4.
+  assert.match(game, /guardian: \{ global: "SAKURA_GUARDIAN_MOTION", id: "ancient-sakura-guardian", indices: \[0, 2\]/);
+  assert.match(game, /princess: \{ global: "SAKURA_PRINCESS_MOTION", id: "night-sakura-princess", indices: \[1\]/);
+  assert.match(game, /tengu: \{ global: "SAKURA_TENGU_MOTION", id: "sakura-tengu", indices: \[3\]/);
+  // Queue only after every wave using the kind is defeated; grace 1.2s.
+  assert.match(game, /indices\.every\(i => sakuraMotionDefeatedWaves\.has\(i\)\)/);
+  assert.match(game, /pendingSakuraMotionReleases\.set\(kind, elapsed \+ 1\.2\)/);
+  // Death hook after recordDefeat, only official bosses.
+  assert.match(game, /bossSchedule\.recordDefeat\(e\);\s*\n\s*queueSakuraMotionRelease\(e\);/);
+  assert.match(game, /function queueSakuraMotionRelease\(e\) \{[\s\S]{0,200}e\.officialWaveBoss !== true/);
+  // Fire-time guards: play only, no live supported boss or same-kind hazard.
+  assert.match(game, /function processSakuraMotionReleases\(\) \{\s*\n\s*if \(state !== "play"/);
+  assert.match(game, /cfg\.supports\(e\) \|\| \(e\.hazard && hazardKinds\.includes\(e\.hazard\.kind\)\)/);
+  // Release reuses unload() plus the shared world discard by motion stem.
+  assert.match(game, /window\[cfg\.global\]\?\.unload\?\.\(\);/);
+  assert.match(game, /releaseTexturesForSourceSubstring\?\.\(`\$\{cfg\.id\}__motion__/);
+  assert.match(game, /function update\(dt, hitStopped = false\) \{\s*\n\s*if \(state !== "play" \|\| artPending\(\)\) return;\s*\n\s*processSakuraMotionReleases\(\);/);
+  assert.match(game, /function discardBattleObjects\(\) \{[\s\S]{0,400}resetSakuraMotionLifecycle\(\)/);
+  const world = fs.readFileSync(path.join(ROOT, "js/hd2d/world.mjs"), "utf8");
+  assert.match(world, /function releaseTexturesForSourceSubstring\(needle\) \{/);
+  assert.match(world, /entry\.seen >= frame\) continue;/);
+  assert.match(world, /evictedKeys\(key\)\.add\(key\);[\s\S]{0,120}textureEvictions\+\+/);
+  assert.match(world, /return \{render,preload,dispose,warm,releaseTexturesForSourceSubstring,/);
+  const runtime = fs.readFileSync(path.join(ROOT, "js/hd2d/runtime.mjs"), "utf8");
+  assert.match(runtime, /releaseTexturesForSourceSubstring\(needle\)\{return world\?\.releaseTexturesForSourceSubstring\?\.\(needle\) \?\? 0;\}/);
+});

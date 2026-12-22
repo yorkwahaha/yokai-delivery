@@ -113,7 +113,7 @@ function bambooAssets(formal) {
   return { candManifest: { items }, readBytes: file => fs.readFileSync(aliases.get(file) || file) };
 }
 
-test('S4AB loads the 14 candidate files byte-identical to approved sources; formal path loads 34 formal files', () => {
+test('S4AB loads the 14 candidate files byte-identical to approved sources; formal path loads 38 formal files (M6-04B six-building pool)', () => {
   const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
   const { env, loaded, candManifest, readBytes } = loadBamboo(true);
   env.BAMBOO_ART.load();
@@ -125,14 +125,17 @@ test('S4AB loads the 14 candidate files byte-identical to approved sources; form
     assert.equal(sha(source), item.source_sha256, item.source);
     assert.ok(candidate.equals(source), item.candidate);
   }
-  assert.ok(loaded.includes('assets/img/stages/bamboo-maze/objects/bamboo-maze__produce-house.webp'),
+  assert.ok(loaded.includes('assets/img/stages/bamboo-maze/scenery/houses/bamboo-maze__produce-house.webp'),
     'produce-house keeps the formal fallback file (no candidate copy)');
-  assert.equal(loaded.length, 38, '34 formal + 4 extra candidate buildings');
+  assert.equal(loaded.length, 42, '38 formal + 4 candidate-mode copies');
   const plain = loadBamboo(false);
   plain.env.BAMBOO_ART.load();
-  assert.equal(plain.loaded.length, 34);
+  assert.equal(plain.loaded.length, 38, '34 original formal + 4 new M6-04B formal buildings');
   assert.ok(plain.loaded.every(p => p.startsWith('assets/img/')));
-  assert.equal(plain.env.BAMBOO_ART.houseLayout({ bType: 'bamboo_tea_house', x: 950, y: 525 }), null);
+  const formalLayout = plain.env.BAMBOO_ART.houseLayout({ bType: 'bamboo_tea_house', x: 950, y: 525 });
+  assert.equal(formalLayout.role, 'tea-house');
+  assert.equal(formalLayout.width, 178);
+  assert.equal(formalLayout.anchorY, 1);
   assert.equal(plain.env.BAMBOO_ART.propLayout('bamboo-column', 100), null);
 });
 
@@ -277,12 +280,12 @@ test('S4AB wiring: game/runtime/entry/contract/server gates present; formal S4 a
   // formal assets still match their own manifest (not modified by this slice)
   const formal = JSON.parse(fs.readFileSync('assets/img/stages/bamboo-maze/manifest.json', 'utf8'));
   const sha = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-  const loadedRoles = ['tiles/bamboo-maze__forest-duff.webp', 'tiles/bamboo-maze__earth-track.webp',
-    'objects/bamboo-maze__tea-house.webp', 'objects/bamboo-maze__produce-house.webp',
-    'props/bamboo-maze__bamboo-column.webp', 'props/bamboo-maze__bamboo-thicket.webp',
-    'props/bamboo-maze__bamboo-fork.webp', 'props/bamboo-maze__bamboo-fence.webp',
-    'props/bamboo-maze__stone-lantern.webp', 'props/bamboo-maze__shoot-baskets.webp',
-    'props/bamboo-maze__moss-rocks.webp'];
+  const loadedRoles = ['scenery/terrain/bamboo-maze__forest-duff.webp', 'scenery/terrain/bamboo-maze__earth-track.webp',
+    'scenery/houses/bamboo-maze__tea-house.webp', 'scenery/houses/bamboo-maze__produce-house.webp',
+    'scenery/objects/bamboo-maze__bamboo-column.webp', 'scenery/objects/bamboo-maze__bamboo-thicket.webp',
+    'scenery/objects/bamboo-maze__bamboo-fork.webp', 'scenery/objects/bamboo-maze__bamboo-fence.webp',
+    'scenery/objects/bamboo-maze__stone-lantern.webp', 'scenery/objects/bamboo-maze__shoot-baskets.webp',
+    'scenery/objects/bamboo-maze__moss-rocks.webp'];
   for (const suffix of loadedRoles) {
     const row = formal.assets.find(a => a.path.endsWith(suffix));
     assert.ok(row, suffix);

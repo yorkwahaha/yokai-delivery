@@ -8,7 +8,8 @@
 // size fails that clip closed, never a mixed-size load.
 (() => {
   const root = typeof window !== "undefined" ? window : globalThis;
-  const BASE = "art/dev-runtime/img/enemies/tide-crab/";
+  const BASE = "assets/img/stages/rain-port/bosses/tide-crab/";
+  const CROPPED_BASE = "art/dev-runtime/img/enemies/tide-crab/";
   const CANVAS_W = 768, CANVAS_H = 576, ANCHOR_X = 384;
   const REF_VISIBLE_H = 450.75; // mean alpha height of usable idle loop frames
   const CLIPS = Object.freeze(["idle", "walk", "tidalFan", "tidalFan-reverse", "rainVortex", "tide", "hurt", "death"]);
@@ -72,7 +73,7 @@
     const devOn = root.DEV_MODE?.tideCrabMotion?.(root.location) === true;
     const formalOn = !devOn && root.DEV_MODE?.bossTrialFormalMotion?.(root.location) === true;
     if (!devOn && !formalOn) return Promise.resolve(0);
-    const base = formalOn ? BASE.replace("art/dev-runtime/img/", "assets/img/") : BASE;
+    const base = formalOn ? "assets/img/stages/rain-port/bosses/tide-crab/" : BASE;
     if (loading) return loading;
     if (typeof root.fetch !== "function" || typeof root.Image !== "function") return Promise.resolve(0);
     loadGateSeen = true;
@@ -106,7 +107,7 @@
         // sub-rects through the shared adapter; any failure leaves the
         // original frames above as the (only) fallback.
         if (gen === loadGeneration && root.DEV_MODE?.rainCropMotion?.(root.location)) {
-          try { await root.RAIN_CROPPED_ADAPTER?.loadBoss("tide-crab", BASE, REF_VISIBLE_H); } catch { /* originals stay */ }
+          try { await root.RAIN_CROPPED_ADAPTER?.loadBoss("tide-crab", CROPPED_BASE, REF_VISIBLE_H); } catch { /* originals stay */ }
         }
         return gen === loadGeneration ? loaded.size : 0;
       }).catch(() => 0);

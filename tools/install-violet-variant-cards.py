@@ -49,7 +49,7 @@ def main() -> None:
             if skill not in SKILLS or skill in pending:
                 raise ValueError(f"Unexpected or duplicate skill: {skill}")
             slug = SKILLS[skill]
-            expected = f"assets/img/skills/{slug}/cards/{slug}__art.webp"
+            expected = f"assets/img/cards/{slug}/cards/{slug}__art.webp"
             if record["target"] != expected:
                 raise ValueError(f"Unexpected target: {record['target']}")
             data = z.read(expected)

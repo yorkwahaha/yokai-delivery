@@ -45,6 +45,12 @@ const currentExact=new Set([
   'boss-basic-motion.test.cjs',
   'boss-trial-formal.test.cjs',
   'boss-motion-unload.test.cjs',
+  // M6-14/M6-15: sakura motion lifecycle, personalization and the four-wave
+  // lifecycle guards are authoritative current-feature tests (were standalone).
+  'sakura-motion-unload.test.cjs',
+  'sakura-personalization.test.cjs',
+  'm6-14-boss-wave-lifecycle.test.cjs',
+  'm6-16-sakura-lan-hd.test.cjs',
   'bamboo-boar-motion.test.cjs',
   'ink-bamboo-witch-motion.test.cjs',
   'kyoto-crossroads-motion.test.cjs',

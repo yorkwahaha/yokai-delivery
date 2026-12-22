@@ -4,7 +4,7 @@ import importlib.util, json, random, shutil, time
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("comfy_dispatch",ROOT/"tools/comfy_dispatch.py")
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-assets=ROOT/"assets/img/ui/b12";assets.mkdir(parents=True,exist_ok=True)
+assets=ROOT/"assets/img/other";assets.mkdir(parents=True,exist_ok=True)
 raw=ROOT/"art/night-town/b12-comfy";raw.mkdir(parents=True,exist_ok=True)
 tasks=[
  ("surge","B12_handpainted_surge","Wide horizontal wooden ema warning banner, traditional Japanese ukiyo-e illustration with rough hand-inked outlines, asymmetrical old vermilion lacquer wood with carved wood grain, sumi ink brush texture, subtle gold foil flecks, tiny menacing spectral smoke and a few scattered red cherry petals at edges, very dark scarlet and aged burgundy with warm antique gold, natural painterly brush strokes. Crucially the CENTRAL 65 percent is clean and empty to add hand-lettered text later in postproduction. Original hand-illustrated background game UI asset, no typography, no characters, no words, no latin letters, no modern UI borders, no hard geometrical software outlines. One single wide rectangular wooden plaque with airy natural vignette, front view 2D, stretched broadly in frame, minimal noise, crisp art and professional video game asset."),

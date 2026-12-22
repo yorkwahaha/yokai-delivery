@@ -767,7 +767,7 @@ def build_props():
         {
             "id": "prop_rain_splash_ripple",
             "name": "雨滴漣漪水花波紋",
-            "src": "assets/img/stages/rain-port/scene/rain-port__rain-splash-ripple.webp",
+            "src": "assets/img/stages/rain-port/scenery/terrain/rain-port__rain-splash-ripple.webp",
             "size": (128, 128),
             "foot_anchor": (64, 128),
             "display_size": (128, 128),

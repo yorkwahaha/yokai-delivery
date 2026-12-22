@@ -38,7 +38,7 @@ window.BOSS_ROSTER_TRIAL = (() => {
         image.fetchPriority = "low";
         image.stageFrame = approvedIdleFrames[boss.id] || frame;
         image.rosterBossHeight = boss.height;
-        image.src = `assets/img/enemies/${boss.id}/${boss.id}__sprite__${pose}.webp`;
+        image.src = `assets/img/stages/${stage}/bosses/${boss.id}/${boss.id}__sprite__${pose}.webp`;
         poses[pose] = image;
       }
       images.set(boss.id, poses);

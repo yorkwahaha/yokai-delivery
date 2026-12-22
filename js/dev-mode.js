@@ -108,6 +108,7 @@ function isUniversalBossLab(loc) {
   if (p.get("hd2d") === "v08") return isLoopback(loc) && String(loc?.port) === "8858" &&
     ((p.size === 3 && p.get("dev") === "1" && p.get("bossLab") === "configure") ||
       (p.size === 4 && p.has("bossMechanics") && bossMechanicsParamOk(p) && p.get("dev") === "1" && p.get("bossLab") === "configure") ||
+      (p.size === 4 && exactPerf(p) && p.get("dev") === "1" && p.get("bossLab") === "configure") ||
       (!!sakuraBossTrial(loc) && p.has("bossLab")));
   const waveArt=p.getAll("harborWaveArt");
   const move=p.getAll("harborMove");
@@ -320,6 +321,8 @@ function sakuraBossTrial(loc) {
     const expected = {dev:"1",hd2d:"v08",sakuraBoss:candidate,sakuraMotion:"1"};
     if (p.has("bossLab")) expected.bossLab = "configure";
     if (p.has("bossMechanics")) expected.bossMechanics = "1";
+    if (p.has("perf")) expected.perf = "1"; // M6-08B diagnostic-only opt-in
+    if (p.has("sakuraPersonal")) expected.sakuraPersonal = "1"; // M6-10B DEV personalization candidate
     if ((loc.pathname && !["/","/index.html"].includes(loc.pathname)) ||
         !["c1","c2","c3a"].includes(candidate) || p.size !== Object.keys(expected).length ||
         Object.entries(expected).some(([key,value]) => p.getAll(key).length !== 1 || p.get(key) !== value)) return null;
@@ -327,25 +330,54 @@ function sakuraBossTrial(loc) {
   }
   if ((candidate === "c2" || candidate === "c3a") && loc.pathname && !["/","/index.html"].includes(loc.pathname)) return null;
   const bmExtra = p.has("bossMechanics") ? 1 : 0;
-  return bossMechanicsParamOk(p) && p.get("dev") === "1" && p.get("hd2d") === "v08" && ["c1","c2","c3a"].includes(candidate) &&
-    (p.size === 3 + bmExtra || (p.size === 4 + bmExtra && p.get("bossLab") === "configure")) ? candidate : null;
+  const perfN = p.has("perf") ? (exactPerf(p) ? 1 : -1) : 0; // M6-08B
+  const personalN = p.has("sakuraPersonal") ? (p.get("sakuraPersonal") === "1" && p.getAll("sakuraPersonal").length === 1 ? 1 : -1) : 0; // M6-10B
+  return bossMechanicsParamOk(p) && perfN >= 0 && personalN >= 0 && p.get("dev") === "1" && p.get("hd2d") === "v08" && ["c1","c2","c3a"].includes(candidate) &&
+    (p.size === 3 + bmExtra + perfN + personalN || (p.size === 4 + bmExtra + perfN + personalN && p.get("bossLab") === "configure")) ? candidate : null;
 }
 
 function sakuraGuardianTrial(loc) { return sakuraBossTrial(loc) === "c1"; }
 
+// M6-10B: DEV-only per-Boss personalization candidate. Requires a valid
+// sakuraBossTrial entry plus sakuraPersonal=1; never true on formal routes.
+function sakuraPersonal(loc) {
+  return searchParams(loc).get("sakuraPersonal") === "1" && !!sakuraBossTrial(loc);
+}
+
+// M6-16: iPad stage-3 HD-2D acceptance entry. Private LAN (or loopback) with
+// an exact parameter set only; natural run plus the perf panel, never
+// personalization or boss lab. Own isolated save key; never official/dev.
+function isSakuraLanHd(loc) {
+  if (!loc || loc.protocol !== "http:" || loc.hash) return false;
+  if (String(loc?.port) !== "8858") return false;
+  if (loc.pathname && !["/", "/index.html"].includes(loc.pathname)) return false;
+  if (!isLoopback(loc) && !isPrivateIPv4(loc)) return false;
+  const p = searchParams(loc);
+  const expected = { dev: "1", hd2d: "v08", sakuraLan: "1" };
+  if (p.has("perf")) {
+    if (!exactPerf(p)) return false;
+    expected.perf = "1";
+  }
+  if (p.size !== Object.keys(expected).length ||
+      Object.entries(expected).some(([key, value]) => p.getAll(key).length !== 1 || p.get(key) !== value)) return false;
+  return true;
+}
+
 function sakuraGuardianMotion(loc) {
-  return isAllBossDuel(loc) || searchParams(loc).has("sakuraMotion") && !!sakuraBossTrial(loc);
+  return isAllBossDuel(loc) || isSakuraLanHd(loc) ||
+    searchParams(loc).has("sakuraMotion") && !!sakuraBossTrial(loc);
 }
 
 function sakuraPrincessMotion(loc) {
-  if (isAllBossDuel(loc)) return true;
+  if (isAllBossDuel(loc) || isSakuraLanHd(loc)) return true;
   if (!searchParams(loc).has("sakuraMotion")) return false;
   const trial = sakuraBossTrial(loc);
   return trial === "c2" || trial === "c3a";
 }
 
 function sakuraTenguMotion(loc) {
-  return isAllBossDuel(loc) || searchParams(loc).has("sakuraMotion") && sakuraBossTrial(loc) === "c3a";
+  return isAllBossDuel(loc) || isSakuraLanHd(loc) ||
+    searchParams(loc).has("sakuraMotion") && sakuraBossTrial(loc) === "c3a";
 }
 
 // S5-S8 late-stage HD-2D adapters: one exact DEV entry (version+port+own
@@ -410,6 +442,7 @@ function hd2dLabVersion(loc) {
   if (isNightTownHdReview(loc) || isPlayerV3HdReview(loc)) return 'v06';
   if (!isLoopback(loc) && !isPrivateIPv4(loc)) return null;
   if (sakuraBossTrial(loc)) return "v08";
+  if (isSakuraLanHd(loc)) return "v08"; // M6-16: iPad stage-3 HD acceptance entry
   const params = searchParams(loc);
   const mode = params.get('hd2d'), port = String(loc?.port);
   if ((mode==='v07' && port==='8857' || mode==='v08' && port==='8858') && params.getAll('dev').length===1 &&
@@ -419,7 +452,8 @@ function hd2dLabVersion(loc) {
       params.getAll('dev').length===1 && params.getAll('bossLab').length===1 &&
       (params.get('bossMechanics')==='1' || !!lateStageShippedReview(loc)) && isUniversalBossLab(loc)) return mode;
   if (mode === 's4br' && isBambooBRBossLabHD2D(loc)) return mode;
-  if ((params.size !== 2 && !(params.size === 3 && params.has("bossMechanics") && bossMechanicsParamOk(params))) ||
+  if ((params.size !== 2 && !(params.size === 3 && ((params.has("bossMechanics") && bossMechanicsParamOk(params)) ||
+      (mode === 'v08' && exactPerf(params))))) ||
       params.get('dev') !== '1') return null;
   if (mode === 'a2' && port === '8854') return mode;
   if (mode === 'v04r' && port === '8855') return mode;
@@ -640,6 +674,14 @@ function bossMechanicsParamOk(p) {
   return !p.has("bossMechanics") ||
     (p.getAll("bossMechanics").length === 1 && p.get("bossMechanics") === "1");
 }
+// M6-08B (diagnostic-only, single condition, revertible): the v08 gates
+// below may carry one exact perf=1 so the existing PORT_PERF fixture and
+// panel diagnostics load on loopback 8858. Any other perf value, a
+// duplicate, or the flag on another version/port stays rejected, and the
+// v08 sessionKey isolation is unchanged (hd2dLabVersion still returns v08).
+function exactPerf(p) {
+  return p.has("perf") && p.getAll("perf").length === 1 && p.get("perf") === "1";
+}
 function bossMechanicsEnabled(loc) {
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   return bossMechanicsParamOk(searchParams(loc)) && searchParams(loc).has("bossMechanics");
@@ -694,6 +736,7 @@ function sessionKey(loc) {
   if (playerV3Motion(loc)) return 'yokai-delivery-dev-playerv3-v1';
   if (hd2dLabVersion(loc) === 'v04r') return loc.pathname==='/fixed-lab.html'?(/^#profile(?:\/|$)/.test(loc.hash)?'yokai-hd2d-profile-v1':/^#stress(?:\/[ABCD])?$/.test(loc.hash)?'yokai-hd2d-stress-v1':'yokai-hd2d-fixed-v1'):'yokai-hd2d-v04r-v1';
   if (hd2dLabVersion(loc) === 'v07') return 'yokai-hd2d-v07-rain-port-v1';
+  if (isSakuraLanHd(loc)) return 'yokai-hd2d-v08-sakura-pass-lan-v1'; // M6-16: isolated LAN key, never official/dev
   if (hd2dLabVersion(loc) === 'v08') {
     const trial = sakuraBossTrial(loc);
     return trial === 'c2' || trial === 'c3a'
@@ -939,9 +982,11 @@ const api = {
   lateStageShippedReview,
   sakuraBossTrial,
   sakuraGuardianTrial,
+  sakuraPersonal,
   sakuraGuardianMotion,
   sakuraPrincessMotion,
   sakuraTenguMotion,
+  isSakuraLanHd,
   isDeliveryTrial,
   usesStandardRules,
   usesStandardSkillPool,

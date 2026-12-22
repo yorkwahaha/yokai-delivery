@@ -561,8 +561,8 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     try {
       const images = Promise.all(['idle','run','attack','ground'].map(async name=>{
         const image = new Image();
-        const original = name==='ground'?'../../assets/img/stages/night-town/tiles/night-town__ground-dirt.webp':
-          '../../assets/img/player-actions/player__hd2d-'+name+'.webp';
+        const original = name==='ground'?'../../assets/img/stages/night-town/scenery/terrain/night-town__ground-dirt.webp':
+          '../../assets/img/player/player__hd2d-'+name+'.webp';
         const candidate = bambooSharpPlayer && name!=='ground'
           ? '../../art/dev-runtime/img/stages/bamboo-maze/scene-br/bamboo-maze__player-hd2d-'+name+'.webp' : original;
         image.src = new URL(candidate,import.meta.url).href;
@@ -1274,6 +1274,24 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       if (traffic) transfer(entry.kind)[1]++;
     }
   }
+  // Shared lifecycle release: discard only entries whose key contains the
+  // needle (e.g. a Boss motion atlas filename stem) and are not being drawn
+  // this frame. Marked evicted so a later request is honestly counted as
+  // reupload, never as cold. Returns the number of entries discarded.
+  function releaseTexturesForSourceSubstring(needle) {
+    if (!needle || disposed) return 0;
+    let released = 0;
+    for (const [key, entry] of [...textures]) {
+      if (typeof key !== 'string' || !key.includes(needle) || entry.seen >= frame) continue;
+      discardTexture(key, entry);
+      evictedKeys(key).add(key);
+      textureEvictions++;
+      evictionBytesByKind[entry.kind] = (evictionBytesByKind[entry.kind] || 0) + entry.bytes;
+      if (traffic) transfer(entry.kind)[1]++;
+      released++;
+    }
+    return released;
+  }
   function dispose() {
     disposed=true;
     if(floorTarget)setFloorTarget(false);
@@ -1300,7 +1318,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     const before=textureBytes;
     texture(source,0,kind);return textureBytes-before;
   }
-  return {render,preload,dispose,warm,
+  return {render,preload,dispose,warm,releaseTexturesForSourceSubstring,
     setMistMode(mode){mistMode=mode;},
     resetGpuTiming(){
       if(gpuQuery)gl.deleteQuery(gpuQuery);

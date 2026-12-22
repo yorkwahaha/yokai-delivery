@@ -101,7 +101,7 @@ function renderer() {
     measureText: () => ({ width: 40 })
   }, { get: (o, k) => o[k] ?? (() => {}) });
   const canvas = () => ({ width: 900, height: 600, getContext: () => ctx });
-  const commonBoss = { naturalWidth: 256, naturalHeight: 340, src: "assets/img/boss.webp" };
+  const commonBoss = { naturalWidth: 256, naturalHeight: 340, src: "assets/img/stages/night-town/bosses/night-town-boss/boss.webp" };
   const env = {
     innerWidth: 900, innerHeight: 600, devicePixelRatio: 1,
     matchMedia: () => ({ matches: true, addEventListener() {} }),

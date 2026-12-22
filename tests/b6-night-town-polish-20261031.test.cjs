@@ -19,7 +19,7 @@ test('B6 night-town charge doubles physical speed and expands length/width with 
  assert.ok(lastX>=600,'visible dash must move 2x the former speed');
  assert.match(renderer,/charge_aura/);
  assert.match(renderer,/releasedNightBossArt\(\)/);
- const img=fs.readFileSync(path.join(root,'assets/img/vfx/boss-night-town/charge_aura.webp'));
+ const img=fs.readFileSync(path.join(root,'assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__charge-aura.webp'));
  assert.equal(img.toString('ascii',0,4),'RIFF');
 });
 test('B6 shield has 2s reveal, stronger alpha and left-right narrow reflection sweep',()=>{

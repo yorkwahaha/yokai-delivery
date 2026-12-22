@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/"assets/img/ui/phase42"
+OUT=ROOT/"assets/img/other"
 OUT.mkdir(parents=True,exist_ok=True)
 
 def save(image,name):
@@ -49,8 +49,8 @@ def mask_button(path,kind):
     return art
 
 for kind,src in [
-    ("button_normal.webp","assets/img/ui/b13/menu_button.webp"),
-    ("button_danger.webp","assets/img/ui/b13/menu_button_danger.webp")
+    ("button_normal.webp","assets/img/passive-icons/menu_button.webp"),
+    ("button_danger.webp","assets/img/passive-icons/menu_button_danger.webp")
 ]:
     save(mask_button(ROOT/src,kind),kind)
 
@@ -69,7 +69,7 @@ def nine_slice(image,outsize,source=(78,67,78,67),border=(82,25,82,25)):
 
 # Framed Sakura parchment for the lower skill details, close to the approved
 # light-washi + gilded-corner plaque, without baked-in words.
-paper=Image.open(ROOT/"assets/img/ui/illustrated/result_panel.webp").convert("RGBA")
+paper=Image.open(ROOT/"assets/img/ui/result_panel.webp").convert("RGBA")
 save(nine_slice(paper,(1168,188),source=(92,56,92,56),border=(104,43,104,43)),"detail_board.webp")
 
 # The B13 menu_board was a BACKGROUND, not a complete wood-framed board.
@@ -105,13 +105,13 @@ def complete_framed_board(source, output_size, empty_strip):
 # Preserve entire original frame and several transparent pixels beyond it so
 # edge shadows do not touch the clipping boundary of the rendered rectangle.
 save(complete_framed_board(
-    "assets/img/ui/illustrated/pause_panel.webp",(840,914),(115,211)
+    "assets/img/ui/pause_panel.webp",(840,914),(115,211)
 ),"pause_board.webp")
 save(complete_framed_board(
-    "assets/img/ui/illustrated/result_panel.webp",(1260,650),(200,392)
+    "assets/img/ui/result_panel.webp",(1260,650),(200,392)
 ),"exit_board.webp")
 
 # Heading is a real lacquered strip with a complete gold border and
 # transparent corners. The text is drawn dynamically in HanWang YanKai.
-title=Image.open(ROOT/"assets/img/ui/illustrated/button_primary.webp").convert("RGBA")
+title=Image.open(ROOT/"assets/img/ui/button_primary.webp").convert("RGBA")
 save(nine_slice(title,(900,180),source=(80,20,80,20),border=(104,22,104,22)),"title_plaque.webp")

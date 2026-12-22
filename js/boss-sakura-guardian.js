@@ -12,6 +12,15 @@
     guardianSpread: {range:330, damage:16, warning:1.08, active:.32, recovery:1.60},
     guardianSweep: {range:124, damage:18, warning:1.35, active:.26, recovery:1.65}
   };
+  // M6-10B DEV personalization candidate (options.sakuraPersonal): slow and
+  // heavy — longer warnings, longer recoveries, slower re-engage. Damage,
+  // range and active durations are inherited from stats unchanged.
+  const PERSONAL = {
+    guardianRoots: {warning: .94, recovery: 1.60},
+    guardianSpread: {warning: 1.24, recovery: 1.75},
+    guardianSweep: {warning: 1.55, recovery: 1.80}
+  };
+  const stat = (kind, options) => options?.sakuraPersonal ? {...stats[kind], ...PERSONAL[kind]} : stats[kind];
   const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
   const project = (p,angle,length) => ({x:p.x+Math.cos(angle)*length,y:p.y+Math.sin(angle)*length});
   const angleGap = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
@@ -76,7 +85,7 @@
   }
 
   function lock(h,p,options,shapes,isExit=()=>true) {
-    const warning = stats[h.kind].warning;
+    const warning = stat(h.kind, options).warning;
     const exit = root.BOSS_AI.walkingExit(p,options,warning,warning+.24,[
       point => isExit(point) && !shapes.some(shape => covers(shape,point,8))
     ]);
@@ -93,7 +102,7 @@
   function lockRoots(h,p,options) {
     // Sample the last position actually occupied at the start of each beat.
     // This snapshot stays fixed throughout its warning and eruption.
-    return distance(h,p) <= stats.guardianRoots.range &&
+    return distance(h,p) <= stat("guardianRoots", options).range &&
       lock(h,p,options,[{x:p.x,y:p.y,type:"circle",r:62}]);
   }
 
@@ -104,7 +113,7 @@
     const step = e.guardianStep || 0;
     const forced = Object.hasOwn(moves,options.guardianMove);
     const kind = forced ? options.guardianMove : order[step % order.length];
-    if (distance(o,p) > stats[kind].range) return false;
+    if (distance(o,p) > stat(kind, options).range) return false;
     if (kind === "guardianSweep" && pathBlocked(o,p,options.escapeBlocked,4)) return false;
     const angle = Math.atan2(p.y-o.y,p.x-o.x);
     const h = {...o,angle,kind,sakura:true,guardian:true,beat:0,returning:e.bossIndex===2};
@@ -122,10 +131,10 @@
     return true;
   }
 
-  function recover(e,h) {
+  function recover(e,h,options) {
     h.phase = "recovery";
     h.t = 0;
-    h.duration = stats[h.kind].recovery;
+    h.duration = stat(h.kind, options).recovery;
     e.slamRecoverT = h.duration;
   }
 
@@ -161,7 +170,7 @@
       if (h.t >= h.duration) {
         h.phase = "active";
         h.t = 0;
-        h.duration = stats[h.kind].active;
+        h.duration = stat(h.kind, options).active;
         result.impact = true;
         result.hit = hit(h,p,options);
       }
@@ -172,13 +181,13 @@
           h.beat++;
           e.slamT = h.duration;
           result.warning = true;
-        } else recover(e,h);
+        } else recover(e,h,options);
       }
     } else {
       e.slamRecoverT = Math.max(0,h.duration-h.t);
       if (h.t >= h.duration) {
         delete e.hazard;
-        e.attackCd = .70;
+        e.attackCd = options?.sakuraPersonal ? .85 : .70;
         result.finished = true;
       }
     }

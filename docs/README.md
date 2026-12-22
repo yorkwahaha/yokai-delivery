@@ -6,6 +6,7 @@
 | --- | --- |
 | 遊戲及玩法 | [GAME_DESIGN_MASTER.md](GAME_DESIGN_MASTER.md)、[PRODUCTION_PLAN.md](PRODUCTION_PLAN.md) |
 | 當前交接及待辦 | [agent-handoff.md](agent-handoff.md)、[roadmap.md](../roadmap.md) |
+| Agent 協作（事件驅動） | 全域規範 `~/.config/opencode/AGENTS.md`「Agent 協作事件規範」段為單一權威（主動送事件、禁輪詢完成判據、三輪止損、單 writer）；專案調度與額度原則見根目錄 `AGENTS.md`「額度優先協作」段；確定性狀態機為 `tools/watchdog-v3.py`，僅處理停滯／無效回報／Session 變更／額度耗盡等異常路徑，正常完成不經 Watchdog。`rescue-check` 預設 stale 600 秒且只告警、不轉狀態、不放行接管；`bridge-observe --once --status-file … --bridge-dir …` 只唯讀驗證 Bridge 指定 run/job（status fresh 0–600 秒、fixed_slots、inspect 0–120 秒、同 generation、只認最後一行 Codex footer 精確模型、額度須人確認）並依序輸出 inspect→read→review 計畫供人經 Bridge 佇列執行，不送請求、不釋放、不接管 writer，Bridge 仍是唯一派工權威。review/read ID 由 run+job 穩定雜湊導出，並以 Bridge status/receipts/pending 檔去重——此為 plan 模式界限，未經另行真實授權不宣稱自動防重播已實測；V2.3 read 收據不含 job 欄位，read 與 dispatch 須分兩次核對。歷史文件中的舊表述僅供查證，現行以本列三處為準。 |
 | 現行 HD-2D／V0.7-B2.5、V0.8-B0 DEV | [妖櫻山道 B0](HD2D_THREEJS_EXPERIMENT.md#v08-b0)、[建築投影試作](HD2D_THREEJS_EXPERIMENT.md#v07-b25)、[小船與海浪修正](HD2D_THREEJS_EXPERIMENT.md#v07-b2r1)、[水域與碼頭深度](HD2D_THREEJS_EXPERIMENT.md#v07-b2)、[局部亮暗矩形修復](HD2D_THREEJS_EXPERIMENT.md#v07-b1r2)、[地板接縫修正](HD2D_THREEJS_EXPERIMENT.md#v07-b1r1)、[濕地材質與港王短測](HD2D_THREEJS_EXPERIMENT.md#v07-b1)、[雨港技術基準](HD2D_THREEJS_EXPERIMENT.md#v07-b0)、[第二關盤點](HD2D_THREEJS_EXPERIMENT.md#v07-a)、[第一關正式 V0.6](HD2D_THREEJS_EXPERIMENT.md#v06-release)、正式 `js/hd2d/` 與 `js/hd2d-entry.mjs`；scratch overlay 僅為歷史比較 Lab。V0.8 僅 8858 隔離 DEV。 |
 | 八關及素材路徑 | [PROJECT_FILE_MAP.md](PROJECT_FILE_MAP.md)、[STAGE_PATHS.json](STAGE_PATHS.json)、[ASSET_CONVENTIONS.md](ASSET_CONVENTIONS.md)、ASSET_REGISTRY.json、ASSET_INVENTORY.json |
 | 美術 | [ART_STYLE.md](ART_STYLE.md)、[ART_STAGES.md](ART_STAGES.md)、[ART_PROMPTS.md](ART_PROMPTS.md)；有衝突以當前母風格、核准清冊及 AGENTS 為準 |
@@ -20,6 +21,8 @@
 必要歷史來源與測試保存在 `.cleanup-archive/history/20261127/`，少量保留的退役圖在 `.cleanup-archive/images/`，均不上傳。HISTORY_INDEX.json 及 scratch/cleanup-audit/ 記載歷史索引與退役收據；已結案的易重製原圖和舊副本可能已刪除，歷史路徑不保證存在，也不作現行指令。舊融合與委託路線企劃暫停，僅保留歷史。其他根目錄少數 Markdown 為既有生成／測試／技術契約，按需查閱。
 
 ## 本機開發工具
+
+M6-NIGHT-04 離線總監驗收使用 `python -B tools/watchdog-v3.py director --offline`。它執行兩個固定算數 smoke，依模擬收據和原生終止證據驗證 Gemini 決策，第一題 NEXT 後模擬釋放兩席並進第二題，第二題 STOP 後交回人工。省略 `--offline` 時只做 dry-run。M6-NIGHT-04-R1 已接上本機直接 Google Gemini API 決策（`gemini-3.5-flash-lite`、無工具、單次有界請求、`GEMINI_API_KEY` 只存記憶體）與真實 Bridge V2.3 檔案 transport（inspect→dispatch `mode=review`→read→原生 session export 核對→API 決策→release）。Live 只支援內建兩個算數只讀 smoke，須顯式 `--live --operator-confirmed --quota-confirmed` 加 `--bridge-dir/--run-id/--worker-pane/--worker-session/--worker-binding/--worker-model/--worker-reasoning`，並由總監在驗收後啟動；M6-NIGHT-05 的 `--pilot`（v2 queue/state）在同一 run 上以獨立 queue/state 執行兩個固定唯讀檢查命令（asset_registry `--check`、project-size-guard），worker 須回報 `PASS 0` 且總監本機獨立重跑驗證，仍由總監實機啟動；真實工程寫入自動 gate/queue 尚未驗收，自動化測試僅用 fake Bridge 與 mock HTTP。M6-NIGHT-06 新增顯式 `--writer-pilot`（versioned queue/state、共用 `director.lock`、`--worker-role agent1/agent2` 預設 agent1，寫一步後由總監本機核對允許差異再接固定唯讀確認）；本輪僅 fake/mock 驗證且未改 `AGENTS.md`，真實 live 由總監執行。
 
 在專案根目錄執行 `npm ci --ignore-scripts`。版本與套件完整性固定在 `package-lock.json`。本機驗證環境為 Node 24.22.3、npm 12.2.3、Chrome 158、系統 Python 3.15.2、FFmpeg／ffprobe 9.0。專案內 npm 命令也可供從這個目錄啟動的其他 CLI 使用。
 

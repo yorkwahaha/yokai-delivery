@@ -12,7 +12,7 @@
   const mode = root.DEV_MODE?.nightTownOniCombat(root.location);
   let pillarArt, wallArt, pillarPath;
   function loadPillarArt(official = false) {
-    const path = (official ? "assets" : "art/dev-runtime") + "/img/stages/night-town/props/night-town__seal-pillar.webp";
+    const path = (official ? "assets" : "art/dev-runtime") + "/img/stages/night-town/scenery/objects/night-town__seal-pillar.webp";
     if (path === pillarPath) return;
     pillarPath = path;
     pillarArt = new Image();
@@ -24,7 +24,7 @@
       !root.DEV_MODE?.nightTownOniR3?.(root.location) && !root.DEV_MODE?.nightTownOniR4?.(root.location)) {
     wallArt = new Image();
     wallArt.decoding = "async";
-    wallArt.src = "assets/img/stages/hyakki-kyoto/scene/hyakki-kyoto__block-wall.webp";
+    wallArt.src = "assets/img/stages/hyakki-kyoto/scenery/terrain/hyakki-kyoto__block-wall.webp";
   }
   const basics = [
     { title:"狼牙橫掃", windup:.44, active:.12, recovery:.38, reach:118, halfAngle:.82, damage:7, knock:38 },

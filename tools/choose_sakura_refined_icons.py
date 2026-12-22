@@ -9,7 +9,7 @@ from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 SRC=ROOT/'art/delivery-icons/sakura-pass'
 STAGED=SRC/'final-selected-20261116'
-RUNTIME=ROOT/'assets/img/delivery/sakura-pass'
+RUNTIME=ROOT/'assets/img/vocabulary-icons/sakura-pass'
 MANIFEST=RUNTIME/'manifest.json'
 STATUS='IN_GAME_TRIAL_PENDING_USER_REVIEW'
 CHOICES={

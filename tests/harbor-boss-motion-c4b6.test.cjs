@@ -26,8 +26,13 @@ test('dive clips do not show a standing boss under water, scope is isolated',()=
     assert.equal(m.select({...boss,hazard:{kind:'harborDive',phase,t:.05}},1).move,move);
   }
   assert.equal(m.frame(boss,1),null,'missing actual clips must not be faked');
-  assert.deepEqual(m.select({...boss,hazard:{kind:'harborDive',phase:'warn',t:.5,warn:.6}},1).phase,'telegraph');
+  // M6-03-R2: warn is 0.65s; the last 0.25s plays emerge telegraph.
+  assert.deepEqual(m.select({...boss,hazard:{kind:'harborDive',phase:'warn',t:.5,warn:.65}},1).phase,'telegraph');
+  assert.equal(m.select({...boss,hazard:{kind:'harborDive',phase:'warn',t:.3,warn:.65}},1).move,'stalk');
   assert.equal(m.select({...boss,hazard:{kind:'harborDive',phase:'burst',t:0}},1).phase,'active');
+  // Burst presentation spans the full 1.5s, not the former 0.12s flash.
+  assert.equal(m.select({...boss,hazard:{kind:'harborDive',phase:'burst',t:.75,burst:1.5}},1).u,.5);
+  assert.equal(m.select({...boss,hazard:{kind:'harborDive',phase:'burst',t:1.5,burst:1.5}},1).u,1);
   assert.equal(m.select({...boss,slamRecoverT:.3},1).move,'exhausted');
   assert.equal(m.validate({...row,size:343}).size,343);
 });

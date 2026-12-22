@@ -116,7 +116,7 @@ window.createNightTownBossMotion = function(official = false) {
         sweep.src = "assets/img/vfx/skills/katana/katana__ward-slash__lv05__f03.webp";
         rushAura = new Image();
         rushAura.decoding = "async";
-        rushAura.src = "assets/img/vfx/enemies/night-town-boss/night-town-boss__charge-aura.webp";
+        rushAura.src = "assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__charge-aura.webp";
       }
       if ((e.shield&&!e.sealedBasicEnabled) || e.revealT > 0) return;
       let track = tracks.get(e);
@@ -134,10 +134,13 @@ window.createNightTownBossMotion = function(official = false) {
 
       const h = e.hazard;
       const move = h?.kind === "c3aSignature" && h.moves[h.index]?.type;
-      track.trail = track.trail.filter(p => now - p.t <= .15);
+      // M6-02-R2: at the 1240 rush pace the old .035s/.15s sampling spaced
+      // ghosts ~43px apart; denser, slightly longer-lived ghosts read as one
+      // continuous afterimage ribbon along the longer lane.
+      track.trail = track.trail.filter(p => now - p.t <= .22);
       if ((move === "body-rush" || move === "oni-spin") && h.phase === "active") {
         const last = track.trail.at(-1);
-        if (!last || (now-last.t >= .035 && Math.hypot(e.x-last.x,e.y-last.y) >= 3))
+        if (!last || (now-last.t >= .025 && Math.hypot(e.x-last.x,e.y-last.y) >= 3))
           track.trail.push({x:e.x,y:e.y,t:now,turn:h.spin?.turn});
       }
     }
@@ -276,6 +279,11 @@ window.createNightTownBossMotion = function(official = false) {
         if (part === undefined) return null;
         row = (move === "pound" ? 1 : 4) + part;
         progress = h.t / h.duration;
+        // M6-02-R2: windup_dash first half is the 0.20s prep, second half is
+        // the ground-warning build-up, so the two phases read differently.
+        if (move === "body-rush" && h.phase === "telegraph" && h.rushPrep && h.duration > h.rushPrep)
+          progress = h.t < h.rushPrep ? .5 * (h.t / h.rushPrep)
+            : .5 + .5 * ((h.t - h.rushPrep) / (h.duration - h.rushPrep));
       } else if (track.phaseEvent !== null && track.phaseAge < phaseDuration) {
         row=7;
         progress=track.phaseAge/phaseDuration;
@@ -378,7 +386,7 @@ window.createNightTownBossMotion = function(official = false) {
         for (const p of track.trail) {
           if (Math.hypot(p.x-e.x,p.y-e.y)<3) continue;
           c.save();
-          c.globalAlpha *= .22*Math.max(0,1-(now-p.t)/.15);
+          c.globalAlpha *= .30*Math.max(0,1-(now-p.t)/.22);
           const x=(p.x-e.x)*facing, y=(p.y-e.y)*tilt;
           if (spinning && f.img===pursuit && Number.isFinite(p.turn)) {
             const frame = Math.floor(p.turn*8)%8;

@@ -10,6 +10,10 @@
   const oniSpinRadius = 132;
   const oniRushRadius = 192;
   const oniBodyRadius = 45;
+  // M6-02-R2: oni body-rush only. A recognisable 0.20s windup precedes the
+  // ground warning; the locked lane is the exact dash path (speed 1240).
+  const oniRushPrep = .20, oniRushWarn = .65, oniRushSpeed = 1240;
+  const oniRushMinLength = 520, oniRushMaxLength = 1050, oniRushMinActual = 480;
   const party = {
     "night-town": [
       ["stone-lion", ["cracks", "獅爪裂地", 1.10, .96, 17]],
@@ -122,7 +126,7 @@
       .map(a => lane(from, a, length, radius, blocked)).filter(Boolean);
     const usable = spots => spots.filter(q => !blocked(q.x, q.y, 20));
     Object.assign(h, { title: move.title, phase: "telegraph", t: 0, duration: move.warning,
-      source: foot, target: point(p.x, p.y, 0), angle, lanes: [], trails: [], marks: [], shapes: [], hit: false, dash: null });
+      source: foot, target: point(p.x, p.y, 0), angle, lanes: [], trails: [], marks: [], shapes: [], hit: false, dash: null, rushDuration: null, rushPrep: null, rushWarn: null });
     switch (move.type) {
       case "cracks":
         h.lanes = strips([angle, angle - .82, angle + .82, angle + Math.PI], foot, 25, 336);
@@ -167,11 +171,23 @@
         h.shapes = [point(foot.x, foot.y, oniSpinRadius)];
         return true;
       case "body-rush": {
-        const length = h.oni ? Math.max(320, Math.min(424, distance(foot,p)+80)) : 288;
-        h.dash = lane(foot, angle, length, oniBodyRadius, blocked, h.offset, h.oni);
-        if (h.dash) {
-          if (h.oni) h.dash.r = oniRushRadius;
+        if (h.oni) {
+          // M6-02-R2: requested length is clamped to 520..1050; lane() still
+          // clips at walls, and a lane clipped below 480 is not a rush at
+          // all (caller retries / approaches instead of a short dash).
+          const requested = Math.max(oniRushMinLength, Math.min(oniRushMaxLength, distance(foot,p)+80));
+          h.dash = lane(foot, angle, requested, oniBodyRadius, blocked, h.offset, true);
+          if (!h.dash) break;
+          const actual = Math.hypot(h.dash.endX - h.dash.x, h.dash.endY - h.dash.y);
+          if (actual < oniRushMinActual) { h.dash = null; break; }
+          h.dash.r = oniRushRadius;
           h.lanes = [h.dash];
+          h.rushPrep = oniRushPrep; h.rushWarn = oniRushWarn;
+          h.duration = h.rushPrep + h.rushWarn;
+          h.rushDuration = Math.max(.22, actual / oniRushSpeed);
+        } else {
+          h.dash = lane(foot, angle, 288, oniBodyRadius, blocked, h.offset, false);
+          if (h.dash) h.lanes = [h.dash];
         }
         break;
       }
@@ -238,10 +254,15 @@
       ![...h.lanes, ...(h.trails || [])].some(strip => onLane(q, { ...strip, r: strip.r + 12 })) &&
       !h.shapes.some(m => distance(m, q) <= m.r + 12);
     if (outside(p)) return true;
-    const exit = root.BOSS_AI.walkingExit(p, { ...options, escapeBlocked: blocked }, move.warning,
-      move.warning + .25, [outside]);
+    // For the oni rush the prep stays fixed at 0.20s; any walking-exit
+    // extension lengthens only the ground-warning portion.
+    const isOniRush = h.oni && move.type === "body-rush" && h.dash;
+    const baseWarning = isOniRush ? h.rushPrep + h.rushWarn : move.warning;
+    const exit = root.BOSS_AI.walkingExit(p, { ...options, escapeBlocked: blocked }, baseWarning,
+      baseWarning + .25, [outside]);
     if (!exit) return false;
     h.duration = exit.warning;
+    if (isOniRush) h.rushWarn = h.duration - h.rushPrep;
     return true;
   }
 
@@ -316,13 +337,16 @@
       }
       const outside = mark ? q => distance(mark,q) > mark.r+16 : q => !onLane(q,{...lane,r:lane.r+12});
       const airTime = mark ? oniAirTime : 0;
-      const exit = root.BOSS_AI.walkingExit(p,{...options,escapeBlocked},warning+airTime,
-        warning+airTime+(mark ? 0 : .25),[outside]);
+      // M6-02-R2: rush beats keep the fixed 0.20s prep; extension is warning only.
+      const baseWarning = h.rushPrep != null ? h.rushPrep + h.rushWarn : warning;
+      const exit = root.BOSS_AI.walkingExit(p,{...options,escapeBlocked},baseWarning+airTime,
+        baseWarning+airTime+(mark ? 0 : .25),[outside]);
       if (!exit) {
         (finale.skipped ??= []).push({beat:beat+1,reason:"no walking exit"});
         continue;
       }
       h.duration = exit.warning-airTime;
+      if (h.rushPrep != null) h.rushWarn = h.duration - h.rushPrep;
       e.hazard = h;
       e.slamT = h.duration;
       return true;
@@ -413,7 +437,8 @@
       if (h.t >= h.duration) {
         h.phase = move.type === "oni-leap" ? "air" : move.type === "feint" ? "recovery" : "active";
         h.t = 0;
-        h.duration = h.phase === "air" ? oniAirTime : move.active || .15;
+        h.duration = h.phase === "air" ? oniAirTime
+          : h.rushDuration || move.active || .15;
         if (!movingOrbs && h.lanes.length && !h.marks.length) h.shapes = travellingHeads(h, 0);
       }
       return result();
@@ -473,18 +498,21 @@
         move.type !== "oni-spin" && move.type !== "oni-leap" && !h.hit && [...h.shapes, ...h.marks.filter(mark => mark.active)]
         .find(q => distance(q, p) <= q.r && !blocked(p.x, p.y, 6, q.x, q.y));
       const leapHit = move.type === "oni-leap" ? poundHit(h, p, blocked, move, hitSpectators) : null;
+      let rushStopped = false;
       if (h.t >= h.duration) {
         h.phase = "recovery";
         h.t = 0;
         h.duration = move.recovery ?? (move.type === "oni-leap" || move.type === "oni-spin" ? .90 :
           h.index + 1 < h.moves.length ? .20 : 1.35);
         e.slamRecoverT = h.duration;
+        // One-shot stop instant for the game layer's dust/shake feedback.
+        rushStopped = !!(h.oni && h.dash && move.type === "body-rush");
       }
-      if (!contact) return {...result(false, spinHit || leapHit), ...(slashHitPillar && {slashHitPillar}), ...(rushSweep && {rushSweep})};
+      if (!contact) return {...result(false, spinHit || leapHit), ...(slashHitPillar && {slashHitPillar}), ...(rushSweep && {rushSweep}), ...(rushStopped && {rushStopped:true})};
       h.hit = true;
       const hit = { damage: move.damage, kind: move.type, x: contact.x, y: contact.y };
       if (h.oni && h.dash) hit.knock = knockAlong(h.dash.angle,280,.33);
-      return {...result(false, hit), ...(slashHitPillar && {slashHitPillar}), ...(rushSweep && {rushSweep})};
+      return {...result(false, hit), ...(slashHitPillar && {slashHitPillar}), ...(rushSweep && {rushSweep}), ...(rushStopped && {rushStopped:true})};
     }
 
     if (move.type === "oni-spin") advanceSpin(h, e, p, dt, blocked);

@@ -39,12 +39,12 @@ const DEFS = extractFrozenObject(assetsSrc, 'BOSS_HAZARD_ART_DEFS');
 
 // Expected image sources per kind (from assets.js)
 const EXPECTED_SOURCES = {
-  slam: 'assets/img/vfx/boss-water-r8/tide_v03.webp',
-  charge: 'assets/img/vfx/boss-water-r8/tidalFan_v01.webp',
+  slam: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp',
+  charge: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp',
   ring: 'assets/img/vfx/raster/katana_l5.webp',
-  tide: 'assets/img/vfx/boss-water-r8/tide_v03.webp',
-  tidalFan: 'assets/img/vfx/boss-water-r8/tidalFan_v01.webp',
-  rainVortex: 'assets/img/vfx/boss-water-r8/rainVortex_v01.webp'
+  tide: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp',
+  tidalFan: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp',
+  rainVortex: 'assets/img/stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__rain-vortex.webp'
 };
 
 const ALL_KINDS = ['slam', 'charge', 'ring', 'tide', 'tidalFan', 'rainVortex'];

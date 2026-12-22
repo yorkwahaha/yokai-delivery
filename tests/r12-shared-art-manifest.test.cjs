@@ -145,7 +145,7 @@ test('R12-B5: STAGE_ART_RESOLVER.getSharedArt resolves skills, player, enemies, 
   // Test Player resolution
   const pIdle = resolver.getSharedArt('player', 'idle_v2');
   assert.equal(pIdle.status, 'APPROVED');
-  assert.equal(pIdle.path, 'assets/img/player_idle_v2.webp');
+  assert.equal(pIdle.path, 'assets/img/player/player__idle-legacy.webp');
 
   // Test Enemy resolution
   const eGhost = resolver.getSharedArt('enemy', 'night-town', 'ghost');
@@ -163,7 +163,7 @@ test('R12-B5: STAGE_ART_RESOLVER.getSharedArt resolves skills, player, enemies, 
 
   const hBtn = resolver.getSharedArt('hud', 'button_primary');
   assert.equal(hBtn.status, 'APPROVED');
-  assert.equal(hBtn.path, 'assets/img/ui/illustrated/button_primary.webp');
+  assert.equal(hBtn.path, 'assets/img/ui/button_primary.webp');
 
   const hOmamori = resolver.getSharedArt('hud', 'hud_omamori_power');
   assert.equal(hOmamori.status, 'APPROVED');

@@ -43,7 +43,7 @@ test('B7 free listen shortcut and hint button do not work or render',()=>{
  assert.match(game,/tutorialIds = \['pickup', 'delivery', 'dash', 'boss'\]/);
 });
 test('B7 new physical dash medallion replaces translucent-blue controller circle',()=>{
- media('assets/img/ui/dash_medallion_b7.webp');
+ media('assets/img/passive-icons/dash_medallion_b7.webp');
  assert.match(ui,/assets\/img\/ui\/dash_medallion_b7\.webp/);
  assert.match(ui,/const action=illustratedArt\.dashAction/);
  assert.match(ui,/ctx\.drawImage\(action,dx-iw\/2/);

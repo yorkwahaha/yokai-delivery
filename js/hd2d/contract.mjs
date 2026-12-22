@@ -272,7 +272,7 @@ export function makePresentation(limit = 8192) {
 // R.4 A: the boss motion atlas is 16 MiB and its post-preheat upload costs 32.3 ms.
 // Eviction orders general cold textures first and only reaches the atlas when the
 // budget is still unmet — a soft preference, not a hard pin.
-const BOSS_MOTION_ATLAS_PATH = '/assets/img/enemies/night-town-boss/night-town-boss__motion.webp';
+const BOSS_MOTION_ATLAS_PATH = '/assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__motion.webp';
 const isBossMotionAtlas = key =>
   typeof key === 'string' && key.split(/[?#]/, 1)[0].endsWith(BOSS_MOTION_ATLAS_PATH);
 

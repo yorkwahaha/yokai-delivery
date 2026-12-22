@@ -16,7 +16,7 @@ test('B9 six regenerated, color-distinct omamori portraits and cards load from c
    checkWebp('assets/img/ui/charm-passive/b9/omamori_'+id+'.webp');
    checkWebp('assets/img/ui/charm-passive/b9/charm_card_'+id+'.webp');
  }
- assert.match(ui,/charm-passive\/b11\/omamori_/);
+ assert.match(ui,/passive-icons\/omamori_/);
  assert.match(ui,/charm-passive\/b9\/charm_card_/);
  assert.match(game,/UI\.charmArtFor\?\.\(d\.charmId\)/);
 });

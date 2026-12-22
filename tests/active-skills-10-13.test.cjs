@@ -264,6 +264,33 @@ test("Lv5 ice fires three independent balls and reserves reflection for walls", 
   assert.ok(enemies.every(enemy=>run.hits.some(hit=>hit.enemy===enemy)));
 });
 
+test("yokai ball meteor trail renders at every level without changing low-level combat", () => {
+  const api = require("../js/game-skill-expansion.js");
+  for (const level of [1,2]) {
+    const spec = api.spec("ice_ball",level);
+    assert.equal(spec.field.ribbon,true);
+    assert.equal(spec.field.wideTrail,true);
+    assert.equal(spec.field.inkRibbon,true);
+    assert.equal(spec.field.flatRibbon,true);
+    assert.equal(spec.field.billiards,undefined);
+    assert.equal(spec.field.sideKnock,undefined);
+    assert.equal(spec.field.pierce,undefined);
+  }
+  assert.equal(api.spec("ice_ball",3).field.billiards,8);
+  const crowd = [target(100,0),target(160,60),target(220,0)];
+  const run = makeFight(api,{ice_ball:1},[],crowd);
+  run.step(.05);
+  const ball = run.skills.visuals().find(f=>f.event==="ball");
+  assert.ok(ball && ball.visualWidth===43);
+  run.step(.12);
+  const runs = run.skills.visuals().filter(f=>f.ribbon && f.ball===ball);
+  assert.ok(runs.length>=1);
+  run.step(2.4);
+  assert.ok(!run.skills.visuals().some(f=>f.ribbon));
+  assert.equal(run.hits.length,2);
+  assert.equal(new Set(run.hits.map(hit => hit.enemy)).size,2);
+});
+
 test("lost targets, curse cleanup and reset leave no delayed projectile damage", () => {
   const api = require("../js/game-skill-expansion.js");
   const e = target(350,0,"boss");

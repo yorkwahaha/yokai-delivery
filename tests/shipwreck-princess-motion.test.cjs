@@ -95,7 +95,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const game = fs.readFileSync(path.join(ROOT, "js/game.js"), "utf8");
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /SHIPWRECK_PRINCESS_MOTION\?\.frame\(e,elapsed\)/);
-  assert.match(game, /boss-shipwreck-princess-motion\.js\?v=20261215-shipwreck-princess-motion-5/);
+  assert.match(game, /boss-shipwreck-princess-motion\.js\?v=20261222-shipwreck-princess-motion-6/);
   assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,princessPose\.img/);
   assert.match(serve, /shipwreckPrincessMotionArt/);
   assert.match(serve, /devGate\.shipwreckPrincessMotion\?\.\(ref\)/);

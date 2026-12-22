@@ -9,7 +9,7 @@
       "height": 55,
       "sprites": [
         {
-          "path": "assets/img/enemies/wet-net-imp/wet-net-imp__sprite__idle.webp",
+          "path": "assets/img/stages/rain-port/enemies/wet-net-imp/wet-net-imp__sprite__idle.webp",
           "pose": "idle",
           "canvas": [
             512,
@@ -22,7 +22,7 @@
           "sha256": "bd8c251980d31daffb4d2aec27c5e7a6d296b8925e70a60b74cf5681236ca0fa"
         },
         {
-          "path": "assets/img/enemies/wet-net-imp/wet-net-imp__sprite__attack.webp",
+          "path": "assets/img/stages/rain-port/enemies/wet-net-imp/wet-net-imp__sprite__attack.webp",
           "pose": "attack",
           "canvas": [
             512,
@@ -43,7 +43,7 @@
       "height": 61,
       "sprites": [
         {
-          "path": "assets/img/enemies/flying-fish-kid/flying-fish-kid__sprite__idle.webp",
+          "path": "assets/img/stages/rain-port/enemies/flying-fish-kid/flying-fish-kid__sprite__idle.webp",
           "pose": "idle",
           "canvas": [
             512,
@@ -56,7 +56,7 @@
           "sha256": "90a6a00b20344c861ab176374b36eb778d06161354effa05b1289c2f6b47d4a6"
         },
         {
-          "path": "assets/img/enemies/flying-fish-kid/flying-fish-kid__sprite__run__f01.webp",
+          "path": "assets/img/stages/rain-port/enemies/flying-fish-kid/flying-fish-kid__sprite__run__f01.webp",
           "pose": "run__f01",
           "canvas": [
             512,
@@ -69,7 +69,7 @@
           "sha256": "d4988f4476e0b3b800f52c7ab2999252d0ed8f9271b0de549ee3d5c93774815e"
         },
         {
-          "path": "assets/img/enemies/flying-fish-kid/flying-fish-kid__sprite__run__f02.webp",
+          "path": "assets/img/stages/rain-port/enemies/flying-fish-kid/flying-fish-kid__sprite__run__f02.webp",
           "pose": "run__f02",
           "canvas": [
             512,
@@ -82,7 +82,7 @@
           "sha256": "bacb9e91a197ab325924c3567c2f689332c35d1ef2b625feb7a5619651af24f3"
         },
         {
-          "path": "assets/img/enemies/flying-fish-kid/flying-fish-kid__sprite__attack.webp",
+          "path": "assets/img/stages/rain-port/enemies/flying-fish-kid/flying-fish-kid__sprite__attack.webp",
           "pose": "attack",
           "canvas": [
             512,
@@ -103,7 +103,7 @@
       "height": 73,
       "sprites": [
         {
-          "path": "assets/img/enemies/anchor-shell-turtle/anchor-shell-turtle__sprite__idle.webp",
+          "path": "assets/img/stages/rain-port/enemies/anchor-shell-turtle/anchor-shell-turtle__sprite__idle.webp",
           "pose": "idle",
           "canvas": [
             512,
@@ -116,7 +116,7 @@
           "sha256": "0e4315700a5cb9374b7809ebb19520f7d1e03c6bc96e819ce6c61b34d9c86627"
         },
         {
-          "path": "assets/img/enemies/anchor-shell-turtle/anchor-shell-turtle__sprite__attack.webp",
+          "path": "assets/img/stages/rain-port/enemies/anchor-shell-turtle/anchor-shell-turtle__sprite__attack.webp",
           "pose": "attack",
           "canvas": [
             512,
@@ -137,7 +137,7 @@
       "height": 62,
       "sprites": [
         {
-          "path": "assets/img/enemies/tidal-jar-kid/tidal-jar-kid__sprite__idle.webp",
+          "path": "assets/img/stages/rain-port/enemies/tidal-jar-kid/tidal-jar-kid__sprite__idle.webp",
           "pose": "idle",
           "canvas": [
             512,
@@ -150,7 +150,7 @@
           "sha256": "83037174ed2bc6b10fc989bed521207438f5535d1ec2ace2cfd5e8e7736b582c"
         },
         {
-          "path": "assets/img/enemies/tidal-jar-kid/tidal-jar-kid__sprite__attack.webp",
+          "path": "assets/img/stages/rain-port/enemies/tidal-jar-kid/tidal-jar-kid__sprite__attack.webp",
           "pose": "attack",
           "canvas": [
             512,

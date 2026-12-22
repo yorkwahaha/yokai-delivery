@@ -7,9 +7,9 @@
   "source_manifest": "assets/img/runtime-art-manifest.json",
   "assets": [
     {
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-fish-workshop.webp",
-      "original_path": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-fish-workshop.webp",
-      "sha256": "c87865d068669b499725828be9c81e309653b6d2c2b13db19835235293c5b511",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-fish-workshop.webp",
+      "original_path": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_fish_workshop_01.webp",
+      "sha256": "092378249c3a79ac41ea845a3ac7ef57aa7b8cbc55faa0fcfebbf5d5cff58da0",
       "runtime_status": "USER_SELECTED_RUNTIME",
       "source_status": "ART_CANDIDATE",
       "category": "objects",
@@ -20,9 +20,9 @@
       }
     },
     {
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-tavern.webp",
-      "original_path": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-tavern.webp",
-      "sha256": "e89aeba319aebf23c699ea4791af3d294078cbd5f9ea6291667939c7fb049bab",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-tavern.webp",
+      "original_path": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_port_tavern_01.webp",
+      "sha256": "06c41c19a928159a6c6a3c3221f84e60ec011cdb5f56c0a20a2a84b65a4c54ed",
       "runtime_status": "USER_SELECTED_RUNTIME",
       "source_status": "ART_CANDIDATE",
       "category": "objects",
@@ -33,9 +33,9 @@
       }
     },
     {
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-teahouse.webp",
-      "original_path": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-teahouse.webp",
-      "sha256": "34fa63028ff33f84592655dc6395dddedcef1294a2e6d9ef45bb578b8debbeae",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-teahouse.webp",
+      "original_path": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_port_teahouse_01.webp",
+      "sha256": "8d9dbf7d0ff4bb3a2b3acda054f5a563c1bf5854d70393dd8eca94e92a88f350",
       "runtime_status": "USER_SELECTED_RUNTIME",
       "source_status": "ART_CANDIDATE",
       "category": "objects",
@@ -46,9 +46,9 @@
       }
     },
     {
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-port-warehouse.webp",
-      "original_path": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-port-warehouse.webp",
-      "sha256": "3cafe958e4104257f170e279aae73decd2497246c8f026994db62eb68e964234",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-port-warehouse.webp",
+      "original_path": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_port_warehouse_01.webp",
+      "sha256": "9b07254f9c1a3099ae1dafce33a6266a38168fe092dc3b13e8df9f2e3e381318",
       "runtime_status": "USER_SELECTED_RUNTIME",
       "source_status": "ART_CANDIDATE",
       "category": "objects",
@@ -59,9 +59,9 @@
       }
     },
     {
-      "path": "assets/img/stages/rain-port/objects/rain-port__building-wharf-shop.webp",
-      "original_path": "art/stage2-rain-port/scene/b25r34-approved/rain-port__building-wharf-shop.webp",
-      "sha256": "1982b4a0f7dc48ff7fd2dd68a5ba737acad4c7a1cbb87f94c04518f8b8650f49",
+      "path": "assets/img/stages/rain-port/scenery/houses/rain-port__building-wharf-shop.webp",
+      "original_path": "art/stage2-rain-port/candidates/buildings-20261221/processed/H_rain_wharf_shop_01.webp",
+      "sha256": "c6916ed05ad244d0347383649db2771ac623c7384591eadb1278c8d10a19fe54",
       "runtime_status": "USER_SELECTED_RUNTIME",
       "source_status": "ART_CANDIDATE",
       "category": "objects",
@@ -72,7 +72,7 @@
       }
     },
     {
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-anchor-gear.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-anchor-gear.webp",
       "original_path": "assets/img/rain-port/s2-production/props/prop_anchor_gear.webp",
       "sha256": "08e9c1f476a9842a32cf8c13875ec9e86b830bf5c6d6b4397c0056a3f30f0644",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -80,7 +80,7 @@
       "category": "props"
     },
     {
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-cargo-crates.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-cargo-crates.webp",
       "original_path": "assets/img/rain-port/s2-production/props/prop_cargo_crates.webp",
       "sha256": "756a67c6a1cfe2058ccc47e868d45ec363fb3b7138b2c36ce0aa45ae53116974",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -88,7 +88,7 @@
       "category": "props"
     },
     {
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-mooring-post.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-mooring-post.webp",
       "original_path": "assets/img/rain-port/s2-production/props/prop_mooring_post.webp",
       "sha256": "086ef5b1a93e463046993141e24c6b966fd7335c841565300b6b7c5b77f96d53",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -96,7 +96,7 @@
       "category": "props"
     },
     {
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-port-boat.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-boat.webp",
       "original_path": "assets/img/rain-port/s2-production/props/prop_port_boat.webp",
       "sha256": "9796f43b2eacb6a0ebbc434aa792fc4199a72e6f20ee980ea3f6ddfb32ef996b",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -104,7 +104,7 @@
       "category": "props"
     },
     {
-      "path": "assets/img/stages/rain-port/props/rain-port__prop-port-lighthouse.webp",
+      "path": "assets/img/stages/rain-port/scenery/objects/rain-port__prop-port-lighthouse.webp",
       "original_path": "assets/img/rain-port/s2-production/props/prop_port_lighthouse.webp",
       "sha256": "43f976b353456a7801425474b7bf76a50a79d9ff02250f0ff633c3fba7a7b151",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -112,7 +112,7 @@
       "category": "props"
     },
     {
-      "path": "assets/img/stages/rain-port/scene/rain-port__cliff-north-rock.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__cliff-north-rock.webp",
       "original_path": "assets/img/rain-port/s2-production/environment/cliff_north_rock.webp",
       "sha256": "22f3455c7b8fcfa4d7a4919de892d59777108f516d04cac92c6ff5acb3546cff",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -120,7 +120,7 @@
       "category": "scene"
     },
     {
-      "path": "assets/img/stages/rain-port/scene/rain-port__surface-sea-canonical.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__surface-sea-canonical.webp",
       "original_path": "assets/img/rain-port/s2-production/environment/surface_sea_canonical.webp",
       "sha256": "0bd211fd1ffecce020fc2683f452faae358d2dbf5fb3ba67b33caef2134cba98",
       "runtime_status": "USER_SELECTED_RUNTIME",
@@ -128,7 +128,7 @@
       "category": "scene"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-01.webp",
       "original_path": "assets/img/rain-port/s2-production/g_stone_01.webp",
       "sha256": "2baa4406b6331754d99938a0896e2fbe230a222bb05896ee658589f5cc980c7e",
       "runtime_status": "APPROVED_RUNTIME",
@@ -136,7 +136,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-02.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-02.webp",
       "original_path": "assets/img/rain-port/s2-production/g_stone_02.webp",
       "sha256": "e9df01a0974d5b96f1dbe7f827ac540e371b27e0655941c0c6491e6440912557",
       "runtime_status": "APPROVED_RUNTIME",
@@ -144,7 +144,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-03.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-03.webp",
       "original_path": "assets/img/rain-port/s2-production/g_stone_03.webp",
       "sha256": "0b587a3d25a405f31d62ccf9c438d6c02717795224fa4a55e75631ad1873aad6",
       "runtime_status": "APPROVED_RUNTIME",
@@ -152,7 +152,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-stone-04.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-04.webp",
       "original_path": "assets/img/rain-port/s2-production/g_stone_04.webp",
       "sha256": "3ae81461a455831dcb123baa46891952a1265c07f5be1a8a8fb78e7361eee37b",
       "runtime_status": "APPROVED_RUNTIME",
@@ -160,7 +160,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-01.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-01.webp",
       "original_path": "assets/img/rain-port/s2-production/g_wood_01.webp",
       "sha256": "05b9ff8a48fd4b747338a69a5fba5900406457d034ef269d6b2857b380535929",
       "runtime_status": "APPROVED_RUNTIME",
@@ -168,7 +168,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-02.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-02.webp",
       "original_path": "assets/img/rain-port/s2-production/g_wood_02.webp",
       "sha256": "1153d849555f5e73b85f03e37d9acdf33d53e44a5e6ae9ec301846ea7c56978b",
       "runtime_status": "APPROVED_RUNTIME",
@@ -176,7 +176,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__g-wood-03.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__g-wood-03.webp",
       "original_path": "assets/img/rain-port/s2-production/g_wood_03.webp",
       "sha256": "b79e3d29141af77f71cbf9695bdba5bc63291bdb68168146da0cd5e71ed34948",
       "runtime_status": "APPROVED_RUNTIME",
@@ -184,7 +184,7 @@
       "category": "tiles"
     },
     {
-      "path": "assets/img/stages/rain-port/tiles/rain-port__t-stone-wood.webp",
+      "path": "assets/img/stages/rain-port/scenery/terrain/rain-port__t-stone-wood.webp",
       "original_path": "assets/img/rain-port/s2-production/t_stone_wood_v01.webp",
       "sha256": "e615a98837b3da05824231529ba9198038bdbcc54dd11bcd4275bf1ecaf2c041",
       "runtime_status": "APPROVED_RUNTIME",

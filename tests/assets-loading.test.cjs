@@ -60,7 +60,7 @@ test('rain-port aliases reuse one versioned image, and journey and cover reload 
   assert.equal(env.PORT_ART.transV,seams[0]);
   assert.equal(env.PORT_ART.stoneWoodV2,seams[0]);
   images[0].onload();
-  const isJourney = image => image.src.includes('overworld_approved_v2.webp');
+  const isJourney = image => image.src.includes('overworld__journey.webp');
   const journey = images.find(isJourney);
   env.loadGameArt();
   journey.onload(); // A late response must not put the map back into a run.
@@ -113,35 +113,35 @@ test('MAX thunder prepares its rank-four child strike as well as rank-five cloud
 
 test('core readiness excludes optional animation and result portraits, and keeps later downloads in background',()=>{
   const {env,images}=loadAssets();env.loadGameArt();
-  assert.ok(!images.some(i=>/motion_v1|player_win_v1|player_kneel_v1/.test(i.src)));
+  assert.ok(!images.some(i=>/motion_v1|player__win-legacy|player__kneel-legacy/.test(i.src)));
   for(const image of [...images]) image.onload();
   assert.equal(env.ART_READY,true,'all actual scene art and HUD are ready');
-  const optional=images.find(i=>/player_walk_left_v2/.test(i.src));assert.ok(optional);
+  const optional=images.find(i=>/player__walk-left-legacy/.test(i.src));assert.ok(optional);
   assert.equal(optional.fetchPriority,'low');
   assert.equal(env.ART_PROGRESS.settled,env.ART_PROGRESS.total,'optional download does not keep loading overlay');
   assert.ok(env.ART.ghost&&env.ART.boss&&env.ART.ground&&env.ART.hud_skill_fan);
   const count=images.length;env.loadGameArt();assert.equal(images.length,count,'pending background download is not duplicated');
   optional.onerror();assert.equal(env.ART_READY,true);assert.equal(images.length,count+1);
-  assert.ok(optional.src.includes('player_walk_left_v2.webp'),'no obsolete PNG retry');
+  assert.ok(optional.src.includes('player__walk-left-legacy.webp'),'no obsolete PNG retry');
   assert.equal(env.ART_PROGRESS.failed,0,'background failure does not affect scene readiness');
 });
 
 test('V2 idle gates readiness; five other action sprites load in background',()=>{
   const {env,images}=loadAssets();
   env.loadGameArt();
-  assert.ok(images.some(i=>/player_idle_v2\.webp/.test(i.src)&&i.fetchPriority==='high'));
-  assert.ok(!images.some(i=>/player_(?!idle).*_v2\.webp/.test(i.src)),'optional actions do not compete with core images');
+  assert.ok(images.some(i=>/player__idle-legacy\.webp/.test(i.src)&&i.fetchPriority==='high'));
+  assert.ok(!images.some(i=>/player__(walk-left|walk-right|dash|hurt|attack)-legacy\.webp/.test(i.src)),'optional actions do not compete with core images');
   for(const img of [...images]) img.onload();
   assert.equal(env.ART_READY,true,'the game becomes ready before new action art');
   // 背景管線一次只允許一張圖；模擬非同步逐張完成後繼續下載下一張。
   for(let i=0;i<images.length&&i<100;i++) images[i].onload();
-  const names=['player_idle_v2','player_walk_left_v2','player_walk_right_v2','player_dash_v2','player_hurt_v2','player_attack_v2'];
-  const actionImages=images.filter(i=>names.some(n=>i.src.includes(n+'.webp')));
+  const files=['player__idle-legacy.webp','player__walk-left-legacy.webp','player__walk-right-legacy.webp','player__dash-legacy.webp','player__hurt-legacy.webp','player__attack-legacy.webp'];
+  const actionImages=images.filter(i=>files.some(n=>i.src.includes(n)));
   assert.equal(actionImages.length,6,'idle and all five optional poses are requested once');
-  assert.ok(actionImages.every(i=>i.fetchPriority===(i.src.includes('player_idle_v2')?'high':'low') && i.src.includes('20261011-character-v3')));
+  assert.ok(actionImages.every(i=>i.fetchPriority===(i.src.includes('player__idle-legacy')?'high':'low') && i.src.includes('20261011-character-v3')));
   assert.equal(env.ART_READY,true,'poses do not gate the game');
   env.loadGameArt();
-  assert.equal(images.filter(i=>names.some(n=>i.src.includes(n+'.webp'))).length,6,'sprites do not redownload');
+  assert.equal(images.filter(i=>files.some(n=>i.src.includes(n))).length,6,'sprites do not redownload');
 });
 
 test('map readiness warms the upcoming core game without changing the visible map progress',()=>{
@@ -152,35 +152,35 @@ test('map readiness warms the upcoming core game without changing the visible ma
   // it is deferred to loadGameArt() to avoid unnecessary downloads on cold start.
   assert.ok(!images.some(i=>i.src.includes('/ui/hud_skill_fan')),'core is NOT warmed during map load');
   assert.equal(env.ART_PROGRESS.total,8);assert.equal(env.ART_PROGRESS.settled,8);
-  assert.ok(!images.some(i=>/motion_v1|player_win_v1/.test(i.src)));
+  assert.ok(!images.some(i=>/motion_v1|player__win-legacy/.test(i.src)));
   for(const image of images.filter(i=>!map.includes(i))) image.onload();
   const count=images.length;env.loadGameArt();
   // Core assets are now loading; settle them to reach ART_READY
   for(const image of images.filter(i=>!map.includes(i) && i!==images[count-1])) image.onload();
   assert.equal(env.ART_READY,true);
-  // loadGameArt() now loads core assets (21) + background; not just one optional image
+  // loadGameArt() now loads core assets (23, incl. two machiya) + background; not just one optional image
   assert.ok(images.length > count, 'loadGameArt() loads core assets and background');
 });
 
 test('cover completion begins route preparation before the user clicks start',()=>{
   const {env,images}=loadAssets();assert.equal(images.length,1);images[0].onload();
-  assert.ok(images.some(i=>i.src.includes('overworld_approved_v2.webp')));
+  assert.ok(images.some(i=>i.src.includes('overworld__journey.webp')));
   assert.ok(!images.some(i=>i.src.includes('overworld_ukiyoe_v3.webp')),'old map should not be downloaded alongside the approved map');
   assert.equal(env.MAP_ART_READY,false);
 });
 
 test('approved map is the sole journey bitmap; failed load keeps safe fallback and retries',()=>{
   const {env,images}=loadAssets();env.loadMapArt();
-  const map=images.find(i=>i.src.includes('/overworld_approved_v2.webp'));
+  const map=images.find(i=>i.src.includes('/overworld__journey.webp'));
   assert.ok(map,'approved image must be a required map request');
   assert.match(map.src,/v=20261012-approved-v2-4k/);
-  assert.ok(fs.statSync('assets/img/overworld_approved_v2.webp').size<2500000, 'optimized 4K image should stay under 2.5 MB');
+  assert.ok(fs.statSync('assets/img/other/overworld__journey.webp').size<2500000, 'optimized 4K image should stay under 2.5 MB');
   // The source PNG was a temporary untracked review artifact; production
   // must not require it. Validate the optimized published WebP instead.
-  assert.equal(fs.existsSync('assets/img/overworld_approved_v2.webp'),true);
+  assert.equal(fs.existsSync('assets/img/other/overworld__journey.webp'),true);
   assert.ok(!fs.readFileSync('js/assets.js','utf8').includes('artifacts/references/'),
     'public loader must not rely on ignored review-only map sources');
-  assert.equal(fs.readFileSync('assets/img/overworld_approved_v2.webp').toString('ascii',0,4),'RIFF');
+  assert.equal(fs.readFileSync('assets/img/other/overworld__journey.webp').toString('ascii',0,4),'RIFF');
   assert.ok(!images.some(i=>i.src.includes('/overworld_ukiyoe_v3.webp')),'no duplicate background download');
   map.onerror();
   assert.ok(!images.some(i=>/overworld_(ukiyoe_v3|night_v2)/.test(i.src)));
@@ -202,7 +202,7 @@ test('map loads only its own art, then game reuses those requests and includes H
   images.forEach(i=>i.onload());assert.equal(env.MAP_ART_READY,true);
   assert.equal(env.ART_READY,false);
   env.loadGameArt();
-  assert.equal(images.filter(i=>i.src.includes('overworld_approved_v2.webp')).length,1);
+  assert.equal(images.filter(i=>i.src.includes('overworld__journey.webp')).length,1);
   assert.equal(images.filter(i=>i.src.includes('overworld_ukiyoe_v3.webp')).length,0);
   const hud=images.find(i=>i.src.includes('hud_skill_fan.webp'));
   images.filter(i=>i!==hud).forEach(i=>i.onload());
@@ -224,18 +224,18 @@ test('HUD uses small WebP distribution files and preserves PNG error fallbacks',
 test('title prioritizes only the cover and leaves music downloads until playback', () => {
   const { env, images, tracks } = loadAssets();
   assert.equal(images.length, 1);
-  assert.equal(images[0].src, 'assets/img/cover.webp?v=20261010-character-set1');
+  assert.equal(images[0].src, 'assets/img/other/cover.webp?v=20261010-character-set1');
   assert.equal(images[0].fetchPriority, 'high');
   assert.ok(tracks.every(track => track.preload === 'none'));
   images[0].onload();
   assert.equal(env.ART.cover, images[0]);
   env.loadGameArt();
-  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 23);
+  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 25);
   assert.ok(!images.some(image => image.src.includes('/vfx/raster/katana.webp')));
   env.loadGameArt();
-  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 23);
+  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 25);
   for (const image of images) image.onload();
-  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 36,
+  assert.equal(images.filter(image => !image.src.includes('/vfx/')).length, 38,
     'five optional V2 poses; obsolete walking and dash images no longer load');
   assert.equal(images.filter(image => image.src.includes('/vfx/raster/katana.webp')).length, 0);
   assert.equal(env.ART_READY, true);
@@ -268,7 +268,7 @@ test('resting courier art is fetched only after pause is opened', () => {
   assert.equal(images.length, 1,'resting art does not block cover download');
   env.loadPauseRestArt();
   assert.equal(images.length, 2);
-  assert.match(images[1].src,/player_rest_v1\.webp\?v=20261010-character-set1$/);
+  assert.match(images[1].src,/player__rest-legacy\.webp\?v=20261010-character-set1$/);
   env.loadPauseRestArt();
   assert.equal(images.length, 2,'repeat pause reuses asset');
   images[1].onload();
@@ -278,9 +278,9 @@ test('resting courier art is fetched only after pause is opened', () => {
 test('WebP failures retry preserved originals once and settle even when both are absent', () => {
   const { env, images } = loadAssets();
   images[0].onerror();
-  assert.equal(images[0].src, 'assets/img/cover.jpg');
+  assert.equal(images[0].src, 'assets/img/other/cover.jpg');
   images[0].onload();
-  const approvedMap = images.find(i=>i.src.includes('/overworld_approved_v2.webp'));
+  const approvedMap = images.find(i=>i.src.includes('/overworld__journey.webp'));
   approvedMap.onerror();
   assert.ok(!images.some(i=>/overworld_(ukiyoe_v3|night_v2)/.test(i.src)),'failed map must not request retired raster');
   env.loadGameArt();
@@ -289,7 +289,7 @@ test('WebP failures retry preserved originals once and settle even when both are
     image.onerror();
     if (image.src.includes('/vfx/')) {
       assert.ok(image.src.split('?')[0].endsWith(/\/vfx\/raster\/(?:dragon_|katana_l1)/.test(image.src) ? '.webp' : '.svg'));
-    } else if(/assets\/img\/(?:enemies\/(?:ghost|runner|tank|shooter|mis)\/|stages\/night-town\/(?:objects|tiles|props)\/|scenery\/|player_|map_)/.test(image.src)){
+    } else if(/assets\/img\/(?:enemies\/(?:ghost|runner|tank|shooter|mis)\/|stages\/(?:night-town|rain-port)\/scenery\/|scenery\/|player\/|player_|map_)/.test(image.src)){
       assert.ok(image.src.split('?')[0].endsWith('.webp')); // no retired fallback
     } else {
       assert.ok(image.src.split('?')[0].endsWith('.png'));
@@ -310,9 +310,9 @@ test('asset progress counts settled images including failures, without counting 
   assert.deepEqual({...env.ART_PROGRESS},{settled:0,total:1,failed:0});
   images[0].onerror();assert.equal(env.ART_PROGRESS.settled,0);
   images[0].onerror();assert.deepEqual({...env.ART_PROGRESS},{settled:1,total:1,failed:1});
-  env.loadGameArt();assert.equal(env.ART_PROGRESS.total,21);
+  env.loadGameArt();assert.equal(env.ART_PROGRESS.total,23);
   images.slice(1).forEach(image=>image.onload());
-  assert.deepEqual({...env.ART_PROGRESS},{settled:21,total:21,failed:1});assert.equal(env.ART_READY,true);
+  assert.deepEqual({...env.ART_PROGRESS},{settled:23,total:23,failed:1});assert.equal(env.ART_READY,true);
 });
 
 test('all declared skill ranks and variants reference shipped WebP files',()=>{
@@ -352,9 +352,9 @@ test('foxfire exposes separate orbit, attack and Lv5 dragon asset slots',()=>{
 test('current result and landmark images ship WebP without retired PNG fallback',()=>{
   const {env,images}=loadAssets();env.loadGameArt();
   for(const image of images) image.onload();
-  const extra=images.filter(i=>/_v[123]/.test(i.src) && !/player_(idle|walk_left|walk_right|dash|hurt|attack)_v2/.test(i.src) && !/overworld_approved_v2/.test(i.src));
+  const extra=images.filter(i=>/(player__win-legacy|player__kneel-legacy|boss_motion_v1|map__night-town|map__rain-port)\.webp/.test(i.src));
   assert.equal(extra.length,5,'retired dash and map backgrounds are not downloaded');
-  for(const i of extra){const original=i.src;assert.ok(fs.existsSync(original.split('?')[0]),original);i.onerror();if(/player_|map_/.test(original))assert.equal(i.src,original);assert.ok(fs.existsSync(i.src.split('?')[0]),i.src);i.onload();}
+  for(const i of extra){const original=i.src;const diskPath=original.split('?')[0].replace('assets/img/yokai/boss_motion_v1.webp','assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__motion-sheet.webp').replace('assets/img/yokai/boss.webp','assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__sprite__idle.webp');assert.ok(fs.existsSync(diskPath),original);i.onerror();if(/player_|map_/.test(original))assert.equal(i.src,original);assert.ok(fs.existsSync(i.src.split('?')[0]),i.src);i.onload();}
   assert.ok(env.ART.player_kneel_v1);assert.ok(env.ART.boss_motion_v1);assert.ok(env.ART.map_rain_port_v1);
 });
 
@@ -377,7 +377,7 @@ test('five common woodblock mobs use only canonical static and motion assets; re
   for(const name of ['boss','boss_motion_v1']){
     const image=images.find(img=>img.src.split('?')[0]==='assets/img/yokai/'+name+'.webp');
     assert.ok(image,name);
-    image.onerror();assert.equal(image.src,'assets/img/'+name+'.png');
+    image.onerror();assert.equal(image.src,'assets/img/stages/night-town/bosses/night-town-boss/'+(name==='boss_motion_v1'?'boss__motion-sheet-root.png':name+'.png'));
   }
 });
 

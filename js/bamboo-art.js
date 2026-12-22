@@ -12,6 +12,10 @@ window.BAMBOO_ART = (() => {
   // canvas shrank them 24-32%); anchors align the measured foot centre to
   // the unchanged prop/obstacle centre. Collision geometry never changes.
   const candidateBuildings = ["tea-house", "wagashi-shop", "bamboo-craft-workshop", "mountain-shrine", "bamboo-inn"];
+  // M6-04B formal pool (assets/img/stages/bamboo-maze/scenery/houses/):
+  // tea-house and produce-house are the first two roles; the other four are
+  // the new formal buildings. All use foot_anchor [0.5, 1.0].
+  const formalBuildings = ["tea-house", "shop", "storehouse", "pavilion", "shrine", "workshop"];
   const buildingAnchors = {
     "tea-house": [.4088, .9847], "wagashi-shop": [.5031, .9858],
     "bamboo-craft-workshop": [.4989, .9849], "mountain-shrine": [.4696, .9856],
@@ -105,8 +109,7 @@ window.BAMBOO_ART = (() => {
     return out;
   }
   function houseLayout(house) {
-    if (!candidateActive() || !house ||
-        house.bType !== "bamboo_tea_house" && house.bType !== "bamboo_produce_house") return null;
+    if (!house || (house.bType !== "bamboo_tea_house" && house.bType !== "bamboo_produce_house")) return null;
     const stations = window.STAGE_ROUTE_LAYOUTS?.[stage]?.stations;
     if (!stations?.length) return null;
     let best = -1, bestDist = Infinity;
@@ -115,12 +118,18 @@ window.BAMBOO_ART = (() => {
       if (dist < bestDist) { bestDist = dist; best = index; }
     });
     if (best < 0 || bestDist > 6) return null;
-    const role = candidateBuildings[best % candidateBuildings.length];
+    const width = house.bType === "bamboo_tea_house" ? 178 : 170;
+    if (candidateActive()) {
+      const role = candidateBuildings[best % candidateBuildings.length];
+      const img = image(role === "tea-house" ? "tea-house" : `building:${role}`);
+      if (!img) return null;
+      const [anchorX, anchorY] = buildingAnchors[role];
+      return { image: img, role, stationIndex: best, width, dx: (.5 - anchorX) * width, anchorY };
+    }
+    const role = formalBuildings[best % formalBuildings.length];
     const img = image(role === "tea-house" ? "tea-house" : `building:${role}`);
     if (!img) return null;
-    const width = house.bType === "bamboo_tea_house" ? 178 : 170;
-    const [anchorX, anchorY] = buildingAnchors[role];
-    return { image: img, role, stationIndex: best, width, dx: (.5 - anchorX) * width, anchorY };
+    return { image: img, role, stationIndex: best, width, dx: 0, anchorY: 1 };
   }
   function propLayout(kind, width) {
     if (!candidateActive()) return null;
@@ -172,32 +181,39 @@ window.BAMBOO_ART = (() => {
       images[key] = image;
       // produce-house has no candidate copy (the five buildings replace it
       // visually via houseLayout); keep loading the formal file directly.
-      if (candidateActive() && path.startsWith(`stages/${stage}/`) && !path.endsWith("__produce-house")) {
+      const formalBuildingKey = key.startsWith("building:") && formalBuildings.includes(key.slice(9));
+      if (candidateActive() && !formalBuildingKey && path.startsWith(`stages/${stage}/scenery/`) && !path.endsWith("__produce-house")) {
         // DEV candidate copy; a missing candidate file falls back to the
         // formal asset at the same canonical path (never blocks play).
         // brcde revision: the five buildings use the S4-only equal-ratio
         // downscaled copies in objects/br/ (E texture budget; originals stay
         // byte-identical for the s4ab AB entry and as sources). A missing
         // br copy falls back to the full-size candidate, then formal.
+        const devPath = path.replace("/scenery/terrain/", "/tiles/").replace("/scenery/objects/", "/props/").replace("/scenery/houses/", "/objects/").replace(new RegExp("^stages/" + stage + "/(enemies|bosses)/"), "enemies/");
         image.onerror = () => {
-          if (image.src.includes("objects/br/")) image.src = `art/dev-runtime/img/${path}.webp`;
+          if (image.src.includes("objects/br/")) image.src = `art/dev-runtime/img/${devPath}.webp`;
           else if (image.src.includes("art/dev-runtime"))
             image.src = "assets/img/" + path + ".webp";
         };
         const buildingRole = candidateBuildings.includes(key) || key.startsWith("building:");
         image.src = revision() === "brcde" && buildingRole
           ? `art/dev-runtime/img/stages/${stage}/objects/br/${stage}__${key.replace("building:", "")}.webp`
-          : `art/dev-runtime/img/${path}.webp`;
+          : `art/dev-runtime/img/${devPath}.webp`;
       } else image.src = "assets/img/" + path + ".webp";
     }
+    const SCENERY = { tiles: "scenery/terrain", objects: "scenery/houses", props: "scenery/objects" };
     for (const [folder, roles] of Object.entries(scene))
-      for (const role of roles) loadImage(role, `stages/${stage}/${folder}/${stage}__${role}`);
+      for (const role of roles) loadImage(role, `stages/${stage}/${SCENERY[folder]}/${stage}__${role}`);
     if (candidateActive())
       for (const role of candidateBuildings.slice(1))
-        loadImage(`building:${role}`, `stages/${stage}/objects/${stage}__${role}`);
-    for (const [id, visibleHeight, sourceHeight, poses] of Object.values(enemies))
+        loadImage(`building:${role}`, `stages/${stage}/scenery/houses/${stage}__${role}`);
+    for (const role of formalBuildings.slice(1))
+      if (role !== "shop") loadImage(`building:${role}`, `stages/${stage}/scenery/houses/${stage}__${role}`);
+    // The shop role reuses the produce-house file already loaded as a scene object.
+    images["building:shop"] = images["produce-house"];
+    for (const [slot, [id, visibleHeight, sourceHeight, poses]] of Object.entries(enemies))
       for (const pose of poses)
-        loadImage(id + ":" + pose, `enemies/${id}/${id}__sprite__${pose}`, visibleHeight * frame[3] / sourceHeight);
+        loadImage(id + ":" + pose, `stages/bamboo-maze/${slot === "boss" ? "bosses" : "enemies"}/${id}/${id}__sprite__${pose}`, visibleHeight * frame[3] / sourceHeight);
     for (const [kind, id] of Object.entries(effects))
       for (const phase of ["warning", "impact"]) loadImage(kind + ":" + phase, `vfx/enemies/${id}/${id}__${phase}`);
     if (window.DEV_MODE?.isStageLab?.(window.location)) {

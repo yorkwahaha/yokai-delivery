@@ -217,3 +217,17 @@ test('game projectile and impact use viewport upright, without camera overrides'
   assert.match(skill,/window\.VIEWPORT\?\.upright\) window\.VIEWPORT\.upright\(ctx,p\.x,p\.y,paint\)/);
   assert.doesNotMatch(skill,/ctx\.scale\(1,0\.6\)/);
 });
+
+test('M6-17: shared skill-sprite reuse is keyed on HD-2D presence, not stage id',()=>{
+  const game=fs.readFileSync('js/game.js','utf8');
+  // M6-09B first added sakura-pass to a stage allowlist; M6-17 generalizes
+  // the same accepted path to every HD-2D sink (incl. DEV labs) with no
+  // formal gate change. Canvas (no spatial sink) keeps local paint.
+  assert.match(game,/const reuseSkillSprites = !!spatial;/);
+  assert.doesNotMatch(game,/const reuseSkillSprites = STAGE\.id/);
+  assert.match(game,/ofuda: \(p,image,data\) => \{/);
+  // 三類動態 sprite 仍全部閘在同一旗標上，不得出現第二條路徑。
+  assert.equal(game.split('reuseSkillSprites&&SKILLFX.ofudaProjectileSpec').length-1,1);
+  assert.equal(game.split('reuseSkillSprites&&SKILLFX.ofudaDebrisAtlas').length-1,1);
+  assert.equal(game.split('reuseSkillSprites&&SKILLFX.needleSprite').length-1,1);
+});

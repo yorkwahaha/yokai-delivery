@@ -117,7 +117,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const game = fs.readFileSync(path.join(ROOT, "js/game.js"), "utf8");
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /KYOTO_CROSSROADS_MOTION\?\.frame\(e,elapsed\)/);
-  assert.match(game, /boss-kyoto-crossroads-motion\.js\?v=20261215-kyoto-crossroads-motion-4/);
+  assert.match(game, /boss-kyoto-crossroads-motion\.js\?v=20261222-kyoto-crossroads-motion-5/);
   assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,spiderPose\.img/);
   assert.match(serve, /kyotoCrossroadsMotionArt/);
   assert.match(serve, /devGate\.kyotoCrossroadsMotion\?\.\(ref\)/);

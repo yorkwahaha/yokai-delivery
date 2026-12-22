@@ -35,22 +35,23 @@ window.KYOTO_SCENE_ART = (() => {
       image.src = root + path + ".webp";
     }
     const buildings = new Set(["grocery","sweets-house","noodle-house","tea-house","three-tier-pagoda","cloth-merchant","market-shrine","rear-townhouses"]);
-    for (const role of roles) request(role, `stages/hyakki-kyoto/${/^(?:perimeter-)?ground/.test(role) ? "tiles" : buildings.has(role) ? "objects" : "scene"}/hyakki-kyoto__${role}`);
-    for (let variant = 0; variant < 6; variant++) request(`ground-${variant}`, `stages/hyakki-kyoto/tiles/hyakki-kyoto__ground-${variant}`);
+    for (const role of roles) request(role, `stages/hyakki-kyoto/${buildings.has(role) ? "scenery/houses" : "scenery/terrain"}/hyakki-kyoto__${role}`);
+    for (let variant = 0; variant < 6; variant++) request(`ground-${variant}`, `stages/hyakki-kyoto/scenery/terrain/hyakki-kyoto__ground-${variant}`);
     for (const effect of effects) for (const phase of ["warning", "impact"])
       request(`${effect}:${phase}`, `vfx/enemies/kyoto-${effect}/kyoto-${effect}__${phase}`);
     request("projectile", "vfx/enemies/kyoto-shooter/kyoto-shooter__projectile");
     request("arrival", "vfx/enemies/kyoto-boss/kyoto-boss__arrival");
-    const characters = [...Object.values(mobs), ...bosses.map(({id, height, poses}) => [id, height, poses])];
-    for (const [id, height, poses] of characters)
+    const characters = [...Object.values(mobs).map(([id, height]) => [id, height, undefined, "enemies"]),
+      ...bosses.map(({id, height, poses}) => [id, height, poses, "bosses"])];
+    for (const [id, height, poses, kind] of characters)
       for (const pose of poses || ["idle", "windup", "action"]) {
         if (pose !== "idle" && approvedIdleFrames[id]) { images.set(`${id}:${pose}`, images.get(`${id}:idle`)); continue; }
         const name = `${id}__sprite__${pose}`;
-        if (poses) request(`${id}:${pose}`, name, height, `assets/img/enemies/${id}/`);
-        else request(`${id}:${pose}`, `enemies/${id}/${name}`, height);
+        if (poses) request(`${id}:${pose}`, name, height, `assets/img/stages/hyakki-kyoto/${kind}/${id}/`);
+        else request(`${id}:${pose}`, `stages/hyakki-kyoto/${kind}/${id}/${name}`, height);
       }
     for (const [id, height] of Object.values(mobs))
-      request(`${id}:walk`, `enemies/${id}/${id}__sprite__walk`, height);
+      request(`${id}:walk`, `stages/hyakki-kyoto/enemies/${id}/${id}__sprite__walk`, height);
   }
 
   function image(role) {

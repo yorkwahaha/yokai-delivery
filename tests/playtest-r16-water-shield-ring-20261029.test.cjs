@@ -33,9 +33,9 @@ test('shield artwork is over player, alpha at most .8 and appears for 280ms each
 });
 test('harbor bosses only use dedicated water raster even on failure fallback',()=>{
   const defs=assets.slice(assets.indexOf('const BOSS_HAZARD_ART_DEFS'),assets.indexOf('window.BOSS_HAZARD_ART ='));
-  for (const file of ['boss-water-r8/tide_v03.webp','boss-water-r8/tidalFan_v01.webp']) {
+  for (const file of ['stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tide.webp','stages/rain-port/bosses/ikari-umibozu/vfx/ikari-umibozu__tidal-fan.webp']) {
     assert.ok(defs.includes(file),file);
-    assert.ok(fs.existsSync(path.join(__dirname,'../assets/img/vfx',file.replace('boss-water-r8/','boss-water-r8/'))));
+    assert.ok(fs.existsSync(path.join(__dirname,'../assets/img',file)));
   }
   const slam=defs.slice(defs.indexOf('slam: Object.freeze'),defs.indexOf('ring: Object.freeze'));
   assert.doesNotMatch(slam,/dragon_fireball|dragon_burning_ground/);

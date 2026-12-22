@@ -14,7 +14,7 @@ test('one Stage2 source folder, art/s2 legacy directory is retired',()=>{
   assert.ok(!fs.existsSync(path.join(ROOT,'art/s2')));
   assert.ok(fs.existsSync(path.join(ROOT,stage+'scene')));
   assert.ok(fs.existsSync(path.join(ROOT,stage+'characters')));
-  assert.match(src,/const S2_GROUND_KIT_BASE = 'art\/stage2-rain-port\/scene\//);
+  assert.match(src,/const S2_GROUND_KIT_BASE = 'art\/stage2-rain-port\/scenery\/terrain\//);
   assert.match(src,/art\/stage2-rain-port\/manifest-dev-runtime\.json/);
 });
 test('all 8 selected 1254px PNG ground originals exist and match retained source manifest',()=>{
@@ -37,7 +37,7 @@ test('12 selected Nano scenery sprites have source PNG and WebP under scene/',()
   assert.equal(j.buildings.length,5);assert.equal(j.props.length,5);assert.equal(j.environment.length,2);
   for(const item of a){
     for(const key of ['path','path_webp']){
-      assert.match(item[key],/^art\/stage2-rain-port\/scene\//);
+      assert.match(item[key],/^art\/stage2-rain-port\/scenery\/terrain\//);
       assert.ok(fs.existsSync(path.join(ROOT,item[key])),item[key]);
     }
   }

@@ -5,7 +5,7 @@ const ui=fs.readFileSync(path.join(root,'js/ui.js'),'utf8');
 const ids=['power','step','gather','cadence','reach','guard'];
 test('B11 six real painted selectable card faces, feature and HUD adornments are WebP',()=>{
  for(const n of ['feature','hud_wisps',...ids.map(n=>'card_'+n)]){
-   const f=fs.readFileSync(path.join(root,'assets/img/ui/charm-passive/b11',n+'.webp'));
+   const f=fs.readFileSync(path.join(root,'assets/img/passive-icons',n+'.webp'));
    assert.equal(f.toString('ascii',0,4),'RIFF',n);
    assert.equal(f.toString('ascii',8,12),'WEBP',n);
    assert.ok(f.length>1000,n);
@@ -13,10 +13,10 @@ test('B11 six real painted selectable card faces, feature and HUD adornments are
 });
 test('B11 same six corrected seal glyph portraits are used on map, held HUD, and replacement UI',()=>{
  for(const n of ids){
-   const f=fs.readFileSync(path.join(root,'assets/img/ui/charm-passive/b11','omamori_'+n+'.webp'));
+   const f=fs.readFileSync(path.join(root,'assets/img/passive-icons','omamori_'+n+'.webp'));
    assert.equal(f.toString('ascii',8,12),'WEBP',n);
  }
- assert.match(ui,/assets\/img\/ui\/charm-passive\/b11\/omamori_/);
+ assert.match(ui,/assets\/img\/passive-icons\/omamori_/);
  assert.match(ui,/charmScreenArt\.cards\[key\.slice\(5\)\]/);
 });
 test('B11 replaces opaque black card overlay with real dynamic illustrated card layer',()=>{

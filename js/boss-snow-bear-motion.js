@@ -13,7 +13,7 @@
 // runtime idle (return null).
 (() => {
   const root = typeof window !== "undefined" ? window : globalThis;
-  const BASE = "art/dev-runtime/img/enemies/snow-mountain-lion/";
+  const BASE = "assets/img/stages/snow-temple/bosses/snow-mountain-lion/";
   const CANVAS_W = 768, CANVAS_H = 576, ANCHOR_X = 384;
   const REF_VISIBLE_H = 402; // mean alpha height (bottom-top) of the 4 idle loop frames
   const CLIPS = Object.freeze(["idle", "walk", "blizzardClaws", "hurt", "death"]);
@@ -66,7 +66,7 @@
     const devOn = root.DEV_MODE?.snowBearMotion?.(root.location) === true;
     const formalOn = !devOn && root.DEV_MODE?.bossTrialFormalMotion?.(root.location) === true;
     if (!devOn && !formalOn) return Promise.resolve(0);
-    const base = formalOn ? BASE.replace("art/dev-runtime/img/", "assets/img/") : BASE;
+    const base = formalOn ? "assets/img/stages/snow-temple/bosses/snow-mountain-lion/" : BASE;
     if (loading) return loading;
     if (typeof root.fetch !== "function" || typeof root.Image !== "function") return Promise.resolve(0);
     loadGateSeen = true;

@@ -143,7 +143,7 @@ test('public Lv5 white and black wolves have raster idle, movement, bites and bo
   const host = { window: { Image, location: publicLocation, DEV_MODE: require('../js/dev-mode.js') } };
   vm.runInNewContext(source('js/game-shikigami.js'), host);
   const shiki = host.window.GAME_SHIKIGAMI;
-  assert.equal(shiki.CARD.artPath, 'assets/img/skills/shikigami/cards/shikigami__card.webp');
+  assert.equal(shiki.CARD.artPath, 'assets/img/cards/shikigami/cards/shikigami__card.webp');
   const art = shiki.loadArt('hound');
   shiki.loadBlackArt(art);
   shiki.loadBlackArt(art);

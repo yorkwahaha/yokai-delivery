@@ -44,7 +44,7 @@
 .yc-shell::before {
   content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
   background: linear-gradient(100deg,#1a1323b8,#181220b5 48%,#160e1c66),
-    url("../assets/img/ui/upgrade/board_v3.webp") center bottom / cover;
+    url("../assets/img/stage-ui/board_v3.webp") center bottom / cover;
   opacity: .26;
 }
 .yc-head {
@@ -66,7 +66,7 @@
 }
 .yc-bookmark[aria-selected="true"] {
   border-color: #e8b66e;
-  background: #753a35 url("../assets/img/ui/phase42/title_plaque.webp") center / 145% auto;
+  background: #753a35 url("../assets/img/other/title_plaque.webp") center / 145% auto;
   box-shadow: inset 0 0 1em #3a1216b9, 0 0 .5em #ad755249;
   color: #fff2cd;
 }
@@ -148,9 +148,9 @@
 .yc-mutation-plaque > span { text-box: trim-both text; }
 .yc-portrait.framed::after, .yc-portrait.sealed::after {
   position: absolute; z-index: 1; inset: 0; content: "";
-  background: url("../assets/img/ui/menu/ui__upgrade-card-frame.png") center / contain no-repeat;
-  background-image: image-set(url("../assets/img/ui/menu/ui__upgrade-card-frame.webp") type("image/webp"),
-    url("../assets/img/ui/menu/ui__upgrade-card-frame.png") type("image/png"));
+  background: url("../assets/img/stage-ui/ui__upgrade-card-frame.png") center / contain no-repeat;
+  background-image: image-set(url("../assets/img/stage-ui/ui__upgrade-card-frame.webp") type("image/webp"),
+    url("../assets/img/stage-ui/ui__upgrade-card-frame.png") type("image/png"));
   pointer-events: none;
 }
 .yc-portrait.sealed::after { filter: saturate(.28) brightness(.55); opacity: .76; }
@@ -158,7 +158,7 @@
 .yc-portrait.sealed-skill::before {
   position: absolute; inset: 9% 9% 10%; content: "";
   background: linear-gradient(155deg,#310e20ca,#220d1ee6),
-    url("../assets/img/ui/phase42/exit_board.webp") center / cover;
+    url("../assets/img/other/exit_board.webp") center / cover;
 }
 .yc-portrait.sealed-skill > img {
   position: absolute; top: 22%; left: 22%; width: 56%; height: 52%;
@@ -170,7 +170,7 @@
 }
 .yc-portrait.sealed:not(.sealed-skill)::before, .yc-portrait.art-missing::before {
   position: absolute; inset: 10% 9% 11%; content: "";
-  background: #302335 url("../assets/img/ui/upgrade/card_dark.webp") center / 100% auto;
+  background: #302335 url("../assets/img/stage-ui/card_dark.webp") center / 100% auto;
 }
 .yc-portrait.hero { align-self: stretch; width: 100%; max-height: 100%; height: 100%; }
 .yc-hero .yc-portrait, .yc-build-art .yc-portrait {
@@ -197,9 +197,9 @@
 .yc-paper, .yc-detail {
   color: #2e1c19;
   background: linear-gradient(100deg,#f4e6cbd1,#eedbb9b5),
-    url("../assets/img/ui/upgrade/board_v3.webp") center / cover #ead4ab;
+    url("../assets/img/stage-ui/board_v3.webp") center / cover #ead4ab;
   border: .46em solid #8d5e44;
-  border-image: url("../assets/img/ui/upgrade/board_v3.webp") 90 / .56em / 0 stretch;
+  border-image: url("../assets/img/stage-ui/board_v3.webp") 90 / .56em / 0 stretch;
 }
 .yc-secret {
   overflow: auto; padding: .68em .85em .8em;
@@ -267,7 +267,7 @@
   color: #34201a;
   border-top: 1px solid #936843;
   background: linear-gradient(180deg,#c7906759,#f1dbb160 24%,#f0dbb77a),
-    url("../assets/img/ui/phase42/exit_board.webp") center 49% / 184% auto #ead0a5;
+    url("../assets/img/other/exit_board.webp") center 49% / 184% auto #ead0a5;
   box-shadow: inset 0 -.13em #53272139;
 }
 .yc-word-note::before {
@@ -309,7 +309,7 @@
   display: grid; grid-template-columns: minmax(0, .98fr) minmax(0,1.6fr); gap: .35em;
   padding: .36em .47em; border: 1px solid #7f5d51;
   background: linear-gradient(118deg,#3b2940ee 5%,#241b2beb 60%,#34232deb),
-    url("../assets/img/ui/upgrade/card_dark.webp") center bottom / cover;
+    url("../assets/img/stage-ui/card_dark.webp") center bottom / cover;
 }
 .yc-build-slot.empty { align-items: center; justify-items: center; grid-template-columns: .6fr 1fr; color: var(--muted); }
 .yc-build-slot.empty h3 { justify-self: start; font-size: 1.15em; font-weight: 400; }
@@ -428,7 +428,7 @@
 .cs-binding, .cs-paper { min-width: 0; padding: .72em .9em .82em; }
 .cs-binding {
   background: linear-gradient(112deg,#35253deb,#292030cf,#281c28eb),
-    url("../assets/img/ui/upgrade/card_dark.webp") center bottom / cover;
+    url("../assets/img/stage-ui/card_dark.webp") center bottom / cover;
   border: 1px solid #92735991;
 }
 .cs-book h2 { color: #ffdfa4; font-size: 1.38em; font-weight: 400; letter-spacing: .05em; }
@@ -512,6 +512,6 @@
 .yc-detail .yc-detail-close {
   display: block; position: relative; z-index: 3; margin-inline: auto;
   min-width: 7em; min-height: 44px;
-  background: #673c35 url("../assets/img/ui/upgrade/reroll_normal.webp") center / 100% 100% no-repeat;
+  background: #673c35 url("../assets/img/stage-ui/reroll_normal.webp") center / 100% 100% no-repeat;
   border-color: #bd9764;
 }

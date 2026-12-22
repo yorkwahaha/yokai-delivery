@@ -49,9 +49,10 @@ async function withStubs(fn) {
 
 function installFetch() {
   globalThis.fetch = async url => {
-    const m = /enemies\/([^/]+)\/motion-manifest\.json/.exec(String(url));
+    const m = /(?:enemies|bosses)\/([^/]+)\/motion-manifest\.json/.exec(String(url));
     const id = m && m[1];
-    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/img/enemies", id, "motion-manifest.json"), "utf8"));
+    const { bossMotionDirectories } = require("./helpers/boss-motion-assets.cjs");
+    const manifest = JSON.parse(fs.readFileSync(path.join(bossMotionDirectories(ROOT, id)[0], "motion-manifest.json"), "utf8"));
     return { status: 200, json: async () => manifest };
   };
 }

@@ -8,11 +8,17 @@ const YOKAI_SKILL_FIELDS = (() => {
     ice_ball:Object.freeze({billiards:8,pierce:true,ribbon:true,wideTrail:true,inkRibbon:true,flatRibbon:true,sideKnock:true})
   });
 
+  // Approved meteor ink-ribbon trail visuals for the yokai ball at every level.
+  // Bounce (billiards), pierce and side-knock behaviour stays Lv3+ so low-level
+  // combat is byte-identical to the shipped tuning.
+  const iceTrailVisual=Object.freeze({ribbon:true,wideTrail:true,inkRibbon:true,flatRibbon:true});
   function configure(id,spec) {
     const profile=profiles[id];
     if (spec.level>=3 && profile) {
       spec.field=profile;
       if (id==="spider_silk") spec.count=[4,5,6][spec.level-3];
+    } else if (id==="ice_ball") {
+      spec.field=iceTrailVisual;
     }
     return spec;
   }

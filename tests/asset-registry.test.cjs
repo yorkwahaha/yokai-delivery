@@ -36,7 +36,7 @@ test('ASSET-REGISTRY 全遊戲正式類別與關卡 ID 已鎖定，禁止候選�
  assert.ok(registry.templates.enemy_sfx);
  assert.ok(registry.templates.voice);
  assert.equal(registry.stage_ids.length,8);
- assert.equal(registry.aliases.length,145); // unused mud alias retired
+ assert.equal(registry.aliases.length,163); // unused mud alias retired; +18 root-converged 2026-12-22
  assert.equal(inventory.totals.files,inventory.files.length);
  const paths=new Set();
  for(const item of registry.aliases){
@@ -46,9 +46,9 @@ test('ASSET-REGISTRY 全遊戲正式類別與關卡 ID 已鎖定，禁止候選�
   assert.match(item.sha256,/^[0-9a-f]{64}$/);
  }
 });
-test('ASSET-REGISTRY 145 份來源與正式檔雜湊相同，94 筆經審核路由作 live alias',()=>{
+test('ASSET-REGISTRY 163 份來源與正式檔雜湊相同，112 筆經審核路由作 live alias',()=>{
  const refs=Object.entries(routes.aliases);
- assert.equal(refs.length,94);
+ assert.equal(refs.length,112);
  const retiredAliases=new Set(['assets/img/vfx/raster/barrier_ground_45.webp','assets/audio/BGM.mp3',
   'assets/audio/BOSS.mp3','assets/audio/MAP.mp3',
   'assets/audio/sfx/barrier-lv5.mp3',
@@ -85,19 +85,32 @@ test('ASSET-REGISTRY 145 份來源與正式檔雜湊相同，94 筆經審核路�
   'assets/img/scenery/prop_sakura.webp',
   'assets/img/scenery/prop_torii.webp',
  ]);
- for(const kind of ['ghost','runner','tank','shooter','mis'])for(const suffix of ['','_motion_v1'])retiredAliases.add('assets/img/yokai/'+kind+suffix+'.webp');
+ for(const kind of ['ghost','runner','tank','shooter','mis','boss'])for(const suffix of ['','_motion_v1'])retiredAliases.add('assets/img/yokai/'+kind+suffix+'.webp');
  for(const item of registry.aliases.filter(x=>x.route&&x.source.startsWith('assets/img/rain-port/')))retiredAliases.add(item.source);
+ for(const p of ['assets/img/player_attack_v2.webp','assets/img/player_dash_v2.webp','assets/img/player_hurt_v2.webp','assets/img/player_idle_v2.webp','assets/img/player_kneel_v1.webp','assets/img/player_rest_v1.webp','assets/img/player_walk_left_v2.webp','assets/img/player_walk_right_v2.webp','assets/img/player_win_v1.webp','assets/img/cover.jpg','assets/img/cover.webp','assets/img/overworld_approved_v2.webp','assets/img/map_night_town_v1.webp','assets/img/map_rain_port_v1.webp','assets/img/boss.png','assets/img/boss.webp','assets/img/boss_motion_v1.png','assets/img/boss_motion_v1.webp'])retiredAliases.add(p);
  const retiredCopies=new Set(['assets/img/ui/upgrade/illustrations/mut_fan.webp',
   'assets/img/vfx/boss-night-town/charge.webp','assets/img/vfx/boss-night-town/charge_aligned.webp',
-  'assets/img/vfx/boss-night-town/slam.webp']);
+  'assets/img/vfx/boss-night-town/slam.webp',
+  'assets/img/vfx/boss-night-town/charge_aura.webp',
+  'assets/img/vfx/boss-night-town/charge_single_b13.webp',
+  'assets/img/vfx/boss-night-town/ring.webp',
+  'assets/img/vfx/boss-night-town/seal_break_painted.webp',
+  'assets/img/vfx/boss-night-town/slam_earth_impact.webp',
+  'assets/img/vfx/boss-night-town/slam_earth_warning.webp',
+  'assets/img/vfx/boss-water-r8/rainVortex_v01.webp',
+  'assets/img/vfx/boss-water-r8/tidalFan_v01.webp',
+  'assets/img/vfx/boss-water-r8/tide_v03.webp']);
  for(const entry of registry.aliases){
   const original=path.join(ROOT,entry.source);
   const result=fs.readFileSync(path.join(ROOT,entry.canonical));
   if (!fs.existsSync(original) && (retiredAliases.has(entry.source) || retiredCopies.has(entry.source))) {
     assert.equal(entry.route,retiredAliases.has(entry.source));
     const archived=inventory.retired.find(row=>row.path===entry.source);
-    assert.equal(archived?.sha256,entry.sha256);
-    if (retiredCopies.has(entry.source)) assert.equal(archived?.bytes,result.length);
+    assert.ok(archived, 'retired provenance row: '+entry.source);
+    // Approved replacements change canonical bytes; retired rows keep the
+    // deleted source's historical hash. Only byte-identical retired copies
+    // must still match the canonical file.
+    if (retiredCopies.has(entry.source)) { assert.equal(archived?.sha256,entry.sha256); assert.equal(archived?.bytes,result.length); }
   } else assert.ok(fs.readFileSync(original).equals(result),entry.source+' -> '+entry.canonical);
   assert.equal(crypto.createHash('sha256').update(result).digest('hex'),entry.sha256);
   const input=entry.source+'?v=before';
@@ -117,11 +130,11 @@ test('ASSET-REGISTRY 新規範已與 runtime 載入器接線，未許可的素�
  assert.equal(routes.resolve('assets/img/yokai/ghost.webp'),'assets/img/enemies/ghost/ghost__sprite__idle.webp');
  assert.equal(routes.resolve('assets/img/vfx/raster/fire_attack_l5.webp'),'assets/img/vfx/skills/fire/fire__attack__lv05.webp');
  assert.equal(routes.resolve('assets/audio/BGM.mp3'),'assets/audio/bgm/stages/night-town/night-town__battle.mp3');
- assert.equal(routes.resolve('assets/img/scenery/ground.webp'),'assets/img/stages/night-town/tiles/night-town__ground.webp');
+ assert.equal(routes.resolve('assets/img/scenery/ground.webp'),'assets/img/stages/night-town/scenery/terrain/night-town__ground.webp');
  assert.equal(routes.resolve('assets/audio/sfx/fire-lv5.mp3'),'assets/audio/sfx/skills/fire/fire__cast__lv05.mp3');
- assert.equal(routes.resolve('assets/img/ui/hud_skill_fan.webp'),'assets/img/ui/hud/ui__skill-fan.webp');
+ assert.equal(routes.resolve('assets/img/ui/hud_skill_fan.webp'),'assets/img/stage-ui/ui__skill-fan.webp');
  assert.equal(routes.resolve('assets/img/rain-port/s2-production/g_stone_01.webp'),
-   'assets/img/stages/rain-port/tiles/rain-port__g-stone-01.webp','approved Stage2 stones must use canonical paths');
+   'assets/img/stages/rain-port/scenery/terrain/rain-port__g-stone-01.webp','approved Stage2 stones must use canonical paths');
  assert.equal(routes.resolve('assets/img/rain-port/s2-production/ground_mud_slab.webp'),
    'assets/img/rain-port/s2-production/ground_mud_slab.webp','non-selected legacy floor must not be promoted');
 });

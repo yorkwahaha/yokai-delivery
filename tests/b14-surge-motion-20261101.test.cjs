@@ -25,16 +25,16 @@ const make=(b={left:0,top:0,right:900,bottom:600,width:900,height:600})=>{
  };
 };
 test('B14 has a real isolated transparent photo-sized WebP and one immutable text raster',()=>{
- const src=fs.readFileSync(path.join(root,'assets/img/ui/b14/surge_brush.webp'));
+ const src=fs.readFileSync(path.join(root,'assets/img/stage-ui/surge_brush.webp'));
  assert.equal(src.toString('ascii',0,4),'RIFF');
  assert.equal(src.toString('ascii',8,12),'WEBP');
  assert.ok(src.length>20000,'nontrivial painted texture not placeholder');
- assert.match(ui,/assets\/img\/ui\/b14\/surge_brush\.webp\?v=20261103-surge-brush-r2/);
+ assert.match(ui,/assets\/img\/stage-ui\/surge_brush\.webp\?v=20261103-surge-brush-r2/);
  const hash=createHash('sha256').update(src).digest('hex');
  assert.equal(hash,'a4d9cb5df8e3e3df0f70c4b41513d02da0b9b53bafef792bbe17bb6f3a2e366e',
   'the verified user-edited WebP must be published unmodified');
  const worker=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
- assert.ok(worker.includes('"assets/img/ui/b14/surge_brush.webp": "'+hash.slice(0,24)+'"'),
+ assert.ok(worker.includes('"assets/img/stage-ui/surge_brush.webp": "'+hash.slice(0,24)+'"'),
   'the media service-worker revision must be refreshed with the new image bytes');
  assert.ok(fs.readFileSync(path.join(root,'index.html'),'utf8').includes(scriptUrl('ui')),
   'the UI loader must use a versioned script URL');

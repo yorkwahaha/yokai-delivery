@@ -276,7 +276,7 @@ test('approved pause composition retains the left courier and paper-menu serif',
 
 test('approved UI artwork is text-free WebP and stays under a 110 KB payload',()=>{
   const path=require('node:path');
-  const dir='assets/img/ui/illustrated';
+  const dir='assets/img/ui';
   const names=['pause_panel','result_panel','button_primary','button_secondary','button_danger','title_tag'];
   let total=0;
   for(const name of names){
@@ -306,7 +306,7 @@ test('approved nine-slice and three-slice drawings remain valid on five device p
     assert.ok(draws.some(a=>a[0].src?.includes('pause_panel.webp')),name+' pause image');
     assert.ok(draws.some(a=>a[0].src?.includes('result_panel.webp')),name+' result image');
     for(const a of draws){
-      if(!a[0].src?.includes('assets/img/ui/illustrated/')||a.length!==9)continue;
+      if(!a[0].src?.includes('assets/img/ui/')||a.length!==9)continue;
       const [sx,sy,sw,sh,dx,dy,dw,dh]=a.slice(1);
       for(const value of [sx,sy,sw,sh,dx,dy,dw,dh])assert.ok(Number.isFinite(value),name+' finite slices');
       assert.ok(sw>0&&sh>0&&dw>0&&dh>0,name+' no degenerate slices');
@@ -332,7 +332,7 @@ test('readability-first level-up only uses the scroll frame and reroll artwork a
     assert.ok(images.some(a=>a[0].src?.includes('result_panel.webp')),name+' main panel');
     assert.ok(!images.some(a=>a[0].src?.includes('button_primary.webp')),name+' no repeated ornate cards');
     assert.ok(images.some(a=>a[0].src?.includes('button_secondary.webp')),name+' reroll retains small painted control');
-    for(const a of images.filter(a=>a[0].src?.includes('/ui/illustrated/'))){
+    for(const a of images.filter(a=>a[0].src?.includes('assets/img/ui/button_') || a[0].src?.includes('assets/img/ui/pause_panel') || a[0].src?.includes('assets/img/ui/result_panel') || a[0].src?.includes('assets/img/ui/title_tag'))){
       assert.equal(a.length,9,name+' source/destination slicing');
       const [sx,sy,sw,sh,dx,dy,dw,dh]=a.slice(1);
       assert.ok([sx,sy,sw,sh,dx,dy,dw,dh].every(Number.isFinite),name+' finite geometry');

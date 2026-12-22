@@ -50,6 +50,49 @@ test("the half-HP breach pilot keeps all three specials separate at low HP", () 
   assert.deepEqual(previous.boss.hazard.moves.map(move => move.type),["body-rush","oni-leap","blade"]);
 });
 
+test("M6-02-R2: oni body-rush has 0.20s prep + 0.65s warning, 520-1050 lane at 1240, reaches previewed end", () => {
+  const { boss, step } = fight("night-town", 3, { hp: 20, oniCast: 2 });
+  assert.equal(step(.025, { nightTownOniMoves: true, oniBreach: true }).started, true);
+  const rush = boss.hazard;
+  assert.equal(rush.moves.map(move => move.type)[0], "body-rush");
+  assert.equal(rush.phase, "telegraph");
+  assert.equal(rush.rushPrep, .20);
+  assert.ok(Math.abs(rush.duration - .85) < 1e-9 || Math.abs(rush.duration - 1.10) < 1e-9,
+    `telegraph is prep+warning, optionally extended by walking exit (got ${rush.duration})`);
+  assert.ok(Math.abs(rush.rushWarn - (rush.duration - .20)) < 1e-9,
+    "only the warning portion extends; prep stays 0.20s");
+  assert.equal(rush.damage ?? rush.moves[0].damage, 20, "damage unchanged");
+  const length = Math.hypot(rush.dash.endX - rush.dash.x, rush.dash.endY - rush.dash.y);
+  assert.ok(length >= 520 && length <= 1050, `rush length 520-1050 (got ${length})`);
+  assert.ok(Math.abs(rush.rushDuration - length / 1240) < 1e-9, "rush pace equals the 1240 charge speed");
+  // Prep must elapse before active begins.
+  step(.19, { nightTownOniMoves: true, oniBreach: true });
+  assert.equal(rush.phase, "telegraph");
+  const endX = rush.dash.endX, endY = rush.dash.endY;
+  let ticks = 0, stops = 0;
+  while (boss.hazard === rush && ticks++ < 400) {
+    const event = step();
+    if (event?.rushStopped) stops++;
+  }
+  assert.equal(stops, 1, "the stop-impact flag fires exactly once, at the previewed endpoint");
+  assert.ok(Math.hypot(boss.x - endX, boss.y - endY) < 1, `rush must reach the previewed endpoint (at ${boss.x.toFixed(1)} of ${endX.toFixed(1)})`);
+});
+
+test("M6-02-R2: wall-clipped rush below 480 is not cast (min length is 520 when open)", () => {
+  const wallFight = fight("night-town", 3, { hp: 20, oniCast: 2 });
+  wallFight.player.x = 300;
+  const walled = wallFight.step(.025, {
+    nightTownOniMoves: true, oniBreach: true,
+    blocked: (x) => x > 340, escapeBlocked: (x) => x > 340,
+  });
+  assert.equal(walled.started, false);
+  assert.equal(wallFight.boss.hazard, undefined);
+  // Open ground: even a 145px-away player gets the 520px minimum lane.
+  const open = fight("night-town", 3, { hp: 20, oniCast: 2 });
+  assert.equal(open.step(.025, { nightTownOniMoves: true, oniBreach: true }).started, true);
+  assert.equal(Math.hypot(open.boss.hazard.dash.endX, open.boss.hazard.dash.endY), 520);
+});
+
 test("floating lantern patrol transitions to moving contact, and pause stops both motion and damage", () => {
   const { boss, player, step } = fight("night-town", 1);
   step();

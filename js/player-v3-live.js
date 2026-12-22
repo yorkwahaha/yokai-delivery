@@ -4,7 +4,7 @@
 // locomotion + V3-I 09 remaining basic actions). Shared by Canvas
 // (drawPlayer, present=null) and HD-2D (present.sprite): both call pick()
 // and get the same action/frame/image/box. Visual only.
-// Production actions (assets/img/characters/player/manifest.json):
+// Production actions (assets/img/player/manifest.json):
 //   idle / walk / run-r1 : locomotion via player-v3-anim hysteresis
 //                          (run-r1 wide1280 since slice18 edge repair)
 //   attack               : existing attack-pose rising edge only (no new
@@ -33,7 +33,7 @@
 // game.js lanternHitStrength) plus the two finale clocks above. No combat
 // rule, speed, damage or cooldown is read for writing or changed; locks
 // are visual timers only.
-const BASE = "assets/img/characters/player/";
+const BASE = "assets/img/player/";
 const VERSION = "20261216-player-v3-r3-s-attack-edge";
 const SETS = Object.freeze({
   idle: Object.freeze({ frames: 9, prefix: "player__sprite__idle", w: 832, h: 1024, cx: 416 }),
