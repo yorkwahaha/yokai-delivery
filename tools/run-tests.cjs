@@ -53,6 +53,7 @@ const currentExact=new Set([
   'sakura-personalization.test.cjs',
   'm6-14-boss-wave-lifecycle.test.cjs',
   'm6-16-sakura-lan-hd.test.cjs',
+  'm6-17-shared-skill-render.test.cjs',
   'bamboo-boar-motion.test.cjs',
   'ink-bamboo-witch-motion.test.cjs',
   'kyoto-crossroads-motion.test.cjs',

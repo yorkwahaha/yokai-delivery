@@ -43,7 +43,7 @@ test('M6-17: shikigami formal loaders use assets/ only (historical dev-runtime b
   assert.match(shikigami, /function loadMeteorArt\(art\)/);
   assert.match(shikigami, /function loadRoleArt\(art,waveHowl=false\)/);
   assert.doesNotMatch(shikigami, /art\/dev-runtime/);
-  assert.match(shikigami, /const root = "assets\/img\/characters\/shikigami\/shikigami__sprite__black-awakened-"/);
+  assert.match(shikigami, /const root = "assets\/img\/vfx\/shikigami\/shikigami__sprite__black-awakened-"/);
 });
 
 test('M6-17: formal HD-2D gates unchanged (S1-S2 public, S3-S8 DEV-only)', () => {
