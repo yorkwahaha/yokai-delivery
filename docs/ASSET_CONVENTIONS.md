@@ -81,6 +81,29 @@
 - 主角首輪 seed 固定 **202612161**；記錄模型、參考圖 SHA256、prompt、seed、解析度、幀數、fps、sampler/scheduler/steps 與 workflow SHA256。固定 seed 是控制變因與重現起點，不保證不同 prompt／尺寸得到相同畫面。需要玩家選擇動作時，僅改 seed 做有界 A/B/C（普通攻擊已授權 202612161／202612162／202612163），其他生成參數固定；選定後記錄該動作自己的核准 seed，不自動覆蓋主角基準。原稿、核准母帶與必要來源證明保留；遊戲輸出解析度、幀數與記憶體預算另驗。
 - R3 來源 `scratch/muse-night-20261214/M1-A-R1-locomotion/R3/`（母帶、workflow、submission、keyed-manifest），尚未接入正式遊戲。走路、衝刺、戰鬥／終局動作仍待逐項驗收。
 
+## BGM 對照與同名換檔 SOP（2026-12-22，M6-ABSENCE-01）
+
+**載入規則（`js/audio.js`，全部經 `window.audioAsset()` alias 解析）：** 各關平時走 `STAGE_BGM_FILES`（lazy、`loop=true`、`preload="none"`、音量 0.27、duck 0.10），檔案載入失敗自動退回 `window.BGM`（首頁共用 `assets/audio/BGM.mp3` → alias `night-town__battle.mp3`）。Boss 走 `STAGE_BOSS_BGM_FILES` 槽位，缺檔或載入失敗退回 `window.BOSS_BGM`（共用 `boss__encounter.mp3`，+4.5dB lead，`STAGE_BOSS_TRIM_DB` 逐關微調）。S5–S8 走 `js/stage58-audio.js`（DEV 源 `art/audio/stage58/`，正式路徑 `assets/audio/`），`assets/audio/stage58-manifest.json` 為其驗收帳本。
+
+| 用途 | 正式路徑 | 現況 |
+|---|---|---|
+| 首頁／旅路 | `assets/audio/BGM.mp3`（alias）→ `bgm/stages/night-town/night-town__battle.mp3` | 在檔 |
+| S1 平時主用 | `bgm/stages/night-town/night-town__parade.mp3`（181s） | 在檔 |
+| S1 battle fallback | `bgm/stages/night-town/night-town__battle.mp3`（244s） | 在檔 |
+| S1 Boss 槽 | `bgm/stages/night-town/night-town__boss.mp3`（165s） | 在檔 |
+| S2–S4 平時／Boss 槽 | `bgm/stages/{rain-port,sakura-pass,bamboo-maze}/<id>__{battle,boss}.mp3` | 全在檔 |
+| Boss 共用 fallback | `bgm/boss/boss__encounter.mp3`（90s，320kbps） | 在檔 |
+| S5–S7 battle/boss | `bgm/stages/{hyakki-kyoto,snow-temple,spirit-ferry}/<id>__{battle,boss}.mp3` | 在檔（S5–S7 無 final/ending，屬設計） |
+| S8 battle/boss/final/ending | `bgm/stages/yomi/yomi__{battle,boss,final,ending}.mp3`（final=言靈之核、ending=八夜歸燈） | 全在檔 |
+
+**同名 MP3 換檔 SOP（不新增副本、不誤改 `art/` 原稿、禁止 deploy）：**
+1. 以玩家核准的新音檔**原位覆蓋** canonical MP3（同名同路徑）；`art/` 內原稿與 Git 歷史即回復來源，不另存備份。
+2. 更新該檔所屬驗收帳本的 `sha256`（S5–S8 為 `assets/audio/stage58-manifest.json`；S1–4 BGM 現無專屬 manifest，換檔時在 `docs/ASSET_REGISTRY.json` 對應 alias/inventory 記錄新 SHA256 與核准註記）。
+3. `python tools/asset_registry.py --build`（會逐檔核對 hash；帳本未更新會 **fail-closed**，不會覆寫）→ `--check` PASS。
+4. `node tools/build-media-cache.cjs` 重生成 `service-worker.js` 的 `MEDIA_REVISIONS`（sha256 前 24 碼）。**同名內容改變 ⇒ revision 改變 ⇒ cache key 改變 ⇒ activate 刪除舊快取**（證據：`tests/media-revision.test.cjs`）。注意：未 git add 的音訊不會納入 SW 快取映射。
+5. Safari 需重新開啟頁面（SW activate 後 `clients.claim()`）；真機驗證：平時 loop 接縫、進 Boss 切曲與 +4.5dB lead、duck 音量、ending 不 loop。
+6. 換檔不經 `--build` 複製流程（--build 對已存在且不同位元組的目標會 raise `refusing overwrite`）；量測基準：全 BGM MP3 48kHz（battle 44.1kHz）立體聲 148–242kbps、156–244 秒、3.2–5.1MB，20 檔約 75MB。省容量應走「縮短時長或重編位元率後重新核准」，不得以降質冒充優化。
+
 ## 日後修改的唯一流程
 
 1. 在 `art/` 製作新稿／試音並取得使用者批准，記錄詞彙、狀態、原稿及版號；**先搜尋 registry 與清單，再選檔案**。

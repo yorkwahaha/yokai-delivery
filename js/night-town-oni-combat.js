@@ -12,7 +12,10 @@
   const mode = root.DEV_MODE?.nightTownOniCombat(root.location);
   let pillarArt, wallArt, pillarPath;
   function loadPillarArt(official = false) {
-    const path = (official ? "assets" : "art/dev-runtime") + "/img/stages/night-town/scenery/objects/night-town__seal-pillar.webp";
+    // Canonical pillar art moved under the stage scenery dir; the former
+    // art/dev-runtime copy no longer exists and 404ed every DEV request.
+    void official;
+    const path = "assets/img/stages/night-town/scenery/objects/night-town__seal-pillar.webp";
     if (path === pillarPath) return;
     pillarPath = path;
     pillarArt = new Image();

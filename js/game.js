@@ -1120,7 +1120,9 @@
   }
   let formalOni = false, formalOniMotion;
   const formalOniMedia = new Set(["c3a-v2-oni","c3a-oni-rush","c3a-oni-spin"]);
-  const c3aMediaRoot = id => formalOni && formalOniMedia.has(id) ? "assets" : "art/dev-runtime";
+  // M6 moved the formal oni audio under assets/; the former dev-runtime
+  // copies no longer exist and 404ed every DEV cue request.
+  const c3aMediaRoot = id => formalOniMedia.has(id) ? "assets" : "art/dev-runtime";
   const c3aAudioPath = (id,role) => `${c3aMediaRoot(id)}/audio/sfx/enemies/${id}/${id}__${role}.mp3`;
   const miniBossStage = stage => ["bamboo-maze","hyakki-kyoto","snow-temple","spirit-ferry","yomi"].includes(stage);
   const isMiniBossCandidate = e => miniBossDuel && allBossDuel && miniBossStage(STAGE.id) &&

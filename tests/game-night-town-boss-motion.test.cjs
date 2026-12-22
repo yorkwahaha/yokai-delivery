@@ -149,47 +149,54 @@ test('R4 times two real recovery atlases independently, falls back for missing m
   assert.deepEqual(read('oniExhausted',2.49,2.5),[s.pilot.image,26]);
 });
 
-test('R4.1 integration preview checks every populated cell and uses the new times without changing the hazard',()=>{
+test('R4.1 preview atlases are absent on disk: status reports missing and poses fall back',()=>{
   const base=scene(r41);
   base.pilot.sync(base.e,0,'v2');
   assert.ok(base.requests.every(path=>!path.includes('__c3b-')));
   const s=scene(r41+'&oniRecoveryArt=1');
   s.pilot.sync(s.e,0,'v2');
+  assert.equal(s.requests.some(path=>path.includes('__c3b-smash-exhausted')||path.includes('__c3b-pillar-break')),false);
+  assert.equal(s.pilot.recoveryPreviewStatus().exhausted,'missing');
+  assert.equal(s.pilot.recoveryPreviewStatus().down,'missing');
   Object.assign(s.pilot.image,{naturalWidth:2048,naturalHeight:2048});
-  const tired=s.images.find(img=>img.url.endsWith('__c3b-smash-exhausted.webp'));
-  const down=s.images.find(img=>img.url.endsWith('__c3b-pillar-break.webp'));
-  Object.assign(tired,{naturalWidth:2048,naturalHeight:1280});
-  Object.assign(down,{naturalWidth:2048,naturalHeight:1536});
-  s.env.document={createElement:()=>({getContext:()=>({
-    drawImage(){},getImageData:()=>({data:new Uint8Array(2048*1536*4).fill(255)})
-  })})};
-  tired.onload();
-  down.onload();
-  assert.equal(s.pilot.recoveryPreviewStatus().exhausted,'ready');
-  const read=(clip,effect,t,duration)=>{
-    s.e.hazard={kind:effect,t,duration,angle:0};
-    const frame=s.pilot.frame(s.e,999);
-    assert.equal(frame.img,clip);
-    assert.deepEqual(s.e.hazard,{kind:effect,t,duration,angle:0});
-    return frame.row*8+frame.col;
-  };
-  assert.equal(read(tired,'oniExhausted',.499,2.5),7);
-  assert.equal(read(tired,'oniExhausted',.5,2.5),8);
-  assert.equal(read(tired,'oniExhausted',2,2.5),24);
-  assert.equal(read(down,'oniDown',.999,7),15);
-  assert.equal(read(down,'oniDown',1,7),16);
-  assert.equal(read(down,'oniDown',5.5,7),32);
-  assert.equal(read(down,'oniDown',7,7),47);
-
-  const broken=scene(r41+'&oniRecoveryArt=1');
-  broken.pilot.sync(broken.e,0,'v2');
-  const blank=broken.images.find(img=>img.url.endsWith('__c3b-smash-exhausted.webp'));
-  Object.assign(blank,{naturalWidth:2048,naturalHeight:1280});
-  const data=new Uint8Array(2048*1280*4).fill(255);
-  for(let y=1024;y<1280;y++) data.fill(0,(y*2048+256)*4,(y*2048+512)*4);
-  broken.env.document={createElement:()=>({getContext:()=>({drawImage(){},getImageData:()=>({data})})})};
-  blank.onload();
-  assert.equal(broken.pilot.recoveryPreviewStatus().exhausted,'invalid');
+  s.e.hazard={kind:'oniDown',t:1,duration:7,angle:0};
+  const down=s.pilot.frame(s.e,1);
+  assert.deepEqual([down.state,down.row,down.col],['down',6,2]);
+  assert.deepEqual(s.e.hazard,{kind:'oniDown',t:1,duration:7,angle:0});
+  s.e.hazard={kind:'oniExhausted',phase:'recovery',t:1,duration:2.5,angle:0};
+  const tired=s.pilot.frame(s.e,1);
+  assert.equal(tired.state,'exhausted');
+  assert.equal(tired.row,3);
+});
+test('official and DEV instances request only existing canonical atlases and render leap/down poses',()=>{
+  const s=scene(newMoves);
+  s.pilot.sync(s.e,0,'v2');
+  assert.ok(s.env.createNightTownBossMotion,'factory exposed on window');
+  const beforeOfficial=s.images.length;
+  const official=s.env.createNightTownBossMotion(true);
+  official.sync(s.e,0,'v2');
+  const officialImages=s.images.slice(beforeOfficial);
+  assert.ok(s.requests.length>=6, s.requests.join(','));
+  for(const u of new Set(s.requests)) assert.ok(fs.existsSync(u.split('?')[0]),'missing atlas file: '+u);
+  Object.assign(official.image,{naturalWidth:2048,naturalHeight:2048});
+  const pursuit=officialImages.find(img=>img.url.endsWith('__pursuit.webp'));
+  assert.ok(pursuit,'pursuit atlas requested');
+  Object.assign(pursuit,{naturalWidth:1024,naturalHeight:768});
+  s.e.hazard={kind:'c3aSignature',moves:[{type:'oni-leap'}],index:0,phase:'air',t:.3,duration:.6,angle:0};
+  const leap=official.frame(s.e,.3);
+  assert.equal(leap.state,'air_leap');
+  assert.equal(leap.img,pursuit);
+  const downAtlas=officialImages.find(img=>img.url.endsWith('__c3b3-down.webp'));
+  assert.ok(downAtlas,'c3b3 down atlas requested');
+  Object.assign(downAtlas,{naturalWidth:2048,naturalHeight:2304});
+  s.env.document={createElement:()=>({getContext:()=>({drawImage(){},
+    getImageData:()=>({data:new Uint8Array(2048*2304*4).fill(255)})})})};
+  downAtlas.onload();
+  assert.equal(official.b3PreviewStatus().down,'ready');
+  s.e.hazard={kind:'oniDown',t:1,duration:7,angle:0};
+  const down=official.frame(s.e,1);
+  assert.equal(down.state,'down');
+  assert.equal(down.img,downAtlas);
 });
 test('full HP body rush enters column zero, moves only in the active window and plants its foot on recovery',()=>{
   const frames=cast(100);

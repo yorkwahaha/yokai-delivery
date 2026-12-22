@@ -1,7 +1,10 @@
 // A presentation-only reader of the live Night Town V2 signature and phase event.
 // A missing or incompatible atlas leaves the normal roster renderer in charge.
 window.createNightTownBossMotion = function(official = false) {
-    const base = (official ? "assets" : "art/dev-runtime") + "/img/enemies/night-town-boss/night-town-boss__";
+    // Canonical atlases live under the stage boss dir for both routes; the
+    // former dev-runtime enemies copy no longer exists and the old assets
+    // enemies base 404ed every official request (no alias hook on Image.src).
+    const base = "assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__";
     const path = base+"motion.webp";
     const movesPath = base+"pursuit.webp";
     const gaitPath = base+"gait.webp?v=gemini";
@@ -20,7 +23,9 @@ window.createNightTownBossMotion = function(official = false) {
       Object.assign(recoveryClips.oniDown,{enter:1,rise:5.5,cycles:5,file:'pillar-break'});
     }
     const previewAtlases = {};
-    const recoveryStatus = r41?.recoveryArt ? {exhausted:'loading',down:'loading'} : null;
+    // c3b smash/pillar-break preview files no longer exist on disk; report
+    // missing instead of issuing requests that cannot succeed.
+    const recoveryStatus = r41?.recoveryArt ? {exhausted:'missing',down:'missing'} : null;
     const b3Clips = {
       exhaust:{...recoveryClips.oniExhausted,file:'exhaust',rows:6,frames:[12,18,12]},
       down:{...recoveryClips.oniDown,file:'down',rows:9,frames:[20,18,30]},
@@ -103,7 +108,7 @@ window.createNightTownBossMotion = function(official = false) {
       prepareMotion();
       if (!requestedRecovery) {
         requestedRecovery=true;
-        if (recoveryStatus) loadPreview(Object.values(recoveryClips).map(clip=>[clip.state,clip]),recoveryStatus,previewAtlases,'c3b');
+        // recoveryStatus previews are not loaded: c3b files are absent (see above).
         if (b3) loadPreview(b3Keys.map(key=>[key,b3Clips[key]]),b3Status,b3Atlases,'c3b3');
       }
       if (!pursuit && (official || window.DEV_MODE.nightTownOniMoves(window.location))) {

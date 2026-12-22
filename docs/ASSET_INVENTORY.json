@@ -1904,8 +1904,8 @@
     {
       "path": "assets/audio/bgm/stages/bamboo-maze/bamboo-maze__battle.mp3",
       "status": "canonical",
-      "bytes": 3383175,
-      "sha256": "fababe85a8ab884a78edcb0ccbd200bc8c3e80cf1f3f2a0273bb0300297dacda"
+      "bytes": 2356690,
+      "sha256": "873719bf270ac88f011c527bc81fc0a4dcb1db841b083745203ccf6d6e6a14af"
     },
     {
       "path": "assets/audio/bgm/stages/bamboo-maze/bamboo-maze__boss.mp3",
@@ -1934,32 +1934,32 @@
     {
       "path": "assets/audio/bgm/stages/night-town/night-town__boss.mp3",
       "status": "canonical",
-      "bytes": 3654542,
-      "sha256": "1caffd8343d9ef293a90c80312e0314b40c7b2b22fe45a6032caaf5fdec8f1e7"
+      "bytes": 3598882,
+      "sha256": "c7c46352cd40ef883418afbc554c861591752737186454950099fc054e25ed35"
     },
     {
       "path": "assets/audio/bgm/stages/night-town/night-town__parade.mp3",
       "status": "canonical",
-      "bytes": 3696550,
-      "sha256": "f1e5a9c178774ae30f0c41d0f39216457b6494aa06cf4211226e70cc49dce27f"
+      "bytes": 3925275,
+      "sha256": "0ac113bf417f87eb67620136346a26f824bcbb5dbbbae4720309ee42f08f847c"
     },
     {
       "path": "assets/audio/bgm/stages/rain-port/rain-port__battle.mp3",
       "status": "canonical",
-      "bytes": 4297527,
-      "sha256": "6af037cb499afcaf5a15cb764fe4a4c1bc305484e2dfd847e126aaa61f4c6d73"
+      "bytes": 2394814,
+      "sha256": "46ead60b45e4eb3037257a4763096c47c572267c378ee46700ff36bdf8737c2a"
     },
     {
       "path": "assets/audio/bgm/stages/rain-port/rain-port__boss.mp3",
       "status": "canonical",
-      "bytes": 3925904,
-      "sha256": "8e14db7ece4b69bfdf1c231ec0e14162ec8f4bd4e5014f26925912123981a69f"
+      "bytes": 3794372,
+      "sha256": "2bbae11c9ecbcc9d7a77b8901d22c2399090874771d96bf94d1628217bdb9530"
     },
     {
       "path": "assets/audio/bgm/stages/sakura-pass/sakura-pass__battle.mp3",
       "status": "canonical",
-      "bytes": 3538586,
-      "sha256": "2c0678fd6116938bdb86893b1688c2faf69accbb88b804f0c2d38fa687351ad9"
+      "bytes": 2568138,
+      "sha256": "35ffbfa25befc9a8bb37f38594135e2eeb75175bfc2b948dfc30afc08635bd77"
     },
     {
       "path": "assets/audio/bgm/stages/sakura-pass/sakura-pass__boss.mp3",

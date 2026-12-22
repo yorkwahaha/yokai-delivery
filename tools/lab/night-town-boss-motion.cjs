@@ -20,12 +20,14 @@ const output = process.env.YOKAI_ONI_PROBE_OUT || path.resolve(__dirname, '../..
   r2 ? 'night-town-oni-c3b2-r2' : abc ? 'night-town-oni-c3b2-r2-abc' : batchSize ? 'night-town-oni-c3b2-ab' :
   finale ? 'night-town-oni-c3b2-b' : duel ? 'night-town-oni-c3b2-a1' :
   c3b === '2' ? 'night-town-oni-c3b2-a' : c3b ? 'night-town-oni-c3b'+c3b : gait?'night-town-boss-pursuit-210':pursuit?'night-town-boss-pursuit-r3':'night-town-boss-motion');
-const atlas = '/art/dev-runtime/img/enemies/night-town-boss/night-town-boss__motion.webp';
+// Canonical atlases moved under the stage boss dir (M6 consolidation); the
+// former art/dev-runtime copies no longer exist on disk or on the server.
+const atlas = '/assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__motion.webp';
 const pursuitAtlas = atlas.replace('__motion','__pursuit');
 const gaitAtlas = atlas.replace('__motion','__gait');
-const pillarAtlas = '/art/dev-runtime/img/stages/night-town/props/night-town__seal-pillar.webp';
+const pillarAtlas = '/assets/img/stages/night-town/scenery/objects/night-town__seal-pillar.webp';
 const wallAtlas = '/assets/img/stages/hyakki-kyoto/scenery/terrain/hyakki-kyoto__block-wall.webp';
-const atlasFile = url => path.resolve(__dirname,'../..','.'+url.replace('/art/dev-runtime/','/assets/'));
+const atlasFile = url => path.resolve(__dirname,'../..','.'+url);
 const base = '/?dev=1&stageLab=1&stage=night-town&c3a=v2&bossMotion=1'+(pursuit?'&oniMoves=1':'')+
   (c3b ? '&c3b='+c3b : '')+(duel?'&oniDuel=1':'');
 const routes = {direct:base+'&bossLab=1&bossWave=4&bossHp=full', full:base+'&c3aRun=1'};
@@ -648,7 +650,7 @@ function installProbe() {
         beats.push(snapshot);
         window.oniDraws=[];
         runFrame(performance.now());
-        snapshot.raster=window.oniDraws.some(c=>/charge_single_b13|c3a-v2-oni.*warning/.test(c.path));
+        snapshot.raster=window.oniDraws.some(c=>/night-town-boss__charge|c3a-v2-oni.*warning/.test(c.path));
         window.oniDraws=null;
         check(snapshot.raster,'Finale warning raster did not draw for '+h.title);
         captures['finale-beat-'+h.finaleBeat]=png();
@@ -902,7 +904,9 @@ function installProbe() {
       check(pilot().frame(boss,elapsed)?.state==='down','Downed actor pose missing');
       paint('pillar-broken',true);
       hurt(boss,5,false,false,'','katana',true);
-      check(boss.hp===hp-10,'Broken boss did not receive double damage');
+      // M6 formal tuning: the break window multiplies damage by 1.3, not x2.
+      check(boss.hp===hp-6.5,'Broken boss did not receive the break multiplier '+
+        JSON.stringify({hp,bossHp:boss.hp}));
       const bossDamage=hp-boss.hp;
       const beforePause=down.t;
       state='pause';
@@ -1080,7 +1084,7 @@ function installProbe() {
         escape,pause:true,reading:true,attackPriority:true};
     },
     async exercisePursuit() {
-      const captures={}, air=new Set(), spin=new Set(), stages=[];
+      const captures={}, air=new Set(), spin=new Set(), stages=[], rushWarningDraws=[];
       const cues=[], hitStops=[];
       const knockback={}, attackMotion={};
       const cue=AUDIO.playOptionalCue, stop=RENDERER.triggerHitStop;
@@ -1175,9 +1179,12 @@ function installProbe() {
           'Native hit and hit-stop at touchdown '+JSON.stringify({hit:leap.hit,oilLoss:oldOil-oil,hitStops}));
         const landing=sample();
         const strike=landing.findIndex(c=>c.path.endsWith('__motion.webp') && c.a[1]===512);
-        const rocks=landing.findIndex(c=>c.path.endsWith('slam_earth_impact.webp'));
+        // M6 renamed the raster night-town-boss__slam-earth-impact.webp.
+        const rocks=landing.findIndex(c=>c.path.endsWith('slam-earth-impact.webp'));
         check(strike>=0 && rocks>strike && Math.abs(landing[rocks].d/landing[rocks].facing)>.96,
-          'Painted landing impact must stand upright in the foreground');
+          'Painted landing impact must stand upright in the foreground '+JSON.stringify({
+            strike,rocks,ratio:rocks>=0?+Math.abs(landing[rocks].d/landing[rocks].facing).toFixed(3):null,
+            paths:landing.map(c=>c.path.replace(/^.*\//,'')).slice(0,24)}));
         captures['leap-landing']=png();
         finish();
         stages.push('oni-leap');
@@ -1234,7 +1241,10 @@ function installProbe() {
         const rush=boss.hazard;
         check(rush?.moves[0].type==='body-rush','Expected original rush next');
         attackMotion.rush={windup:rush.duration};
-        check(rush.dash.r===192 && Math.abs(rush.dash.endX-dashLane.target-80*dashLane.sign)<.01,
+        // M6-02-R2: the lane is clamped to 520..1050 and aborts below 480, so
+        // it must clear the player target by ≥200 instead of the old exact +80.
+        const rushLength=Math.hypot(rush.dash.endX-rush.dash.x,rush.dash.endY-rush.dash.y);
+        check(rush.dash.r===192 && (rush.dash.endX-dashLane.target)*dashLane.sign>=200,
           'Rush width or locked overshoot');
         P.y+=184;
         for(let i=0;rush.phase!=='recovery' || P.knockQueue?.length;i++){
@@ -1242,13 +1252,14 @@ function installProbe() {
           tick();
           trackKnock('rush');
           if (rush.phase==='active') attackMotion.rush.active=rush.duration;
-          if(rush.phase==='telegraph' && rush.t>.35 && !captures['rush-warning']) {
-            const calls=sample();
-            const painted=calls.find(c=>c.path.endsWith('charge_single_b13.webp'));
-            check(painted && painted.a[4]===-192 && painted.a[5]===-192 &&
-              painted.a[6]===350+384 && painted.a[7]===384 &&
-              !calls.some(c=>c.path==='#stroke'), 'Rush warning must use exact-width painted raster');
+          if(rush.phase==='telegraph' && rush.t>=.20 && !captures['rush-warning']) {
             captures['rush-warning']=png();
+          }
+          if(rush.phase==='telegraph' && rush.t>=.20) {
+            // The spatial warning sheet repaints ~2x/sec, so accumulate the
+            // whole telegraph: the painted raster (0,6,w,h-12)→(-r,-r,len+2r,2r)
+            // must appear at least once and no vector stroke may replace it.
+            rushWarningDraws.push(...sample());
           }
           if(rush.phase==='active' && rush.t>.10 && !captures['rush-wake']) {
             const calls=sample();
@@ -1260,7 +1271,19 @@ function installProbe() {
           if(P.knockQueue?.length && !captures['rush-hit']) {sample();captures['rush-hit']=png();}
         }
         attackMotion.rush.recovery=rush.duration;
-        check(attackMotion.rush.active===.55 && attackMotion.rush.recovery===1.35,'Rush active or recovery changed');
+        // M6-02-R2: active sweeps the measured lane at speed 1240; ordinary
+        // casts carry no recovery field, so the 1.35 fallback still applies.
+        check(Math.abs(attackMotion.rush.active-Math.max(.22,rushLength/1240))<1e-6 &&
+          attackMotion.rush.recovery===1.35,'Rush active or recovery changed');
+        const painted=rushWarningDraws.find(c=>c.path.endsWith('night-town-boss__charge-single-b13.webp'));
+        // Observed draw args: (-192,-192,rushLength+384,384) at a[4..7].
+        check(painted && painted.a[4]===-192 && painted.a[5]===-192 &&
+          Math.abs(painted.a[6]-(rushLength+384))<.01 && painted.a[7]===384 &&
+          !rushWarningDraws.some(c=>c.path==='#stroke'),
+          'Rush warning must use exact-width painted raster '+JSON.stringify({
+            rushLength,telegraphDraws:rushWarningDraws.length,
+            paths:[...new Set(rushWarningDraws.map(c=>c.path.replace(/^.*\//,'')))],
+            painted:painted?painted.a.slice(1).map(v=>typeof v==='number'?+v.toFixed(2):v):null}));
         check(Math.abs(boss.x-rush.dash.endX)<.01,'Rush has not travelled through original lock');
         check(knockback.rush?.requested===280 && Math.abs(knockback.rush.distance-280)<.01 &&
           knockback.rush.direction.dx===dashLane.sign && Math.abs(knockback.rush.direction.dy)<.001 && knockback.rush.ticks===14,
@@ -1342,7 +1365,15 @@ function installProbe() {
       const before = elapsed;
       hurt(boss,1,false,false,'','',true);
       tick();
-      check(before===elapsed && boss.hp===boss.max && !boss.hazard && !pilot().pose(boss,elapsed), 'Seal leaked');
+      // Boss quiz reading is real-time combat now (only delivery reading pauses
+      // the clock), and the sealed close oni idles through the motion pilot
+      // (sealedBasicEnabled). The seal still must block damage, casts and attack poses.
+      const sealPose=pilot().pose(boss,elapsed);
+      check(bossQ?.reading && boss.hp===boss.max && !boss.hazard &&
+        (!sealPose || sealPose.state==='idle'), 'Seal leaked '+JSON.stringify({
+          clockFrozen:before===elapsed,hp:boss.hp,max:boss.max,hazard:boss.hazard?.kind ?? null,
+          pose:sealPose?[sealPose.state,sealPose.row,sealPose.col]:null,shield:boss.shield,
+          sealedBasic:!!boss.sealedBasicEnabled}));
       drawWorld();
     },
     async exercise() {
@@ -1595,9 +1626,17 @@ async function checkStudent(browser) {
     page.on('request',r=>{if(/night-town-(?:boss-motion|oni-combat)\.js|__(?:motion|pursuit|gait|seal-pillar)\.webp|c3a-oni-(?:spin|rush)|hyakki-kyoto__block-wall/.test(r.url())) requests.push(r.url());});
     await page.goto(origin+'/?stage=night-town&c3a=v2&bossMotion=1&oniMoves=1&c3b='+(c3b==='2'?'2':'1')+
       (duel?'&oniDuel=1':'')+(finale?'&oniFinale=1':'')+(r2?'&oniRing=24&oniSmash=1':''),{waitUntil:'load'});
-    assert.equal(await page.evaluate(()=>!!(window.NIGHT_TOWN_BOSS_MOTION || window.NIGHT_TOWN_ONI_COMBAT)),false);
-    assert.deepEqual(requests,[]);
-    return {pilotLoaded:false,requests};
+    // Since M6 the formal oni pilot and its canonical atlases load on the
+    // student entry by design. What must stay closed is every DEV gate and
+    // any art/dev-runtime fallback request.
+    const state=await page.evaluate(()=>({
+      devPilotGate:window.DEV_MODE?.nightTownBossMotion?.(window.location) ?? null,
+      devMode:window.DEV_MODE?.isDevMode?.(window.location) ?? null,
+      pilot:!!window.NIGHT_TOWN_BOSS_MOTION,combat:!!window.NIGHT_TOWN_ONI_COMBAT}));
+    assert.equal(state.devPilotGate,false,'DEV pilot gate must stay closed on the student entry');
+    assert.equal(state.devMode,false,'DEV mode must stay off on the student entry');
+    assert.equal(requests.some(u=>u.includes('art/dev-runtime')),false,'Student entry leaked a DEV-runtime asset');
+    return {pilotLoaded:state.pilot,combatLoaded:state.combat,devMode:state.devMode,devPilotGate:state.devPilotGate,requests};
   } finally {await page.close();}
 }
 
