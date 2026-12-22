@@ -1,5 +1,7 @@
 # Yokai Delivery｜現行進度與最近收據
 
+- **發布（2026-12-22，`944f0d8` 已推 origin/master，Pages 線上 SW 已含新 revision）**：GLM `M6-ABSENCE-01` 完成（asset-loader-urls T1–T3 守門＋media-revision 證明＋BGM 換檔 SOP）；六首 BGM 原位換檔＋清冊/SW 重建，S1–S4 Boss trim 重校至 4.5 LU 領先。本地 HEAD（ahead 2）與遠端 student-trial 四筆合併（`d368ab4`）：30 個衝突皆取 canonical HEAD 版（遠端版為前身，含 390 個舊路徑重複/舊版素材已捨棄，內容在 canonical 路徑與遠端歷史保留）。驗收：`npm test` 2320 PASS／0 FAIL／1 TODO、清冊 PASS、legacy-check 84、容量 2.56GB／3GB PASS。階段 D 本地驗證：asset-loader 守門、音訊重複僅 9 組長音別名（註冊內）、m6-17 測試納回 current lane 並修正 `vfx/shikigami` 路徑、watchdog-v3＋Bridge 離線 39 PASS。第四關正式入口為 Canvas＋新正式房屋；HD-2D s4br 仍 DEV-only。iPad 實機驗收待玩家；Watchdog 真實派工驗證待操作員重啟 Bridge（互動式 slots 授權）。
+
 - **M6-NIGHT-04-R1（2026-12-22，工程完成，未 live 驗收）**：director 已接上本機直接 Google Gemini API（`gemini-3.5-flash-lite`、固定 HTTPS、無工具、`x-goog-api-key` 只存記憶體、每 event 一次 15 秒請求、intent/decision 持久化）與真實 Bridge V2.3 檔案 transport：固定 worker `agent1`、inspect 精確 footer（含行首 `┃` 正規化與 reasoning）→ dispatch `mode=review` → read → 原生 session export 核對 prompt_signature/idle+succeeded/零工具 → API 決策 → release；穩定 ID、pending/receipt 去重、單一 lock、5 秒狀態檢查、180 秒上限。Live 僅內建兩個算數只讀 smoke，未驗收真實工程 gate/queue；自動化測試以 fake Bridge + mock HTTP 覆蓋 NEXT→STOP 與反例（聚焦 19/19）。實際 live 驗證由總監啟動。
 - **M6-NIGHT-04（2026-12-22，離線實作）**：`python -B tools/watchdog-v3.py director --offline` 執行固定雙 smoke，模擬完成、讀取、分類、釋放、NEXT 到 STOP。失敗及非 NEXT 決策交人工。真實 Bridge 佇列入口安全停，待可驗證的模型身分與工具隔離，未授權自動工程寫入。
 
