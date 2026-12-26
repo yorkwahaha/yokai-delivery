@@ -173,6 +173,7 @@
   }
 
   // --- 寫風 -----------------------------------------------------------------
+  // false: out of range, keep closing in. null: terrain forbids it, so the shipped move plays.
   function startWind(e, p, options) {
     const origin = foot(e, options), gap = distance(origin, p);
     if (gap > WIND.range || gap < 1) return false;
@@ -187,7 +188,7 @@
     });
     // Each choice must be walkable and leave him in open reach of its exit, or the shipped move plays instead.
     if (!gates.every(g => pathClear(p, g.exit, PLAYER_R, options) &&
-      !options.escapeBlocked(g.land.x, g.land.y, BODY_R) && pathClear(g.exit, g.land, PLAYER_R, options))) return false;
+      !options.escapeBlocked(g.land.x, g.land.y, BODY_R) && pathClear(g.exit, g.land, PLAYER_R, options))) return null;
     const walk = (WIND.exit + PLAYER_R) / walkSpeed(options);
     e.hazard = {trial: "windWrite", kind: "trialWind", phase: "telegraph", t: 0,
       duration: clamp(walk + WIND.slack, WIND.minInvite, WIND.maxInvite), x: origin.x, y: origin.y, reach: 600,
@@ -277,14 +278,15 @@
     const h = e.hazard;
     if (!h) {
       const due = config.only || (e.trialTurn || 0) % 3 === 0;
-      if (due && (e.attackCd || 0) <= dt && !options.playerForcedMove && STARTS[config.id](e, p, options)) {
+      const started = due && (e.attackCd || 0) <= dt && !options.playerForcedMove && STARTS[config.id](e, p, options);
+      if (started) {
         e.attackCd = 0;
         statsOf(e).casts++;
         result.started = true;
         result.events.push({banner: TELLS[config.id], sound: "sakuraFanWarn"});
         return result;
       }
-      if (config.only) { e.attackCd = Math.max(0, (e.attackCd || 0) - dt); return result; }
+      if (config.only && started !== null) { e.attackCd = Math.max(0, (e.attackCd || 0) - dt); return result; }
       return base();
     }
     if (!h.trial) {

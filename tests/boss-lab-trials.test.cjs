@@ -147,12 +147,17 @@ test("寫風：不選口仍可步行避開，但沒有破綻；穿到一半折�
 });
 
 test("寫風：任一林口走不通就不出招，交回正式招式", () => {
-  let called = 0;
-  const e = boss(950, 700);
-  T.step(e, {x: 950, y: 900}, DT, {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE,
-    bossVisualFootOffsetY: FOOT}, {id: "windWrite", only: false}, () => { called++; return {}; });
-  assert.equal(called, 1);
-  assert.equal(e.hazard, undefined);
+  const cast = (only, y) => {
+    let called = 0;
+    const e = boss(950, y);
+    T.step(e, {x: 950, y: 900}, DT, {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE,
+      bossVisualFootOffsetY: FOOT}, {id: "windWrite", only}, () => { called++; return {}; });
+    assert.equal(e.hazard, undefined);
+    return called;
+  };
+  assert.equal(cast(false, 700), 1);
+  assert.equal(cast(true, 700), 1, "只練模式也不能停招");
+  assert.equal(cast(true, 100), 0, "只是太遠時，只練模式等 Boss 靠近");
 });
 
 test("寫風：房屋擋在天狗與出口之間時，天狗仍落在玩家可直達處；落點被佔則不出招", () => {

@@ -180,7 +180,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     if (tenguMoveLabel) basic.append(tenguMoveLabel);
     const trialPick = model.trials && select([["","現行正式戰鬥（基準）"],...Object.entries(model.trials)]);
     const trialOnly = check();
-    const trialLabels = trialPick ? [label("戰鬥機制",trialPick),label("只練此機制（不穿插正式招式）",trialOnly)] : [];
+    const trialLabels = trialPick ? [label("戰鬥機制",trialPick),label("只練此機制（地形不容時才用正式招式）",trialOnly)] : [];
     basic.append(...trialLabels);
     const bossMove = bossMechanicsMoves && select([["","輪替"]]);
     const bossMoveLabel = bossMove && label("Boss 機制候選招式",bossMove);
