@@ -103,8 +103,8 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
         sanitized.sakuraMove = sakuraMove;
       }
       if (trial && trialWave(c.stage,c.wave)) {
-        if (!record(trial) || !Object.hasOwn(model.trials,trial.id)) throw new Error("請選擇有效的戰鬥機制候選。");
-        sanitized.trial = {id:trial.id,only:trial.only === true};
+        if (!record(trial)) throw new Error("請選擇有效的戰鬥機制候選。");
+        if (Object.hasOwn(model.trials,trial.id)) sanitized.trial = {id:trial.id};
       }
       if (bossMove) {
         const mechMoves = bossMoveApplicable(c.stage,c.wave) ? bossMechanicsMoves[c.stage] : null;
@@ -179,8 +179,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const tenguMoveLabel = tenguMove && label("花天狗招式",tenguMove);
     if (tenguMoveLabel) basic.append(tenguMoveLabel);
     const trialPick = model.trials && select([["","現行正式戰鬥（基準）"],...Object.entries(model.trials)]);
-    const trialOnly = check();
-    const trialLabels = trialPick ? [label("戰鬥機制",trialPick),label("只練此機制（地形不容時才用正式招式）",trialOnly)] : [];
+    const trialLabels = trialPick ? [label("戰鬥機制",trialPick)] : [];
     basic.append(...trialLabels);
     const bossMove = bossMechanicsMoves && select([["","輪替"]]);
     const bossMoveLabel = bossMove && label("Boss 機制候選招式",bossMove);
@@ -265,7 +264,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     quick("25% 五連",{hp:25,phase:3});
     quick("破柱快測",{pillar:2});
     for (const [id,name] of Object.entries(model.trials ? {"":"現行正式",...model.trials} : {})) {
-      const control = button("換："+name,()=>start({...current,trial:id ? {id,only:current.trial?.only === true} : undefined}));
+      const control = button("換："+name,()=>start({...current,trial:id ? {id} : undefined}));
       control.dataset.trial = id;
       buttons.append(control);
     }
@@ -293,7 +292,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       return {schema:1,armorRules:defaults.armorRules,stage:stage.value,wave:+wave.value,level:+playerLevel.value,oil:+oil.value,
         hp:+hp.value,armor:+armor.value,pillar:+pillar.value,crowd:!model.solo && crowd.checked,quiz:!model.solo && quiz.checked,
         phase:configuredPhase,skills:skillValues(),passives:values(passives),late:values(late),mutations:[...chosen],
-        ...(trialPick?.value && trialWave(stage.value,+wave.value) ? {trial:{id:trialPick.value,only:trialOnly.checked}} : {}),
+        ...(trialPick?.value && trialWave(stage.value,+wave.value) ? {trial:{id:trialPick.value}} : {}),
         ...(move ? {sakuraMove:move} : {}),...(mechMove ? {bossMove:mechMove} : {})};
     }
     function setWaves(next) {
@@ -310,7 +309,6 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       if (princessMoveLabel) princessMoveLabel.hidden = !princessWave(c.stage,c.wave);
       if (tenguMoveLabel) tenguMoveLabel.hidden = !tenguWave(c.stage,c.wave);
       for (const node of trialLabels) node.hidden = !trialWave(c.stage,c.wave);
-      trialOnly.disabled = !trialPick?.value;
       if (bossMoveLabel) { fillBossMoves(c.stage,c.wave); bossMoveLabel.hidden = !bossMoveApplicable(c.stage,c.wave); }
       const harbor=c.stage==="rain-port"&&c.wave===4;
       oni.hidden = !harbor && (c.stage !== "night-town" || c.wave !== 4);
@@ -359,7 +357,6 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       if (tenguMove) tenguMove.value=tenguWave(c.stage,c.wave) ? c.sakuraMove || "" : "";
       if (trialPick) {
         trialPick.value=trialWave(c.stage,c.wave) ? c.trial?.id || "" : "";
-        trialOnly.checked=c.trial?.only === true;
       }
       if (bossMove) {
         fillBossMoves(c.stage,c.wave);
@@ -423,7 +420,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       return [`${s.title || "等候 Boss"}　HP ${fmt(s.hp)} / ${fmt(s.max)}　${s.result || ""}`,
         `減傷 ${s.armor}%　石柱 ${s.pillar}${s.healing ? "・回血中" : ""}　戰鬥 ${fmt(s.seconds)} 秒　破柱 ${fmt(s.breakSeconds)} 秒`,
         s.oil != null ? `玩家剩餘油量 ${fmt(s.oil)}` : "",
-        s.trial ? `機制 ${s.trial.casts} 次　破綻 ${s.trial.breaks} 次　被機制擊中 ${s.trial.hits} 次` : "",
+        s.trial ? `借風 ${s.trial.casts} 次　封印 ${s.trial.breaks} 次　壓住 ${s.trial.holds} 次　中招散風 ${s.trial.hits} 次` : "",
         s.intactArmor != null ? `完整／破柱減傷 ${s.intactArmor}%／${s.brokenArmor}%` : "",
         s.downSeconds > 0 ? `破防！傷害 ×${s.downMultiplier}　剩餘 ${fmt(s.downSeconds)} 秒` : "",
         `原始傷害 ${fmt(s.raw)}　實扣 ${fmt(s.damage)}　護甲吸收 ${fmt(s.absorbed)}　回血 ${fmt(s.healed)}`,

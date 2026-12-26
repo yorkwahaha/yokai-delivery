@@ -1,6 +1,7 @@
 # Yokai Delivery｜現行進度與最近收據
 
-- **M7-S3-BOSS-LAB-R1（12/26，DEV 原型完成，待玩家試玩選案，未部署）**　既有 Boss Lab 新增花天狗「現行正式／寫風／一筆圓相」切換與只練機制模式，[設計比較與移除方式](docs/M7_BOSS_WORKSHOP.md#s3-第六席獨立設計與-boss-lab-原型)。聚焦 14/14；Linux checkout 全回歸 2424 PASS／6 FAIL／1 TODO，6 項在基準 `0ca2189` 同名重現。Canvas 與桌面 HD-2D（軟體 GPU）各有受控破招；iPad、觸控、手把、自然手感及整場勝負未驗。
+- **M7-S3-BOSS-LAB-R2（12/27，DEV 待第二次真人驗收，未部署）**　淘汰寫風，保留正式基準／[借風縛鳶](docs/M7_BOSS_WORKSHOP.md#s3-第六席獨立設計與-boss-lab-原型)。徒步閃招、繞行封印、壓回掙脫；新混音只在 Boss Lab 生效。聚焦 99/99；Linux 完整回歸 2,422 PASS／6 既有 FAIL／1 TODO，容量 1.126 GB。[驗收範圍與止損](docs/agent-handoff.md)
+- **M7-S3-BOSS-LAB-R1（12/26，第一輪紀錄，已由 R2 取代，未部署）**　既有 Boss Lab 新增花天狗「現行正式／寫風／一筆圓相」切換與只練機制模式，[設計比較與移除方式](docs/M7_BOSS_WORKSHOP.md#s3-第六席獨立設計與-boss-lab-原型)。聚焦 14/14；Linux checkout 全回歸 2424 PASS／6 FAIL／1 TODO，6 項在基準 `0ca2189` 同名重現。Canvas 與桌面 HD-2D（軟體 GPU）各有受控破招；iPad、觸控、手把、自然手感及整場勝負未驗。
 - **M6-S4-RENDER-CONTINUATION（12/26，writer Glimmer RELEASE，止損結案）**　渲染優化止損（prepare 本機/iPad 差距未解釋、衰退步階為 outside 殘差、預篩需複製投影）；清理盤點無「已結案＋無引用」死路徑——已結案按鈕已 retired 且受測試守護，criticalPath 仍是 R3 待判別的唯一校準入口，零刪除。僅刪固定數字快照自證測試，留 3 項結構守衛。回歸 2,409/0/1、清冊／容量／diff 全 PASS。未部署。
 - **M6-S4-NIGHT-LEDGER-R1-R2（12/26，接力複驗，writer Glimmer RELEASE）**　8861–8864 已空，S5–S7 各 15s overrun valid/complete：kyoto peak 100,540,728、snow **100,657,396（僅餘 5,900 B）**、ferry 99,566,316；四份報告 `lastCounters` 不變量全 MATCH，維護點審查齊全，無可證無損縮減仍不施工。新增 `m6-s4-night-ledger` 守衛測試（納入 current lane）。回歸 2,410/0/1、清冊／容量／diff 全 PASS。真機 S5–S7 與 iPad 長局待玩家。未部署。
 - **M6-S4-NIGHT-LEDGER-R1（12/26 夜間，隔離版）**　[帳本收據](docs/HD2D_THREEJS_EXPERIMENT.md#m6-s4-night-ledger-r1)。iPad 新版 44.24 FPS 判定完畢（callback 恆、outside 增、resident 貼頂），S4 FPS 候選維持止損。貼圖帳本新增逐 kind 常駐 `residentKinds`（隨報告上傳、不變量已驗）；yomi 180s valid、peak 餘 15,804 B、無可證無損縮減。S5–S7 本機複測待 8861–8863 釋放或授權；真機待玩家。回歸 2,406/0/1、清冊／容量／diff／服務 SHA 全 PASS。未部署。

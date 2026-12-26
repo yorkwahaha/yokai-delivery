@@ -460,11 +460,18 @@ window.AUDIO = (() => {
       const source = ac.createBufferSource(), gain = ac.createGain();
       if (options.rate && source.playbackRate) source.playbackRate.value = options.rate;
       source.buffer = buffer;gain.gain.value = volume;
-      source.connect(gain);gain.connect(output(ac, options.speech));
+      let tone = null;
+      if (options.tone && ac.createBiquadFilter) {
+        tone = ac.createBiquadFilter();
+        tone.type = "lowpass"; tone.frequency.value = options.tone;
+        source.connect(tone);tone.connect(gain);
+      } else source.connect(gain);
+      gain.connect(output(ac, options.speech));
       bufferSources.add(source);
       source.onended = () => {
         bufferSources.delete(source);
         source.disconnect?.();
+        tone?.disconnect?.();
         gain.disconnect?.();
         options.onended?.(source);
       };
@@ -477,6 +484,8 @@ window.AUDIO = (() => {
     audioEpoch++;
     bufferSources.forEach(source=>{try {source.stop();} catch(e) {}});
     bufferSources.clear();wordSource=null;
+    sakuraBossVoice = null;
+    sakuraBloomAt = -Infinity;
     stageVoices.clear();
     expansionVoices.clear();
   }
@@ -649,6 +658,29 @@ window.AUDIO = (() => {
     sakuraFanCast:.74,sakuraBloomWarn:.62,sakuraBloomImpact:.82,
     skillLv5: 0.88, charmPickup: 0.70, fanfare: 0.75, lose: 0.7
   };
+  // Lab only: a strike fades its tell; ringing roots skip closely spaced retriggers.
+  const sakuraLabMix = {
+    sakuraRushWarn:{volume:.52}, sakuraRushCast:{volume:.35,rate:.92,tone:3200},
+    sakuraFanWarn:{volume:.44,rate:.86,tone:2600}, sakuraFanCast:{volume:.38,rate:.92,tone:3600},
+    sakuraBloomWarn:{volume:.39}, sakuraBloomImpact:{volume:.46,rate:.94,gap:.45}
+  };
+  let sakuraBossVoice = null, sakuraBloomAt = -Infinity;
+  function claimSakuraVoice(source, gain) {
+    if (sakuraBossVoice) {
+      const old = sakuraBossVoice;
+      try {
+        if (old.gain) {
+          const now = old.gain.context.currentTime;
+          old.gain.gain.setTargetAtTime(0, now, .03);
+          old.source.stop(now + .15);
+        } else {
+          old.source.pause();
+          activeSfx.delete(old.source);
+        }
+      } catch {}
+    }
+    sakuraBossVoice = {source, gain};
+  }
   // 預留兩組素材；沒有檔案時退回目前音效，不需放空白 MP3。
   const RANKED_SFX = {slash:'katana',barrier:'barrier',needle:'needle',boomerang:'boom',fireball:'fire',thunder:'thunder'};
   // Reserved cues without recordings. Remove the key when its file ships.
@@ -687,14 +719,27 @@ window.AUDIO = (() => {
       if (!SILENT_OPTIONAL_SFX.has(name)) fallback(...args);
       return;
     }
+    const mix = window.DEV_BOSS_LAB && sakuraLabMix[name];
+    if (mix?.gap) {
+      const now = getCtx()?.currentTime ?? performance.now() / 1000;
+      if (now >= sakuraBloomAt && now - sakuraBloomAt < mix.gap) return;
+      sakuraBloomAt = now;
+    }
     const src = SFX_FILES[name];
-    const request = (sfxRequests.get(name) || 0) + 1;
-    sfxRequests.set(name, request);
-    if (src && buffered && !unavailableSfx.has(name) && playBuffer(src,SFX_VOLUME[name] ?? 0.7,{
-      isCurrent:()=>sfxRequests.get(name)===request,
-      rate:1,
-      onstart:source=>replaceSfx(name,source),
-      onended:source=>{ if (sfxVoices.get(name)===source) sfxVoices.delete(name); },
+    const volume = mix?.volume ?? SFX_VOLUME[name] ?? 0.7;
+    const channel = mix ? "sakuraLab" : name;
+    const request = (sfxRequests.get(channel) || 0) + 1;
+    sfxRequests.set(channel, request);
+    const release = source => {
+      if (mix && sakuraBossVoice?.source === source) sakuraBossVoice = null;
+      if (sfxVoices.get(name) === source) sfxVoices.delete(name);
+    };
+    if (src && buffered && !unavailableSfx.has(name) && playBuffer(src,volume,{
+      isCurrent:()=>sfxRequests.get(channel)===request,
+      rate:mix?.rate ?? 1,
+      tone:mix?.tone,
+      onstart:(source,gain)=>mix ? claimSakuraVoice(source,gain) : replaceSfx(name,source),
+      onended:release,
       onerror:()=>{
         // Optional cue failures are silent and are never retried through HTMLAudio.
         if (SILENT_OPTIONAL_SFX.has(name)) {
@@ -717,13 +762,14 @@ window.AUDIO = (() => {
     }
 
     audio.preload = "auto";
-    audio.sfxVolume = SFX_VOLUME[name] ?? 0.7;
-    audio.playbackRate = 1;
+    audio.sfxVolume = volume;
+    audio.playbackRate = mix?.rate ?? 1;
     audio.volume = audio.sfxVolume * (wordDucking ? 0.3 : 1);
-    replaceSfx(name, audio);
+    if (mix) claimSakuraVoice(audio);
+    else replaceSfx(name, audio);
     activeSfx.add(audio);
     let fellBack = false;
-    const cleanup = () => { activeSfx.delete(audio); if (sfxVoices.get(name)===audio) sfxVoices.delete(name); };
+    const cleanup = () => { activeSfx.delete(audio); release(audio); };
     const useFallback = reason => {
       cleanup();
       if (fellBack || muted || suspended) return;

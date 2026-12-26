@@ -4064,7 +4064,7 @@
     score += isMis ? 0 : e.type === "boss" ? 400 : 15;
 
     if (e.type === "boss") {
-      if (e.hazard?.trial) delete e.hazard;
+      bossTrials?.reset(e);
       if (window.BOSS_MECHANICS?.isCandidateHazard(e.hazard)) window.BOSS_MECHANICS.resetEnemy(e);
       if (e.hazard?.tengu) window.SAKURA_TENGU.clear(e);
       if (e.hazard?.princess) e.slamT = e.slamRecoverT = 0;
@@ -7950,6 +7950,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           oniFinale: oniFinaleEnabled && oniDuel?.boss === e,
           oniSmash: oniSmashEnabled && oniDuel?.boss === e,
           playerForcedMove: !!forcedMove,
+          playerDashing: dashT > 0,
           breachWall: oniBreachWall,
           oniLeapRange: nightTownOniMoves ? Math.max(450, Math.min(600, VIEWPORT.bounds().width / 2)) : undefined,
           escapeBlocked: blocked,
@@ -8000,7 +8001,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           : bossTrials && unifiedLabRun?.config.trial
             ? bossTrials.step(e,P,dt,bossOptions,unifiedLabRun.config.trial,() => window.BOSS_AI.step(e, P, dt, bossOptions))
             : window.BOSS_AI.step(e, P, dt, bossOptions));
-        for (const cue of stepped?.events || []) {
+        if (bossTrials && unifiedLabRun?.config.trial) for (const cue of stepped?.events || []) {
           if (cue.banner) pushBossBanner(cue.banner,"#ffe2ac");
           if (cue.sound) AUDIO[cue.sound]?.();
           if (cue.shake) RENDERER.triggerShake(cue.shake);
@@ -10990,10 +10991,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
       const h = e.hazard;
-      if (h?.trial) {
-        if (e.hp > 0) bossTrials.draw(h,ctx,spatial,visualElapsed);
-        continue;
-      }
+      if (e.type === "boss") bossTrials?.draw(e,ctx,spatial,visualElapsed,P);
+      if (h?.trial) continue;
       const rush = e.bambooRush;
       if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id] && e.hp > 0 && rush?.phase === "telegraph" && nearView(e.x, e.y)) {
         // Rush lane is a ground cue: stroke it in this pre-actor pass so it
@@ -12194,7 +12193,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (sakuraStage) {
       for (const e of enemies) {
         const h = e.hazard;
-        if (h?.trial && e.hp > 0) { bossTrials.draw(h,ctx,spatial,visualElapsed,true); continue; }
+        if (e.type === "boss") bossTrials?.draw(e,ctx,spatial,visualElapsed,P,true);
+        if (h?.trial) continue;
         if (e.hp <= 0 || !h?.sakura || !nearView(h.x,h.y,Math.max(620,h.reach || 0,h.length || 0))) continue;
         if (h.kind === "tenguCombo") {
           for (const shot of h.shots) {

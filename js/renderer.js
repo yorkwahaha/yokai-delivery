@@ -3910,6 +3910,9 @@ window.RENDERER = (() => {
       }
     }
 
+    // DEV Boss Lab trial pose: lean and squash about the sole, never a new sprite upload.
+    if (isBoss && e.trialPose && motion) { tilt += e.trialPose.lean * scaleX; sY *= e.trialPose.squash; }
+
     // Enemy contact shadow is rendered separately in world floor space.
     // Visual-only recoil without moving collisions or world-space sort points.
     const recoilPhase = motion ? Math.max(0, Math.min(1, (e.hitReactT || 0) / 0.14)) : 0;
@@ -4042,7 +4045,7 @@ window.RENDERER = (() => {
           const groundFoot = e.y+footY/tiltK();
           present.sprite(e,e.x+shakeX,groundFoot,groundFoot,sprite,
             spriteUV(sprite,{...sakuraBox,dy:sakuraBox.dy-footY}),{
-              kind:"boss",phase:sakuraPose.clip.move,scaleX,alpha:e.vanish??1,white:e.flash>0?.7:0
+              kind:"boss",phase:e.trialPose ? e.hazard?.phase : sakuraPose.clip.move,scaleX,scaleY:sY,angle:tilt,alpha:e.vanish??1,white:e.flash>0?.7:0
             });
           return true;
         }

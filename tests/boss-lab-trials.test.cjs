@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 const root = path.join(__dirname, "..");
 require("../js/boss-ai.js");
 globalThis.BOSS_AI ||= require("../js/boss-ai.js");
@@ -14,216 +15,228 @@ const road = (houses = []) => (x, y, r = 18) => x - r < 900 || x + r > 1800 ||
 const boss = (x, y, extra) => ({type: "boss", stageId: "sakura-pass", officialWaveBoss: true, final: true,
   bossIndex: 3, hp: 1000, max: 1000, x, y, attackCd: 0, ...extra});
 
-// Real step, scripted feet. The walker never dashes and never leaves walkable ground.
-function run({id, e, p, walker, speed = BASE, blocked = road(), seconds = 14, dt = DT, base = () => ({}), only = true}) {
-  const log = {hits: 0, breaks: 0, damage: 0, phases: new Set(), reach: null, spot: null};
-  for (let t = 0; t < seconds; t += dt) {
-    const v = walker(e.hazard, p, t) || {x: 0, y: 0}, n = Math.hypot(v.x, v.y) || 1;
-    const nx = p.x + v.x / n * speed * dt * (v.x || v.y ? 1 : 0), ny = p.y + v.y / n * speed * dt * (v.x || v.y ? 1 : 0);
+const options = (blocked, extra) => ({stageId: "sakura-pass", escapeBlocked: blocked, blocked: (x, y, r = 32) => blocked(x, y, r),
+  playerWalkSpeed: BASE, playerBaseSpeed: BASE, bossVisualFootOffsetY: FOOT, speed: 165, bounds: {minX: 900, maxX: 1800}, ...extra});
+const feet = e => ({x: e.x, y: e.y + FOOT});
+const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+// The shipped AI drives the boss; the scripted player only walks: keep a ring around him, then go to the side he strains at.
+function fight({hp = 1000, R = 95, speed = BASE, seconds = 60, blocked = road(), walk = "circle", turn = 1, x = 1350, first = 0, hold = true} = {}) {
+  const e = boss(x, 760, {hp, speed: 165, _sakuraAttackStep: first}), p = {x, y: 1000};
+  const log = {jump: 0};
+  for (let t = 0; t < seconds; t += DT) {
+    const f = feet(e), dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, h = e.hazard;
+    const orbit = (side, r) => ({x: -dy / d * side + dx / d * (r - d) / 40, y: dx / d * side + dy / d * (r - d) / 40});
+    let v = {x: 0, y: 0};
+    if (walk === "pace") v = {x: Math.floor(t / .9) % 2 ? -1 : 1, y: 0};
+    else if (walk === "away") v = {x: 0, y: 1};
+    else if (walk === "circle" && !h?.trial) v = orbit(turn, R);
+    else if (walk === "circle" && hold && h.phase === "strain" && h.t > .3) {
+      const off = turnTo(Math.atan2(dy, dx), h.pull);
+      if (Math.abs(off) > .2) v = orbit(Math.sign(off), 110);
+    }
+    const n = Math.hypot(v.x, v.y) || 1, nx = p.x + v.x / n * speed * DT, ny = p.y + v.y / n * speed * DT;
     if (!blocked(nx, p.y)) p.x = nx;
     if (!blocked(p.x, ny)) p.y = ny;
-    const r = T.step(e, p, dt, {stageId: "sakura-pass", escapeBlocked: blocked, playerWalkSpeed: speed,
-      bossVisualFootOffsetY: FOOT}, {id, only}, base);
-    if (e.hazard) log.phases.add(e.hazard.phase);
-    if (r.hit) { log.hits++; log.damage += r.hit.damage; }
-    if (e.hazard?.broken && log.breaks < e.trialStats.breaks) {
-      log.breaks = e.trialStats.breaks; log.reach = Math.hypot(e.x - p.x, e.y - p.y);
-      log.spot = {x: e.x, y: e.y};
-      log.vulnerable = T.vulnerability(e);
+    const o = options(blocked, {playerWalkSpeed: speed}), old = {x: e.x, y: e.y}, bound = !!h?.trial;
+    T.step(e, p, DT, o, {id: "enso"}, () => BOSS_AI.step(e, p, DT, o));
+    if (bound || e.hazard?.trial) {
+      log.jump = Math.max(log.jump, Math.hypot(e.x - old.x, e.y - old.y));
     }
-    if (r.finished) break;
+    if (!e.hazard) BOSS_AI.footwork(e, p, DT, {blocked: (a, b) => blocked(a, b, 24), speed: 165});
   }
-  return log;
+  return {...log, ...e.trialStats};
 }
-const circle = (radius, turn = 1) => {
-  let a = 0;
-  return (h, p) => {
-    if (!h || h.phase === "bind" || h.phase === "recovery") return null;
-    const v = {x: Math.cos(a), y: Math.sin(a)};
-    a += turn * DT * BASE / radius;
-    return v;
-  };
-};
 
-test("圓相：最低步速、不衝刺、不同起始距離與方向都能以走圓破解且零受傷", () => {
-  for (const speed of [MUD, BASE, 370]) for (const hp of [1000, 400]) for (const gap of [40, 96, 240, 400]) for (const turn of [1, -1]) {
-    let a = 0;
-    const walker = h => {
-      if (!h || h.phase === "bind" || h.phase === "recovery") return null;
-      const v = {x: Math.cos(a), y: Math.sin(a)};
-      a += turn * DT * speed / 85;
-      return v;
-    };
-    const log = run({id: "enso", e: boss(1350, 1000 - gap, {hp}), p: {x: 1350, y: 1000}, walker, speed});
-    assert.equal(log.breaks, 1, JSON.stringify({speed, hp, gap, turn}));
-    assert.equal(log.hits, 0);
-    assert.equal(log.vulnerable, 1.3);
-    assert.ok(log.reach >= 40 && log.reach <= 180, "反擊位可立即近戰：" + log.reach);
+test("圓相：正式 AI 照打，只靠最低步速躲招並繞行就能封印並壓住掙脫", () => {
+  for (const speed of [MUD, BASE, 370]) for (const turn of [1, -1]) for (const first of [0, 1, 2]) {
+    const log = fight({speed, turn, first, R: 100});
+    assert.ok(log.breaks >= 1 && log.holds >= 1, JSON.stringify({speed, turn, first, log}));
   }
 });
 
-test("圓相：八方向按鍵走方形、低幀率也成立", () => {
-  const legs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-  for (const dt of [1 / 60, 1 / 20]) {
-    const walker = (h, p, t) => {
-      if (!h || h.phase === "bind" || h.phase === "recovery") return null;
-      const [x, y] = legs[Math.floor(t / .6) % 4];
-      return {x, y};
-    };
-    const log = run({id: "enso", e: boss(1350, 880), p: {x: 1350, y: 1000}, walker, dt});
-    assert.deepEqual([log.breaks, log.hits], [1, 0]);
-  }
+test("圓相：站著不動、左右踱步、一路逃跑都不會得到封印", () => {
+  for (const walk of ["idle", "pace", "away"]) for (const hp of [1000, 400])
+    assert.equal(fight({walk, hp}).breaks, 0, walk);
 });
 
-test("圓相：貼牆與房屋旁不會把 Boss 塞進建物，落點與玩家無隔牆", () => {
-  const house = {x0: 1500, x1: 1660, y0: 900, y1: 1020};
-  const blocked = road([house]);
-  // Walk a full lap around the house: a delivery block is itself a valid circle.
-  const lap = [[1690, 870], [1690, 1050], [1470, 1050], [1470, 870]];
-  let leg = 0;
-  const walker = (h, p) => {
-    if (!h || h.phase === "bind" || h.phase === "recovery") return null;
-    const [x, y] = lap[leg % 4];
-    if (Math.hypot(x - p.x, y - p.y) < 5) leg++;
-    return {x: x - p.x, y: y - p.y};
-  };
-  const log = run({id: "enso", e: boss(1350, 760), p: {x: 1470, y: 870}, walker, blocked});
-  assert.deepEqual([log.breaks, log.hits], [1, 0]);
-  assert.equal(blocked(log.spot.x, log.spot.y, 52), false);
-  const edge = run({id: "enso", e: boss(1000, 700), p: {x: 925, y: 800}, walker: circle(75, -1), blocked: road()});
-  assert.equal(edge.hits, 0);
-  assert.ok(!edge.spot || !road()(edge.spot.x, edge.spot.y, 52));
+test("圓相：封印與掙扎全程沒有瞬移，貼牆與房屋旁也一樣", () => {
+  for (const [x, houses] of [[1350, []], [1000, []], [1700, []], [1350, [{x0: 1420, x1: 1580, y0: 820, y1: 940}]]])
+    for (const hp of [1000, 400]) for (const turn of [1, -1])
+      assert.ok(fight({x, hp, turn, blocked: road(houses)}).jump < 6);
 });
 
-test("圓相：天狗畫面上的腳點碰到玩家才扣油", () => {
-  const e = boss(1350, 750), p = {x: 1350, y: 1000};
-  const options = {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE, bossVisualFootOffsetY: FOOT};
-  for (let i = 0; i < 900; i++) if (T.step(e, p, DT, options, {id: "enso", only: true}, () => ({})).hit) {
-    assert.ok(Math.hypot(e.x - p.x, e.y + FOOT - p.y) <= T.ENSO.contact);
-    return;
-  }
-  assert.fail("站著不動應被追上");
+// Lend the wind directly, then walk an exact path.
+function bound({at = {x: 1350, y: 1000}, blocked = road(), cast} = {}) {
+  const e = boss(at.x, at.y - FOOT, {attackCd: 9}), p = {x: at.x, y: at.y + 100}, o = options(blocked), events = [];
+  const tick = (base = () => ({})) => { const r = T.step(e, p, DT, o, {id: "enso"}, base); events.push(...r.events || []); return r; };
+  e.hazard = {kind: "sakuraRush", phase: "telegraph", ensoStart: 100,
+    ensoLast: {x: p.x, y: p.y}, ensoWalk: 0};
+  p.x += T.ENSO.evade + 5;
+  tick(() => { delete e.hazard; return {}; });
+  assert.ok(e.enso, "躲過一招就借到風");
+  const ring = centre => { for (let a = Math.PI / 2; a < Math.PI * 2.6 && !e.hazard?.trial; a += .04) {
+    if (cast && a > 3) e.hazard = cast;
+    p.x = centre.x + 100 * Math.cos(a); p.y = centre.y + 100 * Math.sin(a); tick();
+  } };
+  return {e, p, o, tick, ring, events};
+}
+
+test("圓相：圈空不算，圈住本人才成立；原地封住並打斷他正要出的招", () => {
+  const empty = bound();
+  empty.p.x = 1600; empty.e.enso.trail = [{x: 1600, y: 1100, s: 0}];
+  empty.ring({x: 1600, y: 1000});
+  assert.equal(empty.e.hazard, undefined);
+  const real = bound({cast: {kind: "sakuraFan", phase: "telegraph"}}), was = {x: real.e.x, y: real.e.y};
+  real.ring({x: 1350, y: 1000});
+  assert.equal(real.e.hazard.trial, "enso");
+  assert.deepEqual({x: real.e.x, y: real.e.y}, was);
+  assert.equal(T.vulnerability(real.e), 1);
 });
 
-test("圓相：站著不動會被追上一次；來回踱步不算圓；直線遠離只是沒有破綻", () => {
-  const start = () => ({id: "enso", e: boss(1350, 850), p: {x: 1350, y: 1000}});
-  const idle = run({...start(), walker: () => null});
-  assert.deepEqual([idle.breaks, idle.hits, idle.damage], [0, 1, 10]);
-  const pacing = run({...start(), walker: (h, p, t) => ({x: Math.floor(t / .9) % 2 ? -1 : 1, y: 0})});
-  assert.equal(pacing.breaks, 0);
-  const away = run({...start(), walker: () => ({x: 0, y: 1})});
-  assert.deepEqual([away.breaks, away.hits], [0, 0]);
-  assert.ok(away.phases.has("recovery"));
-});
-
-test("寫風：最低步速穿過任一側都改寫扇向，站在出口零受傷並換得破綻", () => {
-  for (const speed of [MUD, BASE]) for (const side of [-1, 1]) for (const gap of [90, 180, 260])
-    for (const angle of [0, .3, Math.PI / 4, 1.2, Math.PI / 2, Math.PI]) {
-      const p = {x: 1350, y: 1000};
-      const e = boss(p.x - Math.cos(angle) * gap, p.y - Math.sin(angle) * gap - FOOT);
-      const seen = {};
-      const walker = h => {
-        if (h?.phase !== "telegraph") { if (h?.phase === "lock") seen.h = h; return null; }
-        const g = h.gates[side < 0 ? 0 : 1];
-        const eighth = Math.atan2(g.n.y, g.n.x) / (Math.PI / 4);
-        assert.ok(Math.abs(eighth - Math.round(eighth)) < 1e-9, "門向須對齊八方向按鍵");
-        return g.n;
-      };
-      const log = run({id: "windWrite", e, p, walker, speed});
-      assert.deepEqual([log.breaks, log.hits], [1, 0], JSON.stringify({speed, side, gap, angle}));
-      const {n} = seen.h.choice;
-      assert.ok(Math.cos(seen.h.angle) * n.x + Math.sin(seen.h.angle) * n.y < -.99, "扇向與選擇側相反");
-      assert.ok(log.reach <= 230, "出口可到達反擊位：" + log.reach);
+test("圓相：走到掙脫側才拉得回來；不壓就提早掙脫，收益也較少", () => {
+  const play = hold => {
+    const s = bound(); s.ring({x: 1350, y: 1000});
+    let gain = 0;
+    for (let i = 0; i < 900 && s.e.hazard; i++) {
+      const h = s.e.hazard;
+      if (hold && h.phase === "strain") Object.assign(s.p, h.post);
+      s.tick(); gain += (T.vulnerability(s.e) - 1) * DT;
     }
-});
-
-test("寫風：不選口仍可步行避開，但沒有破綻；穿到一半折返不算承諾", () => {
-  const dodge = run({id: "windWrite", e: boss(1350, 800 - FOOT), p: {x: 1350, y: 1000}, speed: MUD,
-    walker: (h, p) => h?.phase === "lock" ? {x: h.escapePoint.x - p.x, y: h.escapePoint.y - p.y} : null});
-  assert.deepEqual([dodge.breaks, dodge.hits], [0, 0]);
-  const half = run({id: "windWrite", e: boss(1350, 800 - FOOT), p: {x: 1350, y: 1000},
-    walker: (h, p) => h?.phase === "telegraph" ? {x: h.t < .55 ? 1 : 1350 - p.x, y: 0} : null});
-  assert.equal(half.breaks, 0);
-});
-
-test("寫風：任一林口走不通就不出招，交回正式招式", () => {
-  const cast = (only, y) => {
-    let called = 0;
-    const e = boss(950, y);
-    T.step(e, {x: 950, y: 900}, DT, {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE,
-      bossVisualFootOffsetY: FOOT}, {id: "windWrite", only}, () => { called++; return {}; });
-    assert.equal(e.hazard, undefined);
-    return called;
+    assert.equal(s.e.hazard, undefined, "一定會結束");
+    assert.equal(s.e.trialPose, undefined);
+    return {gain, holds: s.e.trialStats.holds};
   };
-  assert.equal(cast(false, 700), 1);
-  assert.equal(cast(true, 700), 1, "只練模式也不能停招");
-  assert.equal(cast(true, 100), 0, "只是太遠時，只練模式等 Boss 靠近");
+  const good = play(true), idle = play(false);
+  assert.deepEqual([good.holds, idle.holds], [2, 0]);
+  assert.ok(good.gain > idle.gain * 1.8 && idle.gain > .4, JSON.stringify({good, idle}));
 });
 
-test("寫風：房屋擋在天狗與出口之間時，天狗仍落在玩家可直達處；首選落點被佔則換邊", () => {
-  const start = house => ({id: "windWrite", e: boss(1350, 760 - FOOT), p: {x: 1350, y: 1000}, blocked: road([house]),
-    walker: h => h?.phase === "telegraph" ? h.gates.find(g => g.n.x > 0).n : null});
-  const between = run(start({x0: 1400, x1: 1440, y0: 660, y1: 780}));
-  assert.deepEqual([between.breaks, between.hits], [1, 0]);
-  assert.ok(between.reach <= 230);
-  const occupied = run(start({x0: 1500, x1: 1560, y0: 800, y1: 860}));
-  assert.deepEqual([occupied.breaks, occupied.hits], [1, 0]);
-  assert.ok(occupied.reach <= 230);
-});
-
-test("寫風：出口周圍任一處被房屋佔住，只要出招，站在出口就不會被扇中", () => {
-  const spots = new Set();
-  for (let x = 1390; x <= 1690; x += 30) for (let y = 790; y <= 1150; y += 30) {
-    const seen = run({id: "windWrite", e: boss(1350, 760 - FOOT), p: {x: 1350, y: 1000},
-      blocked: road([{x0: x, x1: x + 30, y0: y, y1: y + 30}]),
-      walker: h => h?.phase === "telegraph" ? h.gates.find(g => g.n.x > 0).n : null});
-    if (!seen.phases.size) continue;
-    assert.deepEqual([seen.breaks, seen.hits], [1, 0], `${x},${y}`);
-    assert.ok(seen.reach <= 230, `${x},${y}`);
-    spots.add(`${x},${y}`);
+test("圓相：掙脫側被牆擋住時改拉可走到的一側", () => {
+  for (const x of [990, 1710]) {
+    const s = bound({at: {x, y: 1000}, blocked: road()}); s.e.enso.trail = [{x: s.p.x, y: s.p.y, s: 0}];
+    s.ring({x, y: 1000});
+    for (let i = 0; i < 180 && s.e.hazard.phase !== "strain"; i++) s.tick();
+    assert.equal(s.e.hazard.phase, "strain");
+    const {post} = s.e.hazard;
+    assert.equal(road()(post.x, post.y), false);
   }
-  assert.ok(spots.size > 40, String(spots.size));
 });
 
-test("完整戰鬥輪替：候選每三招一次，其餘原封交給正式 AI；非尾王與結界中一律走正式 AI", () => {
-  const e = boss(1350, 850), order = [];
-  const base = () => { e.attackCd = Math.max(0, e.attackCd - DT); if (e.attackCd) return {}; if (!e.hazard) { e.hazard = {kind: "formal"}; order.push("formal"); } else delete e.hazard; return {}; };
-  for (let i = 0; i < 4000 && order.length < 6; i++) {
-    const r = T.step(e, {x: 1350, y: 1000}, DT, {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE},
-      {id: "enso", only: false}, base);
-    if (r.started) order.push("trial");
+test("圓相：玩家背後是牆時，掙脫提示也必須在能站的位置", () => {
+  const wall = (x, y, r) => y + r > 1110;
+  const e = boss(1350, 1000 - FOOT), p = {x:1350, y:1080};
+  e.hazard = {trial:"enso", phase:"fall", turn:0, t:T.ENSO.fall - .01, duration:T.ENSO.fall,
+    x:1350, y:1000, home:{x:e.x, y:e.y}, from:0};
+  T.step(e, p, DT, options(wall), {id:"enso"}, () => assert.fail("封印中不可出招"));
+  assert.equal(e.hazard.phase, "strain");
+  const {post} = e.hazard;
+  assert.equal(wall(post.x, post.y, 18), false);
+});
+
+test("圓相：只有走位躲過威脅才借到風；中招散風；遠離 Boss 沒風", () => {
+  const s = bound();
+  s.tick(() => ({hit: {damage: 1}})); assert.equal(s.e.enso, undefined);
+  assert.equal(s.e.trialStats.hits, 1);
+  const dodge = (motion, start = 100) => {
+    s.e.hazard = {phase: "telegraph", ensoStart: start, ensoLast: {x: s.p.x, y: s.p.y}, ensoWalk: 0};
+    s.p.x += motion;
+    s.tick(() => { delete s.e.hazard; return {}; });
+  };
+  dodge(0); assert.equal(s.e.enso, undefined, "原地等招結束不借風");
+  dodge(10); assert.equal(s.e.enso, undefined, "走太少不借風");
+  dodge(40, 500); assert.equal(s.e.enso, undefined, "遠處安全走位不借風");
+  s.o.playerDashing = true;
+  dodge(40); assert.equal(s.e.enso, undefined, "衝刺位移不算閃避");
+  s.o.playerDashing = false;
+  dodge(40); assert.ok(s.e.enso, "有效閃避仍能借風，不需要等固定施放週期");
+  s.e.enso.left = .01; s.tick(); assert.equal(s.e.enso, undefined, "風會散去");
+});
+
+test("圓相：收招當幀中招、被擊退或暫停中的移動不算閃避", () => {
+  for (const reason of ["hit", "playerForcedMove", "paused", "walk"]) {
+    const e = boss(1350, 900), p = {x:1350, y:1000}, o = options(road());
+    const tick = base => T.step(e, p, DT, o, {id:"enso"}, base);
+    tick(() => { e.hazard = {phase:"active"}; return {started:true}; });
+    o.playerForcedMove = reason === "playerForcedMove";
+    o.paused = reason === "paused";
+    for (let i = 0; i < 10; i++) { p.x += 3; tick(() => ({})); }
+    o.paused = o.playerForcedMove = false;
+    const result = tick(() => {
+      e.hazard.phase = "recovery";
+      return {hit:reason === "hit" ? {damage:10} : null};
+    });
+    tick(() => ({}));
+    assert.equal(e.trialStats.casts, reason === "walk" ? 1 : 0, reason);
+    assert.equal(e.trialStats.hits, 0, "沒借風就不能記為散風");
+    if (reason !== "walk") assert.deepEqual(result.events, []);
   }
-  assert.deepEqual(order, ["trial", "formal", "formal", "trial", "formal", "formal"]);
-  for (const extra of [{shield: true}, {final: false}, {bossIndex: 1}, {stageId: "yomi"}])
-    assert.equal(T.step(boss(1350, 850, extra), {x: 1350, y: 1000}, DT, {}, {id: "enso"}, () => "base"), "base");
 });
 
-test("完整戰鬥輪替：輪到寫風卻被地形拒絕時，下一招就再試，不必多等三招", () => {
-  const e = boss(1350, 800 - FOOT), order = [];
-  let tight = true;
-  const base = () => { if (!e.hazard) { e.hazard = {kind: "formal"}; order.push("formal"); } else { delete e.hazard; tight = false; } return {}; };
-  for (let i = 0; i < 5 && !order.includes("trial"); i++) {
-    const r = T.step(e, {x: 1350, y: 1000}, DT, {stageId: "sakura-pass", playerWalkSpeed: BASE, bossVisualFootOffsetY: FOOT,
-      escapeBlocked: (...a) => tight || road()(...a)}, {id: "windWrite", only: false}, base);
-    if (r.started) order.push("trial");
+test("非尾王、結界與死亡一律交回正式 AI，不留機制狀態", () => {
+  for (const extra of [{bossIndex: 2}, {shield: true}, {clone: true}]) {
+    let called = 0;
+    T.step(boss(1350, 850, extra), {x: 1350, y: 1000}, DT, options(road()), {id: "enso"}, () => { called++; return {}; });
+    assert.equal(called, 1);
   }
-  assert.deepEqual(order, ["formal", "trial"]);
+  const s = bound(); s.ring({x: 1350, y: 1000});
+  s.o.paused = true; const t = s.e.hazard.t; s.tick(); assert.equal(s.e.hazard.t, t);
+  s.e.hp = 0; s.tick();
+  assert.deepEqual([s.e.hazard, s.e.enso, s.e.trialPose], [undefined, undefined, undefined]);
 });
 
-test("暫停不前進；死亡清除機制與倍率", () => {
-  const e = boss(1350, 850), p = {x: 1350, y: 1000};
-  const options = {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE};
-  T.step(e, p, DT, options, {id: "enso", only: true}, () => ({}));
-  const t = e.hazard.t;
-  T.step(e, p, DT, {...options, paused: true}, {id: "enso", only: true}, () => ({}));
-  assert.equal(e.hazard.t, t);
-  e.hp = 0;
-  T.step(e, p, DT, options, {id: "enso", only: true}, () => ({}));
-  assert.equal(e.hazard, undefined);
-  assert.equal(T.vulnerability(e), 1);
+test("第三關 Boss 音效：只有 Lab 會降音量、淡出預警、限制花根重播", async () => {
+  const played = [], stopped = [], gains = [];
+  let now = 10;
+  const node = () => ({connect() {}, disconnect() {}});
+  class AudioContext {
+    constructor() { this.state = "running"; this.destination = {}; }
+    get currentTime() { return now; }
+    createGain() { return {...node(), context: this, gain: {value: 1, setTargetAtTime() {}}}; }
+    createBiquadFilter() { return {...node(), frequency: {value: 0}}; }
+    createBufferSource() { return {...node(), playbackRate: {value: 1}, connect(target) { this.target = target; },
+      start() { played.push(this.buffer); gains.push(this.target.gain?.value); }, stop() { stopped.push(this.buffer); }}; }
+    decodeAudioData(b) { return Promise.resolve(b); }
+    resume() { return Promise.resolve(); }
+  }
+  const window = {AudioContext};
+  const env = {window, AudioContext, console, setTimeout: () => 0, clearTimeout() {}, Audio: class { addEventListener() {} pause() {} play() { return Promise.resolve(); } },
+    fetch: async url => ({ok: true, arrayBuffer: async () => path.basename(url)})};
+  vm.runInNewContext(fs.readFileSync(path.join(root, "js/audio.js"), "utf8"), env);
+  const flush = () => new Promise(r => setImmediate(r));
+  window.AUDIO.sakuraRushWarn(); await flush();
+  window.AUDIO.sakuraRushCast(); await flush();
+  assert.equal(gains[0], .62);
+  assert.deepEqual(stopped, []);
+  for (let i = 0; i < 5; i++) { window.AUDIO.sakuraBloomImpact(); await flush(); now += .24; }
+  assert.equal(played.length, 7);
+  stopped.length = 0;
+  window.DEV_BOSS_LAB = {};
+  window.AUDIO.sakuraRushWarn(); await flush();
+  assert.equal(gains.at(-1), .52);
+  now += .9; window.AUDIO.sakuraRushCast(); await flush();
+  assert.deepEqual(stopped, ["sakura-tengu__rush-warn.mp3"]);
+  played.length = 0;
+  for (let i = 0; i < 5; i++) { window.AUDIO.sakuraBloomImpact(); await flush(); now += .24; }
+  assert.equal(played.length, 3);
 });
 
 test("候選只在 Boss Lab 載入；正式入口不下載也不接線", () => {
+  assert.deepEqual(Object.keys(T.TRIALS), ["enso"]);
+  const gate = require("../js/dev-mode.js");
+  const lab = fs.readFileSync(path.join(root, "js/dev-boss-lab.js"), "utf8");
+  for (const [url, enabled, key] of [
+    ["https://example.com/?dev=1&bossLab=configure", false, "yokai-delivery-v1"],
+    ["http://127.0.0.1:8858/", false, "yokai-delivery-v1"],
+    ["http://127.0.0.1:8858/?dev=1", false, "yokai-delivery-dev-v1"],
+    ["http://127.0.0.1:8858/?dev=1&bossLab=configure", true, "yokai-delivery-dev-v1"],
+    ["http://127.0.0.1:8858/?dev=1&bossLab=configure&hd2d=v08", true, "yokai-hd2d-v08-sakura-pass-v1"]
+  ]) {
+    const location = new URL(url), window = {DEV_MODE:gate};
+    vm.runInNewContext(lab, {window, location});
+    assert.equal(!!window.DEV_BOSS_LAB, enabled, url);
+    assert.equal(gate.sessionKey(location), key, url);
+  }
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(html, /if \(window\.DEV_BOSS_LAB\) \{\s*document\.write\('<script src="js\/dev-boss-trials\.js">/);
   assert.equal(html.match(/dev-boss-trials/g).length, 1);
