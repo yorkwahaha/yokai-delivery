@@ -173,9 +173,9 @@
   }
 
   // --- 寫風 -----------------------------------------------------------------
-  // Every side listed keeps the exit outside the fan he then blows back across the road.
+  // Never outward of the exit: he fans back toward the road, so an outer spot would catch the player there.
   function landing(exit, n, u, options) {
-    return [[-1, 0], [1, 0], [-.7, .7], [.7, .7], [0, 1]].map(([along, out]) => ({
+    return [[-1, 0], [1, 0], [-.7, -.7], [.7, -.7], [0, -1]].map(([along, out]) => ({
       x: exit.x + (u.x * along + n.x * out) * WIND.standoff,
       y: exit.y + (u.y * along + n.y * out) * WIND.standoff - (options.bossVisualFootOffsetY || 0)
     })).find(q => !options.escapeBlocked(q.x, q.y, BODY_R) && pathClear(exit, q, PLAYER_R, options));

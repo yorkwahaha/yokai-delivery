@@ -171,6 +171,20 @@ test("寫風：房屋擋在天狗與出口之間時，天狗仍落在玩家可�
   assert.ok(occupied.reach <= 230);
 });
 
+test("寫風：出口周圍任一處被房屋佔住，只要出招，站在出口就不會被扇中", () => {
+  const spots = new Set();
+  for (let x = 1390; x <= 1690; x += 30) for (let y = 790; y <= 1150; y += 30) {
+    const seen = run({id: "windWrite", e: boss(1350, 760 - FOOT), p: {x: 1350, y: 1000},
+      blocked: road([{x0: x, x1: x + 30, y0: y, y1: y + 30}]),
+      walker: h => h?.phase === "telegraph" ? h.gates.find(g => g.n.x > 0).n : null});
+    if (!seen.phases.size) continue;
+    assert.deepEqual([seen.breaks, seen.hits], [1, 0], `${x},${y}`);
+    assert.ok(seen.reach <= 230, `${x},${y}`);
+    spots.add(`${x},${y}`);
+  }
+  assert.ok(spots.size > 40, String(spots.size));
+});
+
 test("完整戰鬥輪替：候選每三招一次，其餘原封交給正式 AI；非尾王與結界中一律走正式 AI", () => {
   const e = boss(1350, 850), order = [];
   const base = () => { e.attackCd = Math.max(0, e.attackCd - DT); if (e.attackCd) return {}; if (!e.hazard) { e.hazard = {kind: "formal"}; order.push("formal"); } else delete e.hazard; return {}; };
