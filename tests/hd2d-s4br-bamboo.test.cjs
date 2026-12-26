@@ -119,7 +119,7 @@ function loadBambooBR(dims = new Map()) {
   return { env, loaded };
 }
 
-test('S4BR loads downscaled objects/br buildings (equal ratio, sources intact) + 9 unchanged tiles/props', async () => {
+test('S4BR loads downscaled objects/br buildings (equal ratio, sources intact) + 9 canonical tiles/props', async () => {
   const { dims, items, readBytes } = await bambooAssets();
   const { env, loaded } = loadBambooBR(dims);
   env.BAMBOO_ART.load();
@@ -137,9 +137,10 @@ test('S4BR loads downscaled objects/br buildings (equal ratio, sources intact) +
     assert.ok(Math.abs(sw / sh - dw / dh) < 0.01, `${item.role} aspect preserved`);
     assert.ok(dw * dh < sw * sh * 0.25, item.role + ' texels reduced');
   }
-  // non-building candidates still resolve to the AB dev-runtime files
-  for (const p of ['tiles/bamboo-maze__forest-duff.webp', 'props/bamboo-maze__bamboo-column.webp'])
-    assert.ok(loaded.includes('art/dev-runtime/img/stages/bamboo-maze/' + p), p);
+  // R2: tiles/props are canonical assets for every entry point.
+  for (const p of ['scenery/terrain/bamboo-maze__forest-duff.webp', 'scenery/objects/bamboo-maze__bamboo-column.webp'])
+    assert.ok(loaded.includes('assets/img/stages/bamboo-maze/' + p), p);
+  assert.ok(!loaded.some(p => p.includes('art/dev-runtime/img/stages/bamboo-maze/tiles/') || p.includes('art/dev-runtime/img/stages/bamboo-maze/props/')));
   assert.equal(loaded.length, 42, '38 formal (M6-04B six-building pool) + 4 extra BR buildings');
   // station mapping/widths identical to AB
   const stations = env.STAGE_ROUTE_LAYOUTS['bamboo-maze'].stations;
@@ -281,4 +282,307 @@ test('S4BR wiring: contract profiles, runtime panel, server gate, game hooks; fo
     const row = formal.assets.find(a => a.path.endsWith(suffix));
     assert.equal(sha(row.path), row.sha256, suffix);
   }
+});
+
+test('S4 R1: public entry stays Canvas (promotion off), LAN 8857 acceptance is isolated and exact', async () => {
+  const gate = require('../js/dev-mode.js');
+  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const withProtocol = loc => ({ protocol: 'http:', ...loc });
+  const PUB = withProtocol(L('192.168.50.107', '8857', ''));
+  const LAN = withProtocol(L('192.168.50.107', '8857', '?dev=1&hd2d=s4br'));
+  const LAN_PERF = withProtocol(L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&perf=1'));
+  // R1: no public promotion until real iPad acceptance; single flag off.
+  assert.equal(gate.isBambooFormalHD(PUB), false);
+  assert.equal(gate.isBambooFormalHD(LAN), false);
+  assert.match(fs.readFileSync('js/dev-mode.js', 'utf8'), /const S4_FORMAL_HD_PROMOTED = false/);
+  const runtime = fs.readFileSync('js/hd2d/runtime.mjs', 'utf8');
+  assert.match(runtime, /bambooFormal=window\.DEV_MODE\?\.isBambooFormalHD/);
+  assert.doesNotMatch(runtime, /publicMode&&\(stage==='rain-port'\|\|stage==='bamboo-maze'\)/);
+  assert.match(runtime, /perfStageAllowed=stage==='night-town'/);
+  assert.equal(gate.isBambooLanHd(LAN), true);
+  assert.equal(gate.isBambooLanHd(LAN_PERF), true);
+  assert.equal(gate.hd2dLabVersion(LAN), 's4br');
+  assert.equal(gate.hd2dLabVersion(LAN_PERF), 's4br');
+  assert.equal(shouldUseHD2D(LAN, gate), true);
+  assert.equal(gate.isPublicHD2D(LAN), false);
+  assert.equal(gate.sessionKey(LAN), 'yokai-hd2d-s4br-bamboo-maze-lan-v1');
+  assert.equal(gate.sessionKey(LAN_PERF), 'yokai-hd2d-s4br-bamboo-maze-lan-v1');
+  assert.notEqual(gate.sessionKey(LAN), gate.sessionKey(HD));
+  assert.equal(gate.requestedStage(LAN, NODES), 'bamboo-maze');
+  assert.equal(gate.usesStandardRules(LAN), true);
+  assert.equal(gate.bambooRevision(LAN), null, 'LAN acceptance uses formal assets, not the brcde candidate');
+  const bad = [
+    L('192.168.50.107', '8860', '?dev=1&hd2d=s4br'),
+    L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&bossLab=configure'),
+    L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&perf=0'),
+    L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&perf=1&perf=1'),
+    L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&x=1'),
+    L('8.8.8.8', '8857', '?dev=1&hd2d=s4br'),
+  ].map(withProtocol);
+  for (const loc of bad) assert.equal(gate.isBambooLanHd(loc), false, JSON.stringify(loc));
+});
+
+function loadFormalHdBamboo(location, dims = new Map()) {
+  const loaded = [];
+  class Image {
+    set src(p) {
+      const d = dims.get(p) || [100, 100];
+      [this.naturalWidth, this.naturalHeight] = d;
+      this.path = p;
+      loaded.push(p);
+    }
+    get src() { return this.path; }
+  }
+  const env = {
+    Image,
+    DEV_MODE: {
+      isBambooAB: () => false,
+      bambooRevision: () => null,
+      isStageLab: () => false,
+      // R1: promotion flag off, so the public entry is not formal-HD.
+      isBambooFormalHD: () => false,
+      isBambooLanHd: loc => loc === LAN_FORMAL,
+    },
+    location,
+  };
+  env.window = env;
+  vm.createContext(env);
+  for (const name of ['stage-route-layouts', 'bamboo-art'])
+    vm.runInContext(fs.readFileSync(`js/${name}.js`, 'utf8'), env);
+  return { env, loaded };
+}
+const PUBLIC_FORMAL = L('192.168.50.107', '8857', '');
+const LAN_FORMAL = L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&perf=1');
+
+test('layered S4 preserves pass/depth/tie order with borrowed rows and frame-local texture identities', async () => {
+  const {orderPasses,makeFrameLookup}=await import('../js/hd2d/world.mjs');
+  const {Pass}=await import('../js/hd2d/contract.mjs');
+  const passes=Object.values(Pass).map(()=>[]), ordered=[];
+  const rows=Array.from({length:2048},(_,i)=>({pass:(i*13)%7,depth:(i*19)%31-15,order:i}));
+  for(const count of [2048,14,0,1951]){
+    ordered.length=0;
+    orderPasses({rows,count},passes,ordered);
+    const reference=rows.slice(0,count).sort((a,b)=>a.pass-b.pass||a.depth-b.depth||a.order-b.order);
+    assert.equal(ordered.length,count);
+    assert.ok(reference.every((v,i)=>ordered[i]===v));
+    assert.ok(passes.every(p=>!p.length));
+  }
+  const textures=new Map(), src={}, box={u:0,v:0,uw:.5,vh:.5};
+  let loads=0;
+  const lookup=makeFrameLookup(textures,(source,rev,kind,phase,b)=>{
+    const key=++loads, map={userData:{_texKey:key}};
+    textures.set(key,{map});
+    return map;
+  });
+  const at=(frame=1,rev=0,kind='enemy',phase='run')=>lookup(frame,src,rev,kind,phase,box);
+  const a=at();
+  box.u=.5;
+  const b=at();
+  assert.notEqual(b,a);
+  assert.equal(at(),b);
+  box.u=0;
+  assert.equal(at(),a);
+  assert.notEqual(at(1,1),a);
+  assert.notEqual(at(1,0,'player'),a);
+  assert.notEqual(at(1,0,'enemy','idle'),a);
+  textures.delete(a.userData._texKey);
+  const fresh=at();
+  assert.notEqual(fresh,a);
+  assert.equal(at(),fresh);
+  const next=at(2);
+  assert.notEqual(next,fresh);
+  assert.equal(at(2),next);
+  assert.equal(loads,7);
+});
+
+test('depth groups use original light matrices, leave overflow and houses alone, release on exit', async () => {
+  const {makeDepthGroups}=await import('../js/hd2d/world.mjs');
+  const T=await import('../js/hd2d/vendor/three.module.js');
+  const scene=new T.Scene(), sun=new T.DirectionalLight(), plane=new T.PlaneGeometry();
+  const map=new T.Texture(), material=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.12});
+  const groups=makeDepthGroups(scene,sun,plane), solids=new Map();
+  for(let i=0;i<130;i++){
+    const mesh=new T.Mesh(plane,material);
+    mesh.position.set(i+.375,12,3);
+    mesh.castShadow=true;
+    mesh.frustumCulled=false;
+    solids.set(i,{mesh,lastKind:i===129?'building':'scenery'});
+  }
+  const mask=sun.shadow.camera.layers.mask;
+  try{
+    assert.equal(groups.begin(solids),128);
+    const batch=scene.children[0];
+    assert.equal(batch.count,128);
+    assert.ok(!batch.layers.test(new T.Camera().layers));
+    assert.ok(batch.layers.test(sun.shadow.camera.layers));
+    const first=solids.get(0).mesh;
+    assert.equal(first.castShadow,false);
+    assert.equal(solids.get(128).mesh.castShadow,true);
+    assert.equal(solids.get(129).mesh.castShadow,true);
+    const mv=new T.Matrix4().multiplyMatrices(sun.shadow.camera.matrixWorldInverse,first.matrixWorld);
+    assert.deepEqual(batch.instanceMatrix.array.slice(0,16),Float32Array.from(mv.elements));
+    batch.modelViewMatrix.copy(mv);
+    batch.onBeforeShadow();
+    assert.ok(batch.modelViewMatrix.equals(new T.Matrix4()));
+  }finally{groups.end();}
+  assert.equal(sun.shadow.camera.layers.mask,mask);
+  assert.ok([...solids.values()].every(s=>s.mesh.castShadow));
+  assert.equal(scene.children[0].visible,false);
+  assert.equal(scene.children[0].material,null);
+  assert.equal(groups.begin(solids),0);
+  groups.end();
+  groups.dispose();
+  assert.equal(scene.children.length,0);
+  material.dispose();plane.dispose();map.dispose();sun.dispose();
+});
+
+test('HD bamboo collection shares only a synchronous visual decision and releases it on error', () => {
+  const gate = require('../js/dev-mode.js');
+  const lan = {...LAN_FORMAL,protocol:'http:'};
+  const {env} = loadFormalHdBamboo(lan);
+  const art = env.BAMBOO_ART;
+  let reads = 0;
+  env.DEV_MODE = {...gate, isBambooLanHd(loc) { reads++; return gate.isBambooLanHd(loc); }};
+  const chunk = {cx:2,cy:2,x:1800,y:1200,w:900,h:600};
+  const sink = {};
+  function inspect(target) {
+    assert.equal(target,sink);
+    const props = art.backgroundForChunk(2,2,chunk);
+    return [art.formalHd(), art.mode(), art.groundingActive(), art.forestActive(),
+      props, Array.from({length:120},(_,i)=>art.propLayout('bamboo-column',100+i))];
+  }
+  const old = inspect(sink);
+  assert.ok(reads>=120);
+  reads=0;
+  assert.deepEqual(art.collectHd(inspect,sink),old);
+  assert.equal(reads,1);
+  assert.equal(art.collectHd(()=>art.collectHd(()=>art.formalHd())),true);
+  assert.equal(reads,2);
+  assert.throws(()=>art.collectHd(()=>{throw Error('collect');}),/collect/);
+  for(const loc of [{...PUBLIC_FORMAL,protocol:"http:"},{...lan,hash:'#x'},
+    {...lan,search:LAN_FORMAL.search+'&perf=1'}, {...lan,port:'8858'},
+    {...lan,hostname:'example.org'}]) {
+    env.location=loc;
+    assert.equal(art.formalHd(),false);
+    assert.equal(art.collectHd(()=>art.propLayout('bamboo-column',100)),null);
+  }
+  env.location=lan;
+  assert.deepEqual(art.collectHd(inspect,sink),old);
+  const br=loadBambooBR().env;
+  for (const mode of ['full','br','ab','brc','full']) {
+    br.__YOKAI_S4_MODE__=mode;
+    assert.equal(br.BAMBOO_ART.collectHd(()=>br.BAMBOO_ART.mode()),mode);
+  }
+});
+
+test('Formal HD bamboo-art: LAN uses formal assets only, six buildings, full features; public does not', () => {
+  const pub = loadFormalHdBamboo(PUBLIC_FORMAL);
+  assert.equal(pub.env.BAMBOO_ART.formalHd(), false, 'public entry is not formal-HD (R1)');
+  assert.equal(pub.env.BAMBOO_ART.revision(), null);
+  const { env, loaded } = loadFormalHdBamboo(LAN_FORMAL);
+  const art = env.BAMBOO_ART;
+  assert.equal(art.formalHd(), true);
+  assert.equal(art.revision(), 'formal');
+  assert.equal(art.mode(), 'full');
+  assert.equal(art.groundingActive(), true);
+  assert.equal(art.forestActive(), true);
+  assert.deepEqual({ ...art.modeFeatures() }, { grounding: true, forest: true, light: true, depth: true });
+  art.load();
+  assert.ok(loaded.length > 0 && loaded.every(p => p.startsWith('assets/img/')), 'formal assets only');
+  const stations = env.STAGE_ROUTE_LAYOUTS['bamboo-maze'].stations;
+  const roles = stations.map(([x, y], i) => {
+    const bType = i % 2 === 0 ? 'bamboo_tea_house' : 'bamboo_produce_house';
+    const layout = art.houseLayout({ bType, x, y: y * 1.2 });
+    assert.ok(layout, 'station ' + i);
+    return layout.role;
+  });
+  assert.deepEqual([...new Set(roles)], ['tea-house', 'shop', 'storehouse', 'pavilion', 'shrine', 'workshop']);
+  assert.ok(art.propLayout('bamboo-column', 100), 'formal HD prop layout active');
+  assert.ok(art.backgroundForChunk(0, 0, { cx: 0, cy: 0, x: 0, y: 0, w: 900, h: 600 }).length >= 0);
+});
+
+test('R2: 9 canonical tiles/props match manifest-s4ab candidate SHA and formal manifest', () => {
+  const ab = JSON.parse(fs.readFileSync(path.join(DEV_STAGE, 'manifest-s4ab.json'), 'utf8'));
+  const formal = JSON.parse(fs.readFileSync(`assets/img/${STAGE}/manifest.json`, 'utf8'));
+  const promoted = ab.items.filter(i => i.folder === 'tiles' || i.folder === 'props');
+  assert.equal(promoted.length, 9);
+  for (const item of promoted) {
+    assert.ok(item.candidate.startsWith('assets/img/'), item.candidate);
+    assert.equal(sha(item.candidate), item.candidate_sha256, item.candidate);
+    const row = formal.assets.find(a => a.path === item.candidate);
+    assert.ok(row, item.candidate);
+    assert.equal(row.sha256, item.candidate_sha256, item.candidate);
+    assert.deepEqual(row.size, item.size, item.candidate);
+    assert.equal(fs.existsSync(`art/dev-runtime/img/stages/bamboo-maze/${item.folder}/bamboo-maze__${item.role}.webp`), false, 'dev-runtime duplicate removed');
+  }
+});
+
+test('S4 R1 perf wiring: restartOverrun + storage isolation + stage-parameterized gates', () => {
+  const game = fs.readFileSync('js/game.js', 'utf8');
+  assert.match(game, /const bambooLanStorageKey = window\.DEV_MODE\?\.isBambooLanHd/);
+  assert.match(game, /bambooLanStorageKey \? bambooLanStorageKey \+ ":overworld\.lastNode"/);
+  assert.match(game, /isBambooLanHd\?\.\(window\.location\)\r?\n    \? window\.DEV_MODE\.sessionKey\(window\.location\) \+ ":tutorial-v1"/);
+  assert.match(game, /\(\(lanExportStorageKey \|\| bambooLanStorageKey\) && \{/);
+  assert.match(game, /const expectedStage = lanExportStorageKey \? "night-town" : "bamboo-maze"/);
+  const perf = fs.readFileSync('js/port-performance.js', 'utf8');
+  assert.match(perf, /const bambooLanPerf = platform\.DEV_MODE\?\.isBambooLanHd/);
+  assert.match(perf, /const perfStageAllowed = stage => stage === "night-town"/);
+  assert.match(perf, /iso\.id !== "no-rain"/);
+  assert.match(perf, /notApplicable:effectiveIsolations\.length/);
+  assert.match(perf, /stored\.stage == null \|\| stored\.stage===initial\.state\?\.stage/);
+});
+
+test('S4 strip geometry: sceneryStripQuads trims transparent margins with 1px gutter and skips dense art', async () => {
+  const { sceneryStripQuads } = await import('../js/hd2d/contract.mjs');
+  const w = 100, h = 200;
+  // Empty image -> null
+  assert.equal(sceneryStripQuads(new Uint8ClampedArray(w * h * 4), w, h), null);
+  // Dense opaque image (>=85% coverage) -> null
+  const dense = new Uint8ClampedArray(w * h * 4);
+  for (let i = 3; i < dense.length; i += 4) dense[i] = 255;
+  assert.equal(sceneryStripQuads(dense, w, h), null);
+  // Sparse bamboo-like stalk in center (x: 40..59, y: 20..179) -> ~20% area, disjoint strips covering all opaque pixels
+  const sparse = new Uint8ClampedArray(w * h * 4);
+  for (let y = 20; y < 180; y++) {
+    for (let x = 40; x < 60; x++) sparse[(y * w + x) * 4 + 3] = 255;
+  }
+  const res = sceneryStripQuads(sparse, w, h, 48, 16);
+  assert.ok(res && res.quads.length >= 3 && res.areaRatio < 0.35);
+  for (const q of res.quads) {
+    assert.ok(Math.abs(q.x0 - (q.u0 - 0.5)) < 1e-9);
+    assert.ok(Math.abs(q.x1 - (q.u1 - 0.5)) < 1e-9);
+    assert.ok(Math.abs(q.y0 - (q.v0 - 0.5)) < 1e-9);
+    assert.ok(Math.abs(q.y1 - (q.v1 - 0.5)) < 1e-9);
+    assert.ok(q.u0 <= 39 / w + 1e-9 && q.u1 >= 61 / w - 1e-9);
+  }
+});
+
+test('makeDepthGroups batches strip-geometry FrontSide/shadowDoubleSide scenery separately from plane', async () => {
+  const { makeDepthGroups } = await import('../js/hd2d/world.mjs');
+  const T = await import('../js/hd2d/vendor/three.module.js');
+  const scene = new T.Scene(), sun = new T.DirectionalLight(), plane = new T.PlaneGeometry();
+  const stripGeo = new T.PlaneGeometry();
+  stripGeo.userData.stripQuads = [{ u0: 0, u1: 1, v0: 0, v1: 1, x0: -.5, x1: .5, y0: -.5, y1: .5 }];
+  const mapA = new T.Texture(), mapB = new T.Texture();
+  const matStrip = new T.MeshLambertMaterial({ map: mapA, side: T.FrontSide, alphaTest: .12 });
+  matStrip.shadowSide = T.DoubleSide;
+  const matPlane = new T.MeshLambertMaterial({ map: mapB, side: T.DoubleSide, alphaTest: .12 });
+  const groups = makeDepthGroups(scene, sun, plane), solids = new Map();
+  for (let i = 0; i < 4; i++) {
+    const m = new T.Mesh(i < 2 ? stripGeo : plane, i < 2 ? matStrip : matPlane);
+    m.castShadow = true; m.frustumCulled = false;
+    solids.set(i, { mesh: m, lastKind: 'scenery' });
+  }
+  try {
+    assert.equal(groups.begin(solids), 256);
+    assert.equal(groups.count, 4);
+    assert.equal(scene.children.length, 2);
+    assert.equal(scene.children[0].geometry, stripGeo);
+    assert.equal(scene.children[1].geometry, plane);
+    assert.ok([...solids.values()].every(s => s.mesh.castShadow === false));
+  } finally { groups.end(); }
+  assert.ok([...solids.values()].every(s => s.mesh.castShadow === true));
+  groups.dispose();
+  assert.equal(scene.children.length, 0);
+  matStrip.dispose(); matPlane.dispose(); stripGeo.dispose(); plane.dispose(); mapA.dispose(); mapB.dispose(); sun.dispose();
 });

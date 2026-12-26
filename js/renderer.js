@@ -22,7 +22,7 @@ window.RENDERER = (() => {
   const W = 900, H = 600;
   // Avoid upscaling a 720p internal canvas on modern desktop displays.
   const SCENE_PIXELS_DESKTOP = 2073600, SCENE_PIXELS_MOBILE = 1280000, LIGHT_PIXELS = 280000;
-  const HOUSE_NAMES = { house_shop: "夜行商店", house_tavern: "宵待酒屋", house_shrine: "稻荷社", house_machiya_small: "單層民房", house_machiya_tall: "二層民宅" };
+  const HOUSE_NAMES = { house_shop: "夜行商店", house_tavern: "宵待酒屋", house_shrine: "稻荷社", house_machiya_small: "單層住宅", house_machiya_tall: "二層住宅" };
   let depthStageId = "";
   function currentStageId() { return depthStageId || (typeof window !== "undefined" && window.STAGE?.id) || ""; }
 
@@ -5508,6 +5508,319 @@ window.RENDERER = (() => {
     return n;
   }
 
+  const portHazardSprites = new WeakMap();
+  function makeBakedCanvas(w, h) {
+    if (typeof document === "undefined" || !document.createElement) return null;
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    return g ? { canvas: c, ctx: g } : null;
+  }
+  function getPortFanSprites(art, ripple) {
+    const img = art.image;
+    let cache = portHazardSprites.get(img);
+    if (cache && cache.ripple === (ripple || null)) return cache;
+    const bbox = art.bbox || [12, 164, 1247, 1118];
+    const sw = bbox[2] - bbox[0], sh = bbox[3] - bbox[1];
+    const apexX = 617 - bbox[0], apexY = 1117 - bbox[1];
+    const thetaSrc = Math.atan2(sh / 2 - apexY, sw / 2 - apexX);
+    const fanSpan = (2 * Math.PI) / 3;
+    const alignAngle = fanSpan / 2 - thetaSrc;
+    const R = 272;
+    const bakeSector = (w, h, ox, oy, a0, a1) => {
+      const b = makeBakedCanvas(w, h);
+      if (!b) return null;
+      const g = b.ctx;
+      g.save();
+      g.translate(ox, oy);
+      g.rotate(-Math.PI / 3 + alignAngle);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.arc(0, 0, R, a0 + Math.PI / 3 - alignAngle, a1 + Math.PI / 3 - alignAngle);
+      g.closePath();
+      g.clip();
+      const s = R / 971;
+      g.drawImage(img, bbox[0], bbox[1], sw, sh, -apexX * s, -apexY * s, sw * s, sh * s);
+      g.restore();
+      return b.canvas;
+    };
+    const body = bakeSector(304, 512, 16, 256, -Math.PI / 3, Math.PI / 3);
+    const sweep = bakeSector(288, 176, 8, 88, -Math.PI / 12, Math.PI / 12);
+    let telegraph = null;
+    const tb = makeBakedCanvas(320, 544);
+    if (tb) {
+      const g = tb.ctx, ox = 24, oy = 272;
+      g.save();
+      if (ripple) {
+        g.save();
+        g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R, -Math.PI / 3, Math.PI / 3); g.closePath(); g.clip();
+        const filter = "brightness(2.1) saturate(1.7)";
+        const baked = brightTelegraph(g, ripple, filter);
+        if (!baked) g.filter = filter;
+        drawRippleCircle(g, baked || ripple, ox, oy, R * 2, .85);
+        g.restore();
+      }
+      g.shadowColor = "#fff0a2";
+      g.shadowBlur = 14;
+      g.lineCap = "round"; g.lineJoin = "round";
+      const path = () => {
+        g.beginPath(); g.moveTo(ox, oy);
+        g.lineTo(ox + Math.cos(-Math.PI / 3) * R, oy + Math.sin(-Math.PI / 3) * R);
+        g.arc(ox, oy, R, -Math.PI / 3, Math.PI / 3);
+        g.closePath(); g.stroke();
+      };
+      g.strokeStyle = "rgba(18,12,37,.86)"; g.lineWidth = 13; path();
+      g.strokeStyle = "rgba(255,243,174,1)"; g.lineWidth = 6; path();
+      g.restore();
+      telegraph = tb.canvas;
+    }
+    cache = { ripple: ripple || null, R, body, sweep, telegraph };
+    portHazardSprites.set(img, cache);
+    return cache;
+  }
+  function getPortVortexSprites(art, ripple) {
+    const img = art.image;
+    let cache = portHazardSprites.get(img);
+    if (cache && cache.ripple === (ripple || null)) return cache;
+    const bbox = art.bbox || [37, 39, 1226, 1227];
+    const sw = bbox[2] - bbox[0], sh = bbox[3] - bbox[1];
+    const groundSy = Math.floor(sh * 0.55), groundSh = sh - groundSy, colSh = groundSy;
+    const bakeGround = (erupting) => {
+      const b = makeBakedCanvas(192, 192);
+      if (!b) return null;
+      const g = b.ctx, R = 88;
+      g.save();
+      g.translate(96, 96);
+      g.save();
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.clip();
+      const s = (R * 2) / sw;
+      g.drawImage(img, bbox[0], bbox[1] + groundSy, sw, groundSh, -R, -(groundSh * s) / 2, R * 2, groundSh * s);
+      g.restore();
+      g.strokeStyle = erupting ? "rgba(210, 244, 255, 0.95)" : "rgba(140, 220, 255, 0.7)";
+      g.lineWidth = erupting ? 3.5 : 2.2;
+      g.beginPath(); g.arc(0, 0, R - 1, 0, Math.PI * 2); g.stroke();
+      g.restore();
+      return b.canvas;
+    };
+    const bakeCol = (doublePaint) => {
+      const b = makeBakedCanvas(256, 256);
+      if (!b) return null;
+      const g = b.ctx;
+      g.drawImage(img, bbox[0], bbox[1], sw, colSh, 0, 0, 256, 256);
+      if (doublePaint) g.drawImage(img, bbox[0], bbox[1], sw, colSh, 0, 0, 256, 256);
+      return b.canvas;
+    };
+    let telegraph = null;
+    const tR = 55, tb = makeBakedCanvas(160, 160);
+    if (tb) {
+      const g = tb.ctx;
+      g.save();
+      if (ripple) {
+        g.save();
+        const filter = "brightness(2.2)", baked = brightTelegraph(g, ripple, filter);
+        if (!baked) g.filter = filter;
+        drawRippleCircle(g, baked || ripple, 80, 80, tR * 2.1, .92);
+        g.restore();
+      }
+      g.shadowColor = "#fff0a2";
+      g.shadowBlur = 14;
+      g.lineCap = "round"; g.lineJoin = "round";
+      g.strokeStyle = "rgba(18,12,37,.86)"; g.lineWidth = 13;
+      g.beginPath(); g.arc(80, 80, tR, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = "rgba(255,243,174,1)"; g.lineWidth = 6;
+      g.beginPath(); g.arc(80, 80, tR, 0, Math.PI * 2); g.stroke();
+      g.restore();
+      telegraph = tb.canvas;
+    }
+    cache = {
+      ripple: ripple || null, R: 88, tR, tHalf: 80,
+      ground: bakeGround(false), groundActive: bakeGround(true),
+      column: bakeCol(true), spray: bakeCol(false), telegraph
+    };
+    portHazardSprites.set(img, cache);
+    return cache;
+  }
+  let portTideRailSprite = null;
+  function getPortTideRailSprite() {
+    if (portTideRailSprite) return portTideRailSprite;
+    const b = makeBakedCanvas(624, 64);
+    if (!b) return null;
+    const g = b.ctx;
+    g.save();
+    g.shadowColor = "#fff0a2";
+    g.shadowBlur = 14;
+    g.lineCap = "round"; g.lineJoin = "round";
+    g.strokeStyle = "rgba(18,12,37,.86)"; g.lineWidth = 13;
+    g.beginPath(); g.moveTo(32, 32); g.lineTo(592, 32); g.stroke();
+    g.strokeStyle = "rgba(255,243,174,1)"; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(32, 32); g.lineTo(592, 32); g.stroke();
+    g.restore();
+    return portTideRailSprite = b.canvas;
+  }
+
+  // GPU-native direct publication for rain-port boss hazards (tidalFan,
+  // rainVortex, tide:telegraph). Replaces per-frame 1.11 MB port-hazard
+  // sheet repaints with static pre-baked sprites in Pass.warning; falls back
+  // cleanly (returns false) whenever art is unavailable or geometry is custom.
+  function publishPortBossHazard(sink, h, elapsed = 0, owner = null, beforePublish = null) {
+    if (!sink?.sprite || !sink?.Pass || currentStageId() !== "rain-port" ||
+        !h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) return false;
+    const kind = h.kind || "", phase = h.phase || "telegraph";
+    if (!["telegraph", "active", "recovery"].includes(phase)) return false;
+    const motion = allowsMotion();
+    const pulse = motion ? .82 + .16 * Math.sin((Number(elapsed) || 0) * 10) : .95;
+
+    if (kind === "tidalFan" || kind === "tidal_surge" || kind === "tide_fan") {
+      if (phase === "telegraph" && harborWarningReady("tidalFan")) return false;
+      const art = bossHazardArt("tidalFan");
+      if (!art?.image?.naturalWidth) return false;
+      const startAngle = Number.isFinite(h.startAngle) ? h.startAngle : (h.angle || 0) - Math.PI / 3;
+      const endAngle = Number.isFinite(h.endAngle) ? h.endAngle : (h.angle || 0) + Math.PI / 3;
+      if (Math.abs((endAngle - startAngle) - (2 * Math.PI) / 3) > 0.05) return false;
+      let baseAlpha = motion ? 0.5 + 0.16 * Math.sin((Number(elapsed) || 0) * 7) : 0.66;
+      let hotAlpha = baseAlpha, sweepAngle = null;
+      if (phase === "active") {
+        const dur = h.duration > 0 ? h.duration : 0.15;
+        const u = Math.min(1, Math.max(0, (Number(h.t) || 0) / dur));
+        sweepAngle = tidalFanSweepAngle(h, startAngle, endAngle, u);
+        baseAlpha = 0.66;
+        hotAlpha = u < 0.5 ? 0.90 : 1.0;
+      } else if (phase === "recovery") {
+        const dur = h.duration > 0 ? h.duration : 1.35;
+        baseAlpha = 0.36 * Math.max(0, 1 - (Number(h.t) || 0) / dur);
+        hotAlpha = baseAlpha;
+      }
+      if (!(baseAlpha > 0.02)) { bossHazardPass = "IMAGE_NOT_DRAWN"; return true; }
+      const sprites = getPortFanSprites(art, bossHazardRipple());
+      if (!sprites?.body) return false;
+      beforePublish?.();
+      const reach = (h.r > 0 ? h.r : 225) + 30;
+      const s = reach / sprites.R;
+      const midAngle = (startAngle + endAngle) * 0.5;
+      sink.sprite(null, h.x, h.y, 0, sprites.body,
+        { dx: -16 * s, dy: -256 * s, dw: 304 * s, dh: 512 * s },
+        { pass: sink.Pass.warning, kind: "port-fan-body", angle: midAngle, alpha: baseAlpha });
+      if (sweepAngle != null && sprites.sweep) {
+        const pad = Math.PI / 12;
+        const clamped = Math.max(startAngle + pad, Math.min(endAngle - pad, sweepAngle));
+        sink.sprite(null, h.x, h.y, 0, sprites.sweep,
+          { dx: -8 * s, dy: -88 * s, dw: 288 * s, dh: 176 * s },
+          { pass: sink.Pass.warning, kind: "port-fan-sweep", angle: clamped, alpha: hotAlpha, blend: "lighter" });
+      }
+      if (phase === "telegraph" && sprites.telegraph) {
+        sink.sprite(null, h.x, h.y, 0, sprites.telegraph,
+          { dx: -24 * s, dy: -272 * s, dw: 320 * s, dh: 544 * s },
+          { pass: sink.Pass.warning, kind: "port-fan-telegraph", angle: midAngle, alpha: pulse });
+      }
+      bossHazardPass = "IMAGE";
+      return true;
+    }
+
+    if (kind === "rainVortex" || kind === "whirlpool_spout" || kind === "vortex") {
+      if (phase === "telegraph" && harborWarningReady("rainVortex")) return false;
+      const art = bossHazardArt("rainVortex");
+      if (!art?.image?.naturalWidth) return false;
+      const dur = h.duration > 0 ? h.duration : (phase === "recovery" ? 1.35 : 0.15);
+      const u = Math.min(1, Math.max(0, (Number(h.t) || 0) / dur));
+      let alpha = motion ? 0.62 + 0.08 * Math.sin((Number(elapsed) || 0) * 7) : 0.7;
+      if (phase === "active") alpha = 1;
+      else if (phase === "recovery") alpha = 0.36 * Math.max(0, 1 - u);
+      if (!(alpha > 0.02)) { bossHazardPass = "IMAGE_NOT_DRAWN"; return true; }
+      const sprites = getPortVortexSprites(art, bossHazardRipple());
+      if (!sprites?.ground) return false;
+      beforePublish?.();
+      const list = Array.isArray(h.vortexes) && h.vortexes.length ? h.vortexes : [{ x: h.x, y: h.y, r: h.r || 32 }];
+      let drew = 0;
+      for (let i = 0; i < list.length; i++) {
+        const v = list[i];
+        if (!v || !Number.isFinite(v.x) || !Number.isFinite(v.y)) continue;
+        const hitR = (Number(v.r) > 0 ? Number(v.r) : 32) + 20;
+        const fall = v.fallProgress ?? 0;
+        if (phase === "active" && fall >= 1) continue;
+        const erupting = phase === "active" && fall > 0;
+        const ellipse = v.groundEllipse;
+        const rx = ellipse ? ellipse[0] : hitR, ry = ellipse ? ellipse[1] : hitR;
+        const gScale = 96 / sprites.R;
+        sink.sprite(null, v.x, v.y, 0, erupting ? sprites.groundActive : sprites.ground,
+          { dx: -rx * gScale, dy: -ry * gScale, dw: rx * 2 * gScale, dh: ry * 2 * gScale },
+          { pass: sink.Pass.warning, kind: "port-vortex-ground", alpha });
+        if (erupting && sprites.column) {
+          const visualR = hitR * 1.2;
+          const surge = Math.min(1, fall / 0.36);
+          const burst = 1 - Math.pow(1 - surge, 3);
+          const retreat = fall > 0.83 ? 1 - (fall - 0.83) / 0.17 * 0.20 : 1;
+          const columnW = visualR * (2.05 + burst * 0.55);
+          const columnH = Math.max(350, visualR * 5.7) * (0.12 + 0.88 * burst) * retreat;
+          sink.sprite(null, v.x, v.y, 0, sprites.column,
+            { dx: -columnW / 2, dy: -columnH, dw: columnW, dh: columnH },
+            { pass: sink.Pass.warning, billboard: true, kind: "port-vortex-column", alpha: 1 });
+          if (burst > 0.1 && sprites.spray) {
+            const spray = Math.min(1, (fall - 0.05) / 0.45);
+            const sprayW = columnW * 0.90;
+            const sprayH = columnH * (0.78 + 0.12 * Math.sin((Number(elapsed) || 0) * 12 + i));
+            const offX = Math.sin(i * 2.4 + fall * 5) * 16 * spray;
+            sink.sprite(null, v.x, v.y, 0, sprites.spray,
+              { dx: -sprayW / 2 + offX, dy: -sprayH - burst * 62, dw: sprayW, dh: sprayH },
+              { pass: sink.Pass.warning, billboard: true, kind: "port-vortex-column", alpha: 1 });
+          }
+        }
+        if (phase === "telegraph" && sprites.telegraph) {
+          const tScale = sprites.tHalf / sprites.tR;
+          sink.sprite(null, v.x, v.y, 0, sprites.telegraph,
+            { dx: -hitR * tScale, dy: -hitR * tScale, dw: hitR * 2 * tScale, dh: hitR * 2 * tScale },
+            { pass: sink.Pass.warning, kind: "port-vortex-telegraph", alpha: pulse });
+        }
+        drew++;
+      }
+      bossHazardPass = drew > 0 ? "IMAGE" : "IMAGE_NOT_DRAWN";
+      return true;
+    }
+
+    if (kind === "tide" && phase === "telegraph" && Array.isArray(h.presentationLateral)) {
+      const art = bossHazardArt("tide");
+      if (!art?.image?.naturalWidth) return false;
+      const alpha = bossPhaseAlpha(h, elapsed, motion);
+      const rail = getPortTideRailSprite();
+      const bank = getTideBank(art.image);
+      if (!bank) return false;
+      beforePublish?.();
+      const a = Number.isFinite(h.angle) ? h.angle : 0;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const progress = Number.isFinite(h.progress) ? h.progress : -280;
+      const safe = Number.isFinite(h.safeOffset) ? h.safeOffset : 0;
+      const half = (h.safeWidth > 0 ? h.safeWidth : 130) / 2;
+      const safeLeft = safe - half, safeRight = safe + half;
+      const lateral = h.presentationLateral;
+      const strips = [
+        [lateral[0], Math.min(lateral[1], safeLeft)],
+        [Math.max(lateral[0], safeRight), lateral[1]]
+      ];
+      if (alpha > 0.01) {
+        for (const [lo, hi] of strips) {
+          if (!(hi > lo)) continue;
+          const isRight = lo >= safeRight;
+          const midY = (lo + hi) * 0.5, spanH = hi - lo;
+          const wx = h.x + cos * progress - sin * midY;
+          const wy = h.y + sin * progress + cos * midY;
+          sink.sprite(null, wx, wy, 0, bank,
+            { dx: -60, dy: -spanH / 2, dw: 120, dh: spanH },
+            { pass: sink.Pass.warning, kind: "port-tide-warn", angle: a, scaleY: isRight ? -1 : 1, alpha });
+        }
+      }
+      if (rail) {
+        for (const ry of [safeLeft, safeRight]) {
+          const wx = h.x - sin * ry, wy = h.y + cos * ry;
+          sink.sprite(null, wx, wy, 0, rail,
+            { dx: -312, dy: -32, dw: 624, dh: 64 },
+            { pass: sink.Pass.warning, kind: "port-tide-rail", angle: a, alpha: pulse });
+        }
+      }
+      bossHazardPass = "IMAGE";
+      return true;
+    }
+    return false;
+  }
+
   function paintPortHazardSafety(c, h, fan) {
     if (h.phase === "recovery") return;
     c.save();
@@ -8462,6 +8775,7 @@ window.RENDERER = (() => {
     drawNightTownRushWarning,
     drawNightTownLeapImpact,
     drawPortBossTelegraphOverlay,
+    publishPortBossHazard,
     drawPortTsunamiCrest,
     bossHazardPass: () => bossHazardPass,
     drawPortBossHazard,

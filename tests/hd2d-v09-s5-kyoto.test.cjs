@@ -15,6 +15,29 @@ test('V0.9 S5-S8 late-stage adapters enable hyakki-kyoto (snow in V0.10 S6, ferr
   assert.equal(adapters['hyakki-kyoto'].storageKey,'yokai-hd2d-v09-hyakki-kyoto-v1');
 });
 
+test('M6-NIGHT-DEVICE P1: hyakki-kyoto exact perf=1 combo keeps adapter key; wrong port/LAN/duplicate/extra params rejected',async()=>{
+  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const perf={hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&perf=1',pathname:'/'};
+  assert.equal(gate.hd2dLabVersion(perf),'v09');
+  assert.equal(gate.hd2dLateStage(perf).stage,'hyakki-kyoto');
+  assert.equal(shouldUseHD2D(perf,gate),true);
+  assert.equal(gate.sessionKey(perf),'yokai-hd2d-v09-hyakki-kyoto-v1');
+  assert.notEqual(gate.sessionKey(perf),gate.OFFICIAL_KEY);
+  assert.notEqual(gate.sessionKey(perf),gate.DEV_KEY);
+  const negatives=[
+    {hostname:'127.0.0.1',port:'8862',search:'?dev=1&hd2d=v09&perf=1',pathname:'/'},
+    {hostname:'192.168.50.107',port:'8861',search:'?dev=1&hd2d=v09&perf=1',pathname:'/'},
+    {hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&perf=0',pathname:'/'},
+    {hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&perf=1&perf=1',pathname:'/'},
+    {hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&perf=1&x=1',pathname:'/'},
+    {hostname:'127.0.0.1',port:'8861',search:'?dev=1&dev=1&hd2d=v09&perf=1',pathname:'/'},
+  ];
+  for(const loc of negatives){
+    assert.equal(gate.hd2dLabVersion(loc),null,JSON.stringify(loc));
+    assert.equal(gate.hd2dLateStage(loc),null,JSON.stringify(loc));
+  }
+});
+
 test('V0.9 hyakki-kyoto gate is exact loopback DEV on 8861 and never public or S1/S2 batch',async()=>{
   const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
   const nodes=[{id:'hyakki-kyoto',type:'stage'},{id:'snow-temple',type:'stage'},{id:'night-town',type:'stage'}];

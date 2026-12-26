@@ -1,6 +1,6 @@
 import { visualRandom } from './random.mjs';
-import { cameraFrame, makePresentation, Pass, K, brokenPillarRevision, pillarGlowSample, cropIceTrailTile, bossRasterCrop, Visual, visualMask, visualConfiguration, groundingShadow, Candidate, candidateMask, depthProfile, sakuraOptions, sakuraSignPixels } from './contract.mjs';
-import { createWorld } from './world.mjs?v=20261213-r3-sharp';
+import { cameraFrame, makePresentation, Pass, K, brokenPillarRevision, pillarGlowSample, cropIceTrailTile, bossRasterCrop, Visual, visualMask, visualConfiguration, groundingShadow, Candidate, candidateMask, depthProfile, sakuraOptions, SakuraDefaults, sakuraSignPixels, STAGE_RENDER_PROFILES, stageRenderProfile } from './contract.mjs';
+import { createWorld } from './world.mjs?v=20261225-v2-bg';
 import { mountV06Export } from './v06-export.mjs';
 import { createReefLoader } from './reef-loading.mjs';
 
@@ -15,6 +15,13 @@ export function mountHD2D() {
   const yomiReview=window.DEV_MODE?.hd2dLabVersion?.(location)==='v12';
   const bambooReview=window.DEV_MODE?.hd2dLabVersion?.(location)==='s4ab'||window.DEV_MODE?.hd2dLabVersion?.(location)==='s4br';
   const bambooBrEntry=window.DEV_MODE?.hd2dLabVersion?.(location)==='s4br';
+  const lanDev=window.DEV_MODE?.isHd2dLanDev?.(location)===true;
+  const bambooPerfParams=bambooBrEntry ? new URLSearchParams(location.search) : null;
+  const bambooSubAllowed=bambooPerfParams?.size===3 && bambooPerfParams.get('perf')==='1' &&
+    window.DEV_MODE?.isBambooLanHd?.(location)===true;
+  // Only the loopback 8860 DEV s4br entry loads the DEV scene-br player art;
+  // formal and LAN acceptance entries use the shared formal player images.
+  const bambooDevBr=bambooBrEntry&&window.DEV_MODE?.isBambooLanHd?.(location)!==true;
   // R2+ DEV GPU opt-in (v09-v12 lab entries only, never public/default):
   // bounded retention of dynamic textures/sheets + blade prewarm gate.
   // Enabled by the panel checkbox or a #gpuOpt=1 URL hash. (A search param
@@ -23,8 +30,20 @@ export function mountHD2D() {
   const gpuOptReview=kyotoReview||snowReview||ferryReview||yomiReview;
   const gpuOptParam=gpuOptReview&&new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('gpuOpt')==='1';
   const publicMode=window.DEV_MODE?.isPublicHD2D?.(location)===true;
-  let portLab=portReview;
-  const supportedStage=stage=>bambooReview?stage==='bamboo-maze':yomiReview?stage==='yomi':ferryReview?stage==='spirit-ferry':snowReview?stage==='snow-temple':kyotoReview?stage==='hyakki-kyoto':sakuraReview?stage==='sakura-pass':portReview?stage==='rain-port':stage==='night-town'||(publicMode&&stage==='rain-port');
+  // S4 formal HD-2D promotion point (R1): public bamboo-maze stays Canvas
+  // until DEV_MODE.isBambooFormalHD flips (real iPad acceptance). The 8857
+  // LAN acceptance entry resolves as bambooBrEntry and shares this path
+  // with formal assets (bambooSharpPlayer stays 8860 DEV-only).
+  const bambooFormal=window.DEV_MODE?.isBambooFormalHD?.(location)===true;
+  // Shared lossless HD-2D pipeline across all stages (orderPasses,
+  // makeFrameLookup, strip geometry, sun depth batching, offscreen solid layer
+  // skip, C2 lossless). A tab-local override restores legacy submissions on
+  // reload without altering the save or URL.
+  let layered=true;
+  try {if(sessionStorage.getItem('yokai.s4.renderer')==='reference')layered=false;}
+  catch { /* keep default layered pipeline when storage is unavailable */ }
+  let portLab=portReview, sakuraWorld=sakuraReview, activeStage=null;
+  const supportedStage=stage=>lanDev?Object.hasOwn(STAGE_RENDER_PROFILES,stage):bambooReview?stage==='bamboo-maze':yomiReview?stage==='yomi':ferryReview?stage==='spirit-ferry':snowReview?stage==='snow-temple':kyotoReview?stage==='hyakki-kyoto':sakuraReview?stage==='sakura-pass':portReview?stage==='rain-port':stage==='night-town'||(publicMode&&stage==='rain-port');
   const ui=document.querySelector('#game'), ctx=RENDERER.getCtx();
   if(!ui||!ctx)return;
   if(ctx.getContextAttributes?.().alpha===false)
@@ -35,7 +54,7 @@ export function mountHD2D() {
   ui.before(canvas);ui.classList.add('hd2d-ui');
   const panel=document.createElement('details');panel.id='hd2d-panel';
   panel.innerHTML='<summary>畫面模式</summary><div class="options">'+
-    '<label>渲染 <select id="hd2d-mode"><option value="three">水墨 HD-2D（'+(portReview?'雨港 B4 DEV':sakuraReview?'妖櫻山道 DEV':kyotoReview?'百鬼京都 DEV':snowReview?'雪燈山寺 DEV':ferryReview?'幽世渡口 DEV':yomiReview?'黃泉境 DEV':bambooReview?'竹影迷宮 DEV':'第一、二關')+'）</option><option value="canvas">Canvas 2D</option></select></label>'+
+    '<label>渲染 <select id="hd2d-mode"><option value="three">水墨 HD-2D（'+(lanDev?'全關卡 DEV':portReview?'雨港 B4 DEV':sakuraReview?'妖櫻山道 DEV':kyotoReview?'百鬼京都 DEV':snowReview?'雪燈山寺 DEV':ferryReview?'幽世渡口 DEV':yomiReview?'黃泉境 DEV':bambooReview?'竹影迷宮 DEV':'第一、二關')+'）</option><option value="canvas">Canvas 2D</option></select></label>'+
     (sakuraReview?'<label><input id="hd2d-sakura-light" type="checkbox"> 光影・月影燈籠</label>'+
       '<label><input id="hd2d-sakura-mist" type="checkbox"> 墨霧・妖櫻薄霧</label>'+
       '<label><input id="hd2d-sakura-motion" type="checkbox" checked> 櫻樹／花瓣動態</label>'+
@@ -48,15 +67,15 @@ export function mountHD2D() {
     (bambooReview?'<label>S4 竹影 <select id="hd2d-bamboo-mode"><option value="ab">A AB 原版</option><option value="br">BR 接地宅地</option><option value="brc">BR＋C 林帶景深</option><option value="full">全開 BR＋C＋D</option></select></label>'+
       '<label><input id="hd2d-bamboo-light" type="checkbox"> D 光影提亮</label>'+
       '<label><input id="hd2d-bamboo-depth" type="checkbox"> C/D 景深淡青</label>':'')+
-    ((portReview||publicMode)?'<label>比較場景 <select id="hd2d-port-scene" disabled><option value="live">自然試玩</option><option value="still">定格・當前地點</option><option value="gems">定格・512 靈玉</option><option value="barrier">定格・512 靈玉＋Lv5 靈陣</option><option value="telegraph">港王・三術預警＋靈陣</option><option value="active">港王・三術命中＋靈陣</option></select></label>':'')+
-    ((portReview||publicMode)?'<label>濕地材質 <select id="hd2d-port-wet"><option value="off">B0 原始</option><option value="on" selected>B1 濕地反光</option></select></label>':'')+
-    ((portReview||publicMode)?'<label>雨夜光影 <select id="hd2d-port-night"><option value="off">B2.6R2 光影</option><option value="on" selected>B3 局部光影</option></select></label>':'')+
-    ((portReview||publicMode)?'<label>雨霧與遠景 <select id="hd2d-port-mist"><option value="off">B3 原畫面</option><option value="on" selected>B4 海霧・遠景層次</option></select></label>':'')+
-    ((portReview||publicMode)?'<label>水域深度 <select id="hd2d-port-water"><option value="off">B1 原始水域</option><option value="on">B2R1 水域・碼頭</option></select></label>':'')+
-    ((portReview||publicMode)?'<label><input id="hd2d-port-shore-sound" type="checkbox" checked> 拍岸浪聲</label>':'')+
-    ((portReview||publicMode)?'<label>礁岩變體 <select id="hd2d-port-reefs"><option value="original">A 原礁岩</option><option value="seams" disabled>B 新礁岩・遮接縫</option><option value="mixed" disabled>C 高低混合礁岩</option><option value="trial" disabled>新礁岩・原分布（舊版）</option></select></label><label>載入三張礁岩 WebP <input id="hd2d-port-reef-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-reef-status">尚未載入</small>':'')+
-    ((portReview||publicMode)?'<label>建築透視 <select id="hd2d-port-houses"><option value="original">五棟正式定稿</option><option value="trial" disabled>手動候選比較</option></select></label><label>載入兩棟或五棟候選圖 <input id="hd2d-port-house-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-house-status">使用 Canvas 共用正式圖</small>':'')+
-    ((portReview||publicMode)?'<label>建築融合 <select id="hd2d-port-house-finish"><option value="off">A 原畫</option><option value="on" selected>B HD-2D 墨光・接地</option></select></label>':'')+
+    ((portReview||publicMode||lanDev)?'<label>比較場景 <select id="hd2d-port-scene" disabled><option value="live">自然試玩</option><option value="still">定格・當前地點</option><option value="gems">定格・512 靈玉</option><option value="barrier">定格・512 靈玉＋Lv5 靈陣</option><option value="telegraph">港王・三術預警＋靈陣</option><option value="active">港王・三術命中＋靈陣</option></select></label>':'')+
+    ((portReview||publicMode||lanDev)?'<label>濕地材質 <select id="hd2d-port-wet"><option value="off">B0 原始</option><option value="on" selected>B1 濕地反光</option></select></label>':'')+
+    ((portReview||publicMode||lanDev)?'<label>雨夜光影 <select id="hd2d-port-night"><option value="off">B2.6R2 光影</option><option value="on" selected>B3 局部光影</option></select></label>':'')+
+    ((portReview||publicMode||lanDev)?'<label>雨霧與遠景 <select id="hd2d-port-mist"><option value="off">B3 原畫面</option><option value="on" selected>B4 海霧・遠景層次</option></select></label>':'')+
+    ((portReview||publicMode||lanDev)?'<label>水域深度 <select id="hd2d-port-water"><option value="off">B1 原始水域</option><option value="on">B2R1 水域・碼頭</option></select></label>':'')+
+    ((portReview||publicMode||lanDev)?'<label><input id="hd2d-port-shore-sound" type="checkbox" checked> 拍岸浪聲</label>':'')+
+    ((portReview||publicMode||lanDev)?'<label>礁岩變體 <select id="hd2d-port-reefs"><option value="original">A 原礁岩</option><option value="seams" disabled>B 新礁岩・遮接縫</option><option value="mixed" disabled>C 高低混合礁岩</option><option value="trial" disabled>新礁岩・原分布（舊版）</option></select></label><label>載入三張礁岩 WebP <input id="hd2d-port-reef-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-reef-status">尚未載入</small>':'')+
+    ((portReview||publicMode||lanDev)?'<label>建築透視 <select id="hd2d-port-houses"><option value="original">五棟正式定稿</option><option value="trial" disabled>手動候選比較</option></select></label><label>載入兩棟或五棟候選圖 <input id="hd2d-port-house-files" type="file" accept=".webp" multiple></label><small id="hd2d-port-house-status">使用 Canvas 共用正式圖</small>':'')+
+    ((portReview||publicMode||lanDev)?'<label>建築融合 <select id="hd2d-port-house-finish"><option value="off">A 原畫</option><option value="on" selected>B HD-2D 墨光・接地</option></select></label>':'')+
     '<button type="button">匯出效能 JSON</button><p id="hd2d-status" aria-live="off"></p></div>';
   // The renderer uses these controls as internal configuration even in public
   // play. Keep them detached on student routes; only explicit DEV labs mount
@@ -64,7 +83,7 @@ export function mountHD2D() {
   // J1 hardening: mount only for an exact HD-2D lab version — never for
   // public/utm/mobile/pause routes, and never merely because publicMode is
   // false (e.g. an explicit Canvas route must not resurrect the panel).
-  const showPanel=portReview||sakuraReview||kyotoReview||snowReview||ferryReview||yomiReview||bambooReview||window.DEV_MODE?.hd2dLabVersion?.(location)==='v06';
+  const showPanel=portReview||sakuraReview||kyotoReview||snowReview||ferryReview||yomiReview||bambooReview||lanDev||window.DEV_MODE?.hd2dLabVersion?.(location)==='v06';
   if(showPanel)document.body.append(panel);
   const v06ExportAllowed=()=>window.DEV_MODE?.isV06LanExport?.(location)===true;
   const v06Record=v06ExportAllowed()?mountV06Export(document,v06ExportAllowed,quantile,deviceTextureReport):null;
@@ -335,7 +354,13 @@ export function mountHD2D() {
   function create() {
     if (world) return;
     worldCanvas.addEventListener('webglcontextlost',lost);
-    try {world=createWorld(worldCanvas,{portReview:portLab,sakuraReview,bambooSharpPlayer:bambooBrEntry,gpuOpt:gpuOptEnabled(),playerHalfRes:playerHalfResDesired,msaa:msaaOverride,mistMode});world.profile(profiling||deviceTextureEnabled);}
+    try {world=createWorld(worldCanvas,{layered,portReview:portLab,sakuraReview:sakuraWorld,bambooSharpPlayer:bambooDevBr,
+      // M6-S4-SCENERY-PANEL-DELIVERY: precise scenery-isolation DEV gate —
+      // only the 8857 s4br LAN acceptance entry (isBambooLanHd) with perf=1.
+      // s4ab, formal and other DEV lanes are refused here; the world adds the
+      // MSAA-off half, and the panel button adds the dynamic stage check.
+      sceneryIsoDev:bambooBrEntry&&window.DEV_MODE?.isBambooLanHd?.(location)===true&&new URLSearchParams(location.search).get('perf')==='1',
+      gpuOpt:gpuOptEnabled(),playerHalfRes:playerHalfResDesired,msaa:msaaOverride,mistMode});world.profile(profiling||deviceTextureEnabled);}
     catch (error) {
       worldCanvas.removeEventListener('webglcontextlost',lost);
       preloadState='error';mode.value='canvas';fallback(error.message);
@@ -387,6 +412,7 @@ export function mountHD2D() {
   }
   function lost(event) {
     event.preventDefault();
+    world?.stopCriticalPath('context-lost');
     losses++;
     mode.value='canvas';
     fallback('WebGL context lost');
@@ -515,7 +541,7 @@ export function mountHD2D() {
     iceTrailCrop(x,y,w,h,runs,k) {
       return touchDevice ? cropIceTrailTile(x,y,w,h,runs,k) : undefined;
     },
-    paint(name,pass,owner,x,z,depth,rect,draw,phase=null,cacheKey=null,contentRevision=null,rasterPlan=null) {
+    paint(name,pass,owner,x,z,depth,rect,draw,phase=null,cacheKey=null,contentRevision=null,rasterPlan=null,attrTag=null) {
       const [left,top,w,h]=rect;
       if (![x,z,left,top,w,h].every(Number.isFinite) || w<=0 || h<=0 || w>1500 || h>1500 || rasterIndex>=128) {
         if(!unsupported) rasterLimitHit={name,limit:rasterIndex>=128?"count":"bounds",w,h,count:rasterIndex};
@@ -523,12 +549,13 @@ export function mountHD2D() {
         return;
       }
       const viewW = window.VIEWPORT?.bounds?.()?.width || 0;
-      const sharpSign = (sakuraReview && name==='sakura-sign') || (bambooBrEntry && name==='bamboo-sign');
+      const sharpSign = ((sakuraReview || lanDev) && name==='sakura-sign') || ((bambooBrEntry || lanDev) && name==='bamboo-sign');
        const sharp = sharpSign && !rasterPlan ? sakuraSignPixels(w, h, ui.width, viewW) : null;
       // S4 actor fallback rasters previously used 0.55x/0.9x then were enlarged.
        // Bound the improvement so the shared 1.8M-pixel safety budget is unchanged.
-       const actorScale = bambooBrEntry && name==='player-detail' ? 1.25
-         : bambooBrEntry && name==='boss' ? .85 : null;
+       const bambooActor = bambooBrEntry || (lanDev && activeStage==='bamboo-maze');
+       const actorScale = bambooActor && name==='player-detail' ? 1.25
+         : bambooActor && name==='boss' ? .85 : null;
        const scale = sharp ? sharp.scale : actorScale ?? (w*h>200000?.55:pass===Pass.actor?.9:.78);
       const pw=sharp?.pw??rasterPlan?.pw??Math.ceil(w*scale/16)*16, ph=sharp?.ph??rasterPlan?.ph??Math.ceil(h*scale/16)*16;
       if(sharp) sakuraSignRaster={pw,ph,scale:sharp.scale,x,z,filter:'LinearFilter',mipmaps:false,
@@ -590,8 +617,12 @@ export function mountHD2D() {
         if(rasterPlan)g.setTransform(rasterPlan.sx,0,0,rasterPlan.sy,rasterPlan.tx,rasterPlan.ty);
         else g.setTransform(pw/w,0,0,ph/h*(upright?K:1),-left*pw/w-x*pw/w,-top*ph/h-z*ph/h*(upright?K:1));
         g.save();
-        try {draw(g);}
-        finally {g.restore();}
+        try {
+          if (currentIsoCase==='bamboosub' && (name==='bambooCut'||name==='bambooShoots') &&
+              owner && contentRevision!==null && !cacheKey && !rasterPlan && pass===Pass.warning)
+            world.paintBambooSheet(g,draw,owner,sheet.revision+1,name);
+          else draw(g);
+        } finally {g.restore();}
         rasterBytes+=pw*ph*4;
         if(profiling){
           const kind=(name==='skill-art'||name==='spider_silk')&&phase?name+'/'+phase:name;
@@ -602,6 +633,12 @@ export function mountHD2D() {
         sheet.fontRevision=fontRevision;
         sheet.contentRevision=contentRevision;
         sheet.left=left;sheet.top=top;sheet.w=w;sheet.h=h;
+        // M6-CROSS-STAGE-ROOT-CAUSE-HIGH: register the ACTUAL canvas identity
+        // with the game's per-tile tag so world.mjs attributes the real
+        // uploaded bytes at the existing upload point (port-hazard, DEV
+        // opt-in). Instance-scoped: no world (Canvas fallback) → no-op.
+        if (name==='port-hazard' && attrTag && contentRevision!==null)
+          world?.registerHazardTag?.(sheet.canvas, { tag: attrTag, sheetRevision: sheet.revision });
       }
       sheet.pauseEpoch=pauseRasterKey===null?-1:pauseEpoch;
       sheet.pauseOwner=pauseRasterKey===null?null:owner;
@@ -639,11 +676,12 @@ export function mountHD2D() {
     };
   }
   function summary(raw=false) {
-    return {revision:portLab?'v07-b4-device-r1':sakuraReview?'v08-b3r2':kyotoReview?'v09-s5-kyoto':snowReview?'v10-s6-snow':ferryReview?'v11-s7-ferry':yomiReview?'v12-s8-yomi':bambooBrEntry?'s4br-bamboo':bambooReview?'s4ab-bamboo':'v06-b',backend,phase,requested:mode.value,visualStyle:style.value,visualMask:effects,candidateMask:candidate,spaceMask:0,depthProfile:sakuraReview?currentSakura().dof?'c-lite':'off':depth,preloadState,losses,releases,worldFrames,canvasFrames,
+    return {revision:lanDev?'hd2d-lan-dev':portLab?'v07-b4-device-r1':sakuraReview?'v08-b3r2':kyotoReview?'v09-s5-kyoto':snowReview?'v10-s6-snow':ferryReview?'v11-s7-ferry':yomiReview?'v12-s8-yomi':bambooBrEntry?'s4br-bamboo':bambooReview?'s4ab-bamboo':'v06-b',backend,phase,requested:mode.value,visualStyle:style.value,visualMask:effects,candidateMask:candidate,spaceMask:0,depthProfile:sakuraReview?currentSakura().dof?'c-lite':'off':depth,preloadState,losses,releases,worldFrames,canvasFrames,
       css:[innerWidth,innerHeight],backing:[ui.width,ui.height],dpr:devicePixelRatio,userAgent:navigator.userAgent,
       worldBacking:[worldCanvas.width,worldCanvas.height],
       frameTime:quantile(rows.map(row=>row.dt)),lastCounters,frameReason,rasterLimitHit,fallbacks:{...fallbacks},
       marks:[...marks],longFrames:[...longFrames],gpu:world?.diagnostics(),textureClasses:world?.textureClassBytes?.(),retired,
+      hazardAttribution: world?.hazardAttributionTelemetry?.() ?? null,
       ...(sakuraReview&&{sakura:currentSakura(),...(sakuraSignRaster&&{sakuraSignRaster})}),
       ...(gpuOptReview&&{gpuOpt:gpuOptEnabled()}),
       ...(kyotoReview&&{kyotoCandidate:kyotoCandidateInput?.value==='on'?'r2-on':'off'}),
@@ -661,8 +699,16 @@ export function mountHD2D() {
     if (!document.hidden && previous && now>previous) {
       rows.push({now,wallAt:performance.now(),dt:now-previous,updateMs,publishMs:lastCounters?.publishMs,prepareMs:lastCounters?.prepareMs,
         reason:frameReason,submitMs:lastCounters?.submitMs,uploadBytes:lastCounters?.uploadBytes,
-        calls:lastCounters?.calls,batches:lastCounters?.batches,bufferBytes:lastCounters?.bufferBytes,
+        calls:lastCounters?.calls,batches:lastCounters?.batches,culledSolids:lastCounters?.culledSolids,bufferBytes:lastCounters?.bufferBytes,
+        c1aOn:lastCounters?.c1aOn===true,c1bOn:lastCounters?.c1bOn===true,c2On:lastCounters?.c2On===true,
+        v1MistOff:lastCounters?.v1MistOff===true,mistLayers:lastCounters?.mistLayers??null,
+        offscreenSolids:lastCounters?.offscreenSolids,offscreenBatchBreaks:lastCounters?.offscreenBatchBreaks,
+        shadowRefresh:lastCounters?.shadowRefresh===true,shadowWouldRefresh:lastCounters?.shadowWouldRefresh===true,
+        shadowKey:lastCounters?.shadowKey??null,shadowKeyOrder:lastCounters?.shadowKeyOrder??null,
+        shadowTile:lastCounters?.shadowTile??null,textureBudget:lastCounters?.textureBudget??null,
+        glAttrs:lastCounters?.glAttrs??null,
         ...((lastCounters?.renderCase || lastCounters?.isoCase) && {renderCase:lastCounters.renderCase,isoCase:lastCounters.isoCase,spriteOpt:lastCounters.spriteOpt??null,instances:lastCounters.instances,
+          ...(lastCounters.bambooSub && {bambooSub:lastCounters.bambooSub}),
           spriteCoverage:lastCounters.spriteCoverage,mistLayers:lastCounters.mistLayers,mistMode:lastCounters.mistMode,
           shadowRefresh:lastCounters.shadowRefresh,shadowWouldRefresh:lastCounters.shadowWouldRefresh,
           spritesDrawn:lastCounters.spritesDrawn,sortSkipped:lastCounters.sortSkipped,
@@ -755,7 +801,7 @@ export function mountHD2D() {
     const link=document.createElement('a');link.href=href;link.download=portLab?'yokai-hd2d-v07-b4-device-r1.json':sakuraReview?'yokai-hd2d-v08-b3r2.json':kyotoReview?'yokai-hd2d-v09-s5-kyoto.json':snowReview?'yokai-hd2d-v10-s6-snow.json':ferryReview?'yokai-hd2d-v11-s7-ferry.json':yomiReview?'yokai-hd2d-v12-s8-yomi.json':bambooBrEntry?'yokai-hd2d-s4br-bamboo.json':bambooReview?'yokai-hd2d-s4ab-bamboo.json':'yokai-hd2d-v06.json';link.click();
     setTimeout(()=>URL.revokeObjectURL(href),1000);
   };
-  document.addEventListener('visibilitychange',()=>{previous=0;marks.push({type:'visibility',hidden:document.hidden,at:performance.now()});});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)world?.stopCriticalPath('hidden');previous=0;marks.push({type:'visibility',hidden:document.hidden,at:performance.now()});});
   addEventListener('pagehide',()=>{
     clearTimeout(releaseTimeout);observer?.disconnect();resourceObserver?.disconnect();release();alphaWorker?.terminate();alphaWorker=null;
     for (const entry of alphaPending.values()) clearTimeout(entry.timer);
@@ -769,6 +815,42 @@ export function mountHD2D() {
       if (ms && (window.PORT_PERF?.config?.renderCase || window.PORT_PERF?.config?.isoCase)) world?.resetGpuTiming();
     },
     setPlayerTextureScale(half){playerHalfResDesired=half===true;world?.setPlayerHalfRes?.(playerHalfResDesired);},
+    // M6-S4-SCENERY-PROOF-GATE: DEV diagnostic — per-kind solid composition.
+    solidComposition(){ return world?.solidComposition?.() ?? null; },
+    // M6-S4-SCENERY-PROOF: DEV-only scenery isolation toggle (default off).
+    setSceneryIso(iso){ world?.setSceneryIso?.(iso); },
+    sceneryIsoEvidence(){ return world?.sceneryIsoEvidence?.() ?? null; },
+    setC1aSkip(on){ return world?.setC1aSkip?.(on) ?? { ok:false, reason:'no-world', on:false }; },
+    c1aEvidence(){ return world?.c1aEvidence?.() ?? null; },
+    oracleC1a(){ return world?.oracleC1a?.() ?? { ok:false, reason:'no-world' }; },
+    c2Proof(){ return world?.c2Proof?.() ?? { ok:false, reason:'no-world' }; },
+    setC2Haze(on){ return world?.setC2Haze?.(on) ?? { ok:false, reason:'no-world', on:false }; },
+    c2HazeEvidence(){ return world?.c2HazeEvidence?.() ?? null; },
+    oracleC2Haze(){ return world?.oracleC2Haze?.() ?? { ok:false, reason:'no-world' }; },
+    setC2Protect(on){ return world?.setC2Protect?.(on) ?? { ok:false, reason:'no-world', on:false }; },
+    c2ProtectEvidence(){ return world?.c2ProtectEvidence?.() ?? null; },
+    oracleC2Protect(){ return world?.oracleC2Protect?.() ?? { ok:false, reason:'no-world' }; },
+    setC2Front(on){ return world?.setC2Front?.(on) ?? { ok:false, reason:'no-world', on:false }; },
+    c2FrontEvidence(){ return world?.c2FrontEvidence?.() ?? null; },
+    oracleC2Front(){ return world?.oracleC2Front?.() ?? { ok:false, reason:'no-world' }; },
+    setC2Combo(on){ return world?.setC2Combo?.(on) ?? { ok:false, reason:'no-world', on:false }; },
+    c2ComboEvidence(){ return world?.c2ComboEvidence?.() ?? null; },
+    oracleC2Combo(){ return world?.oracleC2Combo?.() ?? { ok:false, reason:'no-world' }; },
+    setC1bSkip(on){ return world?.setC1bSkip?.(on) ?? { ok:false, reason:'no-world', on:false }; },
+    c1bEvidence(){ return world?.c1bEvidence?.() ?? null; },
+    oracleC1b(){ return world?.oracleC1b?.() ?? { ok:false, reason:'no-world' }; },
+    startCriticalPath(at){
+      const cfg=window.PORT_PERF?.config;
+      if(!bambooSubAllowed || document.hidden || backend!=='HD-2D' || phase!=='play' ||
+          cfg?.stressLoad!=='overrun' || cfg.skillSet!=='preset' || cfg.renderCase || cfg.isoCase ||
+          cfg.detail || cfg.resolution!==1 || lastCounters?.glAttrs?.samples!==0 ||
+          lastCounters.mistLayers!==0 || lastCounters.v1MistOff!==true) return null;
+      return world?.startCriticalPath(at) ?? null;
+    },
+    stopCriticalPath(reason){ world?.stopCriticalPath(reason); },
+    setV1MistOff(on){ return world?.setV1MistOff?.(on) ?? { ok:false, reason:'no-world', off:false }; },
+    v1MistEvidence(){ return world?.v1MistEvidence?.() ?? null; },
+    oracleV1Mist(){ return world?.oracleV1Mist?.() ?? { ok:false, reason:'no-world' }; },
     getMistMode(){return mistControlAllowed ? mistMode : null;},
     setMistMode(mode){
       if (!mistControlAllowed || !['procedural','texture'].includes(mode)) return false;
@@ -851,19 +933,39 @@ export function mountHD2D() {
       showReefNotice(false);
       setPhase(nextPhase);frameReason=nextPhase;previousPauseKey=null;fallback();lastCounters=null;
       if(nextPhase==='menu'||nextPhase==='overworld'){
-        release();retiredDeviceTextures=null;
+        release();retiredDeviceTextures=null;activeStage=null;sakuraSignRaster=null;
       }
       record(0);
     },
     draw(stage,k,cam,shake,view,state,collect,drawCanvas) {
       const started=performance.now();
       if(profiling)rasterKinds={};
-      const sakura=sakuraReview?currentSakura():null;
-      const nextPort=portReview||(publicMode&&stage==='rain-port');
-      if(nextPort!==portLab){
-        stopShoreSound();release();retiredDeviceTextures=null;portLab=nextPort;
-        effects=portLab?0:Visual.approved;candidate=portLab?0:Candidate.all;
-        depth=sakura?sakura.dof?'c-lite':'off':portLab?'off':'c-lite';fog.value=portLab?'off':'light';
+      const stageProfile=stageRenderProfile(stage);
+      const sakura=sakuraReview?currentSakura():(lanDev&&stage==='sakura-pass'?SakuraDefaults:null);
+      if(lanDev){
+        if(stage!==activeStage){
+          if(activeStage!==null){
+            stopShoreSound();release();retiredDeviceTextures=null;
+            previousPauseKey=null;sakuraSignRaster=null;clearRows();
+          }
+          activeStage=stage;
+          portLab=stageProfile.portLab;
+          sakuraWorld=stageProfile.sakuraAir;
+          effects=stageProfile.effects;
+          candidate=stageProfile.candidate;
+          depth=stageProfile.depth;
+          fog.value=stageProfile.fog;
+        }
+      }else{
+        const nextPort=portReview||(publicMode&&stage==='rain-port');
+        if(nextPort!==portLab){
+          stopShoreSound();release();retiredDeviceTextures=null;portLab=nextPort;
+          const p=stageRenderProfile(portLab?'rain-port':stage);
+          effects=p.effects;candidate=p.candidate;
+          depth=sakura?sakura.dof?'c-lite':'off':p.depth;fog.value=p.fog;
+        }
+        activeStage=stage;
+        if(bambooFormal&&stage==='bamboo-maze'&&depth!=='bamboo-lite')depth='bamboo-lite';
       }
       const showReefs=portLab&&stage==='rain-port'&&mode.value==='three';
       if(showReefs){loadApprovedPort();reefs.tick();}
@@ -890,6 +992,7 @@ export function mountHD2D() {
             const meta={stage,camera,...(portLab&&{portWet:portWet.value==='on',portWater:portWater.value==='on',portNight:sink.portNight,
               portMist:portMist.value==='on',portMistMotion:RENDERER.allowsMotion()}),...(sakura&&{sakura}),fog:fogs[fog.value],visualMask:effects,candidateMask:candidate,spaceMask:0,
               depthProfile:sakura?sakura.dof?'c-lite':'off':depth,visualStyle:sakura&&sakura.light?'sakura':effects&Visual.lantern?'ink':'original'};
+            if(lanDev)meta.visualStyle=stageProfile.visualStyle;
             if(kyotoReview)meta.visualStyle=kyotoCandidateInput?.value==='on'?'kyoto-r2':'kyoto';
             if(snowReview)meta.visualStyle='snow';
             if(snowReview&&snowCandidateInput?.value==='on')meta.visualStyle='snow-r2';
@@ -905,17 +1008,31 @@ export function mountHD2D() {
             if(yomiReview&&yomiCandidateInput?.value==='on'){meta.visualStyle='yomi-r2';meta.fog*=.65;}
             if(bambooReview)meta.visualStyle='bamboo';
             if(currentBambooLightOn())meta.visualStyle='bamboo-r2';
-            // M5-51: perf-panel isolation case (S1 overrun only, same gate
-            // as the M5-45 renderCase). Cheap local read; null in real play.
-            const isoCase=window.YOKAI_PERF?.restartOverrun && stage==='night-town'
-              ? (window.PORT_PERF?.config?.isoCase || null) : null;
+            if(bambooFormal&&stage==='bamboo-maze')meta.visualStyle='bamboo-r2';
+            // M5-51 isolation / M5-45 renderCase: night-town, or bamboo-maze
+            // on the strict isolated 8857 LAN acceptance entry only.
+            const perfStageAllowed=stage==='night-town'||(window.DEV_MODE?.isBambooLanHd?.(location)===true&&stage==='bamboo-maze');
+            // M6-AWAY-PERF-PREP B1: S2 same-run isolation arms reach the
+            // renderer only on the exact existing v06 LAN diagnostic entry
+            // (?v06Export=1&perf=1, 8857) with MSAA off, and only the two
+            // panel-owned cases. No restartOverrun is involved or required;
+            // every other route keeps isoCase null (formal path unchanged).
+            const portIsoAllowed=stage==='rain-port'&&window.DEV_MODE?.isV06LanExport?.(location)===true&&
+              new URLSearchParams(location.search).getAll('perf').length===1&&
+              new URLSearchParams(location.search).get('perf')==='1'&&
+              new URLSearchParams(location.search).get('msaa')!=='1';
+            let requestedIsoCase=window.PORT_PERF?.config?.isoCase||null;
+            if (requestedIsoCase==='bamboosub' && (stage!=='bamboo-maze' || !bambooSubAllowed)) requestedIsoCase=null;
+            const isoCase=(window.YOKAI_PERF?.restartOverrun && perfStageAllowed ? requestedIsoCase : null)||
+              (portIsoAllowed&&(requestedIsoCase==='raster'||requestedIsoCase==='portterrain')?requestedIsoCase:null);
             currentIsoCase=isoCase;
             publisher.begin(meta);
-            Object.assign(meta,collect(sink));
+            const bambooCollect=((bambooBrEntry && perfStageAllowed) || (lanDev && stage==='bamboo-maze')) && window.BAMBOO_ART?.collectHd;
+            Object.assign(meta,bambooCollect ? bambooCollect(collect,sink) : collect(sink));
             if (unsupported) throw new Error(unsupported);
             const presentation=publisher.finish();
             const publishMs=performance.now()-started;
-            const renderCase=window.YOKAI_PERF?.restartOverrun && stage==='night-town' ? window.PORT_PERF.config.renderCase : null;
+            const renderCase=window.YOKAI_PERF?.restartOverrun && perfStageAllowed ? window.PORT_PERF.config.renderCase : null;
             const scale=renderCase==='G' ? .75 : 1;
             lastCounters={...world.render(presentation,Math.round(ui.width*scale),Math.round(ui.height*scale),renderCase,isoCase),publishMs,rasterBytes,rasterIndex,tick:presentation.tick,
               rasterFrozen:isoCase==='raster',

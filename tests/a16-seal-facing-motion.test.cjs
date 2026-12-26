@@ -58,7 +58,7 @@ test("HD spatial passes dx unchanged with a single scaleX flip and keeps the sea
     assert.match(game, new RegExp(`\\{dx:${bv}\\.dx,dy:${bv}\\.dy`), bv);
   assert.match(game, /\{dx:-ax,dy:poseFoot-ay/, "harbor HD anchor-exact dx");
   assert.match(game, /const sealDetail=/, "HD seal overlay helper");
-  assert.equal((game.match(/sealDetail\(\);/g) || []).length, 10, "harbor + 9 candidates draw the seal while shielded");
+  assert.equal((game.match(/sealDetail\(\);/g) || []).length, 11, "harbor + 9 candidates draw the seal while shielded, plus the frozen-bamboo present path");
   for (const pose of ["harborPose", "tidePose", "princessPose", "boarPose", "witchPose", "spiderPose", "bearPose", "lionPose", "samuraiPose", "lordPose"])
     assert.doesNotMatch(game, new RegExp(`${pose}&&!e\\.shield&&`), `${pose} HD gate no longer excludes sealed`);
 });

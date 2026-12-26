@@ -48,7 +48,8 @@ test('M5-55 direct TypedArray writes + short ABA',()=>{
 test('M5-56 short-run buckets, write pair, sub-segments, label',()=>{
   const s=read('js/port-performance.js');
   assert.match(s,/fromSec<sustainedMs\/1000/);
-  assert.match(s,/validById\["baseline"\]/);
+  // M6-NIGHT-GPU-P1: baseline pair selection is sequence-aware (pick([...])).
+  assert.match(s,/validById\[id\]/);
   assert.match(s,/revision\|\|"m5-51"\)\+"-iso"/);
   assert.match(read('js/hd2d/world.mjs'),/subSeg/);
   assert.match(s,/placementMs/);
@@ -56,12 +57,13 @@ test('M5-56 short-run buckets, write pair, sub-segments, label',()=>{
 
 test('M5-59 texcache cases registered in isoCase whitelist',()=>{
   const s=read('js/port-performance.js');
-  assert.match(s,/isoCase: \[[^\]]*"texcache-off","texcache-on","texcache-off-final"\]/);
+  assert.match(s,/isoCase: \[[^\]]*"texcache-off","texcache-on","texcache-off-final"[^\]]*"cull-on","cull-on-final","portterrain","portsub"\]/);
   assert.match(s,/測試初始化失敗/);
 });
 
 test('M5-59-R2 texcache enabled features + stack',()=>{
   const s=read('js/port-performance.js');
-  assert.match(s,/ISO_CASE_SEQUENCE,"shader","texcache-off","texcache-on","texcache-off-final"\]\) \{\r?\n    const def = ISO_CASES\[id\];/);
+  // M6-NIGHT-GPU-P1: the cull A/B/A pair joins the same enabled-features loop.
+  assert.match(s,/ISO_CASE_SEQUENCE,"shader","texcache-off","texcache-on","texcache-off-final","cull-on","cull-on-final"\]\) \{\r?\n    const def = ISO_CASES\[id\];/);
   assert.match(s,/errorStack/);
 });

@@ -7334,20 +7334,20 @@
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__bamboo-column.webp",
       "status": "trial_pending_review",
-      "bytes": 131130,
-      "sha256": "3c86c468c5c8f0eafdcc3f3d2b254d71ecc45fe02c9dfcce47b619c2ee7af1b5"
+      "bytes": 94242,
+      "sha256": "f7156d466a951255ad3a94d4eb553ef6497e90ea43f4344adba241f81881a7e4"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__bamboo-fence.webp",
       "status": "trial_pending_review",
-      "bytes": 43900,
-      "sha256": "815f0ff5b7d482803ce57f1769fd42728b4e3c1e477edcffdb37209b837fdc86"
+      "bytes": 27230,
+      "sha256": "2e499b1ce15141767710fb106ba21bb95e7b054f2524e79d4e9e45d7e1dffadc"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__bamboo-fork.webp",
       "status": "trial_pending_review",
-      "bytes": 124482,
-      "sha256": "1ab88e549a48ddf0b7ff9ac5949417449ed94e003dff5ec3c13e37391fc44193"
+      "bytes": 114426,
+      "sha256": "3cf5f69392437156aa256455852f6ea73b90e7d3ffb2ed4882ab83182c5d3fda"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__bamboo-stand-low.webp",
@@ -7364,38 +7364,38 @@
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__bamboo-thicket.webp",
       "status": "trial_pending_review",
-      "bytes": 187070,
-      "sha256": "739ce414a90b56a082966e75039554e6978e02f293db5da250125687af1a9d79"
+      "bytes": 145374,
+      "sha256": "06b5b610831bbc149109701b4e993a0d11b5985eae2c96085a2e8d786a24c929"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__moss-rocks.webp",
       "status": "trial_pending_review",
-      "bytes": 55248,
-      "sha256": "cc0184349abcbcfb087ee794700bf4424b2daf5552bfa8a32c776aa4266babc3"
+      "bytes": 46632,
+      "sha256": "36bcdc51c51f36be25fdc867976c0bbcc2372f85c40e853d537dbad3f13bf48b"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__shoot-baskets.webp",
       "status": "trial_pending_review",
-      "bytes": 64872,
-      "sha256": "1f8546b7fa1d110ef0dd01e9963d98e7498a937adeef1dde45904a9eb18f6c29"
+      "bytes": 60410,
+      "sha256": "e202ff7d4af00db46f270097c9e1c0e0f886ecc694ac5ea826504daf4614caf7"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/objects/bamboo-maze__stone-lantern.webp",
       "status": "trial_pending_review",
-      "bytes": 38464,
-      "sha256": "57eca1464cadef313a06ab9095c4639a9fc397bf09de1e7ce7086a83215262c7"
+      "bytes": 24292,
+      "sha256": "b570e394116b6961491197bf27650babcd1bf40b5735029e9cac401230106496"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/terrain/bamboo-maze__earth-track.webp",
       "status": "trial_pending_review",
-      "bytes": 81800,
-      "sha256": "5a12631b6a12d93ddcceb3dfce0e9c194f20c28e35319df2c7762bd519a8943c"
+      "bytes": 179496,
+      "sha256": "89a2d81f9af3415a87801aef4b575425b25b0d433465d753fd2a409408ebbe56"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/terrain/bamboo-maze__forest-duff.webp",
       "status": "trial_pending_review",
-      "bytes": 106132,
-      "sha256": "4471801257226753ef8fc6bdcd05b2746f3ea6afc6b5571f27bc327fc1a63f78"
+      "bytes": 192596,
+      "sha256": "febf22cc4efd9aae557e880e089e337ad045df6c966764ae15c900aa5f155a28"
     },
     {
       "path": "assets/img/stages/bamboo-maze/scenery/terrain/bamboo-maze__ground.webp",

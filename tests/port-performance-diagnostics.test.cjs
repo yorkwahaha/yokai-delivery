@@ -4,10 +4,21 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const walkPanel = node => {
+  const out = [];
+  const visit = n => {
+    if (!n || typeof n !== 'object') return;
+    out.push(n);
+    for (const child of n.children || []) visit(child);
+  };
+  visit(node);
+  return out;
+};
+const retiredOf = panel => Object.values(panel?.retiredButtons || {});
 const {createDiagnostics, allowedHost, monitorResources, mountPanel, registerParticleSource,
   BASELINE_DRIFT_THRESHOLD, LONG_RUN_DURATION_MS, LONG_RUN_BUCKET_MS, summarizeLongRun,
   BARRIER_ABA_SEQUENCE, summarizeBarrierPhase, compareBarrierABA,
-  STRESS_PRESETS, STRESS_ISOLATIONS, summarizeStressPhase, summarizeSustainedStress, compareSkillPhases, buildSkillLedger, gpuTimingStats,
+  STRESS_PRESETS, STRESS_ISOLATIONS, summarizeStressPhase, summarizeSustainedStress, assignTimingDrain, compareSkillPhases, buildSkillLedger, gpuTimingStats,
   ISO_CASES, ISO_CASE_SEQUENCE, isoMetrics, compareIsoRuns, wakeLockSupport, spriteOptVerdict, renderMetrics} = require('../js/port-performance.js');
 
 test('diagnostics are restricted to loopback and private IPv4 hosts', () => {
@@ -203,8 +214,10 @@ test('panel runs barrier A/B/A on the heavy fixture and exports the result', asy
     HD2D_V04R:{resetMetrics() {}, summary:() => ({backend:'HD-2D',
       rows:Array.from({length:240}, () => ({worldMs:10, uploadBytes:mode === 'original' ? 9000 : 1000}))})}};
   mountPanel(doc, api, platform);
-  const children = doc.body.children[0].children;
-  const download = children[3], abaButton = children[6], abaStatus = children[7];
+  const children = walkPanel(doc.body.children[0]);
+  const download = children.find(n => n.textContent === '下載診斷 JSON');
+  const abaButton = children.find(n => n.textContent === '一鍵結界 A/B/A 測試');
+  const abaStatus = children.find(n => String(n.textContent || '').startsWith('結界 A/B/A'));
   assert.equal(abaButton.textContent,'一鍵結界 A/B/A 測試');
   abaButton.events.click();
   for (let i=0;i<100 && !abaStatus.textContent.includes('完成');i++)
@@ -346,6 +359,110 @@ test('stress phases and sustained buckets separate instant cost from long-run de
     {fps:55, uploadMeanBytes:1000, hdWorldMeanMs:3}).uploadChangePct,-88.89);
 });
 
+test('sustained buckets carry per-bucket timing, row percentiles, shadow refresh and player bounds', () => {
+  const samples = Array.from({length:30}, (_,i) => ({tSec:i*2, fps:40, enemies:81, boss:true,
+    player:[1000+i*10, 2000-i*5]}));
+  const rows = Array.from({length:600}, (_,i) => {
+    const bucket = Math.min(5, Math.floor(i/100));
+    return {wallAt:i*100, dt:25, worldMs:12, uploadBytes:1000, updateMs:3,
+      prepareMs:bucket < 2 ? 6 : 9, submitMs:bucket < 2 ? 3 : 4,
+      calls:bucket < 2 ? 130 : 140, batches:33, shadowRefresh:i % 10 === 0, textureBytes:90000000};
+  });
+  const timingBuckets = Array.from({length:6}, (_,b) => b < 2
+    ? {callback:Array(50).fill(16), outside:Array(50).fill(6), entryLag:Array(50).fill(0)}
+    : {callback:Array(50).fill(16), outside:Array(50).fill(11), entryLag:Array(50).fill(0)});
+  const out = summarizeSustainedStress({samples, rows, startedAtMs:0, timingBuckets});
+  assert.deepEqual(out.buckets[0].outsideCallbackMs, {p50:6, p95:6});
+  assert.deepEqual(out.buckets[2].outsideCallbackMs, {p50:11, p95:11});
+  assert.deepEqual(out.buckets[0].callbackMs, {p50:16, p95:16});
+  assert.deepEqual(out.buckets[0].rafEntryLagMs, {p50:0, p95:0});
+  assert.deepEqual(out.buckets[0].updateMs, {p50:3, p95:3});
+  assert.deepEqual(out.buckets[0].prepareMs, {p50:6, p95:6});
+  assert.deepEqual(out.buckets[2].prepareMs, {p50:9, p95:9});
+  assert.deepEqual(out.buckets[2].submitMs, {p50:4, p95:4});
+  assert.equal(out.buckets[0].callsMean, 130);
+  assert.equal(out.buckets[2].callsMean, 140);
+  assert.equal(out.buckets[0].batchesMean, 33);
+  assert.equal(out.buckets[0].shadowRefreshFrames, 10);
+  assert.equal(out.buckets[0].shadowRefreshRate, 0.1);
+  assert.deepEqual(out.buckets[0].playerBounds, {minX:1000, maxX:1040, minY:1980, maxY:2000});
+  const bare = summarizeSustainedStress({samples, rows, startedAtMs:0});
+  assert.equal(bare.buckets[0].callbackMs, null);
+  assert.equal(bare.buckets[0].outsideCallbackMs, null);
+  assert.equal(bare.buckets[0].rafEntryLagMs, null);
+  const noPlayer = summarizeSustainedStress({
+    samples:samples.map(({player, ...rest}) => rest), rows, startedAtMs:0});
+  assert.equal(noPlayer.buckets[0].playerBounds, null);
+});
+
+test('long-run timing drain carries callback, outside and rAF entry lag', () => {
+  const p = createDiagnostics();
+  p.startLongRunTiming();
+  const step = (t, work = 5) => { p.begin(t, t + 2); p.end(t + 2 + work, 'play', true); };
+  step(100); step(120); step(140);
+  const drained = p.drainLongRunTiming();
+  assert.deepEqual(drained.callback, [5, 5]);
+  assert.deepEqual(drained.outside, [15, 15]);
+  assert.deepEqual(drained.entryLag, [2, 2]);
+  assert.deepEqual(drained.at, [102, 122]);
+  assert.deepEqual(p.drainLongRunTiming(), {callback:[], outside:[], entryLag:[], at:[]});
+  p.stopLongRunTiming();
+  assert.deepEqual(p.drainLongRunTiming(), {callback:[], outside:[], entryLag:[], at:[]});
+});
+
+test('timing drains assign by sample timestamp across a 10s boundary, trim the tail and skip empty buckets', () => {
+  const rows = Array.from({length:3000}, (_,i) => ({wallAt:i*10, dt:20, worldMs:12, uploadBytes:1000, shadowRefresh:true}));
+  const samples = [{tSec:0, fps:50, enemies:81, boss:true}];
+  const drive = (diag, from, to, workAt) => {
+    for (let t = from; t <= to; t += 20) { diag.begin(t, t + 2); diag.end(t + 2 + workAt(t), 'play', true); }
+  };
+  // Actual path: real diagnostics frames -> drain -> per-sample assignment ->
+  // sustained summarizer. outside is 5 before 10s and 15 after (dt=20).
+  const p = createDiagnostics();
+  p.startLongRunTiming();
+  drive(p, 0, 30400, t => t < 10000 ? 15 : 5);
+  const drained = p.drainLongRunTiming();
+  assert.equal(drained.at.length, drained.callback.length);
+  const timingBuckets = Array.from({length:6}, () => ({callback:[], outside:[], entryLag:[]}));
+  const assigned = assignTimingDrain(timingBuckets, drained, 0, 30000, 6, 31000);
+  assert.equal(assigned, 1500);
+  assert.deepEqual(timingBuckets.map(b => b.outside.length), [500, 500, 500, 0, 0, 0]);
+  const out = summarizeSustainedStress({samples, rows, startedAtMs:0, timingBuckets});
+  assert.deepEqual(out.buckets[0].outsideCallbackMs, {p50:5, p95:5});
+  assert.deepEqual(out.buckets[1].outsideCallbackMs, {p50:15, p95:15});
+  assert.deepEqual(out.buckets[2].outsideCallbackMs, {p50:15, p95:15});
+  assert.equal(out.buckets[3].outsideCallbackMs, null);
+  // Skipped bucket: no frames between 10s and 20s; invalidate breaks the
+  // crossing pair exactly like a hidden/mode-change gap in the real loop.
+  const q = createDiagnostics();
+  q.startLongRunTiming();
+  drive(q, 0, 9980, () => 15);
+  q.invalidate();
+  drive(q, 20000, 29980, () => 5);
+  const tb2 = Array.from({length:6}, () => ({callback:[], outside:[], entryLag:[]}));
+  assignTimingDrain(tb2, q.drainLongRunTiming(), 0, 30000, 6, 31000);
+  assert.equal(tb2[1].outside.length, 0);
+  assert.ok(tb2[0].outside.length > 0 && tb2[0].outside.every(v => v === 5));
+  assert.ok(tb2[2].outside.length > 0 && tb2[2].outside.every(v => v === 15));
+  const out2 = summarizeSustainedStress({samples, rows, startedAtMs:0, timingBuckets:tb2});
+  assert.equal(out2.buckets[1].outsideCallbackMs, null);
+  assert.deepEqual(out2.buckets[0].outsideCallbackMs, {p50:5, p95:5});
+  assert.deepEqual(out2.buckets[2].outsideCallbackMs, {p50:15, p95:15});
+});
+
+test('sustained shadow refresh only counts boolean reads and is null without them', () => {
+  const samples = [{tSec:0, fps:50, enemies:81, boss:true}];
+  const mkRows = shadow => Array.from({length:10}, (_,i) => ({wallAt:i*100, dt:20, worldMs:12, uploadBytes:1000,
+    ...(shadow[i] === undefined ? {} : {shadowRefresh:shadow[i]})}));
+  const mixed = summarizeSustainedStress({samples, startedAtMs:0,
+    rows:mkRows([true,true,true,true,false,false,false,undefined,undefined,undefined])});
+  assert.equal(mixed.buckets[0].shadowRefreshFrames, 4);
+  assert.equal(mixed.buckets[0].shadowRefreshRate, 0.5714);
+  const missing = summarizeSustainedStress({samples, rows:mkRows(Array(10).fill(undefined)), startedAtMs:0});
+  assert.equal(missing.buckets[0].shadowRefreshFrames, null);
+  assert.equal(missing.buckets[0].shadowRefreshRate, null);
+});
+
 test('HD interval accounting includes warm uploads and separates repaint, resize, mode and eviction', () => {
   const {summarizeStressPhase} = require('../js/port-performance.js');
   const countersStart={uploaded:7,totalUploads:20,uploadReasons:{player:{cold:100,update:0}}};
@@ -397,8 +514,14 @@ test('panel runs one-click stress test with sustained sampling, isolations and e
       rows:Array.from({length:240}, (_,i) => ({worldMs:8, uploadBytes:1000, textureBytes:1000,
         uploadByKind:{'skill-art':500}, wallAt:performance.now()-(239-i)*16}))})}};
   mountPanel(doc, api, platform);
-  const children = doc.body.children[0].children;
-  const download = children[3], stressButton = children[8], stressStatus = children[9];
+  // Locate by textContent + adjacency: the panel gained buttons (m6s4three/
+  // m6scen), so index-based lookups would silently target the wrong element.
+  const panelChildren = walkPanel(doc.body.children[0]);
+  const byText = text => panelChildren.find(n => n.textContent === text);
+  const download = byText('下載診斷 JSON');
+  const stressButton = byText('一鍵壓力測試');
+  const stressStatus = panelChildren.find(n => String(n.textContent || '').startsWith('壓力測試'));
+  assert.ok(download && stressButton && stressStatus);
   assert.equal(stressButton.textContent,'一鍵壓力測試');
   stressButton.events.click();
   for (let i=0;i<200 && !stressStatus.textContent.includes('完成');i++)
@@ -442,6 +565,95 @@ test('panel runs one-click stress test with sustained sampling, isolations and e
   assert.equal(data.hd.losses,0);
   assert.equal(data.stressTest.loadVerification.enemiesMax,22);
   assert.equal(data.stressTest.loadVerification.levels.katana,5);
+});
+
+test('general stress button stops timing collection and unlocks when resetMetrics throws, then a rerun completes', async () => {
+  const diag = createDiagnostics();
+  let samples = 0, config = {resolution:0.75}, captured = '', clicked = null;
+  let levels = {katana:5, barrier:5, thunder:3, fire:3, needle:2};
+  const casts = {}, fxEvents = {};
+  let resetCalls = 0, starts = 0, stops = 0;
+  const api = {
+    resetSamples() { samples = 0; },
+    configure(options) {
+      config = {...options}; samples = 0;
+      levels = options.skillSet === 'katana1' ? {katana:1} : {katana:5, barrier:5, thunder:3, fire:3, needle:2};
+    },
+    armDeliveryBarrier() {},
+    startLongRunTiming() { starts++; diag.startLongRunTiming(); },
+    drainLongRunTiming() { return diag.drainLongRunTiming(); },
+    stopLongRunTiming() { stops++; diag.stopLongRunTiming(); },
+    report() {
+      samples += 100;
+      for (const id of ['katana','barrier','thunder','needle']) casts[id] = (casts[id] || 0) + 5;
+      for (const id of Object.keys(levels)) fxEvents[id] = (fxEvents[id] || 0) + 7;
+      return {config, frame:{samples, fps:40, intervalMs:{p95:26}, worldMs:{p95:8}},
+        state:{gameState:'play', stage:'night-town', enemies:22, projectiles:17, enemyBullets:3, player:[1350,1080],
+          boss:[], fixtureGems:512, levels:{...levels}, skillCasts:{...casts},
+          skillFxEvents:{...fxEvents}, skillObjects:{katana:2, needle:3, boom:1, fire:1}}};
+    }
+  };
+  const node = () => ({
+    children:[], events:{}, style:{}, setAttribute(){},
+    append(...children) { this.children.push(...children); },
+    addEventListener(name,fn) { this.events[name] = fn; },
+    click() { clicked = this; }, remove() {}
+  });
+  const doc = {body:node(), createElement:node, hidden:false};
+  class CaptureBlob extends Blob { constructor(parts, options) { super(parts, options); captured = parts.join(''); } }
+  const platform = {Blob:CaptureBlob, URL, setTimeout:callback => callback(), stressSustainedMs:200,
+    navigator:{userAgent:'test-ipad'}, innerWidth:1194, innerHeight:834, devicePixelRatio:2,
+    HD2D_V04R:{resetMetrics() { if (++resetCalls === 1) throw new Error('injected resetMetrics'); },
+      setPlayerTextureScale() {}, summary:() => ({backend:'HD-2D', losses:0, releases:0, worldFrames:10, canvasFrames:0, frameTime:{fps:40}, fallbacks:{},
+      lastCounters:{textureBytes:1000, textureEvictions:1, reuploads:1, reuploadBytes:100, uploaded:10, textureRequests:100, textureCreations:10, textureFirstCreations:9, textureSwitchCreations:0, reuploadByKind:{player:0}},
+      rows:Array.from({length:240}, (_,i) => ({worldMs:8, uploadBytes:1000, textureBytes:1000,
+        uploadByKind:{'skill-art':500}, wallAt:performance.now()-(239-i)*16, shadowRefresh:true}))})}};
+  mountPanel(doc, api, platform);
+  const panelChildren = walkPanel(doc.body.children[0]);
+  const stressButton = panelChildren.find(n => n.textContent === '一鍵壓力測試');
+  const stressStatus = panelChildren.find(n => String(n.textContent || '').startsWith('壓力測試'));
+  assert.ok(stressButton && stressStatus);
+  await assert.rejects(stressButton.events.click(), /injected resetMetrics/);
+  assert.equal(stressButton.disabled, false);
+  assert.equal(starts, 1);
+  assert.equal(stops, 1);
+  for (const t of [0, 20, 40]) { diag.begin(t, t); diag.end(t + 5, 'play', true); }
+  assert.deepEqual(diag.drainLongRunTiming(), {callback:[], outside:[], entryLag:[], at:[]});
+  const rerun = stressButton.events.click();
+  for (let i = 0; i < 400 && !stressStatus.textContent.includes('完成'); i++)
+    await new Promise(resolve => setImmediate(resolve));
+  await rerun;
+  assert.match(stressStatus.textContent, /完成/);
+  assert.equal(stressButton.disabled, false);
+  assert.equal(starts, 2);
+  assert.equal(stops, 2);
+  panelChildren.find(n => n.textContent === '下載診斷 JSON').events.click();
+  const data = JSON.parse(captured);
+  assert.equal(data.stressTest.valid, true);
+});
+
+test('iso run stops timing collection and unlocks when resetMetrics throws, then a rerun completes', async () => {
+  let resetCalls = 0, starts = 0, stops = 0;
+  const diag = createDiagnostics();
+  const fake = mountIsoPanelFake({setup(platform, api) {
+    api.startLongRunTiming = () => { starts++; diag.startLongRunTiming(); };
+    api.drainLongRunTiming = () => diag.drainLongRunTiming();
+    api.stopLongRunTiming = () => { stops++; diag.stopLongRunTiming(); };
+    const hd = platform.HD2D_V04R, reset = hd.resetMetrics;
+    hd.resetMetrics = (...args) => { if (++resetCalls === 1) throw new Error('injected resetMetrics'); return reset(...args); };
+  }});
+  await fake.isoRun.events.click();
+  assert.equal(starts, 1);
+  assert.equal(stops, 1);
+  assert.ok(!fake.isoRun.disabled);
+  for (const t of [0, 20, 40]) { diag.begin(t, t); diag.end(t + 5, 'play', true); }
+  assert.deepEqual(diag.drainLongRunTiming(), {callback:[], outside:[], entryLag:[], at:[]});
+  await fake.isoRun.events.click();
+  fake.download.events.click();
+  assert.equal(fake.captured.isoTest.complete, true);
+  assert.equal(fake.captured.isoTest.runs[0].valid, true);
+  assert.equal(starts, 2);
+  assert.equal(stops, 2);
 });
 
 test('M5-45 distinguishes world and HUD sizes, late frames and invalid HD samples', () => {
@@ -493,10 +705,14 @@ test('M5-45 isolated panel resets each run, exports A/E/A and rejects load drift
           floorCalls:diag.config.renderCase==='F'?1:0})):[]};
     }}};
   mod.exports.mountPanel(doc,api,platform);
-  const controls=doc.body.children[0].children;
+  const controls=walkPanel(doc.body.children[0]);
+  const retired=retiredOf(doc.body.children[0]);
   const download=controls.find(node=>node.textContent==='下載診斷 JSON');
-  assert.match(controls[1].textContent,/M5-62 GPU 因果/);
-  const [quick,full,groups,button]=controls.slice(-4);
+  assert.equal(controls.some(node=>/M5-62 GPU 因果/.test(node.textContent||'')),false);
+  const quick=retired.find(node=>/快速比較/.test(node.textContent||''));
+  const full=retired.find(node=>/完整測試/.test(node.textContent||''));
+  const groups=retired.find(node=>node.children?.some?.(option=>option.value==='A'));
+  const button=retired.find(node=>/M5-45 單組壓測/.test(node.textContent||''));
   assert.match(quick.textContent,/快速比較/);
   assert.match(full.textContent,/完整測試/);
   assert.deepEqual(groups.children.map(option=>option.value),['A','B','C','D','E','F','G']);
@@ -618,7 +834,7 @@ test('M5-51 metrics prove each feature was actually off and never equate outside
   assert.ok(partial.notes.includes('missing-baseline-pair'));
 });
 
-function mountIsoPanelFake({seedRuns=null,hideOnRun=0,logicHudOffset=false,search='?v06Export=1&perf=1'}={}) {
+function mountIsoPanelFake({seedRuns=null,hideOnRun=0,logicHudOffset=false,search='?v06Export=1&perf=1',setup=null}={}) {
   let now=0, run=0, captured=null, fgSkipped=0, reports=0, hideAt=-1, hideDone=false;
   const uploads=[];
   const box={x:0,y:0,width:800,height:600};
@@ -671,23 +887,437 @@ function mountIsoPanelFake({seedRuns=null,hideOnRun=0,logicHudOffset=false,searc
       return {backend:'HD-2D',worldFrames:10,backing:[1600,1200],worldBacking:[1600,1200],canvasFrames:0,losses:0,releases:0,
         gpu:{gpu:[1,2,3],gpuTimerSupported:true,disjoint:0},
         lastCounters:{reuploadBytes:0,textureBudget:1024,reuploadByKind:{},spriteCropEligibleCreations:spriteEligible,spriteCropExtendedCreations:spriteExtended,
-          glAttrs:{antialias:!msaaOff,samples:msaaOff?0:4,sampleBuffers:msaaOff?0:1,msaaOff,backing:[1600,1200]}},
+          glAttrs:{antialias:!msaaOff,samples:msaaOff?0:4,sampleBuffers:msaaOff?0:1,msaaOff,backing:[1600,1200],playerHalfRes:true}},
         rows:raw?Array.from({length:count},(_,i)=>({wallAt:origin+step*(i+1),dt:20,backend:'HD-2D',isoCase:iso,
           calls:logic?0:5,instances:logic?0:100,textureBytes:999,publishMs:2,prepareMs:1,submitMs:.5,
           mistLayers:(iso==='mist'||logic)?0:3,shadowRefresh:iso==='shadow'?false:true,shadowWouldRefresh:true,
+          spriteShaderIso:iso==='shader',
           spritesDrawn:iso!=='overdraw'&&!logic,sortSkipped:iso==='sort',bufferFrozen:iso==='buffer',
           rasterFrozen:iso==='raster',rasterBytes:iso==='raster'?0:1000,bufferBytes:iso==='buffer'?10:1000,
           spriteOpt:diag.config.spriteOpt,
           spriteCoverage:2,floorCalls:0,uploadBytes:100,worldMs:3})):[]};
     }}};
+  setup?.(platform,api,()=>now);
   mod.exports.mountPanel(doc,api,platform);
-  const kids=doc.body.children[0].children;
-  const find=text=>kids.find(node=>String(node.textContent).includes(text));
+  const kids=walkPanel(doc.body.children[0]);
+  const retired=retiredOf(doc.body.children[0]);
+  const find=text=>kids.find(node=>String(node.textContent).includes(text))
+    || retired.find(node=>String(node.textContent||'').includes(text));
   return {doc,kids,find,panel:doc.body.children[0],download:find('下載診斷 JSON'),isoFull:find('M5-51 完整隔離'),
-    isoResume:find('續測未完成'),isoRun:find('M5-51 單組壓測'),m562:find('M5-62 GPU 因果'),
-    m563:find('M5-63 一鍵 10 分鐘'),msaaBar:kids[3],msaaSwitches,uploads,
+    isoResume:find('續測未完成'),isoRun:find('M5-51 單組壓測'),m562:doc.body.children[0].retiredButtons?.m562,
+    m563:find('M5-63 一鍵 10 分鐘'),
+    msaaBar:{children:[kids.find(node=>String(node.textContent||'').startsWith('MSAA 畫質對比：'))]},msaaSwitches,uploads,
     get run(){return run;},get captured(){return captured;},get invalidations(){return invalidations;},storage};
 }
+
+test('S4 compact main button runs the 180s overrun preset only on the exact HD LAN entry', async () => {
+  const entry='http://192.168.50.107:8857/?dev=1&hd2d=s4br&perf=1';
+  const caption='極限80怪+Boss（180秒）';
+  const mount=({url=entry,stage='bamboo-maze',state='play',backend='HD-2D',samples=0,drop=false}={})=>{
+    const location=new URL(url), configs=[];
+    const fake=mountIsoPanelFake({search:location.search,setup(platform,api,now){
+      platform.location=location;
+      platform.DEV_MODE=require('../js/dev-mode.js');
+      const report=api.report, configure=api.configure, hd=platform.HD2D_V04R, summary=hd.summary;
+      api.configure=opts=>{const config=configure(opts); configs.push({...config}); return config;};
+      api.report=()=>{
+        const r=report();
+        Object.assign(r.state,{stage,gameState:state});
+        if (drop && now()>1000) r.state.perfStress.tagged=80;
+        return r;
+      };
+      hd.summary=raw=>{
+        const s=summary(raw);
+        s.backend=backend;
+        s.lastCounters.glAttrs.samples=samples;
+        return s;
+      };
+    }});
+    const button=fake.kids.find(n=>n.textContent===caption || n.textContent==='一鍵壓力測試');
+    assert.ok(button);
+    return {button,configs,fake};
+  };
+  const {button,configs,fake}=mount();
+  assert.equal(button.textContent,caption);
+  button.events.click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(fake.run,0); // General stress must not restart the game.
+  assert.equal(configs[0].stressLoad,'overrun');
+  assert.equal(configs[0].skillSet,'preset');
+  assert.equal(configs[0].gems,512);
+  assert.equal(configs[0].rank,5);
+  const result=fake.uploads[0].body.stressTest;
+  assert.equal(result.preset,'overrun');
+  assert.equal(result.sustainedMs,180000);
+  assert.equal(result.sustained.buckets.length,18);
+  assert.equal(result.loadVerification.enemiesMax,81);
+  assert.equal(result.loadVerification.bossSeen,true);
+  assert.equal(result.loadVerification.fixtureGems,512);
+  assert.equal(result.complete,true);
+  for (const options of [{url:'https://example.org/'},{url:entry.replace('8857','8858')},
+    {url:entry.replace('&perf=1','')},{url:entry+'&perf=1'},{url:entry+'&bossMechanics=1'},
+    {stage:'night-town'},{state:'pause'},{backend:'Canvas'},{samples:4},{samples:null}]) {
+    const denied=mount(options);
+    if (options.url) assert.ok(!denied.fake.find('S4 主窗關鍵路徑探針'));
+    denied.button.events.click();
+    assert.equal(denied.configs.length,0,JSON.stringify(options));
+    assert.equal(denied.fake.uploads.length,0);
+  }
+  const drift=mount({drop:true});
+  drift.button.events.click();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(drift.fake.uploads[0].body.stressTest.complete,false);
+});
+
+test('S4 general 180s proves the selected V1 state during warmup and every bucket, pinned across export', async () => {
+  for (const scenario of ['default','on','warmup','flag','layers','missing','c1','budget','gap','restart']) {
+    let off=true, fake, sustained=false, runChanged=false;
+    fake=mountIsoPanelFake({search:'?dev=1&hd2d=s4br&perf=1',setup(platform,api,now){
+      platform.location=new URL('http://127.0.0.1:8857/?dev=1&hd2d=s4br&perf=1');
+      platform.DEV_MODE=require('../js/dev-mode.js');
+      const hd=platform.HD2D_V04R, {summary,resetMetrics}=hd, report=api.report;
+      api.report=()=>{
+        const r=report();
+        r.state.stage='bamboo-maze';
+        if (r.config.skillSet==='katana1') r.state.levels={katana:1};
+        if (runChanged) r.state.run++;
+        return r;
+      };
+      const timer=platform.setTimeout;
+      platform.setTimeout=(fn,ms)=>{
+        if (sustained && now()===50200) {
+          fake.find('S4 V1 世界霧面').events.click();
+          if (scenario==='restart') runChanged=true;
+        }
+        timer(fn,ms);
+      };
+      Object.assign(hd,{
+        v1MistEvidence:()=>({gate:true,off}),setV1MistOff:on=>{off=on;return {ok:true,off};},
+        sceneryIsoEvidence:()=>({shadow:false,solid:false}),
+        c2ComboEvidence:()=>({haze:false,front:false,protect:false}),
+        resetMetrics(ms){sustained=ms===180000;resetMetrics();},
+        summary(raw){
+          const s=summary(raw);
+          if (!raw) return s;
+          if (!sustained) s.rows=s.rows.slice(0,now()===200?120:600);
+          for (const r of s.rows) Object.assign(r,{mistLayers:off?0:3,v1MistOff:off,c1aOn:false,c1bOn:false,
+            c2On:false,culledSolids:0,textureBudget:100663296,glAttrs:{samples:0}});
+          if (!sustained && scenario==='warmup') s.rows[2].mistLayers=3;
+          if (sustained) {
+            const row=s.rows[4200];
+            if (scenario==='flag') row.v1MistOff=false;
+            if (scenario==='layers') row.mistLayers=3;
+            if (scenario==='missing') delete row.mistLayers;
+            if (scenario==='c1') row.c1aOn=true;
+            if (scenario==='budget') row.textureBytes=100663297;
+            if (scenario==='gap') s.rows.splice(4100,100);
+          }
+          return s;
+        }
+      });
+    }});
+    const toggle=fake.find('S4 V1 世界霧面'), main=fake.find('極限80怪+Boss');
+    assert.match(toggle.textContent,/目前關（預設）/);
+    const selected=scenario!=='on';
+    if (!selected) toggle.events.click();
+    await main.events.click();
+    assert.equal(off,selected,scenario);
+    assert.equal(fake.run,0);
+    const result=fake.uploads[0].body.stressTest, proof=result.v1LongRun;
+    assert.equal(proof.requestedOff,selected);
+    assert.equal(proof.restartUsed,false);
+    assert.equal(result.sustained.buckets.length,18);
+    if (scenario==='default'||scenario==='on') {
+      assert.equal(proof.valid,true);
+      assert.equal(result.valid,true,JSON.stringify(result.invalidReasons));
+      assert.equal(proof.lossDelta,0);
+      assert.equal(proof.releaseDelta,0);
+      assert.equal(proof.warmup.ok,true);
+      assert.ok(result.sustained.buckets.every(b=>b.mist.ok && b.mist.rows===b.hdRows &&
+        b.mist.mistLayers===(selected?0:3) && b.mist.v1MistOff===selected && b.shadowRefreshRate===1));
+      toggle.events.click();
+      assert.equal(off,!selected);
+      fake.download.events.click();
+      assert.deepEqual(fake.captured.stressTest,result);
+    } else {
+      assert.equal(proof.valid,false,scenario);
+      assert.equal(result.valid,false);
+      assert.ok(result.invalidReasons.includes('s4-v1-evidence'));
+    }
+  }
+});
+
+test('S4 critical probe is opt-in, main-window only and rejects missing or mismatched evidence',async()=>{
+  const name='S4 主窗關鍵路徑探針';
+  assert.ok(!mountIsoPanelFake().find(name));
+  for(const mode of ['off','valid','bad-tick','bad-time','bad-grid','bad-collect','unsupported','drift','overhead','unavailable','abort']){
+    let starts=0,stops=0,at,main=false,select,observe;
+    const fake=mountIsoPanelFake({search:'?dev=1&hd2d=s4br&perf=1',setup(platform,api,now){
+      platform.location=new URL('http://127.0.0.1:8857/?dev=1&hd2d=s4br&perf=1');
+      platform.DEV_MODE=require('../js/dev-mode.js');
+      const hd=platform.HD2D_V04R,{summary,resetMetrics}=hd,report=api.report;
+      api.report=()=>{const r=report();r.state.stage='bamboo-maze';
+        if(r.config.skillSet==='katana1')r.state.levels={katana:1};return r;};
+      api.startLongRunTiming=fn=>{observe=fn;};
+      api.startCriticalPath=(start,gate)=>{
+        select=gate;
+        starts++;assert.ok(main);at=start;
+        if(mode==='abort')fake.find('停止').events.click();
+        return mode!=='unavailable';
+      };
+      api.stopCriticalPath=()=>{
+        stops++;assert.ok(main);
+        if(mode==='abort'){assert.equal(now()-at,500);return {rows:[]};}
+        assert.equal(now()-at,180000);
+        const rows=[];
+        const order='ACBCBABACBCACABABC';
+        let attempts=0;
+        for(let seq=1;seq<=9000;seq++){
+          const t=at+seq*20-10,ms=t-at,arm=order[Math.floor(ms/1000)%18];
+          const cb=(mode==='drift'&&arm==='C'||mode==='overhead'&&arm==='B')?14:13;
+          const sampled=seq%12===5 && select(seq,t);
+          observe(t,cb,20);
+          if(seq%12!==5)continue;
+          attempts++;
+          assert.equal(sampled,arm==='B' && ms%1000<900);
+          if(!sampled)continue;
+          rows.push({seq,run:0,tick:seq,worldFrame:seq+10,raf:t,nextRaf:t+20,entry:t,nextEntry:t+20,
+            updateEnd:t+1,worldStart:t+2,collectStart:t+2,gemsStart:t+2,gemsEnd:t+2,
+            actorsStart:t+2,actorsEnd:t+3,collectEnd:t+3,prepareStart:t+3,sortStart:t+4,sortEnd:t+5,hintEnd:t+6,
+            traversalEnd:t+7,ready:t+8,submitEnd:t+9,worldEnd:t+11,hudEnd:t+12,callbackEnd:t+cb,
+            diagnosticEnd:t+14,...(mode==='unsupported'?{queue:null,fenceAt:null,pollEnd:null}:
+              {queue:'signaled',fenceAt:t+9,pollEnd:t+20}),passes:[1,0,0,1,1,2,1],objects:6,
+            camX:0,camY:0,x:450,z:500,width:900,height:600,tileX:512,tileZ:512,refresh:true,
+            visibleSolids:1,outsideSolids:0,visibleSprites:4,portraits:0,calls:5,batches:2,instances:6,
+            textureBytes:999,uploadBytes:100});
+        }
+        assert.equal(attempts,750);
+        if(mode==='bad-collect')rows[9].actorsEnd+=2;
+        if(mode==='bad-tick')rows[9].tick++;
+        if(mode==='bad-time')rows[9].nextRaf++;
+        if(mode==='bad-grid')rows[9].x=0;
+        const issued=mode==='unsupported'?0:rows.length;
+        return {startAt:at,rows,fenceSupported:!!issued,issued,deleted:issued,lost:0};
+      };
+      Object.assign(hd,{
+        v1MistEvidence:()=>({gate:true,off:true}),sceneryIsoEvidence:()=>({shadow:false,solid:false}),
+        c2ComboEvidence:()=>({haze:false,front:false,protect:false}),
+        resetMetrics(ms){main=ms===180000;resetMetrics();},
+        summary(raw){
+          const s=summary(raw);if(!raw)return s;
+          if(!main)s.rows=s.rows.slice(0,now()===200?120:600);
+          for(const r of s.rows)Object.assign(r,{now:r.wallAt-10,batches:2,shadowTile:[512,512],
+            mistLayers:0,v1MistOff:true,c1aOn:false,c1bOn:false,c2On:false,culledSolids:0,
+            textureBudget:100663296,glAttrs:{samples:0}});
+          return s;
+        }
+      });
+    }});
+    const button=fake.find(name);assert.match(button.textContent,/預設/);
+    if(mode!=='off')button.events.click();
+    await fake.find('極限80怪+Boss').events.click();
+    const s=fake.uploads[0].body.stressTest;
+    assert.equal(starts,+(mode!=='off'));assert.equal(stops,+(mode!=='off'&&mode!=='unavailable'));
+    assert.equal(s.valid,['off','valid'].includes(mode),mode+JSON.stringify(s.invalidReasons));
+    if(mode==='off')assert.ok(!s.criticalPath);
+    else if(['valid','unsupported','drift','overhead'].includes(mode)){
+      const p=s.criticalPath,c=p.calibration;
+      assert.equal(p.valid,true);
+      assert.equal(c.accepted,mode==='valid');
+      assert.equal(c.seconds.length,180);
+      assert.equal(c.changes.length,46);
+      assert.equal(c.hits.filter(Boolean).length,60);
+      assert.equal(c.hits.reduce((a,b)=>a+b),p.rows.length);
+      assert.equal(p.buckets.length,18);
+      assert.ok(p.rows.every(r=>r.wallAt===r.raf+10));
+      if(mode==='unsupported')assert.ok(c.reasons.includes('fence')&&p.rows.every(r=>r.queue===null));
+      if(mode==='drift')assert.ok(c.reasons.includes('callback-all-C/A'));
+      if(mode==='overhead')assert.ok(c.reasons.includes('callback-all-B/off'));
+      if(mode!=='valid')assert.ok(s.invalidReasons.includes('s4-critical-control'));
+    }else assert.ok(s.invalidReasons.includes('s4-critical-path'));
+  }
+});
+
+test('S4 V1 long button pairs fresh seeded runs, exports all raw chunks and fails closed', async () => {
+  for(const scenario of ['ok','split','drift','roster','bucket','stop','export','timing','loss','reset','backing']){
+    const priorOff=scenario!=='split' && scenario!=='stop';
+    let off=priorOff, run=0, active=false, origin=0, last=0, stops=0, fake;
+    fake=mountIsoPanelFake({search:'?dev=1&hd2d=s4br&perf=1',setup(platform,api,now){
+      platform.location=new URL('http://127.0.0.1:8857/?dev=1&hd2d=s4br&perf=1');
+      platform.DEV_MODE=require('../js/dev-mode.js');
+      platform.localStorage={getItem:()=>null};
+      const hd=platform.HD2D_V04R, {summary}=hd, {report,restartOverrun}=api;
+      api.report=()=>{
+        const r=report();
+        Object.assign(r.state,{stage:'bamboo-maze',player:[10,20]});
+        r.state.perfStress.initialSpawns=80;
+        return r;
+      };
+      api.restartV1Overrun=cfg=>{
+        const before=run++;
+        restartOverrun();
+        api.configure(cfg);
+        return {before,run,seed:scenario==='reset'&&run===2?42:543,elapsed:0,simulationCarry:0,
+          player:[10,20],routeIndex:0,roster:Array.from({length:81},(_,i)=>
+            [i===80?'boss':'grunt',i,10,99999,165,scenario==='roster'&&run===2?3:2,true])};
+      };
+      api.startLongRunTiming=()=>{last=now();};
+      api.stopLongRunTiming=()=>{stops++;};
+      api.drainLongRunTiming=()=>{
+        const d={callback:[],at:[],outside:[],entryLag:[]};
+        for(;last+20<=now();){
+          last+=20;
+          if(scenario==='timing'&&last-origin>=40000&&last-origin<50000)continue;
+          d.at.push(last);d.callback.push(6);d.outside.push(14);d.entryLag.push(1);
+        }
+        return d;
+      };
+      const timer=platform.setTimeout;
+      platform.setTimeout=(fn,ms)=>{
+        if(run===2&&active&&scenario==='stop')fake.find('停止').events.click();
+        timer(fn,ms);
+      };
+      if(scenario==='export')platform.fetch=async()=>({ok:false,status:413});
+      if(scenario==='split'){
+        const BlobBase=platform.Blob;
+        platform.Blob=class extends BlobBase {get size(){return 8*1024*1024+1;}};
+      }
+      Object.assign(hd,{
+        v1MistEvidence:()=>({gate:true,off}),setV1MistOff:on=>{off=on;return {ok:true};},
+        c1aEvidence:()=>({on:false}),c1bEvidence:()=>({on:false}),
+        sceneryIsoEvidence:()=>({shadow:false,solid:false}),c2ComboEvidence:()=>({haze:false,front:false,protect:false}),
+        resetMetrics(ms){origin=now();active=ms===180000;},
+        summary(raw){
+          const s=summary(false);
+          s.dpr=2;s.css=[800,600];s.lastCounters.textureBudget=100663296;
+          if(scenario==='loss'&&run===2&&active)s.losses=1;
+          if(scenario==='backing'&&run===2&&active)s.worldBacking=[1200,900];
+          if(raw){
+            const n=active?(run===2?10000:scenario==='drift'&&run===3?8000:9000):120;
+            const dt=active?180000/n:20;
+            s.rows=Array.from({length:n},(_,i)=>({wallAt:origin+dt*(i+1),dt,backend:'HD-2D',calls:100,
+              batches:32,textureBytes:82000000,textureBudget:100663296,updateMs:3,prepareMs:6,submitMs:3,
+              uploadBytes:0,worldMs:9,shadowRefresh:i%2===0,glAttrs:s.lastCounters.glAttrs,culledSolids:0,
+              c1aOn:false,c1bOn:false,c2On:false,mistLayers:off?0:3,v1MistOff:off}));
+            if(active&&run===2&&scenario==='bucket')s.rows.splice(2000,1000);
+          }
+          return s;
+        }
+      });
+    }});
+    const btn=fake.find('S4 V1 三層世界霧面');
+    assert.match(btn.textContent,/180s×3/);
+    await btn.events.click();
+    assert.equal(off,priorOff,scenario);
+    assert.ok(!btn.disabled,scenario);
+    fake.download.events.click();
+    const r=fake.captured.hd.v1Mist;
+    assert.ok(r.restored,scenario);
+    assert.equal(r.restoredMistOff,priorOff);
+    assert.equal(r.credible,['ok','split','export'].includes(scenario),scenario+' '+r.error);
+    assert.equal(r.approved,false);
+    if(scenario==='ok'){
+      assert.equal(stops,3);
+      assert.equal(fake.invalidations,3);
+      assert.deepEqual(r.arms.map(a=>[a.id,a.reset.run,a.warmup.mistLayers,a.sustained.buckets.length]),
+        [['A',1,3,18],['B',2,0,18],['A2',3,3,18]]);
+      assert.ok(r.improved && r.arms[1].targetPass && !r.arms[0].targetPass);
+      assert.equal(fake.uploads.length,1);
+      assert.deepEqual(fake.uploads[0].body,r);
+    }
+    if(scenario==='split'){
+      const index=fake.uploads.at(-1).body;
+      assert.equal(index.credible,true);
+      assert.equal(fake.uploads.length,7);
+      for(const a of index.arms)assert.equal(a.parts.length,2);
+      assert.deepEqual(fake.uploads.slice(2,4).flatMap(p=>p.body.frames),r.arms[1].raw.frames);
+      assert.deepEqual(fake.uploads.slice(2,4).flatMap(p=>p.body.timing),r.arms[1].raw.timing);
+    }
+    if(scenario==='drift')assert.equal(r.error,'drift');
+    if(scenario==='stop')assert.equal(run,2);
+    if(scenario==='export')assert.equal(r.arms[2].raw.frames.length,9000);
+  }
+});
+
+test('S4 V1+C1a first mount, three windows, missing evidence and mid-run stop', async () => {
+  assert.ok(!mountIsoPanelFake().find('V1+C1a'));
+  for (const scenario of ['ok','missing','budget','restore','stop']) {
+    const priorOff=scenario!=='missing';
+    let mistOff=priorOff, c1a=false, polls=0, fake;
+    fake=mountIsoPanelFake({search:'?dev=1&hd2d=s4br&perf=1',setup(platform,api,now){
+      platform.DEV_MODE={isBambooLanHd:()=>true,sessionKey:()=>'yokai-hd2d-s4br-bamboo-maze-lan-v1'};
+      platform.localStorage={getItem:()=>null};
+      const report=api.report;
+      api.report=()=>{const r=report(); r.state.stage='bamboo-maze'; return r;};
+      Object.assign(platform.HD2D_V04R,{
+        v1MistEvidence:()=>({gate:true,off:mistOff}),setV1MistOff:on=>{mistOff=on;},
+        c1aEvidence:()=>scenario==='restore'?null:{gate:true,on:c1a},setC1aSkip:on=>{c1a=on;},
+        pollRows(){
+          if (c1a && ++polls===10 && scenario==='stop') fake.find('停止').events.click();
+          const rows=[-125,0].map(offset=>({wallAt:now()+offset,dt:25,
+            textureBytes:90000000,textureBudget:100663296,shadowRefresh:false,
+            c1aOn:c1a,c1bOn:false,c2On:false,v1MistOff:mistOff,mistLayers:mistOff?0:3,
+            offscreenBatchBreaks:c1a?0:4}));
+          if (c1a && polls===10 && scenario==='missing') delete rows[0].offscreenBatchBreaks;
+          if (c1a && polls===10 && scenario==='budget') delete rows[0].textureBudget;
+          return {rows,cursor:{epoch:1,nextIndex:now()},dropped:0,reset:false};
+        }
+      });
+    }});
+    const button=fake.find('S4 V1+C1a 合併 A/B/A');
+    assert.equal(button?.type,'button');
+    button.events.click();
+    await new Promise(resolve=>setImmediate(resolve));
+    const result=fake.uploads[0]?.body.hd?.v1c1a;
+    assert.equal(result?.revision,'m6v1c1a-v1');
+    assert.equal(result.credible,scenario==='ok');
+    assert.equal(mistOff,priorOff);
+    assert.equal(result.restoredMistOn,!priorOff);
+    assert.equal(c1a,false);
+    assert.equal(button.disabled,false);
+    if (scenario==='stop') {
+      assert.equal(result.error,'aborted');
+      assert.equal(polls,10);
+    } else {
+      assert.deepEqual(result.windows.slice(1).map(w=>w.mistLayersMean),[3,0,3]);
+      assert.equal(result.correctness[2].ok,scenario==='ok'||scenario==='restore');
+    }
+  }
+});
+
+test('S4 dirty rect only on exact perf entry, requires both uploads and restores A', async () => {
+  const caption='竹斬／竹筍局部上傳';
+  assert.ok(!mountIsoPanelFake().find(caption));
+  const mount=(extra='',fault='')=>mountIsoPanelFake({search:'?dev=1&hd2d=s4br&perf=1'+extra,setup(platform,api){
+    platform.DEV_MODE={isBambooLanHd:()=>true,sessionKey:()=>'yokai-hd2d-s4br-bamboo-maze-lan-v1'};
+    const report=api.report, summary=platform.HD2D_V04R.summary;
+    api.report=()=>{const r=report();r.state.stage='bamboo-maze';return r;};
+    platform.HD2D_V04R.summary=raw=>{
+      const hd=summary(raw);
+      if (raw && hd.rows[0]?.isoCase==='bamboosub') for (const row of hd.rows) {
+        row.bambooSub={bambooCut:1,bambooShoots:fault==='missing'?0:1,saved:200,errors:fault==='gl'?1:0,
+          paintMs:0,submitMs:0,checkMs:0};
+      }
+      return hd;
+    };
+  }});
+  assert.ok(!mount('&bossMechanics=1').find(caption));
+  for (const fault of ['','missing','gl']) {
+    const fake=mount('',fault);
+    fake.find(caption).events.click();
+    await new Promise(resolve=>setImmediate(resolve));
+    fake.download.events.click();
+    const suite=fake.captured.isoTest;
+    assert.equal(suite.revision,'m6s4dirty-r1');
+    assert.deepEqual(suite.runs.map(r=>r.id),['baseline','bamboosub','baseline-final']);
+    assert.equal(suite.complete,!fault);
+    assert.equal(suite.comparison.performanceCredible,!fault);
+    assert.equal(suite.runs[1].invalidReasons.includes('bamboo-sub-unverified'),!!fault);
+    assert.equal(suite.runs[1].bambooSub.saved,suite.runs[1].samples*200);
+    assert.equal(suite.restored.config.isoCase,'');
+    assert.equal(suite.runs[2].bambooSub,undefined);
+  }
+});
 
 test('M5-51 panel runs all ten groups, exports features and wake-lock state, then resume skips valid runs', async () => {
   const fake=mountIsoPanelFake();
@@ -754,20 +1384,20 @@ test('M5-51 resume after background interruption and after reload keeps only val
 
 test('M5-62 button sits at panel top right after summary, supports msaa=0 and autorun=m562', async () => {
   const manual=mountIsoPanelFake({search:'?v06Export=1&perf=1&msaa=0'});
-  assert.equal(manual.kids[0].textContent,'效能實驗');
-  assert.equal(manual.kids[1],manual.m562,'M5-62 button must be the first control after <summary>');
+  assert.equal(manual.find('效能實驗').textContent,'效能實驗');
+  assert.equal(manual.kids.some(node=>/M5-62 GPU 因果/.test(node.textContent||'')),false);
   assert.match(manual.m562.textContent,/M5-62 GPU 因果（MSAA=0）/);
   assert.equal(manual.run,0);
+  assert.equal(manual.panel.open,false);
 
   const msaa1=mountIsoPanelFake({search:'?v06Export=1&perf=1&msaa=1'});
-  assert.match(msaa1.kids[0].textContent,/MSAA=1/);
+  assert.match(msaa1.find('效能實驗').textContent,/MSAA=1/);
   assert.match(msaa1.m562.textContent,/M5-62 GPU 因果（MSAA=1）/);
 
   const fake=mountIsoPanelFake({search:'?v06Export=1&perf=1&msaa=0&autorun=m562'});
-  assert.equal(fake.kids[0].textContent,'效能實驗');
+  assert.equal(fake.find('效能實驗').textContent,'效能實驗');
   assert.equal(fake.panel.open,true,'autorun=m562 opens panel so status is visible');
   for (let i=0;i<30 && fake.uploads.length===0;i++) await new Promise(r=>setImmediate(r));
-  assert.match(fake.kids[1].textContent,/M5-62 GPU 因果（MSAA=0）/);
   assert.equal(fake.run,5);
   fake.download.events.click();
   assert.equal(fake.captured.isoTest.revision,'m562-v1');
@@ -779,6 +1409,30 @@ test('M5-62 button sits at panel top right after summary, supports msaa=0 and au
   assert.deepEqual(fake.captured.isoTest.runs.map(r=>r.id),['baseline','foreground','mist','shadow','baseline-final']);
   assert.equal(fake.uploads.length,1);
   assert.match(fake.uploads[0].url,/m562-v1-iso-msaa0-optimized/);
+});
+
+test('S4-PERF-02 short A/B/A ranks overdraw/shader/foreground/logic against a bracketed baseline', async () => {
+  const fake=mountIsoPanelFake({search:'?v06Export=1&perf=1'});
+  const button=fake.panel.retiredButtons.m6s4;
+  assert.ok(button,'S4 short A/B/A runner remains callable after the expired button left the visible panel');
+  assert.match(button.textContent,/overdraw→shader→foreground→logic/);
+  assert.equal(fake.run,0);
+  await button.events.click();
+  assert.equal(fake.run,6);
+  fake.download.events.click();
+  const iso=fake.captured.isoTest;
+  assert.equal(iso.revision,'m6s4p2-v1');
+  assert.equal(iso.durationMs,45000);
+  assert.deepEqual([...iso.sequence],['baseline','overdraw','shader','foreground','logic','baseline-final']);
+  assert.deepEqual(iso.runs.map(row=>row.id),iso.sequence);
+  assert.ok(iso.runs.every(row=>row.valid));
+  assert.equal(iso.complete,true);
+  assert.equal(iso.glAttrs.playerHalfRes,true,'effective player texture scale is exported');
+  assert.equal(iso.restored.config.playerTexture,'auto','post-run config restored and recorded');
+  assert.equal(iso.restored.config.terrainCache,'original');
+  assert.equal(iso.comparison.driftThresholdPct,5);
+  assert.equal(fake.uploads.length,1);
+  assert.match(fake.uploads[0].url,/m6s4p2-v1-iso/);
 });
 
 test('M5-63 enforces strict 5% baseline drift threshold, live MSAA compare, and 10-min acceptance summary', async () => {
@@ -832,14 +1486,14 @@ test('M5-63 enforces strict 5% baseline drift threshold, live MSAA compare, and 
   // Live MSAA toggle in panel (M5-64 default OFF -> toggle ON -> toggle OFF) + 10-minute autorun=m563 execution
   const cmp = mountIsoPanelFake({search:'?v06Export=1&perf=1&compare=msaa'});
   assert.equal(cmp.panel.open, true);
-  assert.equal(cmp.kids[0].textContent, '效能實驗');
+  assert.equal(cmp.find('效能實驗').textContent, '效能實驗');
   const [msaaToggle] = cmp.msaaBar.children;
   msaaToggle.events.click();
   assert.deepEqual(cmp.msaaSwitches, [true]);
-  assert.match(cmp.kids[0].textContent, /MSAA=1/);
+  assert.match(cmp.find('效能實驗').textContent, /MSAA=1/);
   msaaToggle.events.click();
   assert.deepEqual(cmp.msaaSwitches, [true, false]);
-  assert.equal(cmp.kids[0].textContent, '效能實驗');
+  assert.equal(cmp.find('效能實驗').textContent, '效能實驗');
 
   const auto10m = mountIsoPanelFake({search:'?v06Export=1&perf=1&msaa=0&autorun=m563'});
   for (let i=0;i<30 && auto10m.uploads.length===0;i++) await new Promise(r=>setImmediate(r));
@@ -891,7 +1545,13 @@ test('public loads stay inert and diagnostic controls select reproducible condit
   let config, clicked;
   mountPanel(doc,{configure:value=>{config=value;},report:()=>({result:1})},
     {Blob,URL,setTimeout:callback=>callback()});
-  const [,select,label,download] = doc.body.children[0].children;
+  const nodes = walkPanel(doc.body.children[0]);
+  const retired = retiredOf(doc.body.children[0]);
+  const select = retired.find(n => n.children?.some?.(c => String(c.textContent||'').startsWith('H 實玩')))
+    || nodes.find(n => n.children?.some?.(c => String(c.textContent||'').startsWith('H 實玩')));
+  const label = retired.find(n => n.children?.some?.(c => c && c.type === 'checkbox'))
+    || nodes.find(n => n.children?.some?.(c => c && c.type === 'checkbox'));
+  const download = nodes.find(n => n.textContent === '下載診斷 JSON');
   select.selectedIndex = 6;
   label.children[0].checked = true;
   select.events.change();
@@ -1057,9 +1717,9 @@ test('M5-66 incremental pollRows avoids summary(true) full-copy, handles trim/re
       navigator:{userAgent:'test-ipad-safari'},isSecureContext:false,
       HD2D_V04R:hdObj};
     mod.exports.mountPanel(doc,api,platform);
-    const kids=doc.body.children[0].children;
+    const kids=walkPanel(doc.body.children[0]);
     const find=text=>kids.find(n=>String(n.textContent).includes(text));
-    return {kids,panel:doc.body.children[0],m566:find('M5-66 快速長壓測'),m563:find('M5-63 一鍵 10 分鐘'),
+    return {kids,panel:doc.body.children[0],m566:doc.body.children[0].retiredButtons?.m566Quick,m563:find('M5-63 一鍵 10 分鐘'),
       download:find('下載診斷 JSON'),uploads,mistChanges,
       get captured(){return captured;},get summaryTrueCalls(){return summaryTrueCalls;},
       get pollRowsCalls(){return pollRowsCalls;},get maxBatchSize(){return maxBatchSize;},
@@ -1358,4 +2018,614 @@ test('M5-69F: DEV/LAN whitelist, elapsed=300 300s autorun, all diagnostic fields
   assert.match(gameSrc, /topUpCount:perfStressTopUpCount/);
   assert.match(gameSrc, /minTaggedHp:es\.minTaggedHp/);
   assert.match(gameSrc, /player:\[Math\.round\(P\.x\), Math\.round\(P\.y\)\]/);
+});
+
+test('M6-NIGHT-GPU-P0 drift gate uses the unrounded value; complete is separate from performanceCredible', () => {
+  const pair = (baseline, final) => compareIsoRuns([
+    {id: 'baseline', valid: true, avgFps: baseline},
+    {id: 'baseline-final', valid: true, avgFps: final}]);
+  const exactPlus = pair(100, 105);
+  assert.equal(exactPlus.within5PctDrift, true);
+  assert.equal(exactPlus.performanceCredible, true);
+  assert.equal(exactPlus.complete, true);
+  const overPlus = pair(100, 105.001);
+  assert.equal(overPlus.within5PctDrift, false, '+5.001% must fail even though it rounds to 5.00');
+  assert.equal(overPlus.performanceCredible, false);
+  assert.equal(overPlus.complete, true, 'process completed, but not comparable performance');
+  assert.ok(overPlus.notes.includes('baseline-drift'));
+  assert.ok(overPlus.baselineDriftPctRaw > 5);
+  const overMinus = pair(100, 94.999);
+  assert.equal(overMinus.within5PctDrift, false);
+  assert.equal(overMinus.performanceCredible, false);
+  // The real S4-PERF-02 report: 38.6 -> 42.41 = 9.87% drift.
+  const s4 = pair(38.6, 42.41);
+  assert.equal(s4.baselineDriftPct, 9.87);
+  assert.equal(s4.within5PctDrift, false);
+  assert.equal(s4.complete, true);
+  assert.equal(s4.performanceCredible, false);
+  // Sprite mode mismatch keeps valid false and is never credible.
+  const mixed = compareIsoRuns([
+    {id: 'baseline', valid: true, avgFps: 40, requestedSpriteOpt: 'original', effectiveSpriteOpt: 'original'},
+    {id: 'baseline-final', valid: true, avgFps: 40, requestedSpriteOpt: 'optimized', effectiveSpriteOpt: 'optimized'}]);
+  assert.equal(mixed.valid, false);
+  assert.equal(mixed.performanceCredible, false);
+});
+
+test('M6-S4-CULL-OFF cull trio pairs baseline/baseline-final, never the cull-on middle', () => {
+  const trio = (a1, b, a2) => compareIsoRuns([
+    {id: 'baseline', valid: true, avgFps: a1},
+    {id: 'cull-on', valid: true, avgFps: b},
+    {id: 'baseline-final', valid: true, avgFps: a2}],
+    ['baseline', 'cull-on', 'baseline-final']);
+  // Exact counter-example: A1 40 / B 50 / A2 40 -> drift 0, B +25% vs A1.
+  const flat = trio(40, 50, 40);
+  assert.equal(flat.baselineId, 'baseline');
+  assert.equal(flat.finalId, 'baseline-final');
+  assert.equal(flat.baseline.avgFps, 40, 'A1 must be the baseline, never the cull-on middle segment');
+  assert.equal(flat.baselineDriftPct, 0);
+  assert.equal(flat.within5PctDrift, true);
+  assert.equal(flat.complete, true);
+  assert.equal(flat.performanceCredible, true);
+  const bRow = flat.cases.find(row => row.id === 'cull-on');
+  assert.equal(bRow.deltaFpsVsBaseline, 10);
+  assert.equal(bRow.deltaPctVsBaseline, 25, 'B is the treatment: +25% vs the effective A1 baseline');
+  // Raw gate: A2 42.001 vs A1 40 = 5.0025% must fail the unrounded 5% gate.
+  const over = trio(40, 50, 42.001);
+  assert.equal(over.baselineDriftPct, 5);
+  assert.ok(over.baselineDriftPctRaw > 5);
+  assert.equal(over.within5PctDrift, false);
+  assert.equal(over.performanceCredible, false);
+  assert.ok(over.notes.includes('baseline-drift'));
+  // Real desktop report recompute: A 59.93 / B 60 / A2 60 -> ~0.1168% drift.
+  const real = trio(59.93, 60, 60);
+  assert.ok(real.baselineDriftPctRaw > 0.116 && real.baselineDriftPctRaw < 0.118);
+  assert.equal(real.baselineDriftPct, 0.12);
+  assert.equal(real.within5PctDrift, true);
+  assert.equal(real.performanceCredible, true);
+});
+
+test('M6-S4-CULL-OFF missing/invalid A or B never reads as causal evidence', () => {
+  const seq = ['baseline', 'cull-on', 'baseline-final'];
+  // A1 invalid: the cull-on middle segment must NOT be grabbed as baseline.
+  const noA1 = compareIsoRuns([
+    {id: 'baseline', valid: false, avgFps: 40},
+    {id: 'cull-on', valid: true, avgFps: 50},
+    {id: 'baseline-final', valid: true, avgFps: 40}], seq);
+  assert.equal(noA1.baselineId, null, 'A1 missing -> no baseline pair, never B');
+  assert.equal(noA1.baseline, null);
+  assert.ok(noA1.notes.includes('missing-baseline-pair'));
+  assert.equal(noA1.complete, false);
+  assert.equal(noA1.performanceCredible, false);
+  // B invalid: pair drift may pass, but the trio is not causal evidence.
+  const badB = compareIsoRuns([
+    {id: 'baseline', valid: true, avgFps: 40},
+    {id: 'cull-on', valid: false, avgFps: 50},
+    {id: 'baseline-final', valid: true, avgFps: 40}], seq);
+  assert.equal(badB.complete, false);
+  assert.equal(badB.performanceCredible, false);
+  // Legacy no-sequence callers keep the M5 baseline/baseline-final semantics.
+  const legacy = compareIsoRuns([
+    {id: 'baseline', valid: true, avgFps: 40},
+    {id: 'baseline-final', valid: true, avgFps: 40}]);
+  assert.equal(legacy.baselineId, 'baseline');
+  assert.equal(legacy.finalId, 'baseline-final');
+  assert.equal(legacy.within5PctDrift, true);
+  // Texcache trio with sequence still pairs texcache-off/texcache-off-final.
+  const tex = compareIsoRuns([
+    {id: 'texcache-off', valid: true, avgFps: 40},
+    {id: 'texcache-on', valid: true, avgFps: 44},
+    {id: 'texcache-off-final', valid: true, avgFps: 40}],
+    ['texcache-off', 'texcache-on', 'texcache-off-final']);
+  assert.equal(tex.baselineId, 'texcache-off');
+  assert.equal(tex.finalId, 'texcache-off-final');
+  assert.equal(tex.baselineDriftPct, 0);
+  assert.equal(tex.cases.find(row => row.id === 'texcache-on').deltaPctVsBaseline, 10);
+});
+
+test('M6-S4-CULL-COUNTERBALANCE B/A/B anchors on ON endpoints, reports sequence order and state contrast', () => {
+  const seq = ['cull-on', 'baseline', 'cull-on-final'];
+  const buckets = vals => ({sustained:{buckets: vals.map((fpsMean,index)=>({index,fpsMean}))}});
+  const bab = (on1, off, on2) => compareIsoRuns([
+    {id:'cull-on', valid:true, avgFps:on1, backend:'HD-2D', textureBudget:100663296, reuploadBytesDelta:0,
+     culledSolidsMean:35.2, culledSolidsFrames:1900, glAttrs:{msaaOff:true,antialias:false,samples:0}, ...buckets([on1,on1,on1,on1,on1])},
+    {id:'baseline', valid:true, avgFps:off, backend:'HD-2D', textureBudget:100663296, reuploadBytesDelta:0,
+     culledSolidsMean:0, culledSolidsFrames:0, glAttrs:{msaaOff:true}, ...buckets([off,off,off,off,off])},
+    {id:'cull-on-final', valid:true, avgFps:on2, backend:'HD-2D', textureBudget:100663296, reuploadBytesDelta:0,
+     culledSolidsMean:35.1, culledSolidsFrames:1900, glAttrs:{msaaOff:true}, ...buckets([40,42,44,46,48])}], seq);
+  const flat = bab(40, 50, 40);
+  assert.equal(flat.baselineId, 'cull-on', 'anchor follows the first segment actual ON state');
+  assert.equal(flat.finalId, 'cull-on-final');
+  assert.equal(flat.baseline.avgFps, 40);
+  assert.equal(flat.baselineDriftPct, 0, 'ON endpoint drift, never the OFF midpoint');
+  assert.equal(flat.within5PctDrift, true);
+  assert.equal(flat.complete, true);
+  assert.equal(flat.performanceCredible, true);
+  assert.deepEqual(flat.cases.map(row=>row.id), seq, 'cases follow executed sequence order');
+  assert.deepEqual(flat.cases.map(row=>row.state), ['on','off','on']);
+  assert.equal(flat.cases[0].backend, 'HD-2D');
+  assert.equal(flat.cases[0].msaaOff, true);
+  assert.equal(flat.cases[0].textureBudget, 100663296);
+  assert.equal(flat.cases[0].reuploadBytesDelta, 0);
+  assert.equal(flat.cases[0].culledSolidsMean, 35.2);
+  assert.equal(flat.cases[2].fps0to20, 41);
+  assert.equal(flat.cases[2].fps20to45, 46);
+  assert.equal(flat.cullStateGroups.on.meanAvgFps, 40);
+  assert.equal(flat.cullStateGroups.off.meanAvgFps, 50);
+  assert.deepEqual(flat.cullStateGroups.on.ids, ['cull-on','cull-on-final']);
+  assert.equal(flat.cullContrast.onMinusOffFps, -10);
+  assert.equal(flat.cullContrast.onMinusOffPctVsOff, -20);
+  // ON endpoints 40 -> 42.001 = +5.0025% must fail the unrounded gate even
+  // though the OFF midpoint (99) is unrelated to the anchor drift.
+  const over = bab(40, 99, 42.001);
+  assert.ok(over.baselineDriftPctRaw > 5);
+  assert.equal(over.within5PctDrift, false);
+  assert.equal(over.performanceCredible, false);
+  assert.ok(over.notes.includes('baseline-drift'));
+  // Missing ON endpoint: never credible, never grab the OFF midpoint as pair.
+  const noEnd = compareIsoRuns([
+    {id:'cull-on', valid:true, avgFps:40},
+    {id:'baseline', valid:true, avgFps:50},
+    {id:'cull-on-final', valid:false, avgFps:40}], seq);
+  assert.equal(noEnd.baselineId, 'cull-on');
+  assert.equal(noEnd.finalId, null);
+  assert.equal(noEnd.complete, false);
+  assert.equal(noEnd.performanceCredible, false);
+  assert.ok(noEnd.notes.includes('missing-baseline-pair'));
+  // A/B/A regression: same contrast field, OFF endpoints stay the anchor.
+  const aba = compareIsoRuns([
+    {id:'baseline', valid:true, avgFps:40},
+    {id:'cull-on', valid:true, avgFps:50},
+    {id:'baseline-final', valid:true, avgFps:40}],
+    ['baseline','cull-on','baseline-final']);
+  assert.equal(aba.baselineId, 'baseline');
+  assert.deepEqual(aba.cases.map(row=>row.id), ['baseline','cull-on','baseline-final']);
+  assert.equal(aba.cullContrast.onMinusOffPctVsOff, 25);
+  // Legacy no-sequence callers: no cull contrast, legacy order untouched.
+  const legacy = compareIsoRuns([
+    {id:'baseline', valid:true, avgFps:40},
+    {id:'baseline-final', valid:true, avgFps:40}]);
+  assert.equal(legacy.cullContrast, null);
+  assert.deepEqual(legacy.cases.map(row=>row.id), ['baseline','baseline-final']);
+});
+
+test('M6-NIGHT-GPU-P0 culledSolids is a per-row mean, never the last frame', () => {
+  const frame = {fps: 50, updateMs: {p50: 1, p95: 2, p99: 3}, worldMs: {p50: 2, p95: 3, p99: 4},
+    uiMs: {p50: .5, p95: 1, p99: 1}, callbackMs: {p50: 4, p95: 5, p99: 6}, outsideCallbackMs: {p50: 16, p95: 17, p99: 18}};
+  const hd = {backend: 'HD-2D', backing: [1600, 1200], worldBacking: [1600, 1200],
+    lastCounters: {textureBudget: 1024, culledSolids: 999}, gpu: {gpu: [1], gpuTimerSupported: true, disjoint: 0}};
+  const baseline = {texture: {reuploadBytesDelta: 0}};
+  // First half culls 10/frame, second half culls nothing; last frame is 0.
+  const rows = Array.from({length: 9000}, (_, i) => ({
+    wallAt: (i + 1) * 20, dt: 20, backend: 'HD-2D', isoCase: 'baseline', calls: 5, instances: 100,
+    textureBytes: 999, publishMs: 2, prepareMs: 1, submitMs: .5, spriteCoverage: 2, mistLayers: 3,
+    shadowRefresh: true, shadowWouldRefresh: true, spritesDrawn: true, sortSkipped: false,
+    bufferFrozen: false, rasterFrozen: false, rasterBytes: 1000, bufferBytes: 1000,
+    culledSolids: i < 4500 ? 10 : 0}));
+  const run = isoMetrics('baseline', hd, rows, 0, frame, baseline, [1600, 1200], 180000,
+    {requestedSpriteOpt: 'optimized', spriteCropEligibleDelta: 10, spriteCropExtendedDelta: 10});
+  assert.equal(run.culledSolidsMean, 5, 'mean over measured rows, not lastCounters 999 or last row 0');
+  assert.equal(run.culledSolidsFrames, 4500);
+  const phase = summarizeStressPhase({id: 'sustained-baseline', hdRows: rows.slice(0, 100),
+    hdBackend: 'HD-2D', load: {enemies: 81, boss: true}, collectFrames: 1});
+  assert.equal(phase.backend, 'HD-2D');
+  assert.equal(phase.culledSolidsMean, 10);
+});
+
+test('M6-CROSS-STAGE-GATE-ATTRIBUTION stage2: hazardAttribution is a default-off panel toggle and the game observation is config-gated', () => {
+  const perf = fs.readFileSync('js/port-performance.js', 'utf8');
+  // DEV opt-in via the perf panel comparisons (no URL param, no gate change);
+  // default (initial) value is off.
+  assert.match(perf, /hazardAttribution: \["port-hazard 歸因","off","on"\]/);
+  const game = fs.readFileSync('js/game.js', 'utf8');
+  // The observation runs only when the panel toggle is on; when off the
+  // formal path touches nothing beyond this single config read.
+  const worldSrc = fs.readFileSync('js/hd2d/world.mjs', 'utf8');
+  const runtimeSrc = fs.readFileSync('js/hd2d/runtime.mjs', 'utf8');
+  // 驗收修正: instance-scoped lifecycle — the maps/ledger live inside
+  // createWorld (die with the world, no cross-world/toggle retention), stop
+  // counting when tags stop flowing, dispose clears; per-reason
+  // matched/unmatched reconcile with uploadReasons; unknown painters are
+  // pulse-dependent by default.
+  assert.match(worldSrc, /const hazardTags = new Map\(\); \/\/ canvas ->/);
+  assert.doesNotMatch(worldSrc, /export function registerHazardTag/);
+  assert.match(worldSrc, /if \(hazardTags\.size && frame - hazardTagFrame > 60\) \{ hazardTags\.clear\(\); hazardAttrActive = false; \}/);
+  assert.match(worldSrc, /if \(!hazardAttrActive\) return; \/\/ toggle off \/ idle: 停計/);
+  assert.match(worldSrc, /if \(!hazardAttrActive\) \{ hazardAttrActive = true; resetHazardLedger\(\); \}/);
+  assert.match(worldSrc, /hazardTags\.clear\(\); hazardLedger\.byHitSet\.clear\(\); hazardAttrActive = false; \/\/ 無留存/);
+  assert.match(worldSrc, /const bucket = tag \? hazardLedger\.matched : hazardLedger\.unmatched;/);
+  assert.match(worldSrc, /matched: \{ updates: 0, updateBytes: 0, cold: 0, coldBytes: 0, resize: 0, resizeBytes: 0, reupload: 0, reuploadBytes: 0 \}/);
+  assert.match(game, /attrTag\.pulseDep = tileHit\.some/);
+  assert.match(runtimeSrc, /world\?\.registerHazardTag\?\.\(sheet\.canvas, \{ tag: attrTag, sheetRevision: sheet\.revision \}\)/);
+  assert.doesNotMatch(runtimeSrc, /import \{ createWorld, registerHazardTag \}/);
+  assert.match(game, /const hazardAttributionOn = portPerf\?\.config\?\.hazardAttribution === 'on';/);
+  // 驗收修正: the OFF path keeps the original early-stop batch.some (zero
+  // allocation); the per-tile filter runs only under the DEV opt-in.
+  assert.match(game, /else if \(!batch\.some\(p=>hitsTile\(p,x,y,tw,th\)\)\) continue;/);
+  assert.doesNotMatch(game, /const tileHit=batch\.filter/);
+  // Rect/row/signature figures are estimates: rect position changes are not
+  // GPU resize causes; actual upload causes live in uploadReasons.
+  assert.match(worldSrc, /estimated: true, \/\/ rect\/row\/signature 推估/);
+  assert.match(worldSrc, /rectChangedEstimated\+\+/);
+  assert.match(worldSrc, /estimatedWastedBytes/);
+  // Conservative pulse dependence: unknown → 可能pulse; only verified
+  // no-elapsed branches (tide non-telegraph, ink-ready telegraph) estimate.
+  assert.match(game, /attrTag\.pulseDep = tileHit\.some\(\(\{h\}\)=>h\.phase==='telegraph'/);
+  assert.match(game, /\? !inkReady\(h\.kind\) : h\.kind!=='tide'\);/);
+  // Bounded history: clearing only undercounts wasted bytes (conservative).
+  // ROOT-CAUSE-HIGH wiring: the tag travels through local() → spatial.paint →
+  // registerHazardTag (actual canvas+revision) → world attributes the REAL
+  // bytes at the existing upload point; uploadReasons stays untouched.
+  const world = worldSrc;
+  const runtime = runtimeSrc;
+  assert.match(world, /if \(hazardTags\.size > 64\) hazardTags\.clear\(\); \/\/ bounded; clearing only produces unmatched rows \(conservative\)/);
+  assert.match(world, /function registerHazardTag\(canvas, entry\) \{/);
+  assert.match(world, /if \(kind === 'port-hazard'\) attributeHazardUpload\(image, revision, reason, bytes\);/);
+  assert.match(world, /const tag = entry && entry\.sheetRevision === revision \? entry : null;/);
+  assert.match(world, /hazardAttributionTelemetry\(\)/);
+  assert.match(runtime, /world\?\.registerHazardTag\?\.\(sheet\.canvas, \{ tag: attrTag, sheetRevision: sheet\.revision \}\)/);
+  assert.match(runtime, /if \(name==='port-hazard' && attrTag && contentRevision!==null\)\r?\n\s*world\?\.registerHazardTag\?\.\(sheet\.canvas, \{ tag: attrTag, sheetRevision: sheet\.revision \}\);/);
+  assert.match(runtime, /hazardAttribution: world\?\.hazardAttributionTelemetry\?\.\(\) \?\? null/);
+  assert.match(game, /,'combined',null,revision,null,attrTag\);/);
+  assert.match(game, /let attrTag = null; \/\/ per-tile tag, bound to the actual canvas\+revision by runtime\.mjs/);
+});
+
+test('M6-FILL-RASTER 三段交付: S4 s4br three-segment button has its own revision/label and MSAA fail-closed, six-segment untouched', () => {
+  const source = fs.readFileSync('js/port-performance.js', 'utf8');
+  // The precise DEV three-segment sequence constant and button handler.
+  assert.match(source, /const S4_THREE_SEQUENCE = Object\.freeze\(\["baseline","overdraw","baseline-final"\]\);/);
+  // Handler guard order: s4br lane → bamboo-maze stage → MSAA off → start.
+  assert.match(source, /m6s4three\.addEventListener\("click",\(\)=>\{/);
+  assert.match(source, /if \(!bambooLanPerf\) \{ stressStatus\.textContent="S4 三段：僅限 \?dev=1&hd2d=s4br&perf=1（8857 嚴格 DEV 入口）"; return; \}/);
+  assert.match(source, /if \(currentState\?\.stage !== "bamboo-maze"\) \{ stressStatus\.textContent="S4 三段：請先進入第四關（bamboo-maze）"; return; \}/);
+  assert.match(source, /if \(currentMsaaOn\) \{ stressStatus\.textContent="S4 三段：MSAA 必須為關（0x 預設）才能輸出可比較 HD 成績"; return; \}/);
+  assert.match(source, /startIso\(\[\.\.\.S4_THREE_SEQUENCE\],m6s4three,"fresh",45000\);/);
+  // Independent revision/label detection.
+  assert.match(source, /const isS4Three = sequence\.length===S4_THREE_SEQUENCE\.length &&/);
+  assert.match(source, /: isS4Three \? "m6s4p3-v1"/);
+  assert.match(source, /: isS4Three \? "S4-PERF-03"/);
+  // 驗收修正: the button is only appended on the strict s4br DEV lane and
+  // the handler refuses non-s4br lanes and non-bamboo stages (fail closed);
+  // the existing startIso HD-2D gate re-checks behind this.
+  assert.match(source, /panel\.retiredButtons = \{ m562, m6s4, m6s4three/);
+  assert.match(source, /isoFull, isoResume, isoGroups, isoRun/);
+  assert.match(source, /quick, full, groups, run, select, label, controls/);
+  assert.doesNotMatch(source, /panelBody\.append\([^)]*m6s4three/);
+  assert.match(source, /if \(!bambooLanPerf\) \{ stressStatus\.textContent="S4 三段：僅限 \?dev=1&hd2d=s4br&perf=1（8857 嚴格 DEV 入口）"; return; \}/);
+  assert.match(source, /if \(currentState\?\.stage !== "bamboo-maze"\) \{ stressStatus\.textContent="S4 三段：請先進入第四關（bamboo-maze）"; return; \}/);
+  // The existing six-segment suite and its revision stay untouched.
+  assert.match(source, /const S4_SHORT_SEQUENCE = Object\.freeze\(\["baseline","overdraw","shader","foreground","logic","baseline-final"\]\);/);
+  assert.match(source, /: isS4Short \? "m6s4p2-v1"/);
+  assert.match(source, /m6s4\.addEventListener\("click",\(\)=>startIso\(\[\.\.\.S4_SHORT_SEQUENCE\],m6s4,"fresh",S4_SHORT_MS\)\);/);
+});
+
+test('M6-NIGHT-GPU-P0 gates distinguish restart/iso lanes from general stress and state backend explicitly', () => {
+  const source = fs.readFileSync('js/port-performance.js', 'utf8');
+  // M6-CROSS-STAGE-GATE-ATTRIBUTION: the general stress also admits the
+  // per-stage DEV HD lab entries (v08=8858, v09=8861, v10=8862, v11=8863,
+  // v12=8864) for their OWN stage only — hd2dLabVersion fails closed on
+  // port/param mismatches; perfStageAllowed (restart/iso/renderCase lanes)
+  // stays S1 + the strict bamboo LAN lane.
+  assert.match(source, /const devLabStageFor = \(\) => \(\{\r?\n\s*v08: "sakura-pass", v09: "hyakki-kyoto", v10: "snow-temple", v11: "spirit-ferry", v12: "yomi",\r?\n\s*\}\)\[platform\.DEV_MODE\?\.hd2dLabVersion\?\.\(platform\.location\)\] \|\| null;/);
+  assert.match(source, /const generalStressStageAllowed = stage => perfStageAllowed\(stage\) \|\| stage === "rain-port" \|\|\r?\n\s*\(\(\) => \{ const labStage = devLabStageFor\(\); return labStage !== null && stage === labStage; \}\)\(\);/);
+  assert.match(source, /const stageAllowed = \(renderCase \|\| isoCase\) \? perfStageAllowed : generalStressStageAllowed;/);
+  assert.match(source, /if \(warmupBackendBad\) reasons\.push\("backend-not-hd2d"\)/);
+  assert.match(source, /warmupBackendBad = startSummary\?\.backend !== "HD-2D"/);
+  assert.match(source, /entry:bambooLanPerf \? "s4br-lan-8857"/);
+  const runtime = fs.readFileSync('js/hd2d/runtime.mjs', 'utf8');
+  assert.match(runtime, /culledSolids:lastCounters\?\.culledSolids/);
+});
+
+test('M6-S4-SAMPLING-FIX m6scen drives the real pollRows cursor contract: cursor identity, per-frame uniqueness, window coverage, unrounded drift, honest shadow fields', async () => {
+  // Fake clock + timer queue: the runner schedules 250ms polls over 15s
+  // windows and stamps nothing itself, so rows must be stamped in fake time.
+  const realNow = performance.now.bind(performance);
+  let fakeNow = 0;
+  performance.now = () => fakeNow;
+  const timers = [];
+  try {
+    // pollRows mock faithful to runtime.mjs pollRows: cursor {epoch,nextIndex},
+    // rowBase splice, reset (epoch change) and dropped accounting, empty reads.
+    const epoch = { value: 1 };
+    const buf = { rows: [], rowBase: 0 };
+    const returned = [], received = [];
+    let isoCalls = 0;             // setSceneryIso calls (1 warmup … 8 restore)
+    let currentIso = { shadow: false, solid: false };
+    let epochBumped = false;
+    const reportCalls = { n: 0 };
+    const makeRow = offset => ({ wallAt: performance.now() + offset,
+      // isoCalls: 1 warmup, 2 baseline (dt 200 → fps exactly 5),
+      // 5 baseline-2 (dt 190.5 → fps 5.2493…, raw drift 4.9868…%),
+      // isolation windows run faster.
+      dt: isoCalls === 5 ? 190.5 : (currentIso.shadow || currentIso.solid) ? 16 : 200,
+      calls: 190, batches: 36, uploadBytes: 1000 });
+    const pollRows = cursor => {
+      received.push(cursor);
+      if (isoCalls === 8 && !epochBumped && received.length % 9 === 0) { epoch.value = 2; epochBumped = true; } // force one reset
+      if (received.length % 5 !== 0) { buf.rows.push(makeRow(8), makeRow(16)); } // every 5th poll: empty catch-up
+      if (buf.rows.length > 600) { buf.rows.splice(0, 300); buf.rowBase += 300; }
+      let start = 0, reset = false, dropped = 0;
+      if (cursor && cursor.epoch === epoch.value && Number.isFinite(cursor.nextIndex)) {
+        const rel = cursor.nextIndex - buf.rowBase;
+        if (rel < 0) { start = 0; dropped = -rel; }
+        else if (rel > buf.rows.length) { start = 0; reset = true; }
+        else start = rel;
+      } else if (cursor) { start = 0; reset = true; }
+      const ret = { rows: start < buf.rows.length ? buf.rows.slice(start) : [], rowsLength: buf.rows.length,
+        cursor: { epoch: epoch.value, nextIndex: buf.rowBase + buf.rows.length }, reset, dropped };
+      returned.push(ret.cursor);
+      return ret;
+    };
+    const node = () => ({
+      children: [], events: {}, style: {}, setAttribute() {}, disabled: false,
+      append(...children) { this.children.push(...children); },
+      addEventListener(name, fn) { this.events[name] = fn; },
+      click() {}, remove() {}
+    });
+    class CaptureBlob extends Blob { constructor(parts) { super(parts); CaptureBlob.last = parts.join(''); } }
+    const configureCalls = [];
+    const api = {
+      resetSamples() {}, armDeliveryBarrier() {},
+      restartOverrun() {},
+      configure(options) { configureCalls.push({ ...options }); },
+      report() {
+        reportCalls.n++;
+        return { config: {}, frame: { samples: 100, fps: 40 },
+          state: { gameState: 'play', stage: 'bamboo-maze', enemies: 81,
+            boss: [{ phase: reportCalls.n % 2 ? 'active' : 'telegraph' }] } };
+      }
+    };
+    const summary = () => ({ backend: 'HD-2D', losses: 0,
+      lastCounters: { glAttrs: { samples: 0, msaaOff: true, backing: [1762, 1177] } } });
+    const hd = {
+      summary, pollRows,
+      setSceneryIso(iso) {
+        currentIso = { shadow: iso?.shadow === true, solid: iso?.solid === true };
+        isoCalls++;
+        return { ok: true };
+      },
+      sceneryIsoEvidence: () => ({ gate: true, shadow: currentIso.shadow, solid: currentIso.solid,
+        scenery: 148, casters: currentIso.shadow ? 0 : 148, visible: currentIso.solid ? 0 : 118,
+        castersOff: currentIso.shadow ? 148 : 0, meshesHidden: currentIso.solid ? 118 : 0,
+        scenerySeen: 118, forcedRefreshes: isoCalls, lastShadowRefreshFrame: 100 + isoCalls }),
+      solidComposition: () => ({ kinds: { terrain: 9, scenery: 148, building: 5 },
+        visible: { terrain: 9, scenery: currentIso.solid ? 0 : 118, building: 3 },
+        casters: 151, total: 162 }),
+    };
+    const doc = { body: node(), createElement: node, hidden: false,
+      addEventListener() {}, removeEventListener() {} };
+    const platform = { Blob: CaptureBlob, URL, navigator: { userAgent: 'test-ipad' },
+      innerWidth: 1194, innerHeight: 834, devicePixelRatio: 2, HD2D_V04R: hd,
+      DEV_MODE: { isBambooLanHd: () => true },
+      location: { search: '?dev=1&hd2d=s4br&perf=1', protocol: 'http:' },
+      setTimeout: (cb, ms) => { timers.push({ cb, at: fakeNow + (ms || 0) }); return timers.length; } };
+    mountPanel(doc, api, platform);
+    const panelChildren = walkPanel(doc.body.children[0]);
+    const m6scen = doc.body.children[0].retiredButtons.m6scen;
+    assert.ok(m6scen, 'm6scen runner remains callable after the expired button left the visible panel');
+    assert.equal(panelChildren.some(n => String(n.textContent || '').startsWith('S4 scenery 隔離（')), false);
+    m6scen.events.click();
+    // Drain the timer queue until the runner reports completion.
+    for (let i = 0; i < 30000; i++) {
+      const status = walkPanel(doc.body.children[0]).map(n => String(n.textContent || '')).find(t => t.includes('S4 scenery 隔離完成'));
+      if (status) break;
+      timers.sort((a, b) => a.at - b.at);
+      const timer = timers.shift();
+      if (!timer) break;
+      fakeNow = Math.max(fakeNow, timer.at);
+      timer.cb();
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    const status = walkPanel(doc.body.children[0]).map(n => String(n.textContent || '')).find(t => t.includes('S4 scenery 隔離完成'));
+    assert.ok(status, 'runner completed');
+    assert.match(status, /兩基準漂移 4\.99%・正確性全過/);
+    // Cursor contract proof: every cursor the runner passed back (after the
+    // initial null) IS the mock-returned cursor object — the pre-fix bug
+    // stored the whole pollRows response and full-reread every poll.
+    assert.equal(received[0], null);
+    assert.ok(received.length > 10, 'multiple polls happened');
+    // Contract: each window's first poll passes null (legal), and every other
+    // poll passes back the EXACT cursor object the immediately preceding
+    // pollRows call returned. The pre-fix bug stored the whole response, so
+    // identity would fail here and rows would full-reread every poll.
+    for (let k = 1; k < received.length; k++) {
+      if (received[k] === null) continue; // window first
+      assert.equal(received[k], returned[k - 1], `cursor identity at call #${k}`);
+      assert.deepEqual(Object.keys(received[k]).sort(), ['epoch', 'nextIndex']);
+    }
+    // Full payload via the panel's own download path.
+    const download = walkPanel(doc.body.children[0]).find(n => n.textContent === '下載診斷 JSON');
+    download.events.click();
+    const payload = JSON.parse(CaptureBlob.last);
+    const iso = payload.hd.sceneryIsolation;
+    assert.equal(iso.revision, 'm6scen-v3');
+    assert.equal(iso.baselinesCredible, true);
+    assert.ok(iso.correctness.every(c => c.ok), JSON.stringify(iso.correctness));
+    // Unrounded drift: baseline all dt=200 → fps exactly 5; baseline-2 all
+    // dt=190.5 → fps 5.249343829…; raw drift 4.986876…% must be stored
+    // unrounded (the 2-decimal rounding would read 4.99).
+    const b1 = iso.windows.find(w => w.label === 'baseline');
+    const b2 = iso.windows.find(w => w.label === 'baseline-2');
+    assert.equal(b1.fpsMeanRaw, 5);
+    assert.ok(Math.abs(b2.fpsMeanRaw - 1000 / 190.5) < 1e-9);
+    const expected = (1000 / 190.5 - 5) / 5 * 100;
+    assert.ok(Math.abs(iso.baselineDriftRawPct - expected) < 1e-6, `${iso.baselineDriftRawPct} vs ${expected}`);
+    assert.notEqual(iso.baselineDriftRawPct, Math.round(iso.baselineDriftRawPct * 100) / 100);
+    // Warmup discards rows; sampled windows keep rows with provenance.
+    const warmup = iso.windows.find(w => w.label === 'warmup');
+    assert.equal(warmup.sampled, false);
+    assert.equal(warmup.rows, undefined);
+    // Coverage: ≤2 kept rows per poll (mock adds ≤2/poll) proves no
+    // full-reread duplication — the pre-fix bug produced quadratic blowups
+    // (13k–18k rows in a 15s window on the real machine).
+    assert.ok(b1.sampling.rowsKept > 0 && b1.sampling.rowsKept <= 2 * b1.sampling.polls,
+      `rowsKept ${b1.sampling.rowsKept} vs polls ${b1.sampling.polls}`);
+    assert.ok(b1.sampling.emptyReads > 0, 'empty catch-up reads recorded');
+    // Forced reset (epoch bump) during restore is recorded and duplicates are
+    // not re-kept (lastSeenWallAt guard).
+    const restore = iso.windows.find(w => w.label === 'restore');
+    assert.ok(restore.sampling.resets >= 1, 'reset recorded');
+    assert.ok(restore.sampled && restore.sampling.rowsKept > 0);
+    // Boss phase distribution over the whole window (sampled every poll).
+    assert.ok(b1.bossPhaseDist.active > 0 && b1.bossPhaseDist.telegraph > 0, JSON.stringify(b1.bossPhaseDist));
+    // Shadow honesty: caster flags real, actual shadow-pass draws marked
+    // unavailable (formal-path rows carry no shadowRefresh field).
+    assert.equal(b1.sampling.shadow.casterFlagsOff, 0);
+    assert.equal(b2.sampling.shadow.casterFlagsOff, 0);
+    const shadowWin = iso.windows.find(w => w.label === 'no-scenery-shadow');
+    assert.equal(shadowWin.sampling.shadow.casterFlagsOff, 148);
+    assert.equal(shadowWin.sampling.shadow.actualShadowDrawCalls, null);
+    assert.equal(shadowWin.sampling.shadow.perFrameShadowRefresh, null);
+    assert.ok(shadowWin.sampling.shadow.unavailable);
+    assert.equal(configureCalls.some(c => c.stressLoad === 'overrun' && c.skillSet === 'preset'), true, 'fixture recipe applied after restart');
+  } finally {
+    performance.now = realNow;
+  }
+});
+
+test('S1-S3 main acceptance entries unify on 180s overrun button while S5-S8 keep legacy selector', async () => {
+  const caption = '極限80怪+Boss（180秒）';
+  const devMode = require('../js/dev-mode.js');
+  for (const { url, stage, hasRestart } of [
+    { url: 'http://192.168.50.107:8857/?v06Export=1&perf=1', stage: 'night-town', hasRestart: true },
+    { url: 'http://192.168.50.107:8857/?v06Export=1&perf=1&stage=rain-port', stage: 'rain-port', hasRestart: true },
+    { url: 'http://192.168.50.107:8858/?dev=1&hd2d=v08&sakuraLan=1&perf=1', stage: 'sakura-pass', hasRestart: false },
+  ]) {
+    const location = new URL(url), configs = [];
+    const fake = mountIsoPanelFake({ search: location.search, setup(platform, api) {
+      platform.location = location;
+      platform.DEV_MODE = devMode;
+      if (!hasRestart) delete api.restartOverrun;
+      const report = api.report, configure = api.configure;
+      api.configure = opts => { const cfg = configure(opts); configs.push({ ...cfg }); return cfg; };
+      api.report = () => { const r = report(); Object.assign(r.state, { stage, gameState: 'play' }); if (r.config.skillSet === 'katana1') r.state.levels = { katana: 1 }; return r; };
+    } });
+    const panelBody = fake.panel.children[1];
+    const directBtns = panelBody.children.filter(n => typeof n.textContent === 'string');
+    assert.ok(directBtns.some(n => n.textContent === caption), `${stage} main button unified`);
+    assert.equal(directBtns.some(n => n.textContent === '一鍵結界 A/B/A 測試'), false, `${stage} barrier A/B/A folded under advanced`);
+    const adv = panelBody.children.find(n => n.className === 'yokai-perf-advanced');
+    assert.ok(adv && adv.open === false, `${stage} has collapsed advanced section`);
+    const btn = directBtns.find(n => n.textContent === caption);
+    btn.events.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(fake.run, 0, `${stage} general stress must not restart`);
+    assert.equal(configs[0].stressLoad, 'overrun', `${stage} runs overrun preset`);
+    assert.equal(configs[0].skillSet, 'preset', `${stage} uses preset skills`);
+    assert.equal(configs[0].gems, 512);
+    assert.equal(configs[0].rank, 5);
+    const result = fake.uploads[0].body.stressTest;
+    assert.equal(result.stage, stage);
+    assert.equal(result.preset, 'overrun');
+    assert.equal(result.sustainedMs, 180000);
+    assert.equal(result.sustained.buckets.length, 18);
+    assert.equal(result.complete, true);
+    assert.equal(result.valid, true);
+    assert.match(fake.uploads[0].url, /stress-overrun-msaa0-optimized/);
+  }
+  // S5-S8 loopback lab contract stays untouched for tools/lab/hd2d-stress.cjs.
+  for (const [port, ver, stage] of [['8861', 'v09', 'hyakki-kyoto'], ['8862', 'v10', 'snow-temple'], ['8863', 'v11', 'spirit-ferry'], ['8864', 'v12', 'yomi']]) {
+    const location = new URL(`http://127.0.0.1:${port}/?dev=1&hd2d=${ver}&perf=1`);
+    const fake = mountIsoPanelFake({ search: location.search, setup(platform, api) {
+      platform.location = location;
+      platform.DEV_MODE = devMode;
+      delete api.restartOverrun;
+      const report = api.report;
+      api.report = () => { const r = report(); Object.assign(r.state, { stage, gameState: 'play' }); return r; };
+    } });
+    const panelBody = fake.panel.children[1];
+    assert.ok(panelBody.children.some(n => n.textContent === '一鍵壓力測試'), `${stage} keeps legacy stress button`);
+    assert.equal(panelBody.children.some(n => n.textContent === caption), false, `${stage} does not relabel legacy button`);
+  }
+});
+
+test('Unified HD-2D LAN DEV entry (?dev=1&hd2d=lan&perf=1) gates cleanly, isolates saves, shares STAGE_RENDER_PROFILES and 180s overrun across S1-S8', async () => {
+  const devMode = require('../js/dev-mode.js');
+  const cardBridge = require('../js/card-delivery-bridge.js');
+  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { STAGE_RENDER_PROFILES, stageRenderProfile } = await import('../js/hd2d/contract.mjs');
+  const nodes = Object.keys(STAGE_RENDER_PROFILES).map(id => ({ id, type: 'stage' }));
+  assert.deepEqual(Object.keys(STAGE_RENDER_PROFILES), [
+    'night-town', 'rain-port', 'sakura-pass', 'bamboo-maze',
+    'hyakki-kyoto', 'snow-temple', 'spirit-ferry', 'yomi'
+  ]);
+  assert.equal(stageRenderProfile('rain-port').portLab, true);
+  assert.equal(stageRenderProfile('sakura-pass').sakuraAir, true);
+  assert.equal(stageRenderProfile('bamboo-maze').depth, 'bamboo-lite');
+  assert.equal(stageRenderProfile('bamboo-maze').visualStyle, 'bamboo-r2');
+
+  for (const raw of [
+    'http://192.168.50.107:8857/?dev=1&hd2d=lan',
+    'http://192.168.50.107:8857/?dev=1&hd2d=lan&perf=1',
+    'http://127.0.0.1:8857/?dev=1&hd2d=lan&perf=1',
+    'http://192.168.50.107:8857/index.html?dev=1&hd2d=lan&perf=1',
+  ]) {
+    const loc = new URL(raw);
+    assert.equal(devMode.isHd2dLanDev(loc), true, raw);
+    assert.equal(devMode.hd2dLabVersion(loc), 'lan', raw);
+    assert.equal(devMode.isDevMode(loc), true, raw);
+    assert.equal(devMode.isPublicHD2D(loc), false, raw);
+    assert.equal(shouldUseHD2D(loc, devMode), true, raw);
+    assert.equal(devMode.usesStandardRules(loc), true, raw);
+    assert.equal(devMode.usesStandardSkillPool(loc), true, raw);
+    assert.equal(devMode.sessionKey(loc), 'yokai-hd2d-lan-dev-v1', raw);
+    assert.notEqual(devMode.sessionKey(loc), devMode.OFFICIAL_KEY, raw);
+    assert.equal(devMode.requestedStage(loc, nodes), null, 'stays on home screen + dev-stage-picker');
+    for (const fn of ['tideCrabMotion', 'shipwreckPrincessMotion', 'sakuraGuardianMotion',
+        'sakuraPrincessMotion', 'sakuraTenguMotion', 'bambooBoarMotion', 'inkBambooWitchMotion',
+        'kyotoCrossroadsMotion', 'snowBearMotion', 'ferryLionMotion', 'yomiLanternMotion', 'yomiFinalLordMotion']) {
+      assert.equal(devMode[fn](loc), true, `${fn} admitted on unified LAN DEV`);
+    }
+    const prevDev = globalThis.DEV_MODE;
+    globalThis.DEV_MODE = devMode;
+    try { assert.equal(cardBridge.cardKey(loc), 'yokai-delivery-dev-cards-v1:hd2d-lan'); }
+    finally { globalThis.DEV_MODE = prevDev; }
+  }
+  for (const bad of [
+    'https://192.168.50.107:8857/?dev=1&hd2d=lan&perf=1',
+    'http://192.168.50.107:8858/?dev=1&hd2d=lan&perf=1',
+    'http://8.8.8.8:8857/?dev=1&hd2d=lan&perf=1',
+    'http://192.168.50.107:8857/?dev=1&hd2d=lan&perf=2',
+    'http://192.168.50.107:8857/?dev=1&hd2d=lan&extra=1',
+    'http://192.168.50.107:8857/?dev=1&hd2d=lan#hash',
+    'http://192.168.50.107:8857/?hd2d=lan',
+  ]) {
+    const loc = new URL(bad);
+    assert.equal(devMode.isHd2dLanDev(loc), false, bad);
+    assert.notEqual(devMode.hd2dLabVersion(loc), 'lan', bad);
+  }
+
+  // Unified 180s overrun main button works identically across S1-S8 on ?dev=1&hd2d=lan&perf=1.
+  const caption = '極限80怪+Boss（180秒）';
+  const lanUrl = new URL('http://192.168.50.107:8857/?dev=1&hd2d=lan&perf=1');
+  for (const stage of ['night-town', 'rain-port', 'sakura-pass', 'bamboo-maze', 'hyakki-kyoto', 'yomi']) {
+    const configs = [];
+    const fake = mountIsoPanelFake({ search: lanUrl.search, setup(platform, api) {
+      platform.location = lanUrl;
+      platform.DEV_MODE = devMode;
+      delete api.restartOverrun;
+      const report = api.report, configure = api.configure;
+      api.configure = opts => { const cfg = configure(opts); configs.push({ ...cfg }); return cfg; };
+      api.report = () => {
+        const r = report();
+        Object.assign(r.state, { stage, gameState: 'play' });
+        if (r.config.skillSet === 'katana1') r.state.levels = { katana: 1 };
+        return r;
+      };
+    } });
+    const panelBody = fake.panel.children[1];
+    const btn = panelBody.children.find(n => n.textContent === caption);
+    assert.ok(btn, `${stage} unified main button present`);
+    const adv = panelBody.children.find(n => n.className === 'yokai-perf-advanced');
+    assert.ok(adv && adv.open === false, `${stage} compact advanced folded`);
+    btn.events.click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(configs[0].stressLoad, 'overrun', `${stage} runs overrun`);
+    const result = fake.uploads[0].body.stressTest;
+    assert.equal(result.stage, stage);
+    assert.equal(result.preset, 'overrun');
+    assert.equal(result.sustainedMs, 180000);
+    assert.equal(result.sustained.buckets.length, 18);
+    assert.equal(result.complete, true);
+    assert.equal(result.valid, true);
+  }
 });

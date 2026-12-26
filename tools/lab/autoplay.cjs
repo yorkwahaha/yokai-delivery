@@ -11,10 +11,19 @@ const { createPolicy, presets } = require("./autoplay-policy.cjs");
 const { createV2, createV2Gems, createV11 } = require("./autoplay-v2.cjs");
 const { createA6 } = require("./autoplay-a6.cjs");
 const { createBatchState, runKey, checkpoints: batchCheckpoints } = require("./batch-state.cjs");
+const { analyzePixels, evaluateControls, worldRoi } = require("./screen-health.cjs");
 const stages = require("../../docs/STAGE_PATHS.json").stages.map(stage => stage.id);
 const replaySources = ["index.html", "js/game.js", "js/config.js", "js/world.js", "js/stage-route-layouts.js",
-  "js/game-combat-math.js", "js/game-skill-expansion.js", "js/game-delivery-rules.js", "docs/ASSET_INVENTORY.json",
-  "tools/lab/autoplay-policy.cjs", "tools/lab/autoplay-v2.cjs", "tools/lab/autoplay-a6.cjs", "tools/lab/autoplay.cjs"];
+  "js/game-combat-math.js", "js/game-skill-expansion.js", "js/game-delivery-rules.js", "js/dev-mode.js", "js/card-delivery-bridge.js", "docs/ASSET_INVENTORY.json",
+  "tools/lab/autoplay-policy.cjs", "tools/lab/autoplay-v2.cjs", "tools/lab/autoplay-a6.cjs", "tools/lab/screen-health.cjs", "tools/lab/autoplay.cjs"];
+// M6-AWAY-3H A2/A2R: exact HTTP loopback:8892-only S1/S2 HD lane. The matching
+// DEV gate is js/dev-mode.js isHdAutoplay (5 params:
+// dev/deliveryTrial/autoplay/hd2d/stage); a mistyped env port is rejected
+// before any page loads, so an invalid route is never playable here.
+const HD_AUTO_PORT = 8892;
+const HD_AUTO_VERSIONS = Object.freeze({ "night-town": "v06", "rain-port": "v07" });
+const HD_TEXTURE_BUDGET = 96 * 1024 * 1024;
+const HD_SCREEN_CADENCE_SECONDS = 10;
 
 // B-phase lab-only response overlays. Production js/config.js stays untouched.
 const portHpExperiments = {
@@ -54,6 +63,7 @@ const options = {
   variant: { type: "string", default: "v1" },
   config: { type: "string" },
   headed: { type: "boolean" },
+  hd: { type: "boolean" },
   smoke: { type: "boolean" },
   "boss-mechanics": { type: "boolean" },
   ordered: { type: "boolean" },
@@ -166,8 +176,12 @@ const officialKeys = /^(?:yokai-delivery-(?:v1|cards-v1)(?::|$)|yokai\.overworld
 async function play(browser, origin, output, config, task, args, maxSeconds, sources, batch) {
   const dir = path.join(output, runKey(task));
   await fs.mkdir(dir);
+  const hdVersion = args.hd ? HD_AUTO_VERSIONS[task.stage] : null;
+  if (args.hd && !hdVersion) throw new Error("HD AutoPlay lane supports only S1/S2: " + task.stage);
+  // hasTouch selects the coarse-pointer touch budget in the shared renderer
+  // (96 MiB); keyboard input below is unchanged.
   const context = await browser.newContext({ viewport: args.headed ? { width: 1280, height: 800 } : { width: 960, height: 640 },
-    deviceScaleFactor: 1, locale: "zh-TW", serviceWorkers: "block" });
+    deviceScaleFactor: 1, locale: "zh-TW", serviceWorkers: "block", ...(args.hd ? { hasTouch: true } : {}) });
   const errors = [], operations = [], checkpoints = [], images = [];
   const problems = new Set();
   const trackError = error => problems.add(String(error).slice(0, 1500));
@@ -201,6 +215,12 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     "yomi": ["yomiCore"]
   };
   let lastTrace = -Infinity, lastDetail = -Infinity;
+  const hdTelemetry = [];
+  const screenHealth = args.hd ? {
+    cadenceSeconds: HD_SCREEN_CADENCE_SECONDS, sampleSize: [48, 32], controls: evaluateControls(), samples: [],
+    limitations: "48x32 in-memory downsample of the mounted #hd2d-world centre ROI only (no screenshot files, HUD excluded by ROI); detects sustained black/blank world frames only, not layout/text/art correctness or iPad rendering"
+  } : null;
+  let lastHealthWall = -Infinity, lastHdProbeWall = -Infinity;
   const start = performance.now();
   const wall = () => rounded((performance.now() - start) / 1000);
   async function screenshot(event) {
@@ -225,6 +245,77 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
       ]);
     } finally { clearTimeout(timer); }
   }
+  async function hdProbe(label) {
+    const probe = await page.evaluate((labelText) => {
+      const summary = window.HD2D_V04R?.summary?.() || null;
+      const counters = summary?.lastCounters || {};
+      return {
+        label: labelText, backend: summary?.backend ?? null, requested: summary?.requested ?? null,
+        phase: summary?.phase ?? null, samples: counters.glAttrs?.samples ?? null,
+        msaaOff: counters.glAttrs?.msaaOff ?? null, antialias: counters.glAttrs?.antialias ?? null,
+        textureBudget: counters.textureBudget ?? summary?.gpu?.textureBudget ?? null,
+        textureBytes: counters.textureBytes ?? null,
+        sessionKey: window.DEV_MODE?.sessionKey?.(location) ?? null,
+        hd2dLabVersion: window.DEV_MODE?.hd2dLabVersion?.(location) ?? null,
+        hdAutoplayStage: window.DEV_MODE?.isHdAutoplay?.(location) ?? null,
+        protocol: location.protocol, port: location.port, hostname: location.hostname,
+        cardKey: window.CARD_DELIVERY?.cardKey?.(location) ?? null,
+        coarsePointer: typeof matchMedia === "function" ? matchMedia("(any-pointer: coarse)").matches : null
+      };
+    }, label);
+    probe.expectedVersion = hdVersion;
+    probe.expectedSessionKey = "yokai-delivery-dev-hdautoplay-" + task.stage + "-v1";
+    probe.expectedCardKey = "yokai-delivery-dev-hdautoplay-" + task.stage + "-cards-v1";
+    probe.ok = probe.backend === "HD-2D" && probe.samples === 0 && probe.msaaOff === true &&
+      probe.textureBudget === HD_TEXTURE_BUDGET && probe.sessionKey === probe.expectedSessionKey &&
+      probe.cardKey === probe.expectedCardKey &&
+      probe.protocol === "http:" && probe.port === String(HD_AUTO_PORT) &&
+      ["127.0.0.1", "localhost", "::1"].includes(probe.hostname) &&
+      probe.hdAutoplayStage === task.stage && probe.hd2dLabVersion === hdVersion;
+    hdTelemetry.push(probe);
+    lastHdProbeWall = wall();
+    return probe;
+  }
+  async function sampleScreen(label, elapsedValue) {
+    // A2R: sample only the game world. Confirm the real #hd2d-world canvas is
+    // actually mounted/visible, then screenshot just its centre ROI (HUD at
+    // the edges/corners is excluded by construction; no UI state is changed).
+    // In-memory buffer only (no path): no screenshot file is written for HD.
+    const worldMount = await page.evaluate(() => {
+      const el = document.getElementById("hd2d-world");
+      if (!el) return { mounted: false, reason: "missing", tag: null, rect: null };
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const mounted = el.isConnected && !el.hidden && style.display !== "none" &&
+        style.visibility !== "hidden" && Number(style.opacity) > 0 &&
+        rect.width >= 200 && rect.height >= 150 && rect.x < innerWidth && rect.y < innerHeight &&
+        rect.x + rect.width > 0 && rect.y + rect.height > 0;
+      return { mounted, reason: mounted ? null : "not-mounted-or-not-visible", tag: el.tagName,
+        hidden: !!el.hidden, display: style.display, visibility: style.visibility, opacity: style.opacity,
+        rect: [rect.x, rect.y, rect.width, rect.height].map(value => Math.round(value)) };
+    });
+    if (!worldMount.mounted) {
+      const sampleRow = { label, elapsed: rounded(elapsedValue), wall: wall(), pass: false,
+        reasons: ["hd2d-world-not-mounted"], worldMount, roiClip: null,
+        visibleControl: { canvasVisible: false, worldMounted: false } };
+      screenHealth.samples.push(sampleRow);
+      lastHealthWall = wall();
+      return sampleRow;
+    }
+    const [rx, ry, rw, rh] = worldMount.rect;
+    const roiClip = worldRoi({ x: rx, y: ry, width: rw, height: rh });
+    const shot = await page.screenshot({ clip: roiClip, timeout: 5000 });
+    const sharp = require("sharp");
+    const { data, info } = await sharp(shot).resize(48, 32, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+    const analysis = analyzePixels(data, info.width, info.height, info.channels);
+    const visibleControl = { canvasVisible: true, worldMounted: true, worldRect: worldMount.rect,
+      worldTag: worldMount.tag, roiClip };
+    const sampleRow = { label, elapsed: rounded(elapsedValue), wall: wall(), ...analysis, worldMount, roiClip, visibleControl,
+      pass: analysis.pass === true };
+    screenHealth.samples.push(sampleRow);
+    lastHealthWall = wall();
+    return sampleRow;
+  }
   try {
     await context.addInitScript(browserSetup, task.seed);
     await context.route("**/*", route => {
@@ -248,6 +339,7 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
       if (request.url().startsWith(origin) && errorText !== "net::ERR_ABORTED") trackError(errorText + " " + request.url());
     });
     await page.goto(origin + "/?dev=1&deliveryTrial=1&autoplay=1&stage=" + task.stage +
+      (args.hd ? "&hd2d=" + hdVersion : "") +
       (args["boss-mechanics"] ? "&bossMechanics=1" : ""), { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !!window.YOKAI_AUTOPLAY, { timeout: 15_000 });
     if (bossMechanicsEvidence) {
@@ -268,6 +360,12 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     await picker.getByRole("combobox").selectOption(task.stage);
     await picker.getByRole("button", { name: "直接進關" }).click();
     operations.push({ t: 0, wall: wall(), press: "dev-stage-picker", stage: task.stage });
+    if (args.hd) {
+      if (!screenHealth.controls.ok) throw new Error("HD screen-health controls failed: " + JSON.stringify(screenHealth.controls));
+      await page.waitForFunction(() => window.HD2D_V04R?.summary?.()?.backend === "HD-2D", null, { timeout: 45_000 });
+      const entered = await hdProbe("entered");
+      if (!entered.ok) throw new Error("HD AutoPlay telemetry gate failed at entered: " + JSON.stringify(entered));
+    }
     let lastOperation = "";
     let nextCheckpoint = 20;
     let lastBossCount = 0, lastBossKilled = 0;
@@ -276,6 +374,16 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
       snapshot = await sample();
       if (!snapshot?.standardRun || snapshot.stage !== task.stage) throw new Error("Expected isolated standard run for " + task.stage);
       const { state, player, elapsed, stats } = snapshot;
+      if (args.hd && state === "play" && snapshot.ready && elapsed >= 3) {
+        if (wall() - lastHealthWall >= HD_SCREEN_CADENCE_SECONDS) {
+          const healthRow = await sampleScreen("periodic", elapsed);
+          if (!healthRow.pass) { outcome = "error"; cause = "screen-health-failed"; break; }
+        }
+        if (wall() - lastHdProbeWall >= 60) {
+          const periodic = await hdProbe("periodic");
+          if (!periodic.ok) { outcome = "error"; cause = "hd-telemetry-gate-failed"; break; }
+        }
+      }
       if (bossMechanicsEvidence) {
         if (Array.isArray(snapshot.enemies) && snapshot.enemies.some(e => e.type === "boss" && e.final))
           bossMechanicsEvidence.finalBossSeen = true;
@@ -422,6 +530,10 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
       cause = args.smoke ? "smoke criteria not met before wall timeout" : "wall timeout";
     }
     await setKeys([]);
+    if (args.hd && hdTelemetry.length) {
+      const finalProbe = await hdProbe("final").catch(error => ({ label: "final", ok: false, error: String(error.message || error) }));
+      if (!finalProbe.ok && outcome !== "error") { outcome = "error"; cause = "hd-telemetry-gate-failed"; }
+    }
     const storage = await page.evaluate(() => {
       window.__autoplayPerf.active = false;
       return Object.keys(localStorage);
@@ -429,6 +541,17 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     if (storage.some(key => officialKeys.test(key))) {
       outcome = "error";
       cause = "official storage keys detected";
+    }
+    if (args.hd && outcome !== "error") {
+      // A2R isolation proof: the generic DEV save/cards namespaces must not
+      // appear at all; only the per-stage hdautoplay keys may be written.
+      const genericDevKeys = storage.filter(key =>
+        key === "yokai-delivery-dev-v1" || key.startsWith("yokai-delivery-dev-v1:") ||
+        key === "yokai-delivery-dev-cards-v1" || key.startsWith("yokai-delivery-dev-cards-v1:"));
+      if (genericDevKeys.length) {
+        outcome = "error";
+        cause = "hd generic DEV storage keys detected: " + genericDevKeys[0];
+      }
     }
     task.storageKeys = storage.sort();
     if (snapshot) snapshot.stats = await page.evaluate(() => window.YOKAI_AUTOPLAY.snapshot().stats);
@@ -480,10 +603,11 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
     strategy: args.strategy, benchmark: args.sampleGameSeconds || null,
     ...(bossVariant ? { finalBossHpMultiplier: portFinalBossExperiments[task.variant], finalBossBaseHp: Math.round(1400 * portFinalBossExperiments[task.variant]), bossOverlayServed } : {}),
     ...(bossMechanicsEvidence ? { bossMechanics: bossMechanicsEvidence } : {}),
+    ...(args.hd ? { hd: { version: hdVersion, textureBudgetExpected: HD_TEXTURE_BUDGET, telemetry: hdTelemetry, screenHealth } } : {}),
     stats, perf, errors: [...problems, ...errors], images, displacement, firstLv5, exploration, dashCommands: dashes, dashObserved, checkpoints, tail,
     last30: lateWindow.filter(row => row.elapsed >= (snapshot?.elapsed ?? 0) - 30.01), pace, diagnosis, growth,
     artifacts: path.basename(dir) };
-  await fs.writeFile(path.join(dir, "inputs.json"), JSON.stringify({ seed: task.seed, stage: task.stage, variant: task.variant, config, sources, operations, bossMechanics: !!args["boss-mechanics"] }));
+  await fs.writeFile(path.join(dir, "inputs.json"), JSON.stringify({ seed: task.seed, stage: task.stage, variant: task.variant, config, sources, operations, bossMechanics: !!args["boss-mechanics"], hd: !!args.hd }));
   await fs.writeFile(path.join(dir, "result.tmp"), JSON.stringify(result, null, 2));
   await fs.rename(path.join(dir, "result.tmp"), path.join(dir, "result.json"));
   if (!args.quiet || outcome === "error") console.log(task.stage + "/" + task.seed + " " + outcome + " game=" + Math.round(snapshot?.elapsed ?? 0) +
@@ -494,7 +618,8 @@ async function play(browser, origin, output, config, task, args, maxSeconds, sou
 async function main() {
   const { values: args } = parseArgs({ options });
   if (args.help) {
-    console.log("npm run lab:autoplay -- [--stage 1|all|2,3] [--seed 1201] [--runs 1] [--jobs 1] [--variant v1|v1.1|v2|v2-gems|both|a5] [--strategy beginner|normal|expert] [--config FILE] [--headed] [--smoke] [--boss-mechanics] [--ordered] [--game-seconds N] [--timeout-seconds 1080] [--quiet] [--screenshots] [--out PATH] [--resume]");
+    console.log("npm run lab:autoplay -- [--stage 1|all|2,3] [--seed 1201] [--runs 1] [--jobs 1] [--variant v1|v1.1|v2|v2-gems|both|a5] [--strategy beginner|normal|expert] [--config FILE] [--headed] [--hd] [--smoke] [--boss-mechanics] [--ordered] [--game-seconds N] [--timeout-seconds 1080] [--quiet] [--screenshots] [--out PATH] [--resume]");
+    console.log("--hd: loopback-only S1/S2 HD-2D lane (jobs=1, no screenshot files); MSAA OFF + 96 MiB texture budget must be confirmed by per-run HD telemetry, otherwise the run errors without intervention.");
     console.log("A6 variants: v1-gems, v1-range, v1-retreat, v1-build, v1-core. Rain-port: v1-port-core. Paired groups: a6-ferry, a6-kyoto, a6-core, v072-strategies, v072-b-hp, v072-d-boss. v2-gems: LAB-only V2 with a boss-present short gem detour (pre-Lv5, healthy oil); V1/V2 unchanged.");
     return;
   }
@@ -506,7 +631,16 @@ async function main() {
   const maxSeconds = integer(args["timeout-seconds"] ?? (args.smoke ? "100" : "1080"), "timeout-seconds", 5, 3600);
   const jobs = integer(args.jobs, "jobs", 1, 16);
   if (args.headed && jobs !== 1) throw new Error("The headed mode accepts one bot at a time");
-  const port = integer(process.env.YOKAI_LAB_PORT || "8792", "port", 1024, 65535);
+  if (args.hd) {
+    if (tasks.some(task => !HD_AUTO_VERSIONS[task.stage])) throw new Error("HD AutoPlay lane supports only stage 1/2 (night-town, rain-port)");
+    if (jobs !== 1) throw new Error("HD AutoPlay lane accepts one bot at a time (--jobs 1)");
+    if (args.screenshots) throw new Error("HD AutoPlay lane writes no screenshot files; --screenshots is rejected");
+    if (args["boss-mechanics"]) throw new Error("HD AutoPlay lane does not combine with --boss-mechanics (exact DEV route)");
+    if (process.env.YOKAI_LAB_PORT !== undefined && String(process.env.YOKAI_LAB_PORT) !== String(HD_AUTO_PORT))
+      throw new Error("HD AutoPlay lane requires the exact HTTP loopback port 8892; YOKAI_LAB_PORT=" + process.env.YOKAI_LAB_PORT + " is rejected");
+  }
+  const port = integer(process.env.YOKAI_LAB_PORT || (args.hd ? String(HD_AUTO_PORT) : "8792"), "port", 1024, 65535);
+  if (args.hd && port !== HD_AUTO_PORT) throw new Error("HD AutoPlay lane requires the exact HTTP loopback port 8892");
   const origin = "http://127.0.0.1:" + port;
   const root = path.resolve("scratch/tool-lab-autoplay");
   if (args.resume && !args.out) throw new Error("--resume requires --out");
@@ -517,10 +651,17 @@ async function main() {
   }
   const sources = Object.fromEntries(await Promise.all(replaySources.map(async file =>
     [file, createHash("sha256").update(await fs.readFile(file)).digest("hex")])));
-  const plan = { tasks, strategy: args.strategy, config, headed: !!args.headed, smoke: !!args.smoke, bossMechanics: !!args["boss-mechanics"],
+  const plan = { tasks, strategy: args.strategy, config, headed: !!args.headed, smoke: !!args.smoke, hd: !!args.hd, bossMechanics: !!args["boss-mechanics"],
     sampleGameSeconds: args.sampleGameSeconds ?? null, maxSeconds, sources, port,
     chrome: process.env.YOKAI_LAB_CHROME ?? null };
   if (!args.resume) await batchCheckpoints(output, plan, false);
+  // Project-bounded TEMP for the HD browser profile, removed with the batch.
+  const hdTempDir = args.hd ? path.resolve("scratch/tool-lab-autoplay-hd-temp") : null;
+  if (hdTempDir) {
+    await fs.mkdir(hdTempDir, { recursive: true });
+    process.env.TEMP = hdTempDir;
+    process.env.TMP = hdTempDir;
+  }
   const stop = await startPreview({ projects: [{ use: { baseURL: origin } }] });
   let results;
   try {
@@ -573,6 +714,7 @@ async function main() {
     await stop();
     process.off("SIGINT", batch.requestStop);
     await batch.close(runError);
+    if (hdTempDir) await fs.rm(hdTempDir, { recursive: true, force: true }).catch(() => {});
   }
   if (runError) throw runError;
   results.sort((a, b) => stages.indexOf(a.stage) - stages.indexOf(b.stage) || a.index - b.index);
@@ -585,16 +727,18 @@ async function main() {
       level ?? "—", delivered ?? "—", perf?.fps ?? "—", cause || "—"].join(" | ") + " |");
   await fs.writeFile(path.join(output, "summary.json"), JSON.stringify({ schema: 2, mode: args.headed ? "headed" : "headless",
     browserVersion, jobs, planned: tasks.length, reused: done.size, wallSeconds: rounded((performance.now() - startedAt) / 1000),
-    sampleGameSeconds: args.sampleGameSeconds || null, variant: args.variant, smoke: !!args.smoke, strategy: args.strategy, config, sources, totals, byStage,
-    runs: results.map(({ stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, stats, errors, artifacts, perf, bossMechanics, firstLv5, cause }) => ({
+    sampleGameSeconds: args.sampleGameSeconds || null, variant: args.variant, smoke: !!args.smoke, hd: !!args.hd, strategy: args.strategy, config, sources, totals, byStage,
+    runs: results.map(({ stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, stats, errors, artifacts, perf, bossMechanics, hd, firstLv5, cause }) => ({
       stage, seed, variant, outcome, gameSeconds, wallSeconds, level, delivered, bosses: stats?.bosses, errors: errors.length, artifacts, perf,
       firstLv5: firstLv5 ?? null, cause: cause ?? null,
-      ...(bossMechanics ? { bossMechanics } : {})
+      ...(bossMechanics ? { bossMechanics } : {}),
+      ...(hd ? { hd } : {})
     })) }, null, 2));
   await fs.writeFile(path.join(output, "report.md"), "# Yokai AutoPlay Lab\n\n" + (args.headed ? "顯示視窗" : "無頭 Chrome") +
     " " + browserVersion + " · " + args.strategy + " · " + jobs + " Bot\n\n" +
     "共 " + results.length + " 局，勝利 " + totals.won + "，死亡 " + totals.died + "，短測通過 " + totals["smoke-pass"] +
     "，卡死 " + totals.stuck + "，超時 " + totals.timeout + "，執行錯誤 " + totals.error + "。\n\n" +
+    (args.hd ? "HD lane: loopback S1/S2 only, per-run HD-2D telemetry gate (MSAA OFF, 96 MiB), in-memory screen-health samples; sample-complete is not a victory.\n\n" : "") +
     "| 關卡 | Seed | 結果 | 遊戲秒數 | 等級 | 配送 | FPS | 原因 |\n" +
     "| --- | --- | --- | --- | --- | --- | --- | --- |\n" + rows.join("\n") + "\n");
   console.log(output, JSON.stringify(totals));

@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import { makeBatch, flushBatch } from './batches.mjs';
-import { K, C, Pass, FLOOR_CLEARANCE, placeSprite, alphaWindow, windowUV, stripAtlas, coldTextureCandidates, hintSpriteBatches, visualProfile, visualStyleId, Visual, visualMask, Candidate, candidateMask, sceneDepthCue, lanternPulse, depthProfile, depthProtection, rainPortReefMist, sakuraDepthBreath, spriteOutsideView, spriteCropEligible, subrectCropEligible } from './contract.mjs';
+import { K, C, Pass, FLOOR_CLEARANCE, placeSprite, alphaWindow, windowUV, stripAtlas, sceneryStripQuads, coldTextureCandidates, hintSpriteBatches, visualProfile, visualStyleId, Visual, visualMask, Candidate, candidateMask, sceneDepthCue, lanternPulse, depthProfile, depthProtection, rainPortReefMist, sakuraDepthBreath, spriteOutsideView, solidOutsideView, solidOutsideMainView, spriteCropEligible, subrectCropEligible, staticSubrectCropEligible } from './contract.mjs';
 import { environment, MIST_NOISE_BYTES } from './environment.mjs';
 
 const SLOTS = 8, CAPACITY = 2048;
@@ -16,6 +16,27 @@ const fightProtection=(point)=>`min(smoothstep(165.,300.,distance(${point},drPla
 // The same world-position wash is applied to floor and scenery only.
 function atmosphereMaterial(shader,air){
   Object.assign(shader.uniforms,{drStrength:air.strength,drTint:air.tint,drBand:air.band,drCamera:air.camera,drPlayer:air.player,drBoss:air.boss,drAnchor:air.anchor});
+  const flatProtect=air.flatProtect===true;
+  if(flatProtect){
+    shader.vertexShader='varying vec3 drWorld; flat varying float vProtect; uniform vec2 drPlayer; uniform vec2 drBoss; uniform vec3 drAnchor;\n'+
+      shader.vertexShader.replace('#include <project_vertex>',`drWorld=(modelMatrix*vec4(transformed,1.)).xyz;
+    vProtect=${fightProtection('drAnchor.xy')};
+    #include <project_vertex>`);
+    shader.fragmentShader='varying vec3 drWorld; flat varying float vProtect; uniform vec3 drStrength; uniform vec3 drTint; uniform vec2 drBand; uniform vec4 drCamera; uniform vec2 drPlayer; uniform vec2 drBoss; uniform vec3 drAnchor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    if(drStrength.x>0.){
+      vec2 p=drWorld.xz;
+      float protect=vProtect;
+      float depth=(p.y-drCamera.y)*.60/max(1.,drCamera.w);
+      float far=smoothstep(drBand.x,drBand.y,-depth);
+      float near=smoothstep(.24,.54,depth);
+      float edge=smoothstep(.32,.53,abs(p.x-drCamera.x)/max(1.,drCamera.z));
+      float veil=drStrength.x*far*protect;
+      outgoingLight=mix(outgoingLight,drTint,veil);
+      outgoingLight*=1.-protect*(drStrength.y*near+drStrength.z*edge*(.25+.75*near))*(1.-far);
+    }
+    #include <opaque_fragment>`);
+    return;
+  }
   shader.vertexShader='varying vec3 drWorld;\n'+shader.vertexShader.replace('#include <project_vertex>',`drWorld=(modelMatrix*vec4(transformed,1.)).xyz;
     #include <project_vertex>`);
   shader.fragmentShader='varying vec3 drWorld; uniform vec3 drStrength; uniform vec3 drTint; uniform vec2 drBand; uniform vec4 drCamera; uniform vec2 drPlayer; uniform vec2 drBoss; uniform vec3 drAnchor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
@@ -48,15 +69,19 @@ function terrainMaterial(material,strength,air,wet=null){
       Object.assign(shader.uniforms,{portWet:wet.strength,portBank:wet.bank,portLamp:wet.lamp,portWater:wet.water,portTime:wet.time,portNight:wet.night,
         portMist:wet.mist,portMistTime:wet.mistTime,portMistTint:wet.mistTint});
       // Larger rolling swells in world coordinates; the 12px gutter
-      // covers all samples. Keep all walkable land stationary.
+      // covers all samples. Keep all walkable land stationary (skip sea trig on land).
       shader.fragmentShader='uniform float portWater; uniform float portTime;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         #ifdef USE_MAP
           if(portWater>0.){
-            float distanceToBank=max(portBank.x-drWorld.z,drWorld.z-portBank.y);
-            float moving=smoothstep(8.,42.,distanceToBank);
-            vec2 p=drWorld.xz;
-            vec2 offset=vec2(sin(p.y*.017+portTime*1.85+sin(p.x*.006)*.6)*7.5,sin(p.x*.012-p.y*.007-portTime*1.55)*5.5);
-            diffuseColor*=texture2D(map,vMapUv+offset*vec2(1.,-1.)*moving/vec2(textureSize(map,0)));
+            float portD0=max(portBank.x-drWorld.z,drWorld.z-portBank.y);
+            if(portD0>8.){
+              float moving=smoothstep(8.,42.,portD0);
+              vec2 p=drWorld.xz;
+              vec2 offset=vec2(sin(p.y*.017+portTime*1.85+sin(p.x*.006)*.6)*7.5,sin(p.x*.012-p.y*.007-portTime*1.55)*5.5);
+              diffuseColor*=texture2D(map,vMapUv+offset*vec2(1.,-1.)*moving/vec2(textureSize(map,0)));
+            }else{
+              diffuseColor*=texture2D(map,vMapUv);
+            }
           }else{
             #include <map_fragment>
           }
@@ -66,15 +91,15 @@ function terrainMaterial(material,strength,air,wet=null){
       // Use the existing illustrated texture as the wetness mask. No extra
       // surface, reflection target, synthetic puddle shapes or texture uploads.
       shader.fragmentShader='uniform float portWet; uniform vec3 portBank; uniform float portLamp; uniform float portNight; uniform float portMist; uniform float portMistTime; uniform vec3 portMistTint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        if(portWater>0.){
-          float distanceToBank=max(portBank.x-drWorld.z,drWorld.z-portBank.y);
-          float sea=smoothstep(0.,5.,distanceToBank);
-          float shore=1.-smoothstep(0.,44.,distanceToBank);
-          float farWater=smoothstep(90.,470.,distanceToBank);
+        float portD=max(portBank.x-drWorld.z,drWorld.z-portBank.y);
+        if(portWater>0. && portD>0.){
+          float sea=smoothstep(0.,5.,portD);
+          float shore=1.-smoothstep(0.,44.,portD);
+          float farWater=smoothstep(90.,470.,portD);
           outgoingLight*=1.-sea*(.20*shore+.12*farWater);
           outgoingLight+=sea*(1.-shore)*smoothstep(.08,.38,dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)))*vec3(.004,.012,.022);
         }
-        if(portWet>0.){
+        if(portWet>0. && portD<0.){
           float z=drWorld.z;
           float land=smoothstep(portBank.x,portBank.x+14.,z)*(1.-smoothstep(portBank.y-12.,portBank.y,z));
           float wood=smoothstep(portBank.z-18.,portBank.z+18.,z);
@@ -90,20 +115,16 @@ function terrainMaterial(material,strength,air,wet=null){
             outgoingLight+=amount*glaze*glaze*vec3(.004,.014,.023);
           }
         }
-        if(portNight>0.){
-          float landEdge=min(drWorld.z-portBank.x,portBank.y-drWorld.z);
-          if(landEdge>=0.)outgoingLight*=1.-.13*(1.-smoothstep(0.,35.,landEdge));
+        if(portNight>0. && portD<=0. && portD>-35.){
+          outgoingLight*=1.-.13*(1.-smoothstep(0.,35.,-portD));
         }
-        if(portMist>0.){
+        if(portMist>0. && portD>14.){
           vec2 p=drWorld.xz;
-          float offshore=max(portBank.x-p.y,p.y-portBank.y);
-          if(offshore>14.){
-            float edge=smoothstep(14.,105.,offshore);
-            float far=smoothstep(60.,430.,offshore);
-            float wisps=.77+.15*sin(p.x*.005+p.y*.021-portMistTime*.30)+.08*sin(p.x*.011-p.y*.008+portMistTime*.14);
-            float veil=edge*(.08+.23*far)*wisps*${fightProtection('p')};
-            outgoingLight=mix(outgoingLight,portMistTint,veil);
-          }
+          float edge=smoothstep(14.,105.,portD);
+          float far=smoothstep(60.,430.,portD);
+          float wisps=.77+.15*sin(p.x*.005+p.y*.021-portMistTime*.30)+.08*sin(p.x*.011-p.y*.008+portMistTime*.14);
+          float veil=edge*(.08+.23*far)*wisps*${fightProtection('p')};
+          outgoingLight=mix(outgoingLight,portMistTint,veil);
         }
         #include <opaque_fragment>`);
     }
@@ -113,21 +134,35 @@ function terrainMaterial(material,strength,air,wet=null){
 }
 function sceneryMaterial(material,air){
   const haze={value:0},anchor={value:new T.Vector3(0,0,1)},localFade={value:new T.Vector4(0.5,0.5,0.2,0)},localFadeAspect={value:1};
-  Object.assign(material.userData,{depthHaze:haze,drAnchor:anchor,localFade,localFadeAspect});
+  Object.assign(material.userData,{depthHaze:haze,drAnchor:anchor,localFade,localFadeAspect,c2HazeAfter:false,c2ProtectFlat:false});
   material.onBeforeCompile=shader=>{
     shader.uniforms.depthHaze=haze;
     shader.uniforms.localFade=localFade;
     shader.uniforms.localFadeAspect=localFadeAspect;
-    shader.fragmentShader='uniform float depthHaze; uniform vec4 localFade; uniform float localFadeAspect;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      if(depthHaze>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.33,.40),depthHaze);
-      if(localFade.w>0.){
+    const fade=`if(localFade.w>0.){
         vec2 lfDelta=vec2(vMapUv.x-localFade.x,(vMapUv.y-localFade.y)*localFadeAspect)/max(0.001,localFade.z);
         float lfMask=smoothstep(1.,0.,dot(lfDelta,lfDelta));
         diffuseColor.a*=1.-localFade.w*lfMask;
-      }`);
-    atmosphereMaterial(shader,{...air,anchor});
+      }`;
+    const hazeMix='if(depthHaze>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.33,.40),depthHaze);';
+    // C2 haze: RGB-only mix. localFade still writes alpha before alphatest.
+    // Default path keeps both in map_fragment; candidate moves only haze after discard.
+    if(material.userData.c2HazeAfter===true){
+      shader.fragmentShader='uniform float depthHaze; uniform vec4 localFade; uniform float localFadeAspect;\n'+
+        shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      ${fade}`).replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+      ${hazeMix}`);
+    }else{
+      shader.fragmentShader='uniform float depthHaze; uniform vec4 localFade; uniform float localFadeAspect;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      ${hazeMix}
+      ${fade}`);
+    }
+    atmosphereMaterial(shader,{...air,anchor,flatProtect:material.userData.c2ProtectFlat===true});
   };
-  material.customProgramCacheKey=()=> 'v05dr-scenery-c1';return material;
+  material.customProgramCacheKey=()=> 'v05dr-scenery-c1'
+    +(material.userData.c2HazeAfter===true?'-c2haze':'')
+    +(material.userData.c2ProtectFlat===true?'-c2prot':'');
+  return material;
 }
 // Same quadratic stroke and rising spark as the Canvas particle. Invert
 // the monotone Y first, then refine the nearest point on the curve.
@@ -166,29 +201,42 @@ function emberMaterial(empty) {
   return material;
 }
 
-function spriteMaterial(empty, lighting, port, sakuraAir, constantColor=false) {
+function spriteMaterial(empty, lighting, port, sakuraAir, constantColor=false, groveTone=false, sharedMaps=null) {
   const material = new T.MeshBasicMaterial({map:empty,transparent:true,alphaTest:.025,
     depthWrite:false,side:T.FrontSide,premultipliedAlpha:true});
-  const maps = Array.from({length:SLOTS},()=>({value:empty}));
+  const maps = sharedMaps || Array.from({length:SLOTS},()=>({value:empty}));
   material.onBeforeCompile = shader => {
     maps.forEach((map,i)=>{shader.uniforms['spriteMap'+i]=map;});
     shader.uniforms.inkBase=lighting.base;
     shader.uniforms.inkGain=lighting.gain;
     if(port)shader.uniforms.portMistTint=port.mistTint;
     if(sakuraAir)shader.uniforms.sakuraHazeTint=sakuraAir.tint;
+    const stampType=groveTone?'vec3':'vec2';
     shader.vertexShader =
-      'attribute vec4 atlasRect; attribute vec4 spriteUV; attribute vec3 spriteStyle; flat varying vec2 stamp; varying vec3 style;\n'+
+      `attribute vec4 atlasRect; attribute vec4 spriteUV; attribute vec3 spriteStyle; flat varying ${stampType} stamp; varying vec3 style;\n`+
       (sakuraAir?'attribute float spriteHaze; varying float haze;\n':'')+
+      (groveTone?'attribute vec3 groveMul; attribute vec3 groveAdd; flat varying vec3 vGroveMul; flat varying vec3 vGroveAdd;\n':'')+
       shader.vertexShader.replace('#include <uv_vertex>',
-        '#include <uv_vertex>\nstamp=atlasRect.xy; style=spriteStyle; vMapUv=spriteUV.xy+vMapUv*spriteUV.zw;'+
-        (sakuraAir?' haze=spriteHaze;':''));
+        `#include <uv_vertex>\nstamp=${groveTone?'atlasRect.xyz':'atlasRect.xy'}; style=spriteStyle; vMapUv=spriteUV.xy+vMapUv*spriteUV.zw;`+
+        (sakuraAir?' haze=spriteHaze;':'')+
+        (groveTone?' vGroveMul=groveMul; vGroveAdd=groveAdd;':''));
     const declarations = maps.map((_,i)=>'uniform sampler2D spriteMap'+i+';').join('\n');
     const sample = maps.map((_,i)=>(i?'else ':'')+'if(slot<'+(i+.5)+') diffuseColor*=textureGrad(spriteMap'+i+',vMapUv,dx,dy);').join('\n');
+    const spriteBody =
+      'if(style.z>=0.) diffuseColor.rgb*=inkBase+style.z*inkGain; ' +
+      (port?`if(style.z < -1.5) {
+        if(style.z > -3.5) diffuseColor.rgb*=style.z < -2.5 ? vec3(.78,.87,.95) : vec3(.86,.93,.99);
+        else if(style.z < -4.5) diffuseColor.rgb*=vec3(.62,.72,.84);
+        diffuseColor.rgb=mix(diffuseColor.rgb,portMistTint,style.y);
+      }else `:'')+
+      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),style.y);'+
+      (sakuraAir?' diffuseColor.rgb=mix(diffuseColor.rgb,sakuraHazeTint,haze);':'');
     // ONE, ONE_MINUS_SRC_ALPHA: premultiplied ordinary sprites and additive
     // sprites (RGB already multiplied, output alpha zero) can interleave.
-    shader.fragmentShader = 'flat varying vec2 stamp; varying vec3 style; uniform vec3 inkBase; uniform vec3 inkGain;\n'+
+    shader.fragmentShader = `flat varying ${stampType} stamp; varying vec3 style; uniform vec3 inkBase; uniform vec3 inkGain;\n`+
       (port?'uniform vec3 portMistTint;\n':'')+
-      (sakuraAir?'uniform vec3 sakuraHazeTint; varying float haze;\n':'')+declarations+'\n'+
+      (sakuraAir?'uniform vec3 sakuraHazeTint; varying float haze;\n':'')+
+      (groveTone?'flat varying vec3 vGroveMul; flat varying vec3 vGroveAdd;\n':'')+declarations+'\n'+
       shader.fragmentShader.replace('#include <premultiplied_alpha_fragment>',
         '#include <premultiplied_alpha_fragment>\ngl_FragColor.a*=stamp.y;')
       .replace('#include <map_fragment>', constantColor
@@ -199,16 +247,11 @@ function spriteMaterial(empty, lighting, port, sakuraAir, constantColor=false) {
         ? 'diffuseColor=vec4(1.,0.,1.,1.); diffuseColor.a*=style.x;'
         : 'vec2 dx=dFdx(vMapUv),dy=dFdy(vMapUv);float slot=stamp.x;\n'+sample+
         '\ndiffuseColor.a*=style.x; '+
-        'if(style.z>=0.) diffuseColor.rgb*=inkBase+style.z*inkGain; ' +
-        (port?`if(style.z < -1.5) {
-          if(style.z > -3.5) diffuseColor.rgb*=style.z < -2.5 ? vec3(.78,.87,.95) : vec3(.86,.93,.99);
-          else if(style.z < -4.5) diffuseColor.rgb*=vec3(.62,.72,.84);
-          diffuseColor.rgb=mix(diffuseColor.rgb,portMistTint,style.y);
-        }else `:'')+
-        'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),style.y);'+
-        (sakuraAir?' diffuseColor.rgb=mix(diffuseColor.rgb,sakuraHazeTint,haze);':''));
+        (groveTone
+          ? 'if(stamp.z>.5){if(diffuseColor.a<.12)discard; diffuseColor.rgb=diffuseColor.rgb*vGroveMul+vGroveAdd;}else{'+spriteBody+'}'
+          : spriteBody));
   };
-  material.customProgramCacheKey = () => constantColor?'m554-sprite-constant':sakuraAir?'v08-sakura-sprites-haze':port?'v07-port-sprites-8-mist':'v05c-sprites-8';
+  material.customProgramCacheKey = () => (constantColor?'m554-sprite-constant':sakuraAir?'v08-sakura-sprites-haze':port?'v07-port-sprites-8-mist':'v05c-sprites-8')+(groveTone&&!constantColor?'-grove':'');
   return {material,maps};
 }
 
@@ -252,7 +295,212 @@ function portHouseMaterial(material,port){
   return material;
 }
 
-export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSharpPlayer=false,gpuOpt=false,playerHalfRes=null,msaa=null,mistMode='texture'}={}) {
+// S4 LAN only. A sample owns at most one sync until the very next rAF.
+// All stamps are performance.now() except raf/nextRaf (browser timestamps).
+export function createCriticalPath(gl, startAt, clock = () => performance.now()) {
+  const rows = [];
+  const until = startAt + 180000;
+  let sync = null, seq = 0, next = 5, seed = 543, stopped = false;
+  let fence = ['fenceSync','clientWaitSync','deleteSync'].every(k=>typeof gl?.[k]==='function') &&
+    [gl.SYNC_GPU_COMMANDS_COMPLETE,gl.ALREADY_SIGNALED,gl.CONDITION_SATISFIED,gl.TIMEOUT_EXPIRED].every(Number.isInteger);
+  const report = {revision:'s4-critical-r2',startAt,rows,frames:0,dropped:0,reason:null,
+    fenceSupported:fence,fenceFailures:0,issued:0,deleted:0,lost:0};
+  function failed() { fence=false; report.fenceFailures++; }
+  function release() {
+    if (!sync) return;
+    try {
+      if (gl.isContextLost()) report.lost++;
+      else { gl.deleteSync(sync); report.deleted++; }
+    } catch { failed(); }
+    sync=null;
+  }
+  return {
+    current:null,
+    begin(raf,entry) {
+      if (stopped) return;
+      const prev=this.current;
+      if (entry>until) { this.stop(); return; }
+      if (prev) {
+        prev.nextRaf=raf; prev.nextEntry=entry;
+        if (sync) {
+          try {
+            if (gl.isContextLost()) { this.stop('context-lost'); return; }
+            const status=gl.clientWaitSync(sync,0,0);
+            if (status===gl.ALREADY_SIGNALED || status===gl.CONDITION_SATISFIED) prev.queue='signaled';
+            else if (status===gl.TIMEOUT_EXPIRED) prev.queue='pending';
+            else failed();
+          } catch { failed(); }
+          finally { release(); }
+          prev.pollEnd=clock();
+        }
+        rows.push(prev);
+        this.current=null;
+      }
+      report.frames=++seq;
+      if (seq!==next) return;
+      if (rows.length>=2048) { this.stop('capacity'); return; }
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      next+=9+seed%7;
+      if (this.select && !this.select(seq,entry)) return;
+      this.current={seq,raf,entry,queue:null,fenceAt:null,pollEnd:null,
+        passes:[0,0,0,0,0,0,0],visibleSprites:0,portraits:0};
+    },
+    submitted() {
+      const row=this.current;
+      if (!row || !fence || sync) return;
+      try {
+        sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+        if (!sync) failed();
+        else { report.issued++; row.fenceAt=clock(); }
+      } catch { failed(); }
+    },
+    stop(reason=null) {
+      if (!stopped) {
+        stopped=true;
+        if (this.current) report.dropped++;
+        this.current=null;
+        release();
+        report.reason=reason;
+      }
+      return report;
+    }
+  };
+}
+
+// Only the three moving world planes. The S4 default follows the rendered
+// stage, independent of the LAN comparison gate, MSAA and visual profile.
+export function createWorldMistPolicy(gate) {
+  let bamboo = false, showForComparison = false;
+  return {
+    forStage(stage) {
+      bamboo = stage === 'bamboo-maze';
+      if (!bamboo) showForComparison = false;
+      return this.off;
+    },
+    get off() { return bamboo && !showForComparison; },
+    setOff(off) {
+      if (!gate || !bamboo) return {ok:false, reason:'v1-mist-gate', off:this.off};
+      // Only an explicit DEV A arm opts in. B and normal resets clear it.
+      showForComparison = off === false;
+      return {ok:true, off:this.off};
+    }
+  };
+}
+
+// Fast path for repeated images in a pass. Snapshot the crop, never the
+// borrowed box. Extra cells of an atlas share the same per-frame lifetime.
+export function makeFrameLookup(textures,resolve) {
+  const sources=new WeakMap();
+  return function lookup(frame,source,revision,kind,phase,box){
+    const first=sources.get(source);
+    const u=box?.u,v=box?.v,w=box?.uw,h=box?.vh;
+    if(first?.frame===frame){
+      for(let hit=first;hit;hit=hit.next){
+        if(hit.revision===revision && hit.kind===kind && hit.phase===phase &&
+            hit.box===!!box && hit.u===u && hit.v===v && hit.w===w && hit.h===h){
+          if(textures.get(hit.key)?.map===hit.map)return hit.map;
+          const map=resolve(source,revision,kind,phase,box);
+          hit.map=map;hit.key=map.userData._texKey;
+          return map;
+        }
+      }
+    }
+    const map=resolve(source,revision,kind,phase,box);
+    const extra=first?.frame===frame;
+    const hit=extra || !first ? {} : first;
+    hit.frame=frame;hit.revision=revision;hit.kind=kind;hit.phase=phase;
+    hit.box=!!box;hit.u=u;hit.v=v;hit.w=w;hit.h=h;
+    hit.key=map.userData._texKey;hit.map=map;
+    hit.next=extra?first.next:null;
+    if(extra)first.next=hit;
+    else if(!first)sources.set(source,hit);
+    return map;
+  };
+}
+
+// Pass order is fixed. Only sort the streams that actually backtrack in depth.
+export function orderPasses(view,passes,ordered){
+  let dirty=0;
+  for(let i=0;i<view.count;i++){
+    const row=view.rows[i], pass=passes[row.pass];
+    if(pass.length && order(pass[pass.length-1],row)>0)dirty|=1<<row.pass;
+    pass.push(row);
+  }
+  for(let i=0;i<passes.length;i++){
+    const pass=passes[i];
+    if(dirty & (1<<i))pass.sort(order);
+    for(let j=0;j<pass.length;j++)ordered.push(pass[j]);
+    pass.length=0;
+  }
+}
+
+// Only the sun depth pass is order independent. Main-view meshes retain
+// their individual Lambert materials, opacity, depth order and shadow lookup.
+export function makeDepthGroups(scene, sun, plane) {
+  const pools=new Map(), byGeo=new Map(), active=[], originals=[];
+  const mv=new T.Matrix4();
+  const layer=3, capacity=128;
+  function useLightSpace(){this.modelViewMatrix.identity();}
+  function begin(solids) {
+    // Mirror the renderer's update before projecting each caster. Rounding
+    // a world matrix to float *before* the view transform shifts thin edges.
+    sun.updateMatrixWorld();
+    sun.target.updateMatrixWorld();
+    sun.shadow.updateMatrices(sun);
+    const camera=sun.shadow.camera, frustum=sun.shadow.getFrustum();
+    let allocated=0;
+    camera.layers.enable(layer);
+    for (const {mesh,lastKind} of solids.values()) {
+      const geo=mesh.geometry;
+      if(lastKind!=='scenery'|| !mesh.visible || !mesh.castShadow || (geo!==plane && !geo?.userData?.stripQuads))continue;
+      const material=mesh.material, map=material.map;
+      const sideOk=(material.side===T.DoubleSide && material.shadowSide===null) ||
+        (material.side===T.FrontSide && material.shadowSide===T.DoubleSide);
+      if(!map || !sideOk || material.alphaTest!==.12)continue;
+      mesh.updateMatrixWorld();
+      if(mesh.frustumCulled && !mesh.intersectsFrustum(frustum))continue;
+      let byMap=byGeo.get(geo);
+      if(!byMap){byMap=new Map();byGeo.set(geo,byMap);}
+      let group=byMap.get(map);
+      if(!group){
+        let groups=pools.get(geo);
+        if(!groups){groups=[];pools.set(geo,groups);}
+        const i=byMap.size;
+        group=groups[i];
+        if(!group){
+          group=makeBatch(scene,geo,material,capacity);
+          group.layers.set(layer);
+          group.castShadow=true;
+          group.onBeforeShadow=useLightSpace;
+          groups.push(group);
+          allocated+=capacity;
+        }
+        group.material=material;group.count=0;group.visible=true;
+        byMap.set(map,group);
+        active.push(group);
+      }
+      if(group.count===capacity)continue;
+      group.setMatrixAt(group.count++,mv.multiplyMatrices(camera.matrixWorldInverse,mesh.matrixWorld));
+      originals.push(mesh);
+      mesh.castShadow=false;
+    }
+    for(const group of active)flushBatch(group,group.count);
+    return allocated;
+  }
+  function end(){
+    sun.shadow.camera.layers.disable(layer);
+    for(const mesh of originals)mesh.castShadow=true;
+    for(const group of active){group.visible=false;group.material=null;}
+    active.length=0;byGeo.clear();originals.length=0;
+  }
+  function dispose(){
+    for(const groups of pools.values())for(const group of groups){group.removeFromParent();group.dispose();}
+    pools.clear();
+  }
+  return {begin,end,dispose,get count(){return originals.length;}};
+}
+
+export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=false,bambooSharpPlayer=false,sceneryIsoDev=false,gpuOpt=false,playerHalfRes=null,msaa=null,mistMode='texture'}={}) {
   // DEV opt-in only (runtime gpuOpt gate): keep dynamic canvas textures
   // resident while under the existing byte budget instead of evicting them
   // purely for age (>360 frames). Over-budget LRU eviction is unchanged.
@@ -278,6 +526,61 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  // M6-S4-SCENERY-PROOF: DEV scenery isolation state — sceneryIsoDev is the
+  // precise 8857 s4br LAN entry with perf=1 (runtime.mjs); this side adds the
+  // MSAA-off half. Default off, no work when off.
+  const sceneryIsoGate = sceneryIsoDev===true && msaaOff===true;
+  const sceneryIso = { shadow:false, solid:false, castersOff:0, meshesHidden:0, scenerySeen:0, forcedRefreshes:0, lastShadowRefreshFrame:-1 };
+  // C1a: same precise s4br+perf+MSAA-off gate. Default OFF. When on, solids
+  // with zero main-view pixels skip batch breaks and the main pass, but stay
+  // shadow casters on layer 2.
+  const c1aGate = sceneryIsoGate;
+  let c1aOn = false;
+  const C1A_SHADOW_LAYER = 2;
+  // C1b: same gate, default OFF, independent of C1a. Canonical order-free
+  // shadowKey so caster traversal order cannot flicker the 256-grid shadow.
+  const c1bGate = sceneryIsoGate;
+  let c1bOn = false;
+  // C2 haze: same s4br+perf+MSAA-off gate, default OFF, independent of C1a/b.
+  // Moves RGB-only depthHaze after alphatest on kind===scenery only.
+  const c2HazeGate = sceneryIsoGate;
+  let c2HazeOn = false;
+  function applyC2Haze(entry) {
+    if (!entry || entry.lastKind!=='scenery' || !entry.baseMaterial?.userData) return;
+    const next = c2HazeOn===true;
+    if (entry.baseMaterial.userData.c2HazeAfter===next) return;
+    entry.baseMaterial.userData.c2HazeAfter = next;
+    entry.baseMaterial.needsUpdate = true;
+  }
+  const c2ProtectGate = sceneryIsoGate;
+  let c2ProtectOn = false;
+  function applyC2Protect(entry) {
+    if (!entry || entry.lastKind!=='scenery' || !entry.baseMaterial?.userData) return;
+    const next = c2ProtectOn===true;
+    if (entry.baseMaterial.userData.c2ProtectFlat===next) return;
+    entry.baseMaterial.userData.c2ProtectFlat = next;
+    entry.baseMaterial.needsUpdate = true;
+  }
+  const c2FrontGate = sceneryIsoGate;
+  let c2FrontOn = false;
+  function applyC2Front(entry) {
+    if (!entry || entry.lastKind!=='scenery' || !entry.baseMaterial) return;
+    const mat = entry.baseMaterial;
+    if (c2FrontOn) {
+      if (mat.side===T.FrontSide && mat.shadowSide===T.DoubleSide) return;
+      mat.side = T.FrontSide;
+      mat.shadowSide = T.DoubleSide;
+    } else {
+      if (mat.side===T.DoubleSide && mat.shadowSide==null) return;
+      mat.side = T.DoubleSide;
+      mat.shadowSide = null;
+    }
+    mat.needsUpdate = true;
+  }
+  const v1MistGate = sceneryIsoGate;
+  const worldMist = createWorldMistPolicy(v1MistGate);
+  let critical = null, sampledSprites = null;
+  const spriteAir = () => sakuraReview ? air : null;
   const scene = new T.Scene();
   scene.background = new T.Color(0x171d2d);
   scene.fog = new T.Fog(0x717e90,1850,3040);
@@ -285,11 +588,17 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   const plane = new T.PlaneGeometry();
   const sky = new T.HemisphereLight(0x9fb3d5,0x7b6c50,1.05);
   const sun = new T.DirectionalLight(0xffe3bc,1.52);
+  const depthGroups=layered && msaaOff ? makeDepthGroups(scene,sun,plane) : null;
+  const passes=depthGroups ? Object.values(Pass).map(()=>[]) : null;
+  const groveBatching=!!depthGroups;
+  const stripGeos=new WeakMap(), stripQuadsCache=new WeakMap(), groveStripQuadsCache=new WeakMap(), ownedStripGeos=new Set();
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-1050,right:1050,top:1050,bottom:-1050,near:10,far:2000});
   sun.shadow.bias = -.0004;
   sun.shadow.normalBias = 1;
+  if (c1aGate) sun.shadow.camera.layers.enable(C1A_SHADOW_LAYER);
+  if (depthGroups) sun.shadow.camera.layers.enable(C1A_SHADOW_LAYER);
   const lamps = Array.from({length:4},()=>new T.PointLight(0xffa64e,26000,320,2));
   const courier = new T.PointLight(0xffc375,26500,375,2);
   scene.add(sky,sun,sun.target,courier,...lamps);
@@ -320,7 +629,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   const solids = new Map(), portraits = new Map(), batches = [], ordered = [];
   // M5-54 E1: DEV-only constant-color sprite material, created lazily.
   let spriteShaderIso=false, constantMaterial=null, subSeg=null, diagPrev=null, texCacheOff=false;
-  const constantSpriteMaterial=()=>constantMaterial??=spriteMaterial(empty,lighting,wet,sakuraReview?air:null,true).material;
+  const constantSpriteMaterial=()=>constantMaterial??=spriteMaterial(empty,lighting,wet,spriteAir(),true).material;
   const empty = new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
   empty.needsUpdate = true;
   const embers=emberMaterial(empty);
@@ -354,6 +663,14 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   };
   let lifetimeUploadBytes=0, totalUploads=0;
   const uploadReasons={};
+  // M6-S4-NIGHT-LEDGER: resident bytes/entries per profiled kind, kept in
+  // step at create/discard/re-kind for entries in the textures map.
+  // Residency mirror of uploadReasons; the per-kind byte sum plus the
+  // non-ledger reservations (mistTextureBytes + floorBytes) equals
+  // textureBytes.
+  const residentKinds={};
+  const residentAdd=(kind,bytes)=>{const cur=residentKinds[kind]||(residentKinds[kind]={bytes:0,count:0});cur.bytes+=bytes;cur.count++;};
+  const residentRemove=(kind,bytes)=>{const cur=residentKinds[kind];if(!cur)return;cur.bytes-=bytes;cur.count--;if(cur.count<=0)delete residentKinds[kind];};
   const uploadEvents = [];
   let mist, deliveryRingMesh=null;
   let mistTextureBytes=0;
@@ -374,9 +691,284 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   function discardTexture(key,entry) {
     entry.map.dispose();
     textureBytes-=entry.bytes;
+    residentRemove(entry.kind,entry.bytes);
     textures.delete(key);
   }
   let traffic=null;
+  // M6-CROSS-STAGE-ROOT-CAUSE-HIGH: DEV opt-in port-hazard attribution
+  // (hazardAttribution panel toggle, default off). Instance-scoped: dies with
+  // the world (dispose clears), stops counting when tags stop flowing (>60
+  // frames without a tag clears tags and freezes the ledger), resets on
+  // re-activation. The runtime registers the ACTUAL sheet canvas + revision +
+  // the game's per-tile tag; the REAL uploaded bytes are attributed at the
+  // existing upload point. Estimated causes stay separate from actual
+  // reason/bytes; per-reason matched/unmatched reconcile with uploadReasons.
+  const hazardTags = new Map(); // canvas -> {tag, sheetRevision, prevOwnSig, prevRect}
+  let hazardTagFrame = -1, hazardAttrActive = false;
+  const hazardLedger = {
+    updates: 0, updateBytes: 0, cold: 0, coldBytes: 0, resize: 0, resizeBytes: 0,
+    reupload: 0, reuploadBytes: 0,
+    matched: { updates: 0, updateBytes: 0, cold: 0, coldBytes: 0, resize: 0, resizeBytes: 0, reupload: 0, reuploadBytes: 0 },
+    unmatched: { updates: 0, updateBytes: 0, cold: 0, coldBytes: 0, resize: 0, resizeBytes: 0, reupload: 0, reuploadBytes: 0 },
+    firstPaint: 0, rectChangedEstimated: 0, wasted: 0, estimatedWastedBytes: 0,
+    justified: 0, estimatedJustifiedBytes: 0, byHitSet: new Map(),
+  };
+  const HAZARD_HITSET_CAP = 32;
+  function resetHazardLedger() {
+    for (const key of Object.keys(hazardLedger)) {
+      const v = hazardLedger[key];
+      if (v instanceof Map) v.clear();
+      else if (typeof v === 'number') hazardLedger[key] = 0;
+      else if (v && typeof v === 'object') { for (const k of Object.keys(v)) v[k] = 0; }
+    }
+  }
+  function registerHazardTag(canvas, entry) {
+    if (hazardTags.size > 64) hazardTags.clear(); // bounded; clearing only produces unmatched rows (conservative)
+    if (!hazardAttrActive) { hazardAttrActive = true; resetHazardLedger(); } // re-activation starts a clean window
+    hazardTagFrame = frame;
+    const prev = hazardTags.get(canvas);
+    // fresh: the record was lost (bounded clear / >60-frame inactivity).
+    // The sheet texture still holds the previous cast's texels, so the next
+    // upload must be a FULL one — a partial keyed to the new bounds alone
+    // would leave old-cast ghosts outside them.
+    hazardTags.set(canvas, { ...entry, frame, fresh: !prev,
+      lastDirty: prev?.lastDirty ?? entry.tag?.contentBounds ?? null,
+      tr: prev?.tr ?? entry.tag?.tileRect ?? null,
+      prevOwnSig: prev?.tag?.ownSig ?? null, prevRect: prev?.tag?.tileRect ?? null });
+  }
+  function attributeHazardUpload(image, revision, reason, bytes) {
+    if (!hazardAttrActive) return; // toggle off / idle: 停計
+    const entry = hazardTags.get(image);
+    const tag = entry && entry.sheetRevision === revision ? entry : null;
+    const bucket = tag ? hazardLedger.matched : hazardLedger.unmatched;
+    bucket[reason] = (bucket[reason] || 0) + 1;
+    bucket[reason + 'Bytes'] = (bucket[reason + 'Bytes'] || 0) + bytes;
+    if (!tag) return; // unmatched → unattributed (conservative)
+    const t = tag.tag;
+    if (reason === 'update') {
+      hazardLedger.updates++; hazardLedger.updateBytes += bytes;
+      let row = null;
+      if (hazardLedger.byHitSet.size < HAZARD_HITSET_CAP || hazardLedger.byHitSet.has(t.hitSetKey))
+        row = hazardLedger.byHitSet.get(t.hitSetKey)
+          || (hazardLedger.byHitSet.set(t.hitSetKey, { repaints: 0, updateBytes: 0, wasted: 0, estimatedWastedBytes: 0 }), hazardLedger.byHitSet.get(t.hitSetKey));
+      const rectChanged = tag.prevRect && (tag.prevRect[0] !== t.tileRect[0] || tag.prevRect[1] !== t.tileRect[1]
+        || tag.prevRect[2] !== t.tileRect[2] || tag.prevRect[3] !== t.tileRect[3]);
+      const ownChanged = tag.prevOwnSig !== null && tag.prevOwnSig !== t.ownSig;
+      const firstPaint = tag.prevOwnSig === null;
+      // cause class: rectChanged/firstPaint are estimated causes (position is
+      // not a GPU resize); wasted requires identical content inputs + no pulse.
+      if (firstPaint) { hazardLedger.firstPaint++; }
+      else if (rectChanged) { hazardLedger.rectChangedEstimated++; }
+      else if (ownChanged || t.pulseDep) { hazardLedger.justified++; hazardLedger.estimatedJustifiedBytes += bytes; }
+      else { hazardLedger.wasted++; hazardLedger.estimatedWastedBytes += bytes; if (row) { row.wasted++; row.estimatedWastedBytes = (row.estimatedWastedBytes || 0) + bytes; } }
+    } else if (reason === 'cold') { hazardLedger.cold++; hazardLedger.coldBytes += bytes; }
+    else if (reason === 'resize') { hazardLedger.resize++; hazardLedger.resizeBytes += bytes; }
+    else if (reason === 'reupload') { hazardLedger.reupload++; hazardLedger.reuploadBytes += bytes; }
+  }
+  // M6-S2-RASTER-LOSSLESS-R1: DEV 'portsub' partial update for the rain-port
+  // port-hazard sheet (isoCase 'portsub', default off; the panel config is
+  // the single source game.js already reads). The sheet quad, canvas dims
+  // and texel grid stay exactly formal — only the UPLOAD narrows to the
+  // union of the previous and current painted-content bounds carried on the
+  // hazard tag. Every texel is then either freshly repainted this revision
+  // or alpha-0 margin, so the result is bit-identical to the formal full
+  // upload while transferring fewer bytes. Any repaint gap (cast end, tag
+  // loss, fallback) falls back to the formal full upload, so stale texels
+  // from an older cast can never survive.
+  const portSubScratch = document.createElement('canvas');
+  const portSubCtx = portSubScratch.getContext('2d', { willReadFrequently: true });
+  // S4 DEV only. Observe the actual local painter, after the original full
+  // clear. Store bounds in sheet texels, independent of camera and shake.
+  const bambooPaints = sceneryIsoGate ? new WeakMap() : null;
+  let bambooSub = null;
+  function paintBambooSheet(ctx, draw, owner, revision, kind) {
+    if (!bambooPaints) return draw(ctx);
+    const canvas=ctx.canvas, w=canvas.width, h=canvas.height;
+    let x0=w, y0=h, x1=0, y1=0, known=!!owner && typeof ctx.getTransform==='function';
+    const start=performance.now();
+    const trace=new Proxy(ctx,{
+      get(g,key) {
+        if (key==='drawImage') return (...args)=>{
+          if ((args.length!==5 && args.length!==9) || g.filter && g.filter!=='none' ||
+              g.shadowBlur || g.shadowOffsetX || g.shadowOffsetY ||
+              g.globalCompositeOperation!=='source-over') known=false;
+          if (known) {
+            const [x,y,dw,dh]=args.slice(-4);
+            const {a,b,c,d,e,f}=g.getTransform();
+            // Include all four transformed corners, including rotations and
+            // reversed sweeps. Pad two texels for filtering and raster edges.
+            for (const u of [x,x+dw]) for (const v of [y,y+dh]) {
+              const X=a*u+c*v+e, Y=b*u+d*v+f;
+              x0=Math.min(x0,Math.floor(X)-2); x1=Math.max(x1,Math.ceil(X)+2);
+              y0=Math.min(y0,Math.floor(Y)-2); y1=Math.max(y1,Math.ceil(Y)+2);
+            }
+          }
+          return g.drawImage(...args);
+        };
+        if (!['save','restore','translate','rotate','scale','globalAlpha'].includes(key)) known=false;
+        return typeof g[key]==='function' ? g[key].bind(g) : g[key];
+      },
+      set(g,key,value) {
+        if (key!=='globalAlpha') known=false;
+        g[key]=value;
+        return true;
+      }
+    });
+    draw(trace);
+    if (![x0,y0,x1,y1].every(Number.isFinite)) known=false;
+    bambooPaints.set(canvas,known ? {owner,kind,revision,w,h,
+      x0:Math.max(0,x0),y0:Math.max(0,y0),x1:Math.min(w,x1),y1:Math.min(h,y1),
+      paintMs:performance.now()-start} : null);
+  }
+
+  function uploadBamboo(image,entry,kind,revision,reason) {
+    const prev=entry.bambooPaint, next=bambooPaints?.get(image);
+    entry.bambooPaint=null;
+    if (!bambooSub || !next || next.kind!==kind || next.revision!==revision ||
+        next.w!==entry.w || next.h!==entry.h || entry.map.image!==image ||
+        !entry.map.flipY || entry.map.premultiplyAlpha || entry.map.generateMipmaps) return 0;
+    bambooSub.paintMs+=next.paintMs;
+    // Only a resident upload establishes history. A skipped paint, missing
+    // record, owner change or new allocation must first re-anchor in full.
+    entry.bambooPaint=next;
+    if (reason!=='update' || !prev || prev.revision+1!==revision ||
+        prev.owner!==next.owner || prev.kind!==kind || prev.w!==next.w || prev.h!==next.h) return 0;
+    // An empty frame contributes no extent. Two empties use the original full upload.
+    const x=Math.min(prev.x0,next.x0), y=Math.min(prev.y0,next.y0);
+    const w=Math.max(prev.x1,next.x1)-x, bottom=Math.max(prev.y1,next.y1);
+    const h=bottom-y, row=next.h-bottom;
+    if (w<=0 || h<=0 || w*h*4>=entry.bytes) return 0;
+    const tex=renderer.properties.get(entry.map)?.__webglTexture;
+    if (!tex || gl.isContextLost()) return 0;
+    const state=renderer.state, t=performance.now();
+    try {
+      state.bindTexture(gl.TEXTURE_2D,tex);
+      state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+      state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+      state.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+      state.pixelStorei(gl.UNPACK_ROW_LENGTH,0);
+      // WebGL2 TexImageSource sub-rectangle, in flipped rows. No readback,
+      // second canvas, resampling or UV change. Reset skips before Three.
+      try {
+        state.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);
+        state.pixelStorei(gl.UNPACK_SKIP_ROWS,row);
+        gl.texSubImage2D(gl.TEXTURE_2D,0,x,row,w,h,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      } finally {
+        state.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);
+        state.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
+      }
+      const sent=performance.now();
+      bambooSub.submitMs+=sent-t;
+      const err=gl.getError();
+      bambooSub.checkMs+=performance.now()-sent;
+      if (err!==gl.NO_ERROR) throw new Error('bamboo subimage '+err);
+      bambooSub[kind]++;
+      bambooSub.saved+=entry.bytes-w*h*4;
+      return w*h*4;
+    } catch {
+      bambooSub.errors++;
+      entry.bambooPaint=null;
+      return 0;
+    }
+  }
+
+  function portSubUpload(image, entry) {
+    try {
+      if (entry.map.flipY !== true || entry.map.premultiplyAlpha === true) return 0;
+      const rec = hazardTags.get(image);
+      const tag = rec?.tag;
+      const tr = tag?.tileRect, cb = tag?.contentBounds;
+      if (!tr || !cb || !(tr[2] > 0) || !(tr[3] > 0)) return 0;
+      if (rec.fresh) {
+        // Lost record: the texture still holds an older cast's texels —
+        // refresh everything and re-anchor before any partial is trusted.
+        rec.fresh = false;
+        rec.lastDirty = { x0: cb.x0, y0: cb.y0, x1: cb.x1, y1: cb.y1 };
+        rec.tr = tr;
+        return 0;
+      }
+      // The tile's world anchor moves with the camera (camera + view + shake
+      // are all baked into tileRect): once it shifts, every texel maps to a
+      // different world region and the accumulated union is invalid —
+      // refresh everything and re-anchor (the formal full upload). Live
+      // measurement: this fires on essentially every frame the camera or
+      // storm shake moves, so portsub's saving only exists while the camera
+      // is perfectly still.
+      if (rec.tr && (rec.tr[0] !== tr[0] || rec.tr[1] !== tr[1] ||
+          rec.tr[2] !== tr[2] || rec.tr[3] !== tr[3])) {
+        rec.lastDirty = { x0: cb.x0, y0: cb.y0, x1: cb.x1, y1: cb.y1 };
+        rec.tr = tr;
+        return 0;
+      }
+      if (frame - (rec.frame ?? -Infinity) > 4) {
+        // Repaint gap: the sheet may hold texels from an older cast outside
+        // the current bounds — refresh everything and re-anchor the union.
+        rec.lastDirty = { x0: cb.x0, y0: cb.y0, x1: cb.x1, y1: cb.y1 };
+        rec.tr = tr;
+        return 0;
+      }
+      const W = image.width, H = image.height;
+      if (!(W > 0) || !(H > 0)) return 0;
+      // Monotone world-space union: content that MOVED (e.g. an advancing
+      // tide band) leaves a vacated region between the old and new bounds —
+      // the union keeps re-uploading it (as the canvas's alpha-0) so no
+      // stale band fragments survive.
+      const last = rec.lastDirty;
+      const union = last
+        ? { x0: Math.min(last.x0, cb.x0), y0: Math.min(last.y0, cb.y0),
+            x1: Math.max(last.x1, cb.x1), y1: Math.max(last.y1, cb.y1) }
+        : { x0: cb.x0, y0: cb.y0, x1: cb.x1, y1: cb.y1 };
+      // Pure dirty-rect computation shared with the GPU oracle.
+      const rect = window.GAME_GEOMETRY?.portSubTexelRect?.(union, cb, tr, W, H);
+      if (!rect) return 0;
+      const { x0, sw, sh, y1 } = rect;
+      const gl = renderer.getContext();
+      const tex = renderer.properties.get(entry.map)?.__webglTexture;
+      if (!tex) return 0;
+      if (portSubScratch.width !== sw) portSubScratch.width = sw;
+      if (portSubScratch.height !== sh) portSubScratch.height = sh;
+      portSubCtx.setTransform(1, 0, 0, 1, 0, 0);
+      portSubCtx.clearRect(0, 0, sw, sh);
+      portSubCtx.drawImage(image, x0, y0, sw, sh, 0, 0, sw, sh);
+      // Bind and set unpack state EXCLUSIVELY through renderer.state so
+      // Three's texture-unit and pixelStorei caches stay consistent with the
+      // real GL state (R2: the former raw getParameter(TEXTURE_2D)
+      // capture/restore raised INVALID_ENUM and unbound the unit). Three
+      // re-binds per draw and re-sets unpack state per upload, so no restore
+      // is needed or performed.
+      const state = renderer.state;
+      state.bindTexture(gl.TEXTURE_2D, tex);
+      state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); // matches texture.flipY
+      state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      state.pixelStorei(gl.UNPACK_ALIGNMENT, 4); // RGBA rows are 4-byte aligned
+      state.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      state.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
+      state.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      // Canvas rows [y0,y1) live at GPU rows [H-y1,H-y0) under flipY upload.
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, H - y1, gl.RGBA, gl.UNSIGNED_BYTE, portSubScratch);
+      // GL error gate: any failure voids the partial (the caller falls back
+      // to the formal full upload) and is recorded for the acceptance gate.
+      const err = gl.getError();
+      if (err !== gl.NO_ERROR) {
+        const sub = window.__PORT_HAZARD_SUB ||= { uploads: 0, bytes: 0, savedBytes: 0, lastTexels: null, glErrors: [] };
+        if (sub.glErrors.length < 8) sub.glErrors.push({ frame, code: err });
+        return 0;
+      }
+      rec.lastDirty = union;
+      rec.tr = tr;
+      const sub = window.__PORT_HAZARD_SUB ||= { uploads: 0, bytes: 0, savedBytes: 0, lastTexels: null, glErrors: [] };
+      sub.uploads++; sub.bytes += sw * sh * 4;
+      sub.savedBytes += Math.max(0, entry.bytes - sw * sh * 4);
+      sub.lastTexels = [sw, sh];
+      return sw * sh * 4; // bytes actually transferred
+    } catch {
+      // Any failure voids the partial; the caller performs the formal full
+      // upload, so no saving is reported and the texture stays correct.
+      return 0;
+    }
+  }
   let trafficStart=0,peakTextureBytes=0;
   const startup={};
   function transfer(kind) {return traffic[kind] ||= [0,0,0,0,0,0,0];}
@@ -386,7 +978,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   // Crop on CPU only on a cache miss, never read pixels from the WebGL canvas.
   const scratch=document.createElement('canvas');
   const raster=scratch.getContext('2d',{willReadFrequently:true});
-  function compactFrame(image,w,h,cell,pack) {
+  function compactFrame(image,w,h,cell,pack,half=false) {
     const x=cell?Math.round(cell.u*w):0, y=cell?Math.round(cell.v*h):0;
     const cw=cell?Math.round(cell.uw*w):w,ch=cell?Math.round(cell.vh*h):h;
     if(scratch.width!==cw)scratch.width=cw;
@@ -401,6 +993,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       if(atlas)return {data:new ImageData(atlas.data,atlas.width,atlas.height),strips:atlas.strips};
     }
     let data=pixels;
+    if (!cell && !half && crop.w===cw && crop.h===ch) return {data:image, uv:null, strips:null};
     if(crop.w!==cw || crop.h!==ch){
       data=new ImageData(crop.w,crop.h);
       for(let i=0;i<crop.h;i++){
@@ -410,13 +1003,11 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     }
     return {data,uv:{u:(x+crop.x)/w,v:1-(y+crop.y+crop.h)/h,uw:crop.w/w,vh:crop.h/h}};
   }
-  // M5-59 single-frame texture lookup cache: same (image,revision,kind,
-  // phase,box) within one frame returns the same map. Verified against the
-  // live textures registry so evicted/disposed entries are never reused.
-  let texFrame=-1; const texCache=new WeakMap();
+  const lookup=layered && msaaOff ? makeFrameLookup(textures,textureInner) : null;
+  const texCache=lookup ? null : new WeakMap();
   function texture(source, revision = 0, kind = 'preload',phase,box) {
     if(!texCacheOff && source && typeof source==='object'){
-      if(texFrame!==frame){texFrame=frame;}
+      if(lookup)return lookup(frame,source,revision,kind,phase,box);
       let bySig=texCache.get(source);
       const sig=revision+'|'+kind+'|'+phase+'|'+(box?box.u+','+box.v+','+box.uw+','+box.vh:'');
       const hit=bySig?.get(sig);
@@ -437,7 +1028,22 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     const spriteOpt = typeof window === 'undefined' || window.PORT_PERF?.config?.spriteOpt !== 'original';
     const bossCell = kind==='boss' && typeof key==='string' && w*h>=1024*1024 &&
       box?.uw>0 && box.vh>0 && box.uw*box.vh<=.25;
-    const cell = bossCell || (spriteOpt && subrectCropEligible(kind,box,w*h,revision)) ? box : null;
+    // Per-cell 2x4 grid cache for the 1536x2048 8-frame port-wave loop atlas
+    // (1.50 MiB/cell instead of one atomic 12.00 MiB texture): prevents a 12 MiB
+    // eviction blast from wiping boss/player frames while keeping simultaneous
+    // waves isolated by cell index and 0 B/s upload when cells stay resident.
+    let waveGridCell = null;
+    if (kind==='port-wave' && typeof key==='string' && w===1536 && h===2048 &&
+        box?.uw>0 && box.vh>0 && box.uw<=.5+1e-5 && box.vh<=.25+1e-5) {
+      const col = box.u >= .5 - 1e-6 ? 1 : 0;
+      const row = Math.min(3, Math.max(0, Math.floor((box.v + 1e-6) * 4)));
+      const u0 = col * .5, v0 = row * .25;
+      if (box.u >= u0 - 1e-5 && box.u + box.uw <= u0 + .5 + 1e-5 &&
+          box.v >= v0 - 1e-5 && box.v + box.vh <= v0 + .25 + 1e-5) {
+        waveGridCell = { u: u0, v: v0, uw: .5, vh: .25 };
+      }
+    }
+    const cell = waveGridCell || ((bossCell || (spriteOpt && subrectCropEligible(kind,box,w*h,revision))) ? box : null);
     let entryDynamic = typeof key!=='string';
     if(cell) {
       const baseKey = typeof key==='string' ? key : canvasKeyFor(image);
@@ -481,15 +1087,17 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
           (typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap)));
       const cropEligibleNow = spriteCropEligible(kind,full,staticSource,w*h);
       const extendedCrop = spriteOpt && cropEligibleNow;
+      const staticSubrectEligibleNow = !cell && staticSubrectCropEligible(kind,box,staticSource,w*h,revision);
+      const staticSubrectCrop = spriteOpt && staticSubrectEligibleNow;
       // R1 proof counters: eligible creations under the mode actually in
       // effect when this entry was created (boss/player pre-existing
       // clauses are not counted as extended; gem cells count via cell).
-      if (cropEligibleNow || subrectCropEligible(kind,box,w*h,revision)) {
+      if (cropEligibleNow || staticSubrectEligibleNow || subrectCropEligible(kind,box,w*h,revision)) {
         spriteCropEligibleCreations++;
-        if (extendedCrop || cell) spriteCropExtendedCreations++;
+        if (extendedCrop || staticSubrectCrop || cell) spriteCropExtendedCreations++;
       }
-      if (half || cell || compactArt || extendedCrop) {
-        const cut=compactFrame(image,uw,uh,cell,touchDevice && full && (compactArt || extendedCrop));
+      if (half || cell || compactArt || extendedCrop || staticSubrectCrop) {
+        const cut=compactFrame(image,uw,uh,cell,touchDevice && full && (compactArt || extendedCrop),half);
         uploadSource=cut.data;uv=cut.uv;strips=cut.strips;
       }
       const tw=uploadSource.naturalWidth||uploadSource.width, th=uploadSource.naturalHeight||uploadSource.height, bytes=tw*th*4;
@@ -510,29 +1118,56 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       entry = {map,w:tw,h:th,sourceW:uw,sourceH:uh,bytes,revision:-1,seen:frame,dynamic:entryDynamic,kind:profileKind(kind,phase)};
       textures.set(key, entry);
       textureBytes+=entry.bytes;
+      residentAdd(entry.kind,entry.bytes);
       if(traffic)peakTextureBytes=Math.max(peakTextureBytes,textureBytes);
     }
     entry.seen = frame;
-    if(entry.kind.startsWith('warm/') && !kind.startsWith('warm/'))entry.kind=profileKind(kind,phase);
+    if(entry.kind.startsWith('warm/') && !kind.startsWith('warm/')){residentRemove(entry.kind,entry.bytes);entry.kind=profileKind(kind,phase);residentAdd(entry.kind,entry.bytes);}
     if(kind==='sakura-sign'||kind==='bamboo-sign') signSampler={w:entry.w,h:entry.h,minFilter:entry.map.minFilter,magFilter:entry.map.magFilter,generateMipmaps:entry.map.generateMipmaps===true,linear:entry.map.minFilter===T.LinearFilter&&entry.map.magFilter===T.LinearFilter};
     if (entry.revision !== revision) {
       entry.revision = revision;
-      entry.map.needsUpdate = true;
       const start = performance.now();
-      renderer.initTexture(entry.map);
+      // M6-S2-RASTER-LOSSLESS-R1: DEV portsub partial upload (default off) —
+      // narrows the transferred bytes to the painted-content union while the
+      // resident texture and its texels stay exactly formal. 0 = full path.
+      const rainSubBytes = kind === 'port-hazard' && reason === 'update' &&
+        window.PORT_PERF?.config?.isoCase === 'portsub'
+        ? portSubUpload(image, entry) : 0;
+      // Both DEV lanes share the existing partial-transfer ledger.
+      const portSubBytes = rainSubBytes || ((bambooSub || entry.bambooPaint) &&
+        (kind==='bambooCut' || kind==='bambooShoots') ? uploadBamboo(image,entry,kind,revision,reason) : 0);
+      if (!portSubBytes) {
+        entry.map.needsUpdate = true;
+        renderer.initTexture(entry.map);
+      }
       const ms = performance.now()-start;
+      const bytes = portSubBytes || entry.bytes;
       uploaded++;
       totalUploads++;
+      // M6-CROSS-STAGE-ROOT-CAUSE-HIGH: attribute the REAL bytes at the
+      // existing upload point (port-hazard only; no-op when no tags flow).
+      if (kind === 'port-hazard') attributeHazardUpload(image, revision, reason, bytes);
       const ledger=uploadReasons[profileKind(kind,phase)] ||= {};
-      ledger[reason]=(ledger[reason]||0)+entry.bytes;
-      uploadBytes += entry.bytes;
-      lifetimeUploadBytes += entry.bytes;
+      ledger[reason]=(ledger[reason]||0)+bytes;
+      uploadBytes += bytes;
+      lifetimeUploadBytes += bytes;
       if(traffic){
-        const t=transfer(profileKind(kind,phase));t[0]+=entry.bytes;t[5]+=Math.round(ms*1000);t[6]++;
+        const t=transfer(profileKind(kind,phase));t[0]+=bytes;t[5]+=Math.round(ms*1000);t[6]++;
       }
-      uploadByKind[kind]=(uploadByKind[kind]||0)+entry.bytes;
+      uploadByKind[kind]=(uploadByKind[kind]||0)+bytes;
       if ((revision === 0 || ms > 8) && uploadEvents.length < 512)
-        uploadEvents.push({frame,at:start,kind,source:image.src || 'raster',bytes:entry.bytes,ms});
+        uploadEvents.push({frame,at:start,kind,source:image.src || 'raster',bytes,ms});
+      // M6-S2-PORTSUB-R2: a full (non-update) upload refreshes every texel —
+      // re-anchor the portsub union to the current bounds so the next partial
+      // isn't degraded by a stale larger union.
+      if (kind === 'port-hazard' && reason !== 'update') {
+        const rec = hazardTags.get(image);
+        if (rec) {
+          rec.lastDirty = rec.tag?.contentBounds ?? rec.lastDirty;
+          rec.tr = rec.tag?.tileRect ?? rec.tr;
+          rec.fresh = false;
+        }
+      }
     }
     entry.map.userData._texKey=key;
     return entry.map;
@@ -593,7 +1228,161 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     return replacements.get('ground');
   }
 
-  function putSolid(row,candidate,meta) {
+  function sceneryStripsFor(image, step=48, gap=16, cache=stripQuadsCache) {
+    if (!(image instanceof HTMLImageElement) || !image.naturalWidth || !image.naturalHeight) return null;
+    if (cache.has(image)) return cache.get(image);
+    const w=image.naturalWidth, h=image.naturalHeight;
+    if (w*h>2048*2048) { cache.set(image,null); return null; }
+    if (scratch.width!==w) scratch.width=w;
+    if (scratch.height!==h) scratch.height=h;
+    raster.clearRect(0,0,w,h);
+    raster.drawImage(image,0,0,w,h);
+    const res=sceneryStripQuads(raster.getImageData(0,0,w,h).data,w,h,step,gap);
+    cache.set(image,res);
+    return res;
+  }
+  const sceneryGroveStripsFor = image => sceneryStripsFor(image, 128, 32, groveStripQuadsCache);
+  function sceneryStripGeometry(image) {
+    if (!groveBatching) return plane;
+    if (stripGeos.has(image)) return stripGeos.get(image);
+    const res=sceneryStripsFor(image);
+    if (!res) { stripGeos.set(image,plane); return plane; }
+    const q=res.quads, n=q.length;
+    const pos=new Float32Array(n*12), norm=new Float32Array(n*12), uv=new Float32Array(n*8);
+    const idx=new Uint16Array(n*6);
+    for (let i=0; i<n; i++) {
+      const {x0,x1,y0,y1,u0,u1,v0,v1}=q[i];
+      const p=i*12, t=i*8, k=i*6, v=i*4;
+      pos[p]=x0; pos[p+1]=y0; pos[p+2]=0;
+      pos[p+3]=x1; pos[p+4]=y0; pos[p+5]=0;
+      pos[p+6]=x0; pos[p+7]=y1; pos[p+8]=0;
+      pos[p+9]=x1; pos[p+10]=y1; pos[p+11]=0;
+      norm[p+2]=1; norm[p+5]=1; norm[p+8]=1; norm[p+11]=1;
+      uv[t]=u0; uv[t+1]=v0; uv[t+2]=u1; uv[t+3]=v0;
+      uv[t+4]=u0; uv[t+5]=v1; uv[t+6]=u1; uv[t+7]=v1;
+      idx[k]=v; idx[k+1]=v+1; idx[k+2]=v+2;
+      idx[k+3]=v+1; idx[k+4]=v+3; idx[k+5]=v+2;
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.BufferAttribute(pos,3));
+    geo.setAttribute('normal',new T.BufferAttribute(norm,3));
+    geo.setAttribute('uv',new T.BufferAttribute(uv,2));
+    geo.setIndex(new T.BufferAttribute(idx,1));
+    geo.computeBoundingSphere();
+    geo.userData.stripQuads=q;
+    stripGeos.set(image,geo);
+    ownedStripGeos.add(geo);
+    return geo;
+  }
+  const FULL_STRIP_QUAD=Object.freeze([Object.freeze({x0:-.5,x1:.5,y0:-.5,y1:.5,u0:0,u1:1,v0:0,v1:1})]);
+  const SUN_LEN=Math.hypot(380,700,230);
+  const SUN_DOT_N=Math.max(0,K*(700/SUN_LEN)+C*(230/SUN_LEN));
+  const INV_PI=1/Math.PI;
+  const smoothstep01=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+  function prepareGroveLight() {
+    const hemiW=0.5*K+0.5;
+    const skyI=sky.intensity, sunI=sun.intensity;
+    const baseR=(sky.groundColor.r*(1-hemiW)+sky.color.r*hemiW)*skyI + SUN_DOT_N*sun.color.r*sunI;
+    const baseG=(sky.groundColor.g*(1-hemiW)+sky.color.g*hemiW)*skyI + SUN_DOT_N*sun.color.g*sunI;
+    const baseB=(sky.groundColor.b*(1-hemiW)+sky.color.b*hemiW)*skyI + SUN_DOT_N*sun.color.b*sunI;
+    const pts=[];
+    for (const pl of [courier,...lamps]) {
+      if (pl.intensity>0 && pl.distance>0)
+        pts.push({x:pl.position.x,y:pl.position.y,z:pl.position.z,d:pl.distance,d2:pl.distance*pl.distance,
+          r:pl.color.r*pl.intensity,g:pl.color.g*pl.intensity,b:pl.color.b*pl.intensity});
+    }
+    return {baseR,baseG,baseB,pts};
+  }
+  function ensureGroveBatch(batch) {
+    if (!batch.mul) {
+      batch.mul = new T.InstancedBufferAttribute(new Float32Array(batch.capacity*3),3).setUsage(T.DynamicDrawUsage);
+      batch.add = new T.InstancedBufferAttribute(new Float32Array(batch.capacity*3),3).setUsage(T.DynamicDrawUsage);
+      batch.mesh.geometry.setAttribute('groveMul',batch.mul);
+      batch.mesh.geometry.setAttribute('groveAdd',batch.add);
+    }
+    if (!batch.groveMaterial) {
+      batch.groveMaterial = spriteMaterial(empty,lighting,wet,spriteAir(),false,true,batch.maps).material;
+    }
+    batch.hasGrove = true;
+    if (!spriteShaderIso) batch.mesh.material = batch.groveMaterial;
+  }
+  function writeGrove(batch, row, startIndex, slot, meta, candidate, groveLight) {
+    ensureGroveBatch(batch);
+    const strips=sceneryGroveStripsFor(row.image)?.quads || FULL_STRIP_QUAD;
+    const dw=row.box.dw, dh=row.box.dh;
+    const cx0=row.x, cy0=dh*C/2+FLOOR_CLEARANCE, cz0=row.z-dh*K/2+FLOOR_CLEARANCE*C/K;
+    const cam=meta.camera;
+    let tintR=1, tintG=1, tintB=1, haze=0;
+    if (candidate&Candidate.layers) {
+      const cue=sceneDepthCue(row.z,cam.z,cam.height);
+      tintR=cue.tint[0]; tintG=cue.tint[1]; tintB=cue.tint[2]; haze=cue.haze;
+    }
+    const keepHaze=1-haze;
+    const str=air.strength.value, useAir=str.x>0;
+    const guard=useAir ? depthProtection(row.x,row.z,meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ) : 0;
+    if (useAir && meta.depthProfile!=='off') {
+      meta.spaceStats.protected+=+(guard===0); meta.spaceStats.atmospheric+=+(guard>0);
+    }
+    const invCamH=K/Math.max(1,cam.height), invCamW=1/Math.max(1,cam.width);
+    const bandX=air.band.value.x, bandY=air.band.value.y;
+    const airTR=air.tint.value.x, airTG=air.tint.value.y, airTB=air.tint.value.z;
+    const pts=groveLight.pts, hasPts=pts.length>0;
+    const matArr=batch.mesh.instanceMatrix.array, uvArr=batch.uv.array,
+      styleArr=batch.style.array, stampArr=batch.mesh.geometry.attributes.atlasRect.array,
+      mulArr=batch.mul.array, addArr=batch.add.array;
+    let i=startIndex;
+    for (const s of strips) {
+      const sx=s.x1-s.x0, sy=s.y1-s.y0, mx=(s.x0+s.x1)*.5, my=(s.y0+s.y1)*.5;
+      const qx=cx0+dw*mx, qy=cy0+dh*C*my, qz=cz0-dh*K*my;
+      let irrR=groveLight.baseR, irrG=groveLight.baseG, irrB=groveLight.baseB;
+      if (hasPts) {
+        for (let pi=0; pi<pts.length; pi++) {
+          const pl=pts[pi];
+          const dx=pl.x-qx, dy=pl.y-qy, dz=pl.z-qz;
+          const d2=dx*dx+dy*dy+dz*dz;
+          if (d2>=pl.d2) continue;
+          const d=Math.sqrt(d2);
+          const dotNL=(K*dy+C*dz)/Math.max(d,1e-4);
+          if (dotNL<=0) continue;
+          const r=d/pl.d, r4=r*r*r*r, fall=Math.max(0,1-r4);
+          const atten=(fall*fall)/Math.max(d2,0.01)*dotNL;
+          irrR+=pl.r*atten; irrG+=pl.g*atten; irrB+=pl.b*atten;
+        }
+      }
+      const litR=irrR*INV_PI, litG=irrG*INV_PI, litB=irrB*INV_PI;
+      let mulR=tintR*keepHaze*litR, mulG=tintG*keepHaze*litG, mulB=tintB*keepHaze*litB;
+      let addR=.25*haze*litR, addG=.33*haze*litG, addB=.40*haze*litB;
+      if (useAir) {
+        const depth=(qz-cam.z)*invCamH;
+        const far=smoothstep01(bandX,bandY,-depth);
+        const near=smoothstep01(.24,.54,depth);
+        const edge=smoothstep01(.32,.53,Math.abs(qx-cam.x)*invCamW);
+        const veil=str.x*far*guard;
+        const dim=1-guard*(str.y*near+str.z*edge*(.25+.75*near))*(1-far);
+        const keep=(1-veil)*dim, vt=veil*dim;
+        mulR*=keep; mulG*=keep; mulB*=keep;
+        addR=addR*keep+airTR*vt; addG=addG*keep+airTG*vt; addB=addB*keep+airTB*vt;
+      }
+      const o=i*16;
+      matArr[o]=dw*sx; matArr[o+1]=0; matArr[o+2]=0; matArr[o+3]=0;
+      matArr[o+4]=0; matArr[o+5]=dh*C*sy; matArr[o+6]=-dh*K*sy; matArr[o+7]=0;
+      matArr[o+8]=0; matArr[o+9]=K; matArr[o+10]=C; matArr[o+11]=0;
+      matArr[o+12]=qx; matArr[o+13]=qy; matArr[o+14]=qz; matArr[o+15]=1;
+      const uo=i*4;
+      uvArr[uo]=s.u0; uvArr[uo+1]=s.v0; uvArr[uo+2]=s.u1-s.u0; uvArr[uo+3]=s.v1-s.v0;
+      stampArr[uo]=slot; stampArr[uo+1]=1; stampArr[uo+2]=1; stampArr[uo+3]=0;
+      const so=i*3;
+      styleArr[so]=row.alpha; styleArr[so+1]=0; styleArr[so+2]=-1;
+      mulArr[so]=mulR; mulArr[so+1]=mulG; mulArr[so+2]=mulB;
+      addArr[so]=addR; addArr[so+1]=addG; addArr[so+2]=addB;
+      i++;
+    }
+    const entry=placement[row.kind] ||= {count:0,minY:Infinity,maxCorrection:0,mirrored:0};
+    entry.count++; entry.minY=Math.min(entry.minY,FLOOR_CLEARANCE);
+    return strips.length;
+  }
+
+  function putSolid(row,candidate,meta,skipMain=false) {
     const cam=meta.camera;
     let entry = solids.get(row.key);
     if (!entry || entry.image !== row.image) {
@@ -606,7 +1395,8 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
         const paintedWidth = row.box.dh*row.image.naturalWidth/row.image.naturalHeight;
         mesh.scale.x = row.box.dw/paintedWidth;
       } else {
-        mesh = new T.Mesh(plane,new T.MeshLambertMaterial({map,alphaTest:row.kind==='terrain'?0:.12,side:T.DoubleSide}));
+        const solidGeo = row.kind==='scenery' ? sceneryStripGeometry(row.image) : plane;
+        mesh = new T.Mesh(solidGeo,new T.MeshLambertMaterial({map,alphaTest:row.kind==='terrain'?0:.12,side:T.DoubleSide}));
         mesh.receiveShadow = true;
         mesh.castShadow = row.kind !== 'terrain';
         scene.add(mesh);
@@ -625,41 +1415,68 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       }
       if (row.kind!=='terrain') {
         sceneryMaterial(mesh.material,air);
+        if (row.kind==='scenery' && c2HazeOn) mesh.material.userData.c2HazeAfter = true;
+        if (row.kind==='scenery' && c2ProtectOn) mesh.material.userData.c2ProtectFlat = true;
+        if (row.kind==='scenery' && c2FrontOn) { mesh.material.side = T.FrontSide; mesh.material.shadowSide = T.DoubleSide; }
+        if (row.kind==='scenery' && groveBatching) {
+          mesh.material.userData.c2HazeAfter = true;
+          mesh.material.userData.c2ProtectFlat = true;
+          if (row.box.dw > 0 && row.box.dh > 0) {
+            mesh.material.side = T.FrontSide;
+            mesh.material.shadowSide = T.DoubleSide;
+          }
+          if (meta.stage === 'bamboo-maze') mesh.receiveShadow = false;
+        }
         mesh.position.y+=FLOOR_CLEARANCE;
         mesh.position.z+=FLOOR_CLEARANCE*C/K;
       }
-      entry = {mesh,image:row.image,seen:frame,baseGeometry:mesh.geometry,baseMaterial:mesh.material};
+      entry = {mesh,image:row.image,seen:frame,baseGeometry:mesh.geometry,baseMaterial:mesh.material,lastKind:row.kind};
       mesh.userData.solidEntry=entry;
       solids.set(row.key,entry);
     } else meshTexture(entry,row);
     entry.seen = frame;
+    entry.lastKind = row.kind; // per-frame kind at the real putSolid point
     const mesh = entry.mesh;
     mesh.visible = true;
+    // M6-S4-SCENERY-PROOF: scenery isolation applies per-frame at the real
+    // row.kind point; shadow off/restore here (castShadow is only written
+    // here, and the shadowKey below then uses the effective casters), solid
+    // visibility in the seen-frame cleanup (the authority for visible).
+    if (sceneryIsoGate && row.kind==='scenery') {
+      sceneryIso.scenerySeen++;
+      if (sceneryIso.shadow) { if (mesh.castShadow) { mesh.castShadow=false; sceneryIso.castersOff++; } }
+      else if (!mesh.castShadow) mesh.castShadow = true;
+    }
     const base=entry.baseMaterial;
     mesh.geometry=entry.baseGeometry;mesh.material=base;
-    base.opacity=row.alpha;
-    if(row.kind!=='terrain'){
-      base.userData.drAnchor.value.set(row.x,row.z,1);
-      const lf=row.localFade;
-      if(lf&&lf.strength>0){
-        base.userData.localFade.value.set(lf.u,lf.v,lf.ru,lf.strength);
-        base.userData.localFadeAspect.value=lf.aspect||1;
-      }else base.userData.localFade.value.set(0.5,0.5,0.2,0);
-      if(candidate&Candidate.layers){
-        const cue=sceneDepthCue(row.z,cam.z,cam.height);
-        base.color.setRGB(...cue.tint);base.userData.depthHaze.value=cue.haze;
-      }else{base.color.setRGB(1,1,1);base.userData.depthHaze.value=0;}
-      if(meta.depthProfile!=='off'){
-        const guard=depthProtection(row.x,row.z,meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ);
-        meta.spaceStats.protected+=+(guard===0);meta.spaceStats.atmospheric+=+(guard>0);
+    if (!skipMain) {
+      base.opacity=row.alpha;
+      if(row.kind!=='terrain'){
+        base.userData.drAnchor.value.set(row.x,row.z,1);
+        const lf=row.localFade;
+        if(lf&&lf.strength>0){
+          base.userData.localFade.value.set(lf.u,lf.v,lf.ru,lf.strength);
+          base.userData.localFadeAspect.value=lf.aspect||1;
+        }else base.userData.localFade.value.set(0.5,0.5,0.2,0);
+        if(candidate&Candidate.layers){
+          const cue=sceneDepthCue(row.z,cam.z,cam.height);
+          base.color.setRGB(cue.tint[0],cue.tint[1],cue.tint[2]);base.userData.depthHaze.value=cue.haze;
+        }else{base.color.setRGB(1,1,1);base.userData.depthHaze.value=0;}
+        if(meta.depthProfile!=='off'){
+          const guard=depthProtection(row.x,row.z,meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ);
+          meta.spaceStats.protected+=+(guard===0);meta.spaceStats.atmospheric+=+(guard>0);
+        }
       }
+      base.transparent=row.kind!=='terrain';base.depthWrite=row.kind==='terrain';base.forceSinglePass=true;
     }
-    base.transparent=row.kind!=='terrain';base.depthWrite=row.kind==='terrain';base.forceSinglePass=true;
     return mesh;
   }
   function meshTexture(entry,row) {
     const map=texture(row.image,row.revision,row.kind,row.phase);
-    if(entry.baseMaterial.map!==map)entry.baseMaterial.map=map;
+    if(entry.baseMaterial.map!==map){
+      if(row.kind==='terrain'&&row.box?.u!=null){map.offset.set(row.box.u,1-row.box.v-row.box.vh);map.repeat.set(row.box.uw,row.box.vh);}
+      entry.baseMaterial.map=map;
+    }
   }
 
   const bx = new T.Vector3(), by = new T.Vector3(), normal = new T.Vector3(), center = new T.Vector3();
@@ -684,12 +1501,28 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
   function lightAt(row,meta) { const _t=subSeg?performance.now():0; const _r=lightAtInner(row,meta); if(subSeg)subSeg.lightMs+=performance.now()-_t; return _r; }
   function lightAtInner(row,meta) {
     let warmth=0;
-    for (const lamp of meta.lamps)
-      warmth+=Math.max(0,1-Math.hypot(row.x-lamp.x,row.z-lamp.z)/320);
-    return Math.min(1,warmth+.25*meta.oil*Math.max(0,1-Math.hypot(row.x-meta.playerX,row.z-meta.playerZ)/285));
+    const lampsList=meta.lamps;
+    for (let li=0; li<lampsList.length; li++) {
+      const lamp=lampsList[li], dx=row.x-lamp.x, dz=row.z-lamp.z;
+      const d=Math.sqrt(dx*dx+dz*dz);
+      if (d<320) warmth+=1-d/320;
+    }
+    const pdx=row.x-meta.playerX, pdz=row.z-meta.playerZ, pd=Math.sqrt(pdx*pdx+pdz*pdz);
+    if (pd<285) warmth+=.25*meta.oil*(1-pd/285);
+    return warmth>1?1:warmth;
+  }
+  function copyMatrix(matArr, idx, m) {
+    const o=idx*16;
+    matArr[o]=m[0]; matArr[o+1]=m[1]; matArr[o+2]=m[2]; matArr[o+3]=m[3];
+    matArr[o+4]=m[4]; matArr[o+5]=m[5]; matArr[o+6]=m[6]; matArr[o+7]=m[7];
+    matArr[o+8]=m[8]; matArr[o+9]=m[9]; matArr[o+10]=m[10]; matArr[o+11]=m[11];
+    matArr[o+12]=m[12]; matArr[o+13]=m[13]; matArr[o+14]=m[14]; matArr[o+15]=m[15];
   }
   function write(batch, row, i, slot, meta, lit) {
-    const p=placementFor(row);
+    const p=subSeg?placementFor(row):placementForInner(row);
+    if (sampledSprites && row.alpha>0 &&
+        !spriteOutsideView(p.x,p.y,p.z,p.bxX,p.bxY,p.bxZ,p.byX,p.byY,p.byZ,meta.camera))
+      sampledSprites.visibleSprites++;
     if (quadSampling) {
       const cam=meta.camera;
       const area=Math.abs(p.bxX*(C*p.byY-K*p.byZ)-p.byX*(C*p.bxY-K*p.bxZ))/(cam.width*cam.height);
@@ -701,55 +1534,71 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     const {window,strips}=batch.sources[slot].userData;
     const stamps=batch.mesh.geometry.attributes.atlasRect;
     // M5-55: direct TypedArray writes (identical values to setMatrixAt/
-    // setXYZW/setXYZ/setXY, without per-instance method-call overhead).
+    // setXYZW/setXYZ/setXY, without per-instance method-call or array overhead).
     const matArr=batch.mesh.instanceMatrix.array, uvArr=batch.uv.array,
       styleArr=batch.style.array, stampArr=stamps.array,
-      hazeArr=batch.haze?.array;
-    const putMatrix=(idx)=>{const m=matrix.elements,o=idx*16;
-      for(let k=0;k<16;k++)matArr[o+k]=m[k];};
+      hazeArr=batch.haze?.array, m=matrix.elements;
     if(strips){
-      const warmth=lit?lightAt(row,meta):-1;
+      const warmth=lit?(subSeg?lightAt(row,meta):lightAtInner(row,meta)):-1;
       const flipX=Math.sign(p.uw),flipY=Math.sign(p.vh);
-      const m=matrix.elements;
-      for(const s of strips){
-        const dx=s.cx*flipX,dy=s.cy*flipY;
+      const blendFlag=row.blend==='lighter'?0:1, white=row.white||0, alpha=row.alpha;
+      let haze=0;
+      if(hazeArr && air.strength.value.x>0 && sakuraSceneryKinds.has(row.kind)){
+        const cam=meta.camera;
+        const depth=(cam.z-row.z)*K/Math.max(1,cam.height);
+        const {x:start,y:end}=air.band.value;
+        const t=Math.max(0,Math.min(1,(depth-start)/(end-start)));
+        const guard=depthProtection(row.x,row.z,meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ);
+        haze=air.strength.value.x*t*t*(3-2*t)*guard;
+        meta.spaceStats.protected+=+(guard===0);
+        meta.spaceStats.atmospheric+=+(guard>0);
+      }
+      for(let si=0;si<strips.length;si++){
+        const s=strips[si], dx=s.cx*flipX, dy=s.cy*flipY;
         m[0]=p.bxX*s.sx;m[1]=p.bxY*s.sx;m[2]=p.bxZ*s.sx;
         m[4]=p.byX*s.sy;m[5]=p.byY*s.sy;m[6]=p.byZ*s.sy;
         m[12]=p.x+p.bxX*dx+p.byX*dy;
         m[13]=p.y+p.bxY*dx+p.byY*dy;
         m[14]=p.z+p.bxZ*dx+p.byZ*dy;
-        putMatrix(i);
-        uvArr.set([s.u+(flipX<0?s.uw:0),s.v+(flipY<0?s.vh:0),s.uw*flipX,s.vh*flipY],i*4);
-        styleArr.set([row.alpha,row.white||0,warmth],i*3);
-        if(hazeArr)hazeArr[i]=0;
-        stampArr[i*4]=slot;stampArr[i*4+1]=row.blend==='lighter'?0:1;i++;
+        copyMatrix(matArr,i,m);
+        const u4=i*4, s3=i*3;
+        uvArr[u4]=s.u+(flipX<0?s.uw:0); uvArr[u4+1]=s.v+(flipY<0?s.vh:0); uvArr[u4+2]=s.uw*flipX; uvArr[u4+3]=s.vh*flipY;
+        styleArr[s3]=alpha; styleArr[s3+1]=white; styleArr[s3+2]=warmth;
+        if(hazeArr)hazeArr[i]=haze;
+        stampArr[u4]=slot; stampArr[u4+1]=blendFlag; stampArr[u4+2]=0; i++;
       }
       return;
     }
     if(window){
       windowUV(p,window);
-      // Clip the projected plane as well as the upload. Move its centre
-      // along the original rotated axes, including negative atlas spans.
-      const w=1/Math.abs(p.uw),h=1/Math.abs(p.vh);
-      if(w<=1 && h<=1){
-        center.addScaledVector(bx,(.5-p.u)/p.uw-.5).addScaledVector(by,(.5-p.v)/p.vh-.5);
-        matrix.makeBasis(bx.multiplyScalar(w),by.multiplyScalar(h),normal).setPosition(center);
-        p.u=p.uw<0?1:0;p.v=p.vh<0?1:0;
-        p.uw=Math.sign(p.uw);p.vh=Math.sign(p.vh);
+      // Clip the projected plane along each axis to the cropped texture's
+      // [0,1] UV domain without expanding beyond the caller's subrect box.
+      const tu0=-p.u/p.uw, tu1=(1-p.u)/p.uw;
+      const u0=Math.max(0,Math.min(tu0,tu1)), u1=Math.min(1,Math.max(tu0,tu1));
+      const tv0=-p.v/p.vh, tv1=(1-p.v)/p.vh;
+      const v0=Math.max(0,Math.min(tv0,tv1)), v1=Math.min(1,Math.max(tv0,tv1));
+      const sw=Math.max(0,u1-u0), sh=Math.max(0,v1-v0);
+      if(sw<.999999 || sh<.999999){
+        center.addScaledVector(bx,(u0+u1)*.5-.5).addScaledVector(by,(v0+v1)*.5-.5);
+        matrix.makeBasis(bx.multiplyScalar(sw),by.multiplyScalar(sh),normal).setPosition(center);
+        p.u+=p.uw*u0; p.v+=p.vh*v0;
+        p.uw*=sw; p.vh*=sh;
       }
     }
-    putMatrix(i);
+    copyMatrix(matArr,i,m);
+    const u4=i*4;
     if(batch.ember){
-      stampArr.set([row.box.sway,row.box.rise,row.box.radius,row.alpha],i*4);
+      stampArr[u4]=row.box.sway; stampArr[u4+1]=row.box.rise; stampArr[u4+2]=row.box.radius; stampArr[u4+3]=row.alpha;
       return;
     }
-    uvArr.set([p.u,p.v,p.uw,p.vh],i*4);
+    uvArr[u4]=p.u; uvArr[u4+1]=p.v; uvArr[u4+2]=p.uw; uvArr[u4+3]=p.vh;
     const reef=wet&&row.kind==='port-coast-rock';
     const reefMist=reef&&wet.mist.value?rainPortReefMist(row.x,row.z,meta.portBank,
       meta.playerX,meta.playerZ,meta.bossX??meta.playerX,meta.bossZ??meta.playerZ):0;
-    const warmth=reef?(wet.night.value?(row.portHighReef?-3:-2):-4):(row.kind==='port-shore-splash'&&row.mutedSplash?-5:(lit?lightAt(row,meta):-1));
+    const warmth=reef?(wet.night.value?(row.portHighReef?-3:-2):-4):(row.kind==='port-shore-splash'&&row.mutedSplash?-5:(lit?(subSeg?lightAt(row,meta):lightAtInner(row,meta)):-1));
     const alpha=row.kind==='lantern-glow'&&(meta.candidateMask&Candidate.motion)?row.alpha*lanternPulse(meta.ambientTime,row.x,row.z):row.alpha;
-    styleArr.set([alpha,reef?reefMist:row.white||0,warmth],i*3);
+    const s3=i*3;
+    styleArr[s3]=alpha; styleArr[s3+1]=reef?reefMist:row.white||0; styleArr[s3+2]=warmth;
     if(batch.haze) {
       let haze=0;
       if(air.strength.value.x>0 && sakuraSceneryKinds.has(row.kind)){
@@ -766,7 +1615,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       }
       hazeArr[i]=haze;
     }
-    stampArr[i*4]=slot;stampArr[i*4+1]=row.blend==='lighter'?0:1;
+    stampArr[u4]=slot; stampArr[u4+1]=row.blend==='lighter'?0:1; stampArr[u4+2]=0;
   }
   function putPortrait(row,meta,sequence) {
     const key=row.kind+':'+row.id;
@@ -803,11 +1652,19 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     mesh.renderOrder=sequence;
     mesh.visible=true;
   }
+  function stageAttr(attr, range, count) {
+    range.count = count*attr.itemSize;
+    attr.clearUpdateRanges();
+    attr.updateRanges.push(range);
+    attr.needsUpdate = true;
+  }
   function nextBatch(index, needed = 32, ember=false) {
     let batch = batches[index];
     if (!batch || needed > batch.capacity) {
       const capacity = Math.min(CAPACITY, 2 ** Math.ceil(Math.log2(Math.max(32, needed))));
-      const {material,maps} = batch || spriteMaterial(empty,lighting,wet,sakuraReview?air:null);
+      const airNow = spriteAir();
+      const {material,maps} = batch || spriteMaterial(empty,lighting,wet,airNow,false,false);
+      const groveMaterial = batch?.groveMaterial || null;
       if (batch) {
         batch.mesh.removeFromParent();
         batch.mesh.geometry.dispose();
@@ -817,15 +1674,17 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       allocatedSlots += capacity;
       const uv = new T.InstancedBufferAttribute(new Float32Array(capacity*4),4).setUsage(T.DynamicDrawUsage);
       const style = new T.InstancedBufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage);
-      const haze = sakuraReview ? new T.InstancedBufferAttribute(new Float32Array(capacity),1).setUsage(T.DynamicDrawUsage) : null;
+      const haze = airNow ? new T.InstancedBufferAttribute(new Float32Array(capacity),1).setUsage(T.DynamicDrawUsage) : null;
       mesh.geometry.setAttribute('spriteUV',uv);
       mesh.geometry.setAttribute('spriteStyle',style);
       if(haze)mesh.geometry.setAttribute('spriteHaze',haze);
-      batch = {mesh,material,uv,style,haze,maps,capacity,sources:[],count:0};
+      batch = {mesh,material,groveMaterial,uv,style,haze,mul:null,add:null,hasGrove:false,maps,capacity,sources:[],count:0,
+        rUv:{start:0,count:0},rStyle:{start:0,count:0},rHaze:{start:0,count:0},rMul:{start:0,count:0},rAdd:{start:0,count:0}};
       batches[index] = batch;
     }
     batch.count = 0;
     batch.ember=ember;
+    batch.hasGrove=false;
     batch.mesh.material=ember?embers:(spriteShaderIso?constantSpriteMaterial():batch.material);
     batch.sources.length = 0;
     batch.mesh.renderOrder = SPRITE_PASS+index*2;
@@ -846,22 +1705,25 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     instanceCount += batch.count;
     if(batch.ember)return;
     for (let i=0;i<SLOTS;i++) batch.maps[i].value=batch.sources[i] || empty;
-    for (const attr of batch.haze?[batch.uv,batch.style,batch.haze]:[batch.uv,batch.style]) {
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(0,batch.count*attr.itemSize);
-      attr.needsUpdate = true;
+    stageAttr(batch.uv, batch.rUv, batch.count);
+    stageAttr(batch.style, batch.rStyle, batch.count);
+    if (batch.haze) stageAttr(batch.haze, batch.rHaze, batch.count);
+    if (batch.hasGrove) {
+      stageAttr(batch.mul, batch.rMul, batch.count);
+      stageAttr(batch.add, batch.rAdd, batch.count);
     }
-    bufferBytes += batch.count*(batch.haze?32:28);
+    bufferBytes += batch.count*(batch.haze?32:batch.hasGrove?52:28);
   }
   function removeBatch(batch) {
     batch.mesh.material=batch.material;
+    batch.groveMaterial?.dispose();
     remove(batch.mesh);
   }
   function remove(mesh) {
     mesh.removeFromParent();
     const solid=mesh.userData.solidEntry;
     if(solid){
-      if(solid.baseGeometry&&solid.baseGeometry!==plane)solid.baseGeometry.dispose();
+      if(solid.baseGeometry&&solid.baseGeometry!==plane&&!ownedStripGeos.has(solid.baseGeometry))solid.baseGeometry.dispose();
       solid.baseMaterial.dispose();
     }else{
       if(mesh.geometry!==plane)mesh.geometry.dispose();
@@ -943,10 +1805,53 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     }
     return area/(cam.width*cam.height);
   }
+  let lastOracle = null, oracleAmbientFreeze = null, oracleSuppressShadowRefresh = false, oracleReverseShadowOrder = false;
+  function readCanvasPixels() {
+    const w = canvas.width, h = canvas.height;
+    const buf = new Uint8Array(w * h * 4);
+    renderer.setRenderTarget(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.finish();
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    return { w, h, buf };
+  }
+  function diffPixels(a, b) {
+    let diffPx = 0, maxDelta = 0;
+    const hits = [];
+    const n = Math.min(a.buf.length, b.buf.length);
+    for (let i = 0, p = 0; i < n; i += 4, p++) {
+      let d = 0;
+      for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(a.buf[i+c] - b.buf[i+c]));
+      if (d) {
+        diffPx++;
+        if (d > maxDelta) maxDelta = d;
+        if (hits.length < 8) hits.push({ x: p % a.w, y: Math.floor(p / a.w), d,
+          a: [a.buf[i], a.buf[i+1], a.buf[i+2], a.buf[i+3]],
+          b: [b.buf[i], b.buf[i+1], b.buf[i+2], b.buf[i+3]] });
+      }
+    }
+    let minX = a.w, maxX = -1, minY = a.h, maxY = -1;
+    for (let i = 0, p = 0; i < n; i += 4, p++) {
+      let d = 0;
+      for (let c = 0; c < 4; c++) d = Math.max(d, Math.abs(a.buf[i+c] - b.buf[i+c]));
+      if (!d) continue;
+      const x = p % a.w, y = Math.floor(p / a.w);
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+    return { diffPx, maxDelta, w: a.w, h: a.h, hits, bounds: diffPx ? { minX, maxX, minY, maxY } : null };
+  }
   function render(view, physicalWidth, physicalHeight, renderCase=null, isoCase=null) {
     if (gl.isContextLost()) throw new Error('WebGL context lost');
+    bambooSub=sceneryIsoGate && isoCase==='bamboosub'
+      ? {bambooCut:0,bambooShoots:0,saved:0,errors:0,paintMs:0,submitMs:0,checkMs:0} : null;
+    lastOracle = { view, physicalWidth, physicalHeight, renderCase, isoCase };
     frame++;
+    // 驗收修正 (ROOT-CAUSE-HIGH): toggle off / idle → 清標籤並停計（帳本保留
+    // 供匯出；>60 幀無新 tag 視為 off，attributeHazardUpload 即不再計數）。
+    if (hazardTags.size && frame - hazardTagFrame > 60) { hazardTags.clear(); hazardAttrActive = false; }
     allocatedSlots = uploaded = uploadBytes = bufferBytes = instanceCount = 0;placement={};uploadByKind={};
+    sceneryIso.castersOff=0;sceneryIso.meshesHidden=0;sceneryIso.scenerySeen=0; // M6-S4-SCENERY-PROOF per-frame recount
     spriteOptMode = typeof window === 'undefined' || window.PORT_PERF?.config?.spriteOpt !== 'original'
       ? 'optimized' : 'original';
     // M5-51 logic-only control (perf panel only): the presentation is empty
@@ -955,11 +1860,17 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       bufferBytes:0,allocatedSlots:0,uploaded:0,uploadBytes:0,uploadByKind:{},totalUploads,uploadReasons,
       textureFirstCreations,textureSwitchCreations,textureCreations,textureRequests,spriteCropEligibleCreations,spriteCropExtendedCreations,textureCount:textures.size,
       textureBytes,textureBudget,textureEvictions,reuploads,reuploadBytes,gpuOpt:gpuOptEnabled,reuploadByKind,evictionBytesByKind,
-      renderCase,isoCase,logicOnly:true,spriteOpt:spriteOptMode,
+      renderCase,isoCase,logicOnly:true,culledSolids:0,spriteOpt:spriteOptMode,
       mistLayers:0,shadowRefresh:false,shadowWouldRefresh:false,
       spriteCoverage:0,spritesDrawn:false,sortSkipped:false,bufferFrozen:false,floorTarget:null,floorBytes:0,floorCalls:0,
       solids:solids.size,shadowMap:!!sun.shadow.map,placement:{},visualStyle:styleId,visualMask:0,candidateMask:0,spaceMask:0,depthProfile:'off'};
     const start = performance.now(), meta = view.meta, cam = meta.camera;
+    const sample = critical?.current;
+    if (sample) {
+      sample.tick=view.tick; sample.worldFrame=frame; sample.prepareStart=start;
+      sample.x=cam.x; sample.z=cam.z; sample.width=cam.width; sample.height=cam.height;
+      sample.objects=view.count;
+    }
     quadSampling = !!(renderCase || isoCase) && frame % 30 === 0;
     spriteShaderIso = isoCase==='shader';
     texCacheOff = isoCase==='texcache-off' || isoCase==='texcache-off-final';
@@ -971,11 +1882,13 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     quadByKind = quadSampling ? {} : null;
     quadStats = quadSampling ? {instances:0,outside:0,alphaZero:0} : null;
     const mask=visualMask(meta.visualMask),candidate=candidateMask(meta.candidateMask);
+    const v1MistOff = worldMist.forStage(meta.stage);
     const sakuraStage=meta.stage==='sakura-pass'&&sakuraReview===true;
     const sakura=sakuraStage?meta.sakura:null;
     const sakuraMist=sakura?.mist===true;
     meta.spaceStats={atmospheric:0,protected:0};
-    meta.candidateMask=candidate;meta.ambientTime=performance.now()/1000;
+    meta.candidateMask=candidate;
+    meta.ambientTime=oracleAmbientFreeze??performance.now()/1000;
     terrainRelief.value=candidate&Candidate.terrain?1:0;
     if(wet){
       const bank=meta.portBank;
@@ -987,6 +1900,11 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       wet.time.value=meta.portSeaTime??meta.time??0;
       wet.mist.value=meta.stage==='rain-port'&&bank&&meta.portMist===true?1:0;
       wet.mistTime.value=meta.portMistMotion===false?0:wet.time.value;
+      // M6-AWAY-PERF-PREP B1: DEV S2 same-run isolation arm — terrain wet/
+      // water/night/mist shader uniforms off for this frame only (runtime
+      // gate restricts isoCase to the exact v06 LAN perf entry). Lamp and
+      // bank uniforms stay untouched; formal path (isoCase null) unchanged.
+      if(isoCase==='portterrain'){wet.strength.value=0;wet.water.value=0;wet.night.value=0;wet.mist.value=0;}
     }
     const profile=depthProfile(meta.depthProfile);meta.depthProfile=profile.id;
     air.strength.value.set(profile.far,profile.near,profile.edge);air.tint.value.set(...profile.tint);air.band.value.set(profile.start,profile.end);
@@ -1040,6 +1958,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     for (const [i,layer] of mist.mistLayers.entries()) {
       // M5-51 mist isolation: hide the 3 mist planes only (scene.fog stays).
       layer.visible = isoCase==='mist' ? false : sakuraStage ? sakuraMist && meta.fog > 0 : meta.fog > 0;
+      if (v1MistOff) layer.visible = false;
       if (layer.visible && ++visibleMistLayers===1 && mistMode==='texture' && !mistTextureBytes) {
         if (textureBytes+MIST_NOISE_BYTES>textureBudget) trimToReserve(MIST_NOISE_BYTES);
         if (textureBytes+MIST_NOISE_BYTES<=textureBudget) {
@@ -1073,46 +1992,103 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       if(row.kind==='sakura-forest')row.angle=(row.angle||0)+Math.sin(meta.time*1.15+row.x*.013+row.z*.009)*.014;
       else if(row.kind==='sakura-ancient')row.angle=(row.angle||0)+Math.sin(meta.time*.75+row.x*.011+row.z*.007)*.005;
     }
+    if (sample) sample.sortStart=performance.now();
     ordered.length = 0;
-    for (let i=0;i<view.count;i++) ordered.push(view.rows[i]);
-    // M5-51 sort isolation: traversal still builds the presentation, only
-    // the depth sort is skipped (draw order becomes submission order).
-    if (isoCase!=='sort') ordered.sort(order);
+    if(passes && !isoCase && !renderCase)orderPasses(view,passes,ordered);
+    else {
+      for (let i=0;i<view.count;i++) ordered.push(view.rows[i]);
+      if (isoCase!=='sort') ordered.sort(order);
+    }
+    if (sample) sample.sortEnd=performance.now();
     if (segSample) { const t=performance.now(); segSort=t-segT; segT=t; }
     // A painted portrait ends a draw batch. Count an upper bound
     // on its instances so a one-sprite draw need not allocate 2,048 matrix/UV slots.
+    const fastScenery = groveBatching && !isoCase && !c1aOn && !c1bOn && !c2HazeOn && !c2ProtectOn && !c2FrontOn;
+    const isBambooStage = meta.stage === 'bamboo-maze';
+    const isInstancedGrove = row => fastScenery && isBambooStage && row.kind==='scenery' && row.background===true &&
+      !row.localFade && row.box && row.image instanceof HTMLImageElement;
+    const groveLight = fastScenery && isBambooStage ? prepareGroveLight() : null;
     if (touchDevice) {
-      hintSpriteBatches(ordered,row=>isSolid(row)?(row.kind==='terrain'?0:2):
+      hintSpriteBatches(ordered,row=>isInstancedGrove(row)?(sceneryIso.solid||solidOutsideMainView(row,cam)?0:1):
+        isSolid(row)?(row.kind==='terrain'||((c1aOn||fastScenery)&&solidOutsideMainView(row,cam))?0:2):
         row.kind==='delivery-ring'||(paintedActors.has(row.kind) && row.id && row.box.u==null)?2:1,
         row=>row.image,SLOTS,CAPACITY,true);
     } else {
       let run = 0;
       for (let i=ordered.length-1;i>=0;i--) {
         const row = ordered[i];
-        if (isSolid(row)) continue;
+        if (isSolid(row) && !isInstancedGrove(row)) continue;
         if (paintedActors.has(row.kind) && row.id && row.box.u==null) { run=0; continue; }
         run = Math.min(CAPACITY,run+1);
         row.batchCapacityHint=run;
       }
     }
     if (segSample) { const t=performance.now(); segHint=t-segT; segT=t; }
-    let batch = null, index = 0, sequence=SPRITE_PASS, shadowKey = '0';
+    if (sample) { sample.hintEnd=performance.now(); sampledSprites=sample; }
+    let batch = null, index = 0, sequence=SPRITE_PASS, shadowKey = '0', shadowKeyOrder = '0', culledSolids = 0;
+    const shadowKeys = [];
+    let offscreenSolids = 0, onscreenSolids = 0, offscreenBatchBreaks = 0, onscreenBatchBreaks = 0;
     if (isoCase!=='buffer') bufferFrozen=false;
     const freezeBuffer = isoCase==='buffer' && bufferFrozen;
     if (deliveryRingMesh) deliveryRingMesh.visible = false;
     for (const row of ordered) {
+      if (sample) sample.passes[row.pass]++;
+      if (isInstancedGrove(row)) {
+        if (sceneryIso.solid) { sceneryIso.meshesHidden++; continue; }
+        if (solidOutsideMainView(row, cam)) { offscreenSolids++; continue; }
+        onscreenSolids++;
+        const map = texture(row.image,row.revision,row.kind,row.phase);
+        const count = sceneryGroveStripsFor(row.image)?.quads?.length || 1;
+        let slot = batch ? batch.sources.indexOf(map) : -1;
+        if (!batch || batch.ember || batch.count+count>batch.capacity || (slot<0 && batch.sources.length===SLOTS)) {
+          flush(batch,freezeBuffer);
+          batch = nextBatch(index++,Math.max(row.batchCapacityHint||32,count,64),false);
+          slot = -1;
+          batch.mesh.renderOrder = sequence++;
+        }
+        if (slot<0) slot = batch.sources.push(map)-1;
+        if (!freezeBuffer) writeGrove(batch,row,batch.count,slot,meta,candidate,groveLight);
+        batch.count += count;
+        continue;
+      }
       if (isSolid(row)) {
-        const mesh = putSolid(row,candidate,meta);
+        // Shared frustum cull: skip solids fully outside the ortho view
+        // (plus the shadow safety margin). Their cached mesh goes stale
+        // via the seen-frame cleanup below, so no visual state is kept.
+        // M6-NIGHT-GPU-P1 default-off (iPad S4 A/B/A m6cul-v1: cull ON
+        // 39.58 vs off 44.15/42.17 FPS, 8.29% below the off-A mean, never
+        // device-approved): the formal path (isoCase null) keeps the
+        // pre-cull M5 render path; only the DEV-only A/B/A isoCase pair
+        // 'cull-on'/'cull-on-final' engages the cull.
+        if ((isoCase === 'cull-on' || isoCase === 'cull-on-final') &&
+            solidOutsideView(row, cam)) { culledSolids++; continue; }
+        const outsideMain = row.kind!=='terrain' && solidOutsideMainView(row, cam);
+        const skipMain = c1aOn && outsideMain;
+        const skipSolidMain = skipMain || (fastScenery && outsideMain);
+        const mesh = putSolid(row,candidate,meta,skipSolidMain);
         if(row.kind==='terrain')mesh.layers.set(floorTarget?1:0);
-        if (mesh.castShadow) shadowKey += '|'+row.key;
+        if (mesh.castShadow) {
+          shadowKeyOrder += '|'+row.key;
+          if (c1bOn) shadowKeys.push(row.key);
+          else shadowKey += '|'+row.key;
+        }
         if (row.kind!=='terrain') {
-          flush(batch,freezeBuffer); batch = null;
-          mesh.renderOrder = sequence++;
+          if (outsideMain) offscreenSolids++; else onscreenSolids++;
+          if (skipSolidMain) mesh.layers.set(C1A_SHADOW_LAYER);
+          else mesh.layers.set(0);
+          if (!skipMain) {
+            if (!skipSolidMain) {
+              if (batch) { if (outsideMain) offscreenBatchBreaks++; else onscreenBatchBreaks++; }
+              flush(batch,freezeBuffer); batch = null;
+              mesh.renderOrder = sequence++;
+            }
+          }
         }
         continue;
       }
       if(paintedActors.has(row.kind) && row.id && row.box.u==null) {
         flush(batch,freezeBuffer);batch=null;
+        if (sample) sample.portraits++;
         putPortrait(row,meta,sequence++);
         continue;
       }
@@ -1142,6 +2118,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       batch.count+=count;
     }
     flush(batch,freezeBuffer);
+    if (sample) { sample.traversalEnd=performance.now(); sampledSprites=null; }
     if (segSample) { const t=performance.now(); segTraversal=t-segT; segT=t; }
     if (isoCase==='buffer') bufferFrozen=true;
     for (let i=index;i<batches.length;i++) {
@@ -1166,16 +2143,39 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     if (isoCase==='overdraw') for (const entry of portraits.values()) entry.mesh.visible=false;
     if (batches.length>index+12) for (const stale of batches.splice(index+12)) removeBatch(stale);
     for (const [key,entry] of solids) {
-      entry.mesh.visible = entry.seen===frame;
+      // M6-S4-SCENERY-PROOF: solid isolation hides only scenery meshes and
+      // restores automatically when the flag clears (this loop owns visible);
+      // shadow isolation also normalizes out-of-view casters here (putSolid
+      // covers in-view rows before the shadowKey is built).
+      if (sceneryIsoGate && entry.lastKind==='scenery') {
+        if (sceneryIso.shadow) { if (entry.mesh.castShadow) { entry.mesh.castShadow=false; sceneryIso.castersOff++; } }
+        else if (!entry.mesh.castShadow) entry.mesh.castShadow=true;
+      }
+      entry.mesh.visible = entry.seen===frame && !(sceneryIso.solid && entry.lastKind==='scenery');
+      if (sceneryIso.solid && entry.lastKind==='scenery' && entry.seen===frame) sceneryIso.meshesHidden++;
+      if (!c1aOn && !fastScenery && entry.mesh.layers.mask !== 1 && entry.lastKind !== 'terrain') entry.mesh.layers.set(0);
       if (frame-entry.seen>180) {remove(entry.mesh);solids.delete(key);}
+    }
+    if (c1bOn) {
+      if (oracleReverseShadowOrder) shadowKeys.reverse();
+      shadowKeyOrder = '0';
+      for (const key of shadowKeys) shadowKeyOrder += '|'+key;
+      shadowKeys.sort();
+      shadowKey = '0';
+      for (const key of shadowKeys) shadowKey += '|'+key;
     }
     const shadowWouldRefresh=sx!==shadowX || sz!==shadowZ || shadowKey!==shadows;
     // M5-51 shadow isolation: the 1024 shadow map is never re-rendered;
     // `shadowRefresh` in the counters is the refresh actually performed.
-    const shadowRefresh=shadowWouldRefresh && isoCase!=='shadow';
+    // oracleSuppressShadowRefresh is DEV oracle-only: keep the cached map
+    // untouched so a stale-shadow negative control can be observed.
+    const shadowRefresh=shadowWouldRefresh && isoCase!=='shadow' && !oracleSuppressShadowRefresh;
     if (shadowRefresh) {
       shadowX=sx; shadowZ=sz; shadows=shadowKey;
       renderer.shadowMap.needsUpdate = true;
+      sceneryIso.lastShadowRefreshFrame = frame; // M6-S4-SCENERY-PROOF refresh evidence
+    } else if (oracleSuppressShadowRefresh) {
+      renderer.shadowMap.needsUpdate = false;
     }
     trimToReserve();
     if (frame%120===0 || (textureBytes>textureBudget && frame%30===0)) trimTextures();
@@ -1185,10 +2185,17 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       gl.deleteQuery(gpuQuery);gpuQuery=null;
     }
     const timed = extension && !gpuQuery && frame%10===0;
-    if (timed) {gpuQuery=gl.createQuery();gl.beginQuery(extension.TIME_ELAPSED_EXT,gpuQuery);}
     let floorCalls=0,floorTriangles=0;
-    const ready = performance.now();
+    const grouped=depthGroups && renderer.shadowMap.needsUpdate && !isoCase && !renderCase &&
+      !c1aOn && !c1bOn && !c2HazeOn && !c2ProtectOn && !c2FrontOn && !sceneryIso.shadow && !sceneryIso.solid;
+    let ready;
     try {
+      if(grouped){
+        allocatedSlots+=depthGroups.begin(solids);
+        bufferBytes+=depthGroups.count*64;
+      }
+      if (timed) {gpuQuery=gl.createQuery();gl.beginQuery(extension.TIME_ELAPSED_EXT,gpuQuery);}
+      ready=performance.now();
       if(floorTarget){
         const background=scene.background;
         try {
@@ -1208,11 +2215,26 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
         }
       } else renderer.render(scene,camera);
     }
-    finally {if (timed) gl.endQuery(extension.TIME_ELAPSED_EXT);}
+    finally {
+      if(grouped)depthGroups.end();
+      if (timed && gpuQuery) gl.endQuery(extension.TIME_ELAPSED_EXT);
+    }
     if (gl.isContextLost()) throw new Error('WebGL context lost');
     for(const mesh of warmMeshes.splice(0)) remove(mesh);
-    return {prepareMs:ready-start,submitMs:performance.now()-ready,calls:renderer.info.render.calls+floorCalls,
-      glAttrs:{...glContextInfo,backing:[canvas.width,canvas.height]},
+    const submitEnd=performance.now();
+    if (sample) {
+      sample.ready=ready; sample.submitEnd=submitEnd;
+      critical.submitted();
+      sample.tileX=sx; sample.tileZ=sz; sample.refresh=shadowRefresh;
+      sample.visibleSolids=onscreenSolids; sample.outsideSolids=offscreenSolids;
+      sample.calls=renderer.info.render.calls+floorCalls; sample.batches=index;
+      sample.instances=instanceCount; sample.uploadBytes=uploadBytes; sample.textureBytes=textureBytes;
+    }
+    return {layered:!!depthGroups,...(bambooSub && {bambooSub}),prepareMs:ready-start,submitMs:submitEnd-ready,calls:renderer.info.render.calls+floorCalls,
+      // playerHalfRes is the effective touch/desktop scale after the panel's
+      // "auto" resolution, so reports can prove what actually ran instead of
+      // re-deriving it from the requested config.
+      glAttrs:{...glContextInfo,backing:[canvas.width,canvas.height],playerHalfRes:playerHalfResEnabled},
       ...((renderCase||isoCase)&&{renderCase,isoCase,spriteOpt:spriteOptMode,shadowRefresh,shadowWouldRefresh,
         spritesDrawn:isoCase!=='overdraw',sortSkipped:isoCase==='sort',bufferFrozen,
         spriteShaderIso,texCacheMode:texCacheOff?'off':'on',prepareSegments:segSample?(()=>{subSeg.diag.textureUnique=subSeg.diag._keys.size;diagPrev=subSeg.diag._cur;delete subSeg.diag._keys;delete subSeg.diag._cur;return {sortMs:segSort,hintMs:segHint,traversalMs:segTraversal,otherMs:Math.max(0,(ready-start)-segSort-segHint-segTraversal),sub:subSeg};})():null,
@@ -1221,7 +2243,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
         spriteCoverage:frame%30===0?spriteCoverage(index,cam):null,
         quadSample:quadSampling?{byKind:quadByKind,...quadStats}:null,
         floorTarget:floorTarget?[floorTarget.width,floorTarget.height]:null,floorBytes,floorCalls}),
-      triangles:renderer.info.render.triangles+floorTriangles,batches:index,instances:instanceCount,bufferBytes,allocatedSlots,uploaded,uploadBytes,uploadByKind,totalUploads,uploadReasons,
+      triangles:renderer.info.render.triangles+floorTriangles,batches:index,instances:instanceCount,culledSolids,offscreenSolids,onscreenSolids,offscreenBatchBreaks,onscreenBatchBreaks,c1aOn,c1bOn,c2On:c2HazeOn&&c2ProtectOn&&c2FrontOn,v1MistOff,mistLayers:visibleMistLayers,shadowRefresh,shadowWouldRefresh,shadowKey,shadowKeyOrder,shadowTile:[sx,sz],bufferBytes,allocatedSlots,uploaded,uploadBytes,uploadByKind,totalUploads,uploadReasons,residentKinds,mistTextureBytes,floorBytes,
       textureFirstCreations,textureSwitchCreations,textureCreations,textureRequests,spriteCropEligibleCreations,spriteCropExtendedCreations,textureCount:textures.size,textureBytes,textureBudget,textureEvictions,reuploads,reuploadBytes,gpuOpt:gpuOptEnabled,reuploadByKind,evictionBytesByKind,
       ...(sakuraVeil!=null&&{sakuraVeil}),signSampler,
       solids:solids.size,shadowMap:!!sun.shadow.map,placement,visualStyle:styleId,visualMask:mask,candidateMask:candidate,spaceMask:0,depthProfile:profile.id,spaceStats:meta.spaceStats,...(wet&&{portWet:wet.strength.value,portWater:wet.water.value,portNight:wet.night.value,portMist:wet.mist.value,portSeaTime:wet.time.value,portBank:wet.bank.value.toArray()})};
@@ -1237,7 +2259,8 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       // frames (player/kind effects) that then re-uploaded a few frames
       // later. Player frames also keep a 360-frame grace.
       if(textureBytes<=textureBudget) break;
-      if((entry.kind==='player' || entry.kind==='boss') && frame-entry.seen<=360) continue;
+      if((entry.kind==='player' || entry.kind==='boss') && frame-entry.seen<=1200) continue;
+      if(entry.kind==='port-wave' && frame-entry.seen<=180) continue;
       if(textureBytes<=textureBudget && !(!gpuOptEnabled && entry.dynamic && frame-entry.seen>360)) continue;
       discardTexture(key,entry);
       evictedKeys(key).add(key);
@@ -1258,9 +2281,11 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
       if (entry.seen >= frame || retained.has(key)) continue;
       const cls = textureClassOf(key, entry);
       const age=frame-entry.seen;
-      const priority = entry.kind.startsWith('warm/') ? -1 : age>360 ? 0
-        : entry.dynamic && age>60 ? 1
-        : entry.kind==='port-wave' ? 5
+      const priority = (entry.kind.startsWith('warm/') || (entry.kind==='preload' && age>60)) ? -2
+        : entry.dynamic && age>60 ? -1
+        : entry.kind==='port-wave' && age>180 ? 0
+        : !entry.dynamic && cls==='scene' && age>360 ? 1
+        : (cls==='boss' || cls==='player') && age>1200 ? 2
         : cls === 'boss' ? 3 : 4;
       candidates.push({ key, entry, priority, seen: entry.seen });
     }
@@ -1293,13 +2318,18 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     return released;
   }
   function dispose() {
+    critical?.stop('world-released');
     disposed=true;
+    hazardTags.clear(); hazardLedger.byHitSet.clear(); hazardAttrActive = false; // 無留存
     if(floorTarget)setFloorTarget(false);
     if (deliveryRingMesh) { remove(deliveryRingMesh); deliveryRingMesh=null; }
     for(const mesh of warmMeshes.splice(0)) remove(mesh);
     for (const batch of batches) removeBatch(batch);
+    depthGroups?.dispose();
     embers.dispose();
     for (const entry of solids.values()) remove(entry.mesh);
+    for (const geo of ownedStripGeos) geo.dispose();
+    ownedStripGeos.clear();
     for (const entry of portraits.values()) remove(entry.mesh);
     for (const layer of mist?.mistLayers||[]) remove(layer);
     mist?.disposeMistTexture();
@@ -1319,6 +2349,501 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     texture(source,0,kind);return textureBytes-before;
   }
   return {render,preload,dispose,warm,releaseTexturesForSourceSubstring,
+    startCriticalPath(startAt) {
+      if (!sceneryIsoGate || !worldMist.off || critical || !Number.isFinite(startAt)) return null;
+      return critical=createCriticalPath(gl,startAt);
+    },
+    stopCriticalPath(reason) {
+      const report=critical?.stop(reason);
+      critical=sampledSprites=null;
+      return report;
+    },
+    registerHazardTag,paintBambooSheet,
+    // M6-S4-SCENERY-PROOF-GATE: DEV diagnostic — per-kind solid composition
+    // from the actual solids map at the current visible/castShadow point.
+    solidComposition() {
+      const kinds = {}, visible = {};
+      let casters = 0;
+      for (const entry of solids.values()) {
+        const kind = entry.lastKind || 'unknown';
+        kinds[kind] = (kinds[kind] || 0) + 1;
+        if (entry.mesh.visible) visible[kind] = (visible[kind] || 0) + 1;
+        if (entry.mesh.castShadow) casters++;
+      }
+      return { kinds, visible, casters, total: solids.size };
+    },
+    // M6-S4-SCENERY-PROOF: DEV scenery isolation — flag flip only; the
+    // per-frame putSolid/cleanup application does the real work next frame.
+    // Gate: precise s4br DEV lane + MSAA off; fail-closed no-op otherwise.
+    // Null/undefined argument means "isolation off" (both flags false).
+    setC1bSkip(on) {
+      if (!c1bGate) return { ok:false, reason:'c1b-gate', on:false };
+      const next = on===true;
+      if (next && c1aOn) c1aOn = false;
+      if (next === c1bOn) return { ok:true, on:c1bOn };
+      c1bOn = next;
+      renderer.shadowMap.needsUpdate = true;
+      return { ok:true, on:c1bOn };
+    },
+    c1bEvidence() {
+      return { gate:c1bGate, on:c1bOn };
+    },
+    oracleC1b() {
+      // Cache-hit oracle: C1b must already be on from a live frame. Do not
+      // toggle the arm or flush the shadow map before the natural candidate
+      // redraw; only then force a same-scene same-frame refresh and compare.
+      if (!c1bGate) return { ok:false, reason:'c1b-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      if (!c1bOn) return { ok:false, reason:'c1b-not-on' };
+      const prevA = c1aOn, prevB = c1bOn;
+      const prevIsoShadow = sceneryIso.shadow, prevIsoSolid = sceneryIso.solid;
+      const snap = lastOracle;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const draw = () => render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      const hitCounters = draw();
+      const cachePixels = readCanvasPixels();
+      const cacheHit = hitCounters?.shadowRefresh !== true;
+      renderer.shadowMap.needsUpdate = true;
+      const forcedCounters = draw();
+      const forcedPixels = readCanvasPixels();
+      const cacheVsForced = diffPixels(cachePixels, forcedPixels);
+      const orderBefore = hitCounters?.shadowKeyOrder ?? null;
+      oracleReverseShadowOrder = true;
+      const orderCounters = draw();
+      const orderPixels = readCanvasPixels();
+      const orderCacheHit = orderCounters?.shadowRefresh !== true;
+      renderer.shadowMap.needsUpdate = true;
+      draw();
+      const orderForcedPixels = readCanvasPixels();
+      const orderChange = { reversed:true, cacheHit:orderCacheHit,
+        orderChanged:!!(orderBefore && orderCounters?.shadowKeyOrder && orderBefore !== orderCounters.shadowKeyOrder),
+        sameSortedKey:orderCounters?.shadowKey === hitCounters?.shadowKey,
+        cacheVsForced:diffPixels(orderPixels, orderForcedPixels) };
+      oracleReverseShadowOrder = false;
+      sceneryIso.shadow = true;
+      oracleSuppressShadowRefresh = true;
+      renderer.shadowMap.needsUpdate = false;
+      draw();
+      const stalePixels = readCanvasPixels();
+      oracleSuppressShadowRefresh = false;
+      renderer.shadowMap.needsUpdate = true;
+      draw();
+      const staleForcedPixels = readCanvasPixels();
+      const stale = diffPixels(stalePixels, staleForcedPixels);
+      sceneryIso.shadow = prevIsoShadow;
+      sceneryIso.solid = prevIsoSolid;
+      c1aOn = prevA; c1bOn = prevB;
+      renderer.shadowMap.needsUpdate = true;
+      draw();
+      oracleAmbientFreeze = null;
+      return { ok:true, cacheHit, cacheHitRefresh:hitCounters?.shadowRefresh===true,
+        forcedRefresh:forcedCounters?.shadowRefresh===true, cacheVsForced, orderChange, stale,
+        shadowKey:hitCounters?.shadowKey ?? null, shadowKeyOrder:hitCounters?.shadowKeyOrder ?? null,
+        shadowTile:hitCounters?.shadowTile ?? null,
+        camera:snap.view?.meta?.camera ? { x:snap.view.meta.camera.x, z:snap.view.meta.camera.z } : null,
+        c1bOn:prevB, gate:c1bGate };
+    },
+    setC1aSkip(on) {
+      if (!c1aGate) return { ok:false, reason:'c1a-gate', on:false };
+      const next = on===true;
+      if (next && c1bOn) c1bOn = false;
+      if (next === c1aOn) return { ok:true, on:c1aOn };
+      c1aOn = next;
+      renderer.shadowMap.needsUpdate = true;
+      return { ok:true, on:c1aOn };
+    },
+    c1aEvidence() {
+      return { gate:c1aGate, on:c1aOn };
+    },
+    // C2 read-only proof: live S4 scenery lights, haze, side, and AABB vs
+    // point-light cutoff. Does not toggle any candidate.
+    setC2Haze(on) {
+      if (!c2HazeGate) return { ok:false, reason:'c2-haze-gate', on:false };
+      const next = on===true;
+      if (next === c2HazeOn) return { ok:true, on:c2HazeOn };
+      c2HazeOn = next;
+      for (const entry of solids.values()) applyC2Haze(entry);
+      return { ok:true, on:c2HazeOn };
+    },
+    c2HazeEvidence() {
+      let scenery=0, after=0;
+      for (const entry of solids.values()) {
+        if (entry.lastKind!=='scenery') continue;
+        scenery++;
+        if (entry.baseMaterial?.userData?.c2HazeAfter===true) after++;
+      }
+      return { gate:c2HazeGate, on:c2HazeOn, scenery, after };
+    },
+    oracleC2Haze() {
+      if (!c2HazeGate) return { ok:false, reason:'c2-haze-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      const prev = c2HazeOn;
+      const snap = lastOracle;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const redraw = () => {
+        renderer.shadowMap.needsUpdate = true;
+        render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      };
+      const setHaze = on => {
+        c2HazeOn = on===true;
+        for (const entry of solids.values()) applyC2Haze(entry);
+      };
+      setHaze(false);
+      redraw();
+      redraw();
+      const a1 = readCanvasPixels();
+      redraw();
+      const a2 = readCanvasPixels();
+      const aa = diffPixels(a1, a2);
+      setHaze(true);
+      redraw();
+      const b = readCanvasPixels();
+      const ab = diffPixels(a1, b);
+      setHaze(false);
+      redraw();
+      const a3 = readCanvasPixels();
+      const aba = diffPixels(a1, a3);
+      const prevIsoSolid = sceneryIso.solid;
+      sceneryIso.solid = true;
+      redraw();
+      const hidden = readCanvasPixels();
+      const neg = diffPixels(a1, hidden);
+      sceneryIso.solid = prevIsoSolid;
+      setHaze(prev);
+      redraw();
+      oracleAmbientFreeze = null;
+      return { ok:true, aa, ab, aba, neg, c2HazeOn:prev, gate:c2HazeGate };
+    },
+    setC2Protect(on) {
+      if (!c2ProtectGate) return { ok:false, reason:'c2-protect-gate', on:false };
+      const next = on===true;
+      if (next === c2ProtectOn) return { ok:true, on:c2ProtectOn };
+      c2ProtectOn = next;
+      for (const entry of solids.values()) applyC2Protect(entry);
+      return { ok:true, on:c2ProtectOn };
+    },
+    c2ProtectEvidence() {
+      let scenery=0, flat=0;
+      for (const entry of solids.values()) {
+        if (entry.lastKind!=='scenery') continue;
+        scenery++;
+        if (entry.baseMaterial?.userData?.c2ProtectFlat===true) flat++;
+      }
+      return { gate:c2ProtectGate, on:c2ProtectOn, scenery, flat };
+    },
+    oracleC2Protect() {
+      if (!c2ProtectGate) return { ok:false, reason:'c2-protect-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      const prev = c2ProtectOn;
+      const snap = lastOracle;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const redraw = () => {
+        renderer.shadowMap.needsUpdate = true;
+        render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      };
+      const setProt = on => {
+        c2ProtectOn = on===true;
+        for (const entry of solids.values()) applyC2Protect(entry);
+      };
+      setProt(false);
+      redraw();
+      redraw();
+      const a1 = readCanvasPixels();
+      redraw();
+      const a2 = readCanvasPixels();
+      const aa = diffPixels(a1, a2);
+      setProt(true);
+      redraw();
+      const b = readCanvasPixels();
+      const ab = diffPixels(a1, b);
+      setProt(false);
+      redraw();
+      const a3 = readCanvasPixels();
+      const aba = diffPixels(a1, a3);
+      const prevIsoSolid = sceneryIso.solid;
+      sceneryIso.solid = true;
+      redraw();
+      const hidden = readCanvasPixels();
+      const neg = diffPixels(a1, hidden);
+      sceneryIso.solid = prevIsoSolid;
+      setProt(prev);
+      redraw();
+      oracleAmbientFreeze = null;
+      return { ok:true, aa, ab, aba, neg, c2ProtectOn:prev, gate:c2ProtectGate };
+    },
+    setC2Front(on) {
+      if (!c2FrontGate) return { ok:false, reason:'c2-front-gate', on:false };
+      const next = on===true;
+      if (next === c2FrontOn) return { ok:true, on:c2FrontOn };
+      c2FrontOn = next;
+      for (const entry of solids.values()) applyC2Front(entry);
+      renderer.shadowMap.needsUpdate = true;
+      return { ok:true, on:c2FrontOn };
+    },
+    c2FrontEvidence() {
+      let scenery=0, front=0, shadowDouble=0;
+      for (const entry of solids.values()) {
+        if (entry.lastKind!=='scenery') continue;
+        scenery++;
+        if (entry.baseMaterial?.side===T.FrontSide) front++;
+        if (entry.baseMaterial?.shadowSide===T.DoubleSide) shadowDouble++;
+      }
+      return { gate:c2FrontGate, on:c2FrontOn, scenery, front, shadowDouble };
+    },
+    oracleC2Front() {
+      if (!c2FrontGate) return { ok:false, reason:'c2-front-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      const prev = c2FrontOn;
+      const snap = lastOracle;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const redraw = () => {
+        renderer.shadowMap.needsUpdate = true;
+        render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      };
+      const setFront = on => {
+        c2FrontOn = on===true;
+        for (const entry of solids.values()) applyC2Front(entry);
+      };
+      setFront(false);
+      redraw();
+      redraw();
+      const a1 = readCanvasPixels();
+      redraw();
+      const a2 = readCanvasPixels();
+      const aa = diffPixels(a1, a2);
+      setFront(true);
+      redraw();
+      const b = readCanvasPixels();
+      const ab = diffPixels(a1, b);
+      setFront(false);
+      redraw();
+      const a3 = readCanvasPixels();
+      const aba = diffPixels(a1, a3);
+      const prevIsoSolid = sceneryIso.solid;
+      sceneryIso.solid = true;
+      redraw();
+      const hidden = readCanvasPixels();
+      const neg = diffPixels(a1, hidden);
+      sceneryIso.solid = prevIsoSolid;
+      setFront(prev);
+      redraw();
+      oracleAmbientFreeze = null;
+      return { ok:true, aa, ab, aba, neg, c2FrontOn:prev, gate:c2FrontGate };
+    },
+    setC2Combo(on) {
+      if (!c2HazeGate) return { ok:false, reason:'c2-combo-gate', on:false };
+      const next = on===true;
+      c2HazeOn = next; c2ProtectOn = next; c2FrontOn = next;
+      for (const entry of solids.values()) {
+        applyC2Haze(entry); applyC2Protect(entry); applyC2Front(entry);
+      }
+      renderer.shadowMap.needsUpdate = true;
+      return { ok:true, on:next };
+    },
+    c2ComboEvidence() {
+      return { gate:c2HazeGate, haze:c2HazeOn, protect:c2ProtectOn, front:c2FrontOn,
+        on:c2HazeOn&&c2ProtectOn&&c2FrontOn };
+    },
+    oracleC2Combo() {
+      if (!c2HazeGate) return { ok:false, reason:'c2-combo-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      const prev = { haze:c2HazeOn, protect:c2ProtectOn, front:c2FrontOn };
+      const snap = lastOracle;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const redraw = () => {
+        renderer.shadowMap.needsUpdate = true;
+        render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      };
+      const setCombo = on => {
+        c2HazeOn = on===true; c2ProtectOn = on===true; c2FrontOn = on===true;
+        for (const entry of solids.values()) {
+          applyC2Haze(entry); applyC2Protect(entry); applyC2Front(entry);
+        }
+      };
+      setCombo(false);
+      redraw();
+      redraw();
+      const a1 = readCanvasPixels();
+      redraw();
+      const a2 = readCanvasPixels();
+      const aa = diffPixels(a1, a2);
+      setCombo(true);
+      redraw();
+      const b = readCanvasPixels();
+      const ab = diffPixels(a1, b);
+      setCombo(false);
+      redraw();
+      const a3 = readCanvasPixels();
+      const aba = diffPixels(a1, a3);
+      const prevIsoSolid = sceneryIso.solid;
+      sceneryIso.solid = true;
+      redraw();
+      const hidden = readCanvasPixels();
+      const neg = diffPixels(a1, hidden);
+      sceneryIso.solid = prevIsoSolid;
+      c2HazeOn = prev.haze; c2ProtectOn = prev.protect; c2FrontOn = prev.front;
+      for (const entry of solids.values()) {
+        applyC2Haze(entry); applyC2Protect(entry); applyC2Front(entry);
+      }
+      redraw();
+      oracleAmbientFreeze = null;
+      return { ok:true, aa, ab, aba, neg, gate:c2HazeGate };
+    },
+    c2Proof() {
+      if (!c1aGate) return { ok:false, reason:'c2-gate' };
+      const pad = 4;
+      const lights = [
+        { id:'courier', x:courier.position.x, y:courier.position.y, z:courier.position.z,
+          intensity:courier.intensity, distance:courier.distance, decay:courier.decay },
+        ...lamps.map((lamp,i)=>({ id:'lamp'+i, x:lamp.position.x, y:lamp.position.y, z:lamp.position.z,
+          intensity:lamp.intensity, distance:lamp.distance, decay:lamp.decay }))
+      ];
+      const box = new T.Box3();
+      let scenery=0, visible=0, hazeOn=0, hazeOff=0, drZ1=0, doubleSide=0, frontSide=0, singlePass=0;
+      let anySkip=0, allSkip=0, zeroIntensityLights=0;
+      const skipHist = [0,0,0,0,0,0];
+      for (const light of lights) if (!(light.intensity>0)) zeroIntensityLights++;
+      for (const entry of solids.values()) {
+        if (entry.lastKind!=='scenery') continue;
+        scenery++;
+        const mesh = entry.mesh, mat = entry.baseMaterial;
+        if (!mesh.visible) continue;
+        visible++;
+        const haze = mat.userData?.depthHaze?.value ?? 0;
+        if (haze>0) hazeOn++; else hazeOff++;
+        if (mat.userData?.drAnchor?.value?.z===1) drZ1++;
+        if (mat.side===T.DoubleSide) doubleSide++;
+        if (mat.side===T.FrontSide) frontSide++;
+        if (mat.forceSinglePass===true) singlePass++;
+        mesh.updateMatrixWorld(true);
+        box.setFromObject(mesh);
+        let skip=0;
+        for (const light of lights) {
+          if (!(light.intensity>0)) { skip++; continue; }
+          const cx=Math.max(box.min.x, Math.min(light.x, box.max.x));
+          const cy=Math.max(box.min.y, Math.min(light.y, box.max.y));
+          const cz=Math.max(box.min.z, Math.min(light.z, box.max.z));
+          const dist=Math.hypot(light.x-cx, light.y-cy, light.z-cz);
+          if (dist >= light.distance + pad) skip++;
+        }
+        skipHist[skip]++;
+        if (skip>0) anySkip++;
+        if (skip===5) allSkip++;
+      }
+      return { ok:true, gate:c1aGate, pad, lights, scenery, visible, hazeOn, hazeOff, drZ1,
+        doubleSide, frontSide, singlePass, zeroIntensityLights, anySkip, allSkip, skipHist,
+        c1aOn, c1bOn };
+    },
+    oracleC1a() {
+      if (!c1aGate) return { ok:false, reason:'c1a-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      const prev = c1aOn;
+      const snap = lastOracle;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const redraw = () => {
+        renderer.shadowMap.needsUpdate = true;
+        render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      };
+      c1aOn = false;
+      redraw();
+      redraw();
+      const a1 = readCanvasPixels();
+      redraw();
+      const a2 = readCanvasPixels();
+      const aa = diffPixels(a1, a2);
+      c1aOn = true;
+      redraw();
+      const b = readCanvasPixels();
+      const ab = diffPixels(a1, b);
+      c1aOn = false;
+      redraw();
+      const a3 = readCanvasPixels();
+      const aba = diffPixels(a1, a3);
+      c1aOn = prev;
+      redraw();
+      oracleAmbientFreeze = null;
+      return { ok:true, aa, ab, aba, c1aOn:prev, gate:c1aGate };
+    },
+    setV1MistOff(on) {
+      return worldMist.setOff(on);
+    },
+    v1MistEvidence() {
+      return { gate:v1MistGate, off:worldMist.off };
+    },
+    oracleV1Mist() {
+      if (!v1MistGate) return { ok:false, reason:'v1-mist-gate' };
+      if (!lastOracle) return { ok:false, reason:'no-frame' };
+      const prev = worldMist.off;
+      const snap = lastOracle;
+      const player0 = [snap.view?.meta?.playerX??null, snap.view?.meta?.playerZ??null];
+      const solids0 = solids.size;
+      const fog0 = snap.view?.meta?.fog ?? null;
+      const depth0 = snap.view?.meta?.depthProfile ?? null;
+      oracleAmbientFreeze = snap.view?.meta?.ambientTime ?? performance.now()/1000;
+      const redraw = () => {
+        renderer.shadowMap.needsUpdate = true;
+        return render(snap.view, snap.physicalWidth, snap.physicalHeight, snap.renderCase, snap.isoCase);
+      };
+      worldMist.setOff(false);
+      redraw();
+      redraw();
+      const a1 = readCanvasPixels();
+      const aCounters = redraw();
+      const a2 = readCanvasPixels();
+      const aa = diffPixels(a1, a2);
+      worldMist.setOff(true);
+      const bCounters = redraw();
+      const b = readCanvasPixels();
+      const ab = diffPixels(a1, b);
+      worldMist.setOff(false);
+      redraw();
+      const a3 = readCanvasPixels();
+      const aba = diffPixels(a1, a3);
+      const prevIsoSolid = sceneryIso.solid;
+      sceneryIso.solid = true;
+      redraw();
+      const hidden = readCanvasPixels();
+      const neg = diffPixels(a1, hidden);
+      sceneryIso.solid = prevIsoSolid;
+      worldMist.setOff(prev);
+      redraw();
+      oracleAmbientFreeze = null;
+      const player1 = [snap.view?.meta?.playerX??null, snap.view?.meta?.playerZ??null];
+      return { ok:true, aa, ab, aba, neg, gate:v1MistGate,
+        mistLayersA:aCounters?.mistLayers??null, mistLayersB:bCounters?.mistLayers??null,
+        playerUnchanged:player0[0]===player1[0]&&player0[1]===player1[1],
+        solidsUnchanged:solids.size===solids0, solids:solids.size,
+        fog:fog0, depthProfile:depth0, sceneFog:!!scene.fog };
+    },
+    setSceneryIso(iso) {
+      if (!sceneryIsoGate) return { ok:false, reason:'sceneryIso-gate' };
+      const next = { shadow: iso?.shadow===true, solid: iso?.solid===true };
+      const shadowChanged = next.shadow !== sceneryIso.shadow;
+      if (!shadowChanged && next.solid === sceneryIso.solid) return { ok:true };
+      sceneryIso.shadow = next.shadow; sceneryIso.solid = next.solid;
+      if (shadowChanged) { renderer.shadowMap.needsUpdate = true; sceneryIso.forcedRefreshes++; }
+      return { ok:true };
+    },
+    sceneryIsoEvidence() {
+      let scenery=0, casters=0, visible=0;
+      for (const entry of solids.values()) {
+        if (entry.lastKind!=='scenery') continue;
+        scenery++;
+        if (entry.mesh.castShadow) casters++;
+        if (entry.mesh.visible) visible++;
+      }
+      return { gate:sceneryIsoGate, shadow:sceneryIso.shadow, solid:sceneryIso.solid,
+        scenery, casters, visible, castersOff:sceneryIso.castersOff, meshesHidden:sceneryIso.meshesHidden,
+        scenerySeen:sceneryIso.scenerySeen, shadowNeedsUpdate:renderer.shadowMap.needsUpdate,
+        forcedRefreshes:sceneryIso.forcedRefreshes, lastShadowRefreshFrame:sceneryIso.lastShadowRefreshFrame };
+    },
+    hazardAttributionTelemetry() {
+      return { estimated: true, // rect/row/signature 推估：rect 位置變化不等於 GPU resize，實際 upload cause 以 uploadReasons 帳本為準
+        active: hazardAttrActive,
+        ...hazardLedger,
+        byHitSet: [...hazardLedger.byHitSet.entries()].map(([set, v]) => ({ set, ...v })),
+        pendingTags: hazardTags.size };
+    },
     setMistMode(mode){mistMode=mode;},
     resetGpuTiming(){
       if(gpuQuery)gl.deleteQuery(gpuQuery);
@@ -1332,6 +2857,7 @@ export function createWorld(canvas,{portReview=false,sakuraReview=false,bambooSh
     invalidateTextures(){
       for (const [key,entry] of textures) { entry.map.dispose(); switchPending.add(key); }
       textures.clear();
+      for(const k in residentKinds)delete residentKinds[k];
       textureBytes = floorBytes;
       // The per-world fog sampler stays resident through sprite cache resets.
       textureBytes += mistTextureBytes;

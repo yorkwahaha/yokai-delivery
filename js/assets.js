@@ -2831,7 +2831,8 @@ function loadSakuraB3R2Image(path, onload) {
 }
 
 function refreshSakuraB3R2Art() {
-  if (window.DEV_MODE?.hd2dLabVersion?.(window.location) !== "v08") return;
+  const labVer = window.DEV_MODE?.hd2dLabVersion?.(window.location);
+  if (labVer !== "v08" && labVer !== "lan") return;
   for (const id of new Set(window.SAKURA_ART_DATA?.bossWaves?.map(wave => wave.id))) {
     for (const [pose, data] of Object.entries(window.SAKURA_ART_DATA.characters[id])) {
       const key = `v08:${data.key}`;

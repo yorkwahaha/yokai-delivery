@@ -134,7 +134,7 @@ test('perf stress loads use real spawn, patrol, boss and cleanup paths only unde
   assert.match(world, /evictionBytesByKind\[entry\.kind\]/);
   assert.match(world, /textureClassBytes\(\)/);
   assert.match(world, /cls === 'boss' \? 3 : 4/);
-  assert.match(world, /entry\.kind==='boss'\) && frame-entry\.seen<=360/);
+  assert.match(world, /entry\.kind==='boss'\) && frame-entry\.seen<=1200/);
 });
 
 test('layered delivery barrier does not key the ring on animation time', () => {

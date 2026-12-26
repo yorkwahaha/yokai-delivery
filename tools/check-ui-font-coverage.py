@@ -30,13 +30,16 @@ SOURCES = {
     "stages_bosses": ("words.js", "story-dialogue.js", "boss-roster-trial.js", "kyoto-scene-art.js",
                      "snow-temple-art.js", "late-stage-art.js", "stage58-audio.js"),
     "ui": ("ui.js", "ui-compendium.js", "ui-compendium-model.js", "game.js", "controls.js",
-           "overworld.js", "dev-active-skill-lab.js", "dev-mode.js", "../index.html"),
+           "overworld.js", "dev-active-skill-lab.js", "dev-mode.js", "renderer.js", "../index.html"),
 }
 FILES = {
     "hanwang_local": "YokaiUIHanWangYanKai.woff2",
     "moonstars": "YokaiTrialMoonStarsKaiT-Regular.woff2",
     "cargo_tc": "YokaiCargoTC.woff2",
     "noto_jp": "YokaiNotoSansJP.woff2",
+    # House/route sign face (renderer.js paintHouseSign): audit the shipped
+    # subset directly so building-label regressions are caught per-font.
+    "yuji": "YokaiYujiSyukuJP.woff2",
 }
 TEXT = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`')
 GLYPH = re.compile(r"[\u2e80-\u2fff\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef\U00020000-\U000323af]")
@@ -59,7 +62,7 @@ def audit():
             continue
         with TTFont(path) as font:
             coverage[name] = {chr(code) for code in font.getBestCmap()}
-    coverage["shipped_union"] = set().union(*(coverage.get(key, set()) for key in ("moonstars","cargo_tc","noto_jp")))
+    coverage["shipped_union"] = set().union(*(coverage.get(key, set()) for key in ("moonstars","cargo_tc","noto_jp","yuji")))
     groups = {group: set().union(*(glyphs(name) for name in names)) for group,names in SOURCES.items()}
     groups["all"] = set().union(*groups.values())
     return {"missing_files": missing_files, "groups": {

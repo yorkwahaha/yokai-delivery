@@ -73,3 +73,31 @@ test('M5-52 panel default is optimized and original remains selectable', () => {
   assert.equal(p.configure({spriteOpt: 'original'}).spriteOpt, 'original');
   assert.throws(() => p.configure({spriteOpt: 'off'}), RangeError);
 });
+
+test('Shared Wave1: staticSubrectCropEligible covers static subrect sprites and excludes solids/warm/full/repainted', async () => {
+  const {staticSubrectCropEligible, SPRITE_CROP_EXCLUDED_KINDS} = await import('../js/hd2d/contract.mjs');
+  const sakuraBox = {u: 24/768, v: 24/717, uw: 720/768, vh: 669/717};
+  const enemyBox = {u: 0, v: 0, uw: 1, vh: 472/512};
+  assert.equal(staticSubrectCropEligible('sakura-forest', sakuraBox, true, 768*717, 0), true);
+  assert.equal(staticSubrectCropEligible('sakura-ancient', sakuraBox, true, 768*732, 0), true);
+  assert.equal(staticSubrectCropEligible('sakura-prop', sakuraBox, true, 487*512, 0), true);
+  assert.equal(staticSubrectCropEligible('enemy', enemyBox, true, 512*512, 0), true);
+  assert.equal(staticSubrectCropEligible('enemy', {u: 0, v: 0, uw: 1, vh: 1}, true, 512*512, 0), false, 'full-frame uses spriteCropEligible');
+  assert.equal(staticSubrectCropEligible('enemy', enemyBox, false, 512*512, 0), false, 'non-static source');
+  assert.equal(staticSubrectCropEligible('enemy', enemyBox, true, 512*512, 1), false, 'repainted canvas');
+  assert.equal(staticSubrectCropEligible('enemy', enemyBox, true, 64*64, 0), false, 'below size floor');
+  assert.equal(staticSubrectCropEligible('warm/enemy', enemyBox, true, 512*512, 0), false, 'warm entry excluded');
+  for (const kind of SPRITE_CROP_EXCLUDED_KINDS)
+    assert.equal(staticSubrectCropEligible(kind, enemyBox, true, 512*512, 0), false, kind);
+});
+
+test('Shared Wave1: layered pipeline is shared default, S4-only shading stays stage-scoped, meshTexture restores terrain gutter UV', () => {
+  assert.match(runtime, /let layered=true;/);
+  assert.match(runtime, /sessionStorage\.getItem\('yokai\.s4\.renderer'\)==='reference'/);
+  assert.match(world, /if \(meta\.stage === 'bamboo-maze'\) mesh\.receiveShadow = false;/);
+  assert.match(world, /const isBambooStage = meta\.stage === 'bamboo-maze';/);
+  assert.match(world, /const isInstancedGrove = row => fastScenery && isBambooStage/);
+  assert.match(world, /function meshTexture\(entry,row\)[\s\S]{0,260}row\.kind==='terrain'&&row\.box\?\.u!=null/);
+  assert.match(world, /if\(strips\)[\s\S]{0,650}sakuraSceneryKinds\.has\(row\.kind\)/);
+  assert.match(world, /staticSubrectCropEligible\(kind,box,staticSource,w\*h,revision\)/);
+});

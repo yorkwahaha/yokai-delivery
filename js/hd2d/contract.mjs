@@ -136,14 +136,32 @@ const depthProfiles=Object.freeze({
 });
 export function depthProfile(id){return Object.hasOwn(depthProfiles,id)?depthProfiles[id]:depthProfiles.off;}
 export function depthEntry(id){return ['space','space-b','space-c'].includes(id)?'c-lite':'off';}
+// Single authoritative per-stage HD-2D render profile across all 8 stages.
+// Shared by public HD-2D, unified LAN DEV (?dev=1&hd2d=lan), and per-stage labs.
+export const STAGE_RENDER_PROFILES=Object.freeze({
+  'night-town':Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'c-lite',fog:'light',visualStyle:'ink',portLab:false,sakuraAir:false}),
+  'rain-port':Object.freeze({effects:0,candidate:0,depth:'off',fog:'off',visualStyle:'original',portLab:true,sakuraAir:false}),
+  'sakura-pass':Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'c-lite',fog:'light',visualStyle:'ink',portLab:false,sakuraAir:true}),
+  'bamboo-maze':Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'bamboo-lite',fog:'light',visualStyle:'bamboo-r2',portLab:false,sakuraAir:false}),
+  'hyakki-kyoto':Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'off',fog:'light',visualStyle:'kyoto',portLab:false,sakuraAir:false}),
+  'snow-temple':Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'off',fog:'light',visualStyle:'snow',portLab:false,sakuraAir:false}),
+  'spirit-ferry':Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'off',fog:'light',visualStyle:'ferry',portLab:false,sakuraAir:false}),
+  yomi:Object.freeze({effects:Visual.approved,candidate:Candidate.all,depth:'off',fog:'light',visualStyle:'yomi',portLab:false,sakuraAir:false})
+});
+export function stageRenderProfile(stage){return Object.hasOwn(STAGE_RENDER_PROFILES,stage)?STAGE_RENDER_PROFILES[stage]:STAGE_RENDER_PROFILES['night-town'];}
 export function visualConfiguration(id,locked=false){
   if(locked)return {effects:0,candidate:0,depth:'off'};
   const depth=depthEntry(id);
   return {effects:visualPreset(id),candidate:id==='candidate'||depth!=='off'?Candidate.all:0,depth};
 }
 export function depthProtection(x,z,px,pz,bx,bz){
-  const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
-  return Math.min(smooth(165,300,Math.hypot(x-px,z-pz)),smooth(195,340,Math.hypot(x-bx,z-bz)));
+  const dxp=x-px, dzp=z-pz, dp=Math.sqrt(dxp*dxp+dzp*dzp);
+  const tp=dp<=165?0:dp>=300?1:(dp-165)/135;
+  const sp=tp*tp*(3-2*tp);
+  const dxb=x-bx, dzb=z-bz, db=Math.sqrt(dxb*dxb+dzb*dzb);
+  const tb=db<=195?0:db>=340?1:(db-195)/145;
+  const sb=tb*tb*(3-2*tb);
+  return sp<sb?sp:sb;
 }
 export function rainPortReefMist(x,z,bank,px,pz,bx,bz) {
   const offshore=Math.max(bank.minY-z,z-bank.maxY);
@@ -182,7 +200,7 @@ export function placeSprite(row, out) {
   const box = row.box || unitBox, upright = row.billboard === true || row.pass >= Pass.gem;
   const upY = upright ? C : 0, upZ = upright ? -K : -1;
   const sx = row.scaleX, sy = row.scaleY;
-  const cos = Math.cos(row.angle), sin = Math.sin(row.angle);
+  const angle = row.angle, cos = angle ? Math.cos(angle) : 1, sin = angle ? Math.sin(angle) : 0;
   const flipU = sx*box.dw<0 ? -1 : 1, flipV = sy*box.dh<0 ? -1 : 1;
   const rx = cos*sx*box.dw*flipU, ry = -sin*sy*box.dw*flipU;
   const ux = sin*sx*box.dh*flipV, uy = cos*sy*box.dh*flipV;
@@ -221,6 +239,48 @@ export function spriteOutsideView(cx, cy, cz, bxX, bxY, bxZ, byX, byY, byZ, cam)
   const up = C*cy - K*(cz-cam.z);
   const extent = (Math.abs(C*bxY-K*bxZ) + Math.abs(C*byY-K*byZ))/2;
   return Math.abs(up) - extent > cam.height/2 + 1;
+}
+
+// Solids are tilted planes (rotation -asin(K), scale dw x dh, centred at
+// (row.x, dh*C/2, row.z - dh*K/2) plus FLOOR_CLEARANCE), so their full
+// edge vectors are bx=(dw,0,0) and by=(0, dh*C, -dh*K). Culled only when
+// the whole plane sits beyond a 320px safety margin: tall casters off
+// screen can still throw a shadow into the view edge, and the margin
+// covers the sun's horizontal throw for the tallest scenery. Terrain,
+// shop/shrine relief meshes and malformed boxes are never culled.
+export const SOLID_CULL_MARGIN = 320;
+export function solidOutsideView(row, cam) {
+  if (!row || row.pass === Pass.floor || row.kind === 'terrain' ||
+      row.kind === 'shop' || row.kind === 'shrine' || !cam) return false;
+  const box = row.box;
+  if (!box || !Number.isFinite(box.dw) || !Number.isFinite(box.dh) ||
+      box.dw <= 0 || box.dh <= 0 || !Number.isFinite(row.x) || !Number.isFinite(row.z)) return false;
+  const dh = box.dh;
+  return spriteOutsideView(row.x, dh * C / 2 + FLOOR_CLEARANCE,
+    row.z - dh * K / 2 + FLOOR_CLEARANCE * C / K,
+    box.dw, 0, 0, 0, dh * C, -dh * K,
+    { x: cam.x, z: cam.z, width: cam.width + SOLID_CULL_MARGIN * 2, height: cam.height + SOLID_CULL_MARGIN * 2 });
+}
+
+// C1a: exact main-viewport projection of a tilted solid, including full dh
+// and a conservative 2-unit pad. True only when the plane cannot contribute
+// any main-view pixel. This is not the 320px shadow-margin cull, and it does
+// not shrink routePropMargin. Terrain and malformed boxes stay in view.
+export const SOLID_MAIN_VIEW_PAD = 2;
+export function solidOutsideMainView(row, cam) {
+  if (!row || row.pass === Pass.floor || row.kind === 'terrain' || !cam) return false;
+  const box = row.box;
+  if (!box || !Number.isFinite(box.dw) || !Number.isFinite(box.dh) ||
+      box.dw <= 0 || box.dh <= 0 || !Number.isFinite(row.x) || !Number.isFinite(row.z)) return false;
+  const dh = box.dh;
+  const cx = row.x, cy = dh * C / 2 + FLOOR_CLEARANCE;
+  const cz = row.z - dh * K / 2 + FLOOR_CLEARANCE * C / K;
+  const bxX = box.dw, byY = dh * C, byZ = -dh * K;
+  const pad = SOLID_MAIN_VIEW_PAD;
+  if (Math.abs(cx - cam.x) - (Math.abs(bxX) + 0) / 2 > cam.width / 2 + pad) return true;
+  const up = C * cy - K * (cz - cam.z);
+  const extent = (Math.abs(C * 0 - K * 0) + Math.abs(C * byY - K * byZ)) / 2;
+  return Math.abs(up) - extent > cam.height / 2 + pad;
 }
 
 export function cameraFrame(cam, shake, bounds, zoom) {
@@ -335,6 +395,16 @@ export function subrectCropEligible(kind, box, pixels, revision) {
     box?.uw>0 && box.vh>0 && box.uw*box.vh<=.75;
 }
 
+// Static full-image alphaWindow crop for immutable sprite images sampled
+// through a subrect box (e.g. sakuraSourceRect, stageFrame, FRAME_BOUNDS).
+// Keeps one cropped texture with a 1-texel linear filter gutter; write()
+// clips each axis independently without expanding past the caller's subrect.
+export function staticSubrectCropEligible(kind, box, staticSource, pixels, revision) {
+  return staticSource===true && revision===0 && pixels>=128*128 && pixels<=4096*1024 &&
+    box?.uw>0 && box.vh>0 && (box.u>0 || box.v>0 || box.uw<1 || box.vh<1) &&
+    !SPRITE_CROP_EXCLUDED_KINDS.has(kind) && !(typeof kind==='string' && kind.startsWith('warm/'));
+}
+
 // Only trim fully transparent margins. Keep a filter gutter so clamp-to-edge
 // remains transparent even when the original UV extends beyond the new map.
 export function alphaWindow(rgba,w,h) {
@@ -408,6 +478,47 @@ export function stripAtlas(pixels,w,h,crop) {
     part.sx=width/w;part.sy=(end-y)/h;
   }
   return {data,width:aw,height:ah,strips};
+}
+
+// Sparse upright scenery (bamboo stalks, fences, lanterns) wastes 45-60% of
+// rasterized fragments on alpha-0 margins. Partition the alphaWindow into
+// disjoint horizontal strip quads with a 1-texel bilinear gutter so every
+// non-zero pixel samples identically without changing the texture or UV grid.
+export function sceneryStripQuads(rgba,w,h,step=48,gap=16) {
+  if (!rgba || !(w>0) || !(h>0)) return null;
+  const crop=alphaWindow(rgba,w,h);
+  if (!crop) return null;
+  const quads=[], active=new Uint8Array(w);
+  let area=0;
+  for (let y=crop.y; y<crop.y+crop.h; y+=step) {
+    const end=Math.min(y+step,crop.y+crop.h);
+    const top=Math.max(0,y-1), bottom=Math.min(h,end+1);
+    active.fill(0);
+    for (let row=top; row<bottom; row++) {
+      let i=(row*w+crop.x)*4+3;
+      for (let x=crop.x; x<crop.x+crop.w; x++, i+=4) active[x]|=rgba[i];
+    }
+    let last=-1, run=null;
+    for (let x=crop.x; x<crop.x+crop.w; x++) {
+      if (!active[x]) continue;
+      if (last<0 || x-last>gap) {
+        if (run) { area+=(run.px1-run.px0)*(end-y); quads.push(run); }
+        run={px0:Math.max(0,x-1), px1:Math.min(w,x+2), py0:y, py1:end};
+      } else {
+        run.px1=Math.min(w,x+2);
+      }
+      last=x;
+    }
+    if (run) { area+=(run.px1-run.px0)*(end-y); quads.push(run); }
+  }
+  if (!quads.length || quads.length>128 || area>=w*h*.85) return null;
+  return {
+    areaRatio: area/(w*h),
+    quads: quads.map(({px0,px1,py0,py1}) => {
+      const u0=px0/w, u1=px1/w, v0=1-py1/h, v1=1-py0/h;
+      return {u0,u1,v0,v1, x0:u0-.5, x1:u1-.5, y0:v0-.5, y1:v1-.5};
+    })
+  };
 }
 
 // Only an actually broken pillar after all of the native 1.1s debris

@@ -24,6 +24,25 @@ test("ink-bamboo-witch motion is an exact loopback DEV opt-in and Boss Lab toler
   ]) assert.equal(mode.inkBambooWitchMotion(loc), false, loc.href);
 });
 
+test("M6-S4-PERF-01: s4br HD entries admit the motion gate without a motion parameter", () => {
+  for (const loc of [
+    url("?dev=1&hd2d=s4br", "http://127.0.0.1:8857"),
+    url("?dev=1&hd2d=s4br&perf=1", "http://127.0.0.1:8857"),
+    url("?dev=1&hd2d=s4br", "http://192.168.50.107:8857"),
+    url("?dev=1&hd2d=s4br&perf=1", "http://192.168.50.107:8857"),
+    url("?dev=1&hd2d=s4br", "http://127.0.0.1:8860"),
+    url("?dev=1&hd2d=s4br&bossLab=configure&bossMechanics=1", "http://127.0.0.1:8860"),
+    url("?dev=1&hd2d=s4br&bossLab=configure&bossMechanics=1&inkBambooWitch=1", "http://127.0.0.1:8960"),
+  ]) assert.equal(mode.inkBambooWitchMotion(loc), true, loc.href);
+  for (const loc of [
+    url("?dev=1&hd2d=s4br", "http://127.0.0.1:8960"),
+    url("?dev=1&hd2d=s4br&x=1", "http://192.168.50.107:8857"),
+    url("?dev=1&hd2d=s4br", "http://8.8.8.8:8857"),
+    url("?dev=1&stage=bamboo-maze&s4br=1", "http://127.0.0.1:8860"),
+    url("", "http://127.0.0.1:8857"),
+  ]) assert.equal(mode.inkBambooWitchMotion(loc), false, loc.href);
+});
+
 test("selection follows hazard phases, hurt and death; sealed-locomotion/clone/other boss fail closed", () => {
   assert.deepEqual(motion.select(witch, 0), { move: "idle", phase: "loop", time: 0 });
   assert.equal(motion.select({ ...witch, walking: true }, 0).move, "walk");
@@ -118,7 +137,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /INK_BAMBOO_WITCH_MOTION\?\.frame\(e,elapsed\)/);
   assert.match(game, /boss-ink-bamboo-witch-motion\.js\?v=20261222-ink-bamboo-witch-motion-6/);
-  assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,witchPose\.img/);
+  assert.match(game, /spatial\.sprite\(e,e\.x[^,]*,e\.y,actor\.y,witchPose\.img/);
   assert.match(serve, /inkBambooWitchMotionArt/);
   assert.match(serve, /devGate\.inkBambooWitchMotion\?\.\(ref\)/);
 });

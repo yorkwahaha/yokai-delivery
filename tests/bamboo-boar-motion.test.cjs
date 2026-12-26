@@ -24,6 +24,29 @@ test("bamboo-boar motion is an exact loopback DEV opt-in and Boss Lab tolerates 
   ]) assert.equal(mode.bambooBoarMotion(loc), false, loc.href);
 });
 
+test("M6-S4-PERF-01: s4br HD entries admit the motion gate without a motion parameter", () => {
+  // 8857 LAN acceptance (loopback or private IPv4) and 8860 loopback HD,
+  // including the perf and Boss Lab variants.
+  for (const loc of [
+    url("?dev=1&hd2d=s4br", "http://127.0.0.1:8857"),
+    url("?dev=1&hd2d=s4br&perf=1", "http://127.0.0.1:8857"),
+    url("?dev=1&hd2d=s4br", "http://192.168.50.107:8857"),
+    url("?dev=1&hd2d=s4br&perf=1", "http://192.168.50.107:8857"),
+    url("?dev=1&hd2d=s4br", "http://127.0.0.1:8860"),
+    url("?dev=1&hd2d=s4br&bossLab=configure&bossMechanics=1", "http://127.0.0.1:8860"),
+    url("?dev=1&hd2d=s4br&bossLab=configure&bossMechanics=1&bambooBoar=1", "http://127.0.0.1:8960"),
+  ]) assert.equal(mode.bambooBoarMotion(loc), true, loc.href);
+  // Exactness: wrong port, extra parameter, Canvas s4br entry, public
+  // entry and non-8857 LAN all stay off.
+  for (const loc of [
+    url("?dev=1&hd2d=s4br", "http://127.0.0.1:8960"),
+    url("?dev=1&hd2d=s4br&x=1", "http://192.168.50.107:8857"),
+    url("?dev=1&hd2d=s4br", "http://8.8.8.8:8857"),
+    url("?dev=1&stage=bamboo-maze&s4br=1", "http://127.0.0.1:8860"),
+    url("", "http://127.0.0.1:8857"),
+  ]) assert.equal(mode.bambooBoarMotion(loc), false, loc.href);
+});
+
 test("selection follows hazard phases, hurt and death; sealed-locomotion/clone/other boss fail closed", () => {
   assert.deepEqual(motion.select(boar, 0), { move: "idle", phase: "loop", time: 0 });
   assert.equal(motion.select({ ...boar, walking: true }, 0).move, "walk");
@@ -116,7 +139,7 @@ test("Canvas, HD-2D spatial and serve gates are wired to the same DEV gate", () 
   const serve = fs.readFileSync(path.join(ROOT, "tools/serve-tilt.cjs"), "utf8");
   assert.match(renderer, /BAMBOO_BOAR_MOTION\?\.frame\(e,elapsed\)/);
   assert.match(game, /boss-bamboo-boar-motion\.js\?v=20261222-bamboo-boar-motion-6/);
-  assert.match(game, /spatial\.sprite\(e,e\.x,e\.y,actor\.y,boarPose\.img/);
+  assert.match(game, /spatial\.sprite\(e,e\.x[^,]*,e\.y,actor\.y,boarPose\.img/);
   assert.match(serve, /bambooBoarMotionArt/);
   assert.match(serve, /devGate\.bambooBoarMotion\?\.\(ref\)/);
 });

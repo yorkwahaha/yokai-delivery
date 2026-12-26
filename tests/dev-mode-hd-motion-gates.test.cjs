@@ -78,6 +78,57 @@ test('V06 LAN export recognizes one private origin/query and grants only standar
   }
 });
 
+test('M6-S2-DIRECT-LAN-FIX: exact stage=rain-port selection only on the LAN perf route', () => {
+  const base = new URL('http://192.168.1.2:8857/?v06Export=1&perf=1');
+  const direct = new URL('http://192.168.1.2:8857/?v06Export=1&perf=1&stage=rain-port');
+  assert.equal(gate.isV06LanExport(direct), true);
+  assert.equal(gate.v06LanDirectStage(direct), 'rain-port');
+  assert.equal(gate.sessionKey(direct), 'yokai-delivery-v06-lan-export-v1');
+  assert.equal(gate.isDevMode(direct), false);
+  assert.equal(gate.isPublicHD2D(direct), true);
+  assert.equal(gate.requestedStage(direct, [{stageId:'night-town'},{stageId:'rain-port'}],
+    id => ({id, implemented:true})), 'rain-port');
+  for (const ok of ['http://192.168.1.2:8857/?stage=rain-port&perf=1&v06Export=1',
+      'http://192.168.1.2:8857/index.html?v06Export=1&perf=1&stage=rain-port',
+      'http://192.168.1.2:8857/?v06Export=1&perf=1&msaa=0&stage=rain-port']) {
+    const loc = new URL(ok);
+    assert.equal(gate.isV06LanExport(loc), true, ok);
+    assert.equal(gate.v06LanDirectStage(loc), 'rain-port', ok);
+    assert.equal(gate.sessionKey(loc), 'yokai-delivery-v06-lan-export-v1', ok);
+    assert.equal(gate.isDevMode(loc), false, ok);
+  }
+  // The unchanged S1 entry selects nothing directly.
+  assert.equal(gate.v06LanDirectStage(base), null);
+  assert.equal(gate.requestedStage(base, [{stageId:'rain-port'}], id => ({id, implemented:true})), null);
+  for (const bad of [
+    '/?v06Export=1&stage=rain-port',
+    '/?v06Export=1&perf=1&stage=night-town',
+    '/?v06Export=1&perf=1&stage=sakura-pass',
+    '/?v06Export=1&perf=1&stage=rain-port&stage=rain-port',
+    '/?v06Export=1&perf=1&stage=',
+    '/?perf=1&stage=rain-port',
+    '/?v06Export=1&perf=1&stage=rain-port&extra=1',
+    'http://192.168.1.2:8858/?v06Export=1&perf=1&stage=rain-port',
+    'https://192.168.1.2:8857/?v06Export=1&perf=1&stage=rain-port',
+    'http://127.0.0.1:8857/?v06Export=1&perf=1&stage=rain-port',
+    'http://example.org:8857/?v06Export=1&perf=1&stage=rain-port'
+  ]) {
+    const loc = new URL(bad, base);
+    assert.equal(gate.isV06LanExport(loc), false, bad);
+    assert.equal(gate.v06LanDirectStage(loc), null, bad);
+    assert.equal(gate.isDevMode(loc), false, bad);
+    assert.equal(gate.sessionKey(loc), gate.OFFICIAL_KEY, bad);
+  }
+});
+
+test('M6-S2-DIRECT-LAN-FIX: direct LAN route auto-starts play, plain LAN route stays at menu', () => {
+  const direct = new URL('http://192.168.1.2:8857/?v06Export=1&perf=1&stage=rain-port');
+  const game = loadGame({ location: direct });
+  assert.equal(game.snapshot().state, 'play');
+  const plain = new URL('http://192.168.1.2:8857/?v06Export=1&perf=1');
+  assert.equal(loadGame({ location: plain }).snapshot().state, 'menu');
+});
+
 test('V06 LAN natural start, progress, map, tutorials and card journal use QA saves', () => {
   const location = new URL('http://192.168.1.2:8857/?v06Export=1');
   const official = new URL('/', location);

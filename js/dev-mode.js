@@ -307,10 +307,25 @@ function isV06LanExport(loc) {
       if (p.getAll("misttex").length !== 1 || p.get("misttex") !== "0") return false;
       expected++;
     }
+    // M6-S2-DIRECT-LAN-FIX: exact direct-to-S2 selection is admitted only
+    // alongside perf=1 on this same LAN test route. It never grants DEV
+    // mode, never touches the official save, and selects no other stage.
+    if (p.has("stage")) {
+      if (p.getAll("stage").length !== 1 || p.get("stage") !== "rain-port") return false;
+      expected++;
+    }
   }
   const combo = v06Ok && (!hasPerf || perfOk) && p.size === expected;
   return isPrivateIPv4(loc) && loc.protocol === "http:" && String(loc.port) === "8857" &&
     (loc.pathname === "/" || loc.pathname === "/index.html") && combo && !loc.hash;
+}
+
+// M6-S2-DIRECT-LAN-FIX: the one exact stage this LAN test route may select
+// directly. Null on every other route (including the unchanged S1 entry).
+function v06LanDirectStage(loc) {
+  if (!isV06LanExport(loc)) return null;
+  const p = searchParams(loc);
+  return p.getAll("stage").length === 1 && p.get("stage") === "rain-port" ? "rain-port" : null;
 }
 
 function sakuraBossTrial(loc) {
@@ -364,19 +379,19 @@ function isSakuraLanHd(loc) {
 }
 
 function sakuraGuardianMotion(loc) {
-  return isAllBossDuel(loc) || isSakuraLanHd(loc) ||
+  return isAllBossDuel(loc) || isSakuraLanHd(loc) || isHd2dLanDev(loc) ||
     searchParams(loc).has("sakuraMotion") && !!sakuraBossTrial(loc);
 }
 
 function sakuraPrincessMotion(loc) {
-  if (isAllBossDuel(loc) || isSakuraLanHd(loc)) return true;
+  if (isAllBossDuel(loc) || isSakuraLanHd(loc) || isHd2dLanDev(loc)) return true;
   if (!searchParams(loc).has("sakuraMotion")) return false;
   const trial = sakuraBossTrial(loc);
   return trial === "c2" || trial === "c3a";
 }
 
 function sakuraTenguMotion(loc) {
-  return isAllBossDuel(loc) || isSakuraLanHd(loc) ||
+  return isAllBossDuel(loc) || isSakuraLanHd(loc) || isHd2dLanDev(loc) ||
     searchParams(loc).has("sakuraMotion") && sakuraBossTrial(loc) === "c3a";
 }
 
@@ -397,7 +412,10 @@ const HD2D_LATE_STAGE_ADAPTERS = Object.freeze({
 function hd2dLateStage(loc) {
   if (!isLoopback(loc)) return null;
   const params = searchParams(loc);
-  if ((params.size !== 2 && !(params.size === 3 && params.has("bossMechanics") && bossMechanicsParamOk(params))) ||
+  // M6-NIGHT-DEVICE P1: exact perf=1 (3-param dev+hd2d+perf) is tolerated
+  // like the v08 lane, so the shared stress panel can run on the exact
+  // loopback DEV entry. Session key still comes from the adapter below.
+  if ((params.size !== 2 && !(params.size === 3 && ((params.has("bossMechanics") && bossMechanicsParamOk(params)) || exactPerf(params)))) ||
       params.get('dev') !== '1' || params.getAll('dev').length !== 1 ||
       params.getAll('hd2d').length !== 1) return null;
   const mode = params.get('hd2d'), port = String(loc?.port);
@@ -438,11 +456,31 @@ function isPlayerV3HdReview(loc) {
     p.getAll('playerV3').length === 1 && p.get('playerV3') === '1' &&
     p.getAll('hd2d').length === 1 && p.get('hd2d') === 'v06';
 }
+// M6-AWAY-3H A2/A2R: exact HTTP loopback:8892-only S1/S2 HD AutoPlay lane
+// (no LAN, no https, no wrong port, no bossLab). Five params exactly;
+// stage/hd2d pairing is pinned (S1=v06, S2=v07) so a mismatched or fuzzy
+// route resolves to no HD lane.
+function isHdAutoplay(loc) {
+  if (!isLoopback(loc) || loc?.protocol !== "http:" || String(loc?.port) !== "8892" || loc?.hash) return null;
+  if (loc?.pathname && !["/", "/index.html"].includes(loc.pathname)) return null;
+  const p = searchParams(loc);
+  if (p.size !== 5) return null;
+  const fixed = { dev: "1", deliveryTrial: "1", autoplay: "1" };
+  if (Object.entries(fixed).some(([key, value]) => p.getAll(key).length !== 1 || p.get(key) !== value)) return null;
+  if (p.getAll("hd2d").length !== 1 || p.getAll("stage").length !== 1) return null;
+  if (p.get("stage") === "night-town" && p.get("hd2d") === "v06") return "night-town";
+  if (p.get("stage") === "rain-port" && p.get("hd2d") === "v07") return "rain-port";
+  return null;
+}
 function hd2dLabVersion(loc) {
+  const hdAutoplayStage = isHdAutoplay(loc);
+  if (hdAutoplayStage) return hdAutoplayStage === "night-town" ? 'v06' : 'v07';
   if (isNightTownHdReview(loc) || isPlayerV3HdReview(loc)) return 'v06';
   if (!isLoopback(loc) && !isPrivateIPv4(loc)) return null;
   if (sakuraBossTrial(loc)) return "v08";
   if (isSakuraLanHd(loc)) return "v08"; // M6-16: iPad stage-3 HD acceptance entry
+  if (isBambooLanHd(loc)) return "s4br"; // S4 formal-HD acceptance entry (8857)
+  if (isHd2dLanDev(loc)) return "lan"; // Unified multi-stage HD-2D LAN DEV entry (8857)
   const params = searchParams(loc);
   const mode = params.get('hd2d'), port = String(loc?.port);
   if ((mode==='v07' && port==='8857' || mode==='v08' && port==='8858') && params.getAll('dev').length===1 &&
@@ -453,12 +491,16 @@ function hd2dLabVersion(loc) {
       (params.get('bossMechanics')==='1' || !!lateStageShippedReview(loc)) && isUniversalBossLab(loc)) return mode;
   if (mode === 's4br' && isBambooBRBossLabHD2D(loc)) return mode;
   if ((params.size !== 2 && !(params.size === 3 && ((params.has("bossMechanics") && bossMechanicsParamOk(params)) ||
-      (mode === 'v08' && exactPerf(params))))) ||
+      (exactPerf(params) && ["v08","v09","v10","v11","v12"].includes(mode))))) ||
       params.get('dev') !== '1') return null;
   if (mode === 'a2' && port === '8854') return mode;
   if (mode === 'v04r' && port === '8855') return mode;
   if (mode === 'v07' && port === '8857') return mode;
-  if (mode === 'v08' && port === '8858') return mode;
+  // M6-AWAY-PERF-PREP B3: plain v08 is loopback-only. Private-LAN S3 HD must
+  // go through the exact isSakuraLanHd entry above (sakuraLan=1, isolated
+  // key); without it the lane fails closed instead of silently loading HD
+  // with the loopback session key.
+  if (mode === 'v08' && port === '8858' && isLoopback(loc)) return mode;
   if (mode === 's4ab' && port === '8860' && isLoopback(loc)) return mode;
   if (mode === 's4br' && port === '8860' && isLoopback(loc)) return mode;
   const late = hd2dLateStage(loc);
@@ -486,6 +528,62 @@ function isSakuraPlaytest(loc) {
 
 function isBambooEnabled(loc) {
   return globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true || isStageLab(loc);
+}
+
+// S4 formal HD-2D promotion gate (R1): S3–S8 must not ship HD-2D publicly
+// until real iPad acceptance. The 8857 LAN entry is the formal-asset HD
+// candidate; public bamboo-maze stays Canvas until this single flag is set
+// after player iPad acceptance. No stage-ID branching elsewhere.
+const S4_FORMAL_HD_PROMOTED = false;
+function isBambooFormalHD(loc) {
+  return S4_FORMAL_HD_PROMOTED && isPublicHD2D(loc);
+}
+
+// Unified HD-2D LAN DEV acceptance entry: single 8857 preview server,
+// private LAN or loopback, exact {dev:1, hd2d:lan} plus optional perf=1.
+// Renders the standard home screen + #dev-stage-picker (direct access to any
+// stage without sequential unlocks), isolated save key, naturally extensible
+// across S1-S8 without parallel home screens or per-stage ports.
+function isHd2dLanDev(loc) {
+  if (!loc || loc.protocol !== "http:" || loc.hash) return false;
+  if (String(loc?.port) !== "8857") return false;
+  if (loc.pathname && !["/", "/index.html"].includes(loc.pathname)) return false;
+  if (!isLoopback(loc) && !isPrivateIPv4(loc)) return false;
+  const p = searchParams(loc);
+  const expected = { dev: "1", hd2d: "lan" };
+  if (p.has("perf")) {
+    if (!exactPerf(p)) return false;
+    expected.perf = "1";
+  }
+  if (p.size !== Object.keys(expected).length ||
+      Object.entries(expected).some(([key, value]) => p.getAll(key).length !== 1 || p.get(key) !== value)) return false;
+  return true;
+}
+
+// iPad acceptance entry for formal S4 HD-2D: private LAN (or loopback) on
+// 8857, exact {dev:1, hd2d:s4br} plus optional exact perf=1 / bossMechanics=1.
+// It renders through the same formal-HD path (formal assets, six buildings,
+// full features) but with its own isolated save key; never official/dev.
+// No bossLab and no other parameters: the 8860/8960 DEV Boss Lab gates stay
+// loopback-only and untouched.
+function isBambooLanHd(loc) {
+  if (!loc || loc.protocol !== "http:" || loc.hash) return false;
+  if (String(loc?.port) !== "8857") return false;
+  if (loc.pathname && !["/", "/index.html"].includes(loc.pathname)) return false;
+  if (!isLoopback(loc) && !isPrivateIPv4(loc)) return false;
+  const p = searchParams(loc);
+  const expected = { dev: "1", hd2d: "s4br" };
+  if (p.has("perf")) {
+    if (!exactPerf(p)) return false;
+    expected.perf = "1";
+  }
+  if (p.has("bossMechanics")) {
+    if (!bossMechanicsParamOk(p)) return false;
+    expected.bossMechanics = "1";
+  }
+  if (p.size !== Object.keys(expected).length ||
+      Object.entries(expected).some(([key, value]) => p.getAll(key).length !== 1 || p.get(key) !== value)) return false;
+  return true;
 }
 
 // S4 V0.9-AB art candidate (A 幽靜墨竹): DEV-only visual gate. Canvas entry is
@@ -575,6 +673,7 @@ function omamoriB12(loc) {
 // default everywhere the gate is off. The preview server separately gates
 // the candidate files under art/dev-runtime on this exact referer.
 function tideCrabMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("tideCrab").length === 1 && p.get("tideCrab") === "1";
@@ -584,6 +683,7 @@ function tideCrabMotion(loc) {
 // (?dev=1&shipwreckPrincess=1 on loopback); formal approved idle stays
 // the default everywhere the gate is off.
 function shipwreckPrincessMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("shipwreckPrincess").length === 1 && p.get("shipwreckPrincess") === "1";
@@ -604,8 +704,13 @@ function rainCropMotion(loc) {
 
 // Bamboo-boar candidate motion: same DEV-only pattern
 // (?dev=1&bambooBoar=1 on loopback); formal approved idle stays
-// the default everywhere the gate is off.
+// the default everywhere the gate is off. The s4br HD entries (8857 LAN
+// acceptance and 8860 loopback, incl. Boss Lab) admit it without a motion
+// parameter: their exact parameter sets cannot carry one, so without this
+// the two kings never loaded motion on the only HD routes and repainted
+// the full boss raster every frame (M6-S4-PERF-01).
 function bambooBoarMotion(loc) {
+  if (isBambooLanHd(loc) || isBambooBRHD2D(loc) || isHd2dLanDev(loc)) return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("bambooBoar").length === 1 && p.get("bambooBoar") === "1";
@@ -613,8 +718,10 @@ function bambooBoarMotion(loc) {
 
 // Ink-bamboo-witch candidate motion: same DEV-only pattern
 // (?dev=1&inkBambooWitch=1 on loopback); formal approved idle stays
-// the default everywhere the gate is off.
+// the default everywhere the gate is off. Same s4br HD admission as
+// bambooBoarMotion (M6-S4-PERF-01).
 function inkBambooWitchMotion(loc) {
+  if (isBambooLanHd(loc) || isBambooBRHD2D(loc) || isHd2dLanDev(loc)) return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("inkBambooWitch").length === 1 && p.get("inkBambooWitch") === "1";
@@ -622,8 +729,15 @@ function inkBambooWitchMotion(loc) {
 
 // Kyoto-crossroads-boss (earth spider) candidate motion: same DEV-only
 // pattern (?dev=1&kyotoCrossroads=1 on loopback); formal approved idle
-// stays the default everywhere the gate is off.
+// stays the default everywhere the gate is off. The plain v09 HD lab entry
+// (loopback dev+hd2d=v09, incl. exact perf=1) admits it without a motion
+// parameter: its exact parameter set cannot carry one, so without this the
+// king never loaded motion on the stress entry and repainted the full
+// boss raster every frame (M6-S5H-RESUME R3, same class as M6-S4-PERF-01).
 function kyotoCrossroadsMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
+  const late = hd2dLateStage(loc);
+  if (late && late.stage === "hyakki-kyoto") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("kyotoCrossroads").length === 1 && p.get("kyotoCrossroads") === "1";
@@ -631,8 +745,13 @@ function kyotoCrossroadsMotion(loc) {
 
 // Snow-mountain-lion (white biped bear) candidate motion: same DEV-only
 // pattern (?dev=1&snowBear=1 on loopback); formal approved idle stays
-// the default everywhere the gate is off.
+// the default everywhere the gate is off. Plain v10 HD lab entry admits
+// it without a motion parameter (exact set cannot carry one); see
+// kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function snowBearMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
+  const late = hd2dLateStage(loc);
+  if (late && late.stage === "snow-temple") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("snowBear").length === 1 && p.get("snowBear") === "1";
@@ -640,8 +759,13 @@ function snowBearMotion(loc) {
 
 // Ferry-shore-lion (river turtle-lion) candidate motion: same DEV-only
 // pattern (?dev=1&ferryLion=1 on loopback); formal approved idle stays
-// the default everywhere the gate is off.
+// the default everywhere the gate is off. Plain v11 HD lab entry admits
+// it without a motion parameter (exact set cannot carry one); see
+// kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function ferryLionMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
+  const late = hd2dLateStage(loc);
+  if (late && late.stage === "spirit-ferry") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("ferryLion").length === 1 && p.get("ferryLion") === "1";
@@ -649,8 +773,13 @@ function ferryLionMotion(loc) {
 
 // Yomi-grave-samurai (underworld lantern warrior) candidate motion: same
 // DEV-only pattern (?dev=1&yomiLantern=1 on loopback); formal approved
-// idle stays the default everywhere the gate is off.
+// idle stays the default everywhere the gate is off. Plain v12 HD lab entry
+// admits it without a motion parameter (exact set cannot carry one); see
+// kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function yomiLanternMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
+  const late = hd2dLateStage(loc);
+  if (late && late.stage === "yomi") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("yomiLantern").length === 1 && p.get("yomiLantern") === "1";
@@ -658,8 +787,13 @@ function yomiLanternMotion(loc) {
 
 // Yomi-word-soul-core (underworld final lord) candidate motion: same
 // DEV-only pattern (?dev=1&yomiFinalLord=1 on loopback); formal approved
-// idle stays the default everywhere the gate is off.
+// idle stays the default everywhere the gate is off. Plain v12 HD lab
+// entry admits it without a motion parameter (exact set cannot carry
+// one); see kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function yomiFinalLordMotion(loc) {
+  if (isHd2dLanDev(loc)) return true;
+  const late = hd2dLateStage(loc);
+  if (late && late.stage === "yomi") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
   return p.getAll("yomiFinalLord").length === 1 && p.get("yomiFinalLord") === "1";
@@ -726,6 +860,8 @@ function sessionKey(loc) {
   if (isV06LanExport(loc)) return "yokai-delivery-v06-lan-export-v1";
   if (isPlayerV3HdReview(loc)) return 'yokai-delivery-dev-playerv3-hd-v1';
   if (isNightTownHdReview(loc)) return 'yokai-hd2d-v06-oni-review-v1';
+  const hdAutoplayStage = isHdAutoplay(loc);
+  if (hdAutoplayStage) return 'yokai-delivery-dev-hdautoplay-' + hdAutoplayStage + '-v1';
   // The boss-mechanics candidate gate outranks every other DEV family key
   // (v08 trials, s4ab/s4br, late-stage HD adapters, omamori B12): enabling
   // it must never share progress with the entry it was layered on.
@@ -737,6 +873,8 @@ function sessionKey(loc) {
   if (hd2dLabVersion(loc) === 'v04r') return loc.pathname==='/fixed-lab.html'?(/^#profile(?:\/|$)/.test(loc.hash)?'yokai-hd2d-profile-v1':/^#stress(?:\/[ABCD])?$/.test(loc.hash)?'yokai-hd2d-stress-v1':'yokai-hd2d-fixed-v1'):'yokai-hd2d-v04r-v1';
   if (hd2dLabVersion(loc) === 'v07') return 'yokai-hd2d-v07-rain-port-v1';
   if (isSakuraLanHd(loc)) return 'yokai-hd2d-v08-sakura-pass-lan-v1'; // M6-16: isolated LAN key, never official/dev
+  if (isBambooLanHd(loc)) return 'yokai-hd2d-s4br-bamboo-maze-lan-v1'; // S4 formal-HD acceptance, isolated
+  if (isHd2dLanDev(loc)) return 'yokai-hd2d-lan-dev-v1'; // Unified HD-2D LAN DEV acceptance, isolated
   if (hd2dLabVersion(loc) === 'v08') {
     const trial = sakuraBossTrial(loc);
     return trial === 'c2' || trial === 'c3a'
@@ -781,6 +919,8 @@ function acceptStage(id, nodes, getStage) {
 }
 
 function requestedStage(loc, nodes, getStage) {
+  const lanDirect = v06LanDirectStage(loc);
+  if (lanDirect) return acceptStage(lanDirect, nodes, getStage);
   if (!isDevMode(loc)) return null;
   const version = hd2dLabVersion(loc);
   const lateStage = hd2dLateStage(loc);
@@ -975,6 +1115,7 @@ const api = {
   isBatchCCandidate,
   isBatchECandidate,
   isPublicHD2D,
+  isHdAutoplay,
   isHd2dLab,
   hd2dLabVersion,
   HD2D_LATE_STAGE_ADAPTERS,
@@ -1009,11 +1150,15 @@ const api = {
   nightTownOniArmor,
   isNightTownOniB4Lan,
   isV06LanExport,
+  v06LanDirectStage,
   isStageLab,
   isMetaTrial,
   isFusionLab,
   isSakuraPlaytest,
   isBambooEnabled,
+  isBambooFormalHD,
+  isBambooLanHd,
+  isHd2dLanDev,
   bambooABCandidate,
   isBambooABHD2D,
   isBambooAB,

@@ -530,7 +530,16 @@
   }
   const lanExportStorageKey = window.DEV_MODE?.isV06LanExport?.(window.location)
     ? window.DEV_MODE.sessionKey(window.location) : null;
+  const bambooLanStorageKey = window.DEV_MODE?.isBambooLanHd?.(window.location)
+    ? window.DEV_MODE.sessionKey(window.location) : null;
+  const hd2dLanDevStorageKey = window.DEV_MODE?.isHd2dLanDev?.(window.location)
+    ? window.DEV_MODE.sessionKey(window.location) : null;
+  const hdAutoplayStorageKey = window.DEV_MODE?.isHdAutoplay?.(window.location)
+    ? window.DEV_MODE.sessionKey(window.location) : null;
   const OVERWORLD_LAST_KEY = lanExportStorageKey ? lanExportStorageKey + ":overworld.lastNode"
+    : hdAutoplayStorageKey ? hdAutoplayStorageKey + ":overworld.lastNode"
+    : bambooLanStorageKey ? bambooLanStorageKey + ":overworld.lastNode"
+    : hd2dLanDevStorageKey ? hd2dLanDevStorageKey + ":overworld.lastNode"
     : window.DEV_MODE?.isDevMode?.(window.location)
     ? ((window.DEV_MODE.hd2dLabVersion?.(window.location)==='v07' || window.DEV_MODE.hd2dLabVersion?.(window.location)==='v08') ? window.DEV_MODE.sessionKey(window.location) : window.DEV_MODE.DEV_KEY) + ":overworld.lastNode" : "yokai.overworld.lastNode";
   function loadOverworldNode() {
@@ -661,7 +670,7 @@
   const portPerf = perfApi?.createDiagnostics({snapshot:perfSnapshot});
   const PERF_DEBUG = !!portPerf;
   let perfText = "FPS -- | p95 --ms | gap --ms";
-  let perfHazardFixture=null;
+  let perfHazardFixture=null, criticalPath=null;
   let perfGemFixture, perfSkillFixture, perfMoving = false, perfEffectStart = 0, perfRainLoad = 1;
   let perfBarrierJob = null, perfBarrierFreeze = null;
   let perfCastUntil = portPerf ? Object.create(null) : null, perfRun = 0;
@@ -1021,7 +1030,7 @@
   const isBatchBCandidate = () => window.DEV_MODE?.isBatchBCandidate?.(window.location, STAGE?.id) === true;
   const isBatchCCandidate = () => window.DEV_MODE?.isBatchCCandidate?.(window.location, STAGE?.id) === true;
   const tenguPursuit = window.SAKURA_TENGU?.pursuit;
-  const harborFinalPreview = !unifiedLabEnabled && window.DEV_MODE?.hd2dLabVersion?.(window.location)==='v07';
+  const harborFinalPreview = !unifiedLabEnabled && (window.DEV_MODE?.hd2dLabVersion?.(window.location)==='v07' || window.DEV_MODE?.isHd2dLanDev?.(window.location)===true);
   let unifiedLabRun = null, unifiedLabView = null;
   let devBattleLedger = null, devStatusUpdate = null;
   const draftAudit = window.DEV_MODE?.isDevMode?.(window.location) ? [] : null;
@@ -1529,6 +1538,12 @@
   // Only operation guidance: never reads the current word or mutates answer assistance.
   const tutorialIds = window.GAME_TUTORIAL_RULES.tutorialIds();
   const tutorialStorageKey = window.DEV_MODE?.isV06LanExport?.(window.location)
+    ? window.DEV_MODE.sessionKey(window.location) + ":tutorial-v1"
+    : window.DEV_MODE?.isHdAutoplay?.(window.location)
+    ? window.DEV_MODE.sessionKey(window.location) + ":tutorial-v1"
+    : window.DEV_MODE?.isBambooLanHd?.(window.location)
+    ? window.DEV_MODE.sessionKey(window.location) + ":tutorial-v1"
+    : window.DEV_MODE?.isHd2dLanDev?.(window.location)
     ? window.DEV_MODE.sessionKey(window.location) + ":tutorial-v1"
     : window.DEV_MODE?.isDevMode?.(window.location)
     ? (window.DEV_MODE.isMetaTrial?.(window.location) || window.DEV_MODE.hd2dLabVersion?.(window.location)==='v07' || window.DEV_MODE.hd2dLabVersion?.(window.location)==='v08' ? window.DEV_MODE.sessionKey(window.location) : window.DEV_MODE.DEV_KEY) + ":tutorial-v1"
@@ -2765,6 +2780,9 @@
     if (stageId !== STAGE.id) releaseStageLabArt(STAGE.id);
     AUDIO.unlockFromInput?.();
     AUDIO.prepareMusic?.('play', stageId);
+    // A manual S4 restart clears any temporary LAN mist comparison.
+    if (bambooLanStorageKey) window.HD2D_V04R?.setV1MistOff?.(null);
+    criticalPath?.stop("restart");
     quitConfirm = false;
     previousAnswerPairs.clear();
     loadFinisher(stageId);
@@ -8309,9 +8327,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         e === closeOni && (e.shield || e === oniDuel?.boss) && oniChase;
       // Rain Port's sealed approach keeps its original line until the quiz is answered,
       // except in the isolated V0.7 DEV candidate.
-      const v07PortPursuit = window.DEV_MODE?.hd2dLabVersion?.(window.location) === "v07";
       const sharedBossRoute = e.type === "boss" && !oniChase && !turning &&
-        !(STAGE.id === "rain-port" && sealedGeneric && !v07PortPursuit);
+        (STAGE.id !== "rain-port" || !sealedGeneric || window.DEV_MODE?.hd2dLabVersion?.(window.location) === "v07");
       if (pursuit && (originalOniRoute || sharedBossRoute) && bossBusy) oniRoutes.delete(e);
       if (pursuit && (originalOniRoute || sharedBossRoute) && aim === P &&
           !bossBusy && !knocked && !drawnByWind && !surgeWarningT && pursuitSpeed > 0) {
@@ -10334,6 +10351,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
   }
   const renderActors = [];
   function drawWorld(spatial) {
+    const cp=criticalPath?.current;
+    if (cp) cp.collectStart=perfApi.clock();
     const raster = window.HD2D_A2?.sink;
     const stageLabArt = stageLabArtFor(STAGE.id);
     const cam = RENDERER.getCam();
@@ -10349,7 +10368,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     // Visual dawn time freezes in the victory sequence; weather time does not.
     const rainVisualTime=STAGE.id==="rain-port"?weatherClock:visualElapsed;
     const sakuraStage = STAGE.id === "sakura-pass";
-    const v08Sakura = sakuraStage && window.DEV_MODE?.hd2dLabVersion?.(location) === "v08";
+    const v08Sakura = sakuraStage && (window.DEV_MODE?.hd2dLabVersion?.(location) === "v08" || window.DEV_MODE?.isHd2dLanDev?.(location) === true);
     const sakuraBossVisual = v08Sakura || (sakuraStage && allBossDuel);
     const guardianMotion = sakuraBossVisual && state === "play" && !surgeWarningT && RENDERER.allowsMotion()
       ? window.SAKURA_GUARDIAN_MOTION : null;
@@ -10364,7 +10383,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (sanctuary?.life > 0 && experiment?.array !== false && experiment?.accents !== false) {
         if (portPerf) beginFx("sanctuaryCanopy");
         if(spatial && window.YOKAI_SANCTUARY_ARC?.paintLayers) {
-          spatial.drawImages("sanctuary-canopy",crowded?pass.warning:pass.air,sanctuary.y,target=>
+          spatial.drawImages("sanctuary-canopy",crowded?pass.warning:pass.air,crowded?0:sanctuary.y,target=>
             VIEWPORT.upright(target,sanctuary.x,sanctuary.y,()=>
               window.YOKAI_SANCTUARY_ARC.paintLayers(target,sanctuary,visualElapsed)));
         } else centered("sanctuary-canopy",crowded?pass?.warning:pass?.air,sanctuary,sanctuary.x,sanctuary.y,
@@ -10394,14 +10413,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         return;
       }
     }
-    const local = (name,layer,owner,x,y,depth,rect,paint,phase,cacheKey,contentRevision,rasterPlan) => {
+    const local = (name,layer,owner,x,y,depth,rect,paint,phase,cacheKey,contentRevision,rasterPlan,attrTag) => {
       if (!spatial) return paint();
       spatial.paint(name,layer,owner,x,y,depth,rect,target=>{
         const previous=ctx;
         ctx=target;
         try {RENDERER.withPresentationContext(target,paint);}
         finally {ctx=previous;}
-      },phase,cacheKey,contentRevision,rasterPlan);
+      },phase,cacheKey,contentRevision,rasterPlan,attrTag);
     };
     const centered = (name,layer,owner,x,y,r,paint,phase,contentRevision) =>
       local(name,layer,owner,x,y,y,[-r,-r,r*2,r*2],paint,phase,null,contentRevision);
@@ -10728,6 +10747,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
 
     // 6. 手繪封印靈玉：以墨線／和紙亮面取代螢光圓點。
+    if (cp) cp.gemsStart=perfApi.clock();
     portPerf?.pass("gems");
     const visibleGems = perfGemFixture ?? gems;
     if (raster) raster.kind = 3;
@@ -10740,6 +10760,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
     portPerf?.pass("world");
+    if (cp) cp.gemsEnd=perfApi.clock();
 
     if (raster) raster.kind = 0;
 
@@ -11015,6 +11036,15 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           hazardRevision=["charge",h.phase,h.angle,h.length,h.r,h.x,h.y].join(":");
         else if(!hazardRevision && h.kind==="slam")
           hazardRevision=["slam",h.phase,Math.round(h.t*30),h.x,h.y,h.r,h.duration].join(":");
+        else if(!hazardRevision && (h.kind==="bambooCut" || h.kind==="bambooShoots"))
+          // M6-S4-PERF-01: bamboo painters are driven by hazard.remaining,
+          // never by elapsed. The active sweep keeps 30Hz; telegraph and
+          // recovery are alpha ramps only, so 10Hz on remaining suffices
+          // and the sheet no longer repaints on the global elapsed clock.
+          hazardRevision=[h.kind,h.phase,h.strike||0,
+            h.phase==="active"?Math.round((h.remaining??0)*30):Math.round((h.remaining??0)*10),
+            (h.zones||[]).map(z=>[Math.round(z.x/4),Math.round(z.y/4),z.rx,z.ry].join(",")).join("|"),
+            h.direction||0].join(":");
         else if(!hazardRevision)
           // M5-44: quantize animated inputs to 30Hz so the warning sheet
           // repaints at most twice per 60fps second instead of every
@@ -11093,6 +11123,17 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const revision=batch.map(({h,picture})=>[h.kind,h.phase,Math.round((h.t||0)*30),
           Math.round(h.x/4),Math.round(h.y/4),Math.round((h.angle||0)*30),
           picture?Math.round((picture.fade||0)*30):''].join(":")).join("|")+"@"+Math.round(visualElapsed*30);
+        // M6-CROSS-STAGE-GATE-ATTRIBUTION stage 2: DEV opt-in per-tile
+        // attribution (panel toggle, default off). Observation only — when
+        // off, the only cost is this one config read per frame.
+        const hazardAttributionOn = portPerf?.config?.hazardAttribution === 'on';
+        // M6-S2-RASTER-LOSSLESS-R1: DEV portsub candidate (default off).
+        // The sheet quad, canvas dims and texel grid stay exactly formal;
+        // world.mjs narrows only the UPLOAD to the union of the previous and
+        // current painted-content bounds carried on the tag, so every texel
+        // is either freshly repainted this revision or alpha-0 margin.
+        const portSubOn = portPerf?.config?.isoCase === 'portsub';
+        let attrTag = null; // per-tile tag, bound to the actual canvas+revision by runtime.mjs
         const hitsTile=({h,picture},tx,ty,tw,th)=>{
           if(h.kind==='tide')return true;
           const m=64;
@@ -11112,13 +11153,54 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         };
         for(let y=top;y<bottom;y+=span)for(let x=left;x<right;x+=span){
           const tw=Math.min(span,right-x),th=Math.min(span,bottom-y);
-          if(!batch.some(p=>hitsTile(p,x,y,tw,th)))continue;
+          // M6-CROSS-STAGE-GATE-ATTRIBUTION 驗收修正: the OFF path keeps the
+          // original early-stop batch.some (zero allocation, pure observation);
+          // only the DEV opt-in attribution runs the per-tile filter.
+          let tileHit = null;
+          if (hazardAttributionOn) {
+            tileHit = batch.filter(p=>hitsTile(p,x,y,tw,th));
+            if (!tileHit.length) continue;
+          } else if (!batch.some(p=>hitsTile(p,x,y,tw,th))) continue;
+          // DEV portsub: carry the painted-content bounds on the tag so
+          // world.mjs can narrow the upload. bounds===null means nothing
+          // paints in this tile — the formal path would draw an invisible
+          // empty sheet, so skipping is lossless.
+          let contentBounds = null;
+          if (portSubOn) {
+            contentBounds = window.GAME_GEOMETRY.portHazardContentBounds(batch,{x,y,w:tw,h:th},
+              window.PORT_ART?.ripple?.naturalWidth,window.VIEWPORT?.tiltScale?.());
+            if (!contentBounds) continue;
+          }
+          if (hazardAttributionOn || portSubOn) {
+            // The tag travels with THIS local() call; runtime.mjs binds it to
+            // the actual sheet canvas+revision and world.mjs attributes the
+            // real uploaded bytes / narrows the upload at the existing point.
+            attrTag = { tileRect: [x,y,tw,th] };
+            if (portSubOn) attrTag.contentBounds = contentBounds;
+            if (hazardAttributionOn) {
+              const inkReady = kind => (window.HARBOR_WARNING_ART?.ring?.naturalWidth > 0)
+                && (kind === 'rainVortex' || (kind === 'tidalFan' && window.HARBOR_WARNING_ART?.rail?.naturalWidth > 0));
+              attrTag.hitSetKey = tileHit.map(({h})=>[h.kind,h.phase,inkReady(h.kind)?'ink':'noink'].join(':')).sort().join('|');
+              attrTag.ownSig = tileHit.map(({h,picture})=>[h.kind,h.phase,Math.round((h.t||0)*30),Math.round(h.x/4),
+                Math.round(h.y/4),Math.round((h.angle||0)*30),picture?Math.round((picture.fade||0)*30):''].join(':')).join('|');
+              // Conservative pulse dependence (unknown → 可能pulse): only
+              // painters verified to read no elapsed may estimate non-pulse —
+              // tide non-telegraph (paintTide is progress-driven) and
+              // fan/vortex telegraph WITH the static ink art. Everything else
+              // (fan/vortex active+recovery pulses, pulsed overlays without
+              // ink, harbor wave strips, unknown kinds) counts as pulse.
+              attrTag.pulseDep = tileHit.some(({h})=>h.phase==='telegraph'
+                ? !inkReady(h.kind) : h.kind!=='tide');
+            }
+          }
           local('port-hazard',pass.warning,null,x,y,0,[0,0,tw,th],
             ()=>{for(const {h,e,picture} of batch){drawBossHazard(h,e,undefined,picture);
               if(h.phase==="telegraph"&&(h.kind==="tide"||h.kind==="tidalFan"||h.kind==="rainVortex"))
-                RENDERER.drawPortBossTelegraphOverlay?.(ctx,h,visualElapsed);}},'combined',null,revision);
+                RENDERER.drawPortBossTelegraphOverlay?.(ctx,h,visualElapsed);}},'combined',null,revision,null,attrTag);
         }
       };
+      const directPortHazards = portPerf?.config?.hazardAttribution !== "on" &&
+        portPerf?.config?.isoCase !== "portsub";
       for(const {h,e,picture} of painters){
         // These approved warnings are static in world space. Camera motion
         // does not change the ring image or the clipped fan and rails.
@@ -11152,6 +11234,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             c.globalAlpha=picture.fade;
             paintHarborWaveImage(c,h,picture);
           },h.kind);
+        }else if(directPortHazards && !c3aAttackMedia(h,e) &&
+            !(bossMechanicsGate && window.BOSS_MECHANICS?.isCandidateHazard?.(h)) &&
+            RENDERER.publishPortBossHazard?.(spatial,h,visualElapsed,e,flush)){
+          continue;
         }else pending.push({h,e,picture});
       }
       flush();
@@ -11204,6 +11290,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     const pAnimElapsed = typeof animElapsed === "number" ? animElapsed : elapsed;
     // 7. 依腳底地面接觸點排序；北側角色被屋頂遮住，南側角色在屋前。
     const movement = move();
+    if (cp) cp.actorsStart=perfApi.clock();
     const actors = renderActors;
     actors.length = 0;
     if (sakuraStage) for (const actor of RENDERER.sakuraForestActors?.(view,cam) || []) actors.push(actor);
@@ -11278,6 +11365,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
     }
     actors.sort((a, b) => a.y - b.y);
+    const batchCActors = spatial && isBatchCCandidate();
     const reviewBoss = oniB3 && oniDuel?.boss;
     const basicClip = reviewBoss?.hazard?.kind === "oniBasic" && (reviewBoss.hazard.move.halfAngle>.5 ? "sweep" : "cleave");
     const recoveryFocus = oniRecoveryBoss() || (basicClip && (oniB3 === "all" || oniB3 === basicClip) ? reviewBoss : null);
@@ -11293,7 +11381,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           // Match legacy upright pivot at h.y+46, including its 2px foot offset.
           const z=foot+2*(1/tiltK()-1);
           spatial.sprite(h,h.x,z,actor.y,image,{dx:-w/2,dy:-height,dw:w,dh:height},{kind:'port-house-art',alpha,localFade});
-          if (isBatchCCandidate()) {
+          if (batchCActors) {
             spatial.shadow(h.x,foot-2,w*.46,13,.34);
             spatial.shadow(h.x,foot-2,w*.35,7.5,.44);
           } else {
@@ -11302,7 +11390,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           }
         });
         if(!split){
-          if (isBatchCCandidate()) {
+          if (batchCActors) {
             spatial.shadow(h.x,foot,shadowWidth*1.10,13,.34);
             spatial.shadow(h.x,foot,shadowWidth*.83,7.5,.44);
           } else spatial.shadow(h.x,foot,shadowWidth,12,.38);
@@ -11398,14 +11486,14 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           alpha=Math.min(alpha,1-.77*bossAmt);
         }
         let localFade=null;
-        if (isBatchCCandidate() && (overlapAmt>0 || bossAmt>0)) {
+        if (batchCActors && (overlapAmt>0 || bossAmt>0)) {
           const useBoss=bossAmt>overlapAmt;
           const fx=useBoss?recoveryFocus.x:P.x, fb=useBoss?bossBehind:behind;
           localFade={u:.5+(fx-h.x)/w,v:(fb+(useBoss?56:40))/height,ru:(useBoss?96:78)/w,aspect:height/w,
             strength:useBoss?.77*bossAmt:.72*overlapAmt};
           alpha=1;
         }
-        if (isBatchCCandidate()) {
+        if (batchCActors) {
           spatial.shadow(h.x,foot,w*.46,13,.34);
           spatial.shadow(h.x,foot,w*.35,7.5,.44);
         }
@@ -11422,7 +11510,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       } else if (spatial && actor.enemy && actor.enemy.type!=="boss" && (sakuraStage ? (!(actor.enemy.type==="mis" && actor.enemy.w) && !actor.enemy.freezeT) : true)) {
         const e=actor.enemy, r=e.type==="mis"?32:22;
         const eAnchor = e.y+(actor.y-e.y)/tiltK();
-        if (isBatchCCandidate()) {
+        if (batchCActors) {
           spatial.shadow(e.x,eAnchor,r*1.06,r*.40,.34);
           spatial.shadow(e.x,eAnchor,r*.72,r*.24,.44);
         } else spatial.shadow(e.x,eAnchor,r,r*.4,.33);
@@ -11449,7 +11537,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           && window.BOSS_ROSTER_TRIAL.sprite(actor.enemy)) {
         const e=actor.enemy;
         const bAnchor = e.y+(actor.y-e.y)/tiltK();
-        if (isBatchCCandidate()) {
+        if (batchCActors) {
           spatial.shadow(e.x,bAnchor,52*1.06,52*.40,.34);
           spatial.shadow(e.x,bAnchor,52*.72,52*.24,.44);
         } else spatial.shadow(e.x,bAnchor,52,52*.4,.33);
@@ -11478,7 +11566,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const foot=actor.sakuraPose ? 44 : actor.y-e.y,anchor=e.y+foot/tiltK();
         if(!e.harborHidden){
           if(actor.oniPillar && STAGE.id==="night-town" && isBatchBCandidate()) RENDERER.drawPillarShadow?.(e,spatial);
-          else if (isBatchCCandidate()) {
+          else if (batchCActors) {
             spatial.shadow(e.x,anchor,r*1.06,r*.40,.34);
             spatial.shadow(e.x,anchor,r*.72,r*.24,.44);
           } else spatial.shadow(e.x,anchor,r,r*.4,.33);
@@ -11520,25 +11608,33 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           continue;
         }
         const boarPose=boss&&window.BAMBOO_BOAR_MOTION?.frame(e,elapsed);
-        if(boarPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+        if(boarPose&&!e.freezeT){
           const bbox2=window.BAMBOO_BOAR_MOTION.box(boarPose,e.trialBoss?.height||206,foot);
           const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
           const mirror=facing?1:-1;
-          spatial.sprite(e,e.x,e.y,actor.y,boarPose.img,
+          const feared=wolfMeteorVersion()>=3 && shikigami.isFeared(e);
+          const armored=wolfMeteorVersion()>=3 && shikigami.armorMultiplier(e)>1;
+          // Body stays a direct GPU sprite; fear/armor are independent local
+          // detail, never a reason to repaint the whole boss raster.
+          spatial.sprite(e,e.x+(feared?Math.sin(elapsed*80+(e.wob||0))*2:0),e.y,actor.y,boarPose.img,
             {dx:bbox2.dx,dy:bbox2.dy,dw:bbox2.dw,dh:bbox2.dh,u:0,v:0,uw:1,vh:1},
             {kind:"boss",phase:boarPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
           sealDetail();
+          if(feared||armored)local("boss-detail",pass.actor,e,e.x,e.y,actor.y,[-145,-186,290,255],()=>upright(e.x,e.y,()=>{ctx.globalAlpha*=e.vanish??1;shikigami.paintMarks(ctx,shikigamiArt.hound,e,feared,armored,wolfMeteorVersion()>=3.1);}));
           continue;
         }
         const witchPose=boss&&window.INK_BAMBOO_WITCH_MOTION?.frame(e,elapsed);
-        if(witchPose&&!e.freezeT&&!shikigami.isFeared(e)&&shikigami.armorMultiplier(e)<=1){
+        if(witchPose&&!e.freezeT){
           const wbox=window.INK_BAMBOO_WITCH_MOTION.box(witchPose,e.trialBoss?.height||147,foot);
           const facing=Number.isFinite(e.faceAng)?Math.cos(e.faceAng)>=0:P.x>=e.x;
           const mirror=facing?1:-1;
-          spatial.sprite(e,e.x,e.y,actor.y,witchPose.img,
+          const feared=wolfMeteorVersion()>=3 && shikigami.isFeared(e);
+          const armored=wolfMeteorVersion()>=3 && shikigami.armorMultiplier(e)>1;
+          spatial.sprite(e,e.x+(feared?Math.sin(elapsed*80+(e.wob||0))*2:0),e.y,actor.y,witchPose.img,
             {dx:wbox.dx,dy:wbox.dy,dw:wbox.dw,dh:wbox.dh,u:0,v:0,uw:1,vh:1},
             {kind:"boss",phase:witchPose.move,scaleX:mirror,alpha:e.vanish??1,white:e.flash>0?.7:0});
           sealDetail();
+          if(feared||armored)local("boss-detail",pass.actor,e,e.x,e.y,actor.y,[-145,-186,290,255],()=>upright(e.x,e.y,()=>{ctx.globalAlpha*=e.vanish??1;shikigami.paintMarks(ctx,shikigamiArt.hound,e,feared,armored,wolfMeteorVersion()>=3.1);}));
           continue;
         }
         const spiderPose=boss&&window.KYOTO_CROSSROADS_MOTION?.frame(e,elapsed);
@@ -11622,6 +11718,17 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
             u:pose.col*size/img.naturalWidth,v:pose.row*size/img.naturalHeight,
             uw:size/img.naturalWidth,vh:size/img.naturalHeight},
             {kind:"boss",phase:pose.state,scaleX:facing?1:-1,alpha:e.vanish??1,white:e.flash>0?.7:0});
+          continue;
+        }
+        // Frozen bamboo kings: motion select() fail-closes on freezeT, but
+        // the roster/bamboo sprite is already a GPU-ready direct sprite.
+        // Present-path it and paint ice as an independent local detail
+        // instead of repainting the whole boss raster while frozen.
+        if (boss && e.freezeT>0 && ["bamboo-boar","ink-bamboo-witch"].includes(e.trialBoss?.id)
+            && (window.BOSS_ROSTER_TRIAL?.sprite(e) || window.BAMBOO_ART?.monster(e,elapsed,true))) {
+          RENDERER.drawMonster(e,P,elapsed,spatial,null,0);
+          sealDetail();
+          local("boss-detail",pass.actor,e,e.x,e.y,actor.y,[-145,-186,290,255],()=>upright(e.x,e.y,()=>{ctx.globalAlpha*=e.vanish??1;SKILLFX.paint(ctx,"ice",5,{x:e.x,y:e.y,boss:true});}));
           continue;
         }
         const crop=boss?spatial.bossCrop(e,pose,e.x,anchor,foot,tiltK(),
@@ -11735,7 +11842,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           } else local("foxfire",pass?.actor,P,x,y,P.y,[-130,-130,260,260],()=>paint(ctx));
         };
         if (spatial) {
-          if (isBatchCCandidate()) {
+          if (batchCActors) {
             spatial.shadow(P.x,P.y+2,24,8.5,.34);
             spatial.shadow(P.x,P.y+2,17,5,.44);
           } else spatial.shadow(P.x,P.y+2,22,7,.32);
@@ -11797,6 +11904,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (raster) raster.kind = 0;
     if(wolfMeteorVersion()>=3.1)shikigami.paintHowlWave(ctx,shikigamiArt.hound,true);
 
+    if (cp) cp.actorsEnd=perfApi.clock();
     // 8. Weapon projectiles (after depth-sorted actors).
     if (portPerf) beginFx("skillProjectiles");
     if (expansionView) for (const effect of expansionEffects) if (effect.foreground) paintExpansion(effect);
@@ -12389,6 +12497,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       let closeFoes=0;
       const shoreQuiet=spatial.portShoreSound && state==="play" && !job?.reading && !bossQ?.reading && !boss &&
         !enemies.some(e=>e.hp>0 && !e.dying && Math.abs(e.x-P.x)<220 && Math.abs(e.y-P.y)<190 && ++closeFoes>=3);
+      if (cp) cp.collectEnd=perfApi.clock();
       return {time:visualElapsed,playerX:P.x,playerZ:P.y,bossX:boss?.x,bossZ:boss?.y,
         dawn:clamp(visualElapsed/DAWN,0,1),oil:clamp(oil/maxOil,0,1),lampOut:lampOutAmount(),
         lamps:lights.map(l=>({x:l.x,z:l.y,warm:l.warm===true})),chunks:activeChunks.length,revision:worldSyncSignature,
@@ -12991,15 +13100,21 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     requestAnimationFrame(frame);
     if (!frameError) {
       try {
+        criticalPath?.begin(now,frameStart);
         if (portPerf) portPerf.begin(now,frameStart);
         runFrame(now);
         if (portPerf) {
           const frameEnd = perfApi.clock();
           portPerf.end(frameEnd,perfScene(),!document.hidden,label => { perfText = label; });
+          if (criticalPath?.current) {
+            criticalPath.current.callbackEnd=frameEnd;
+            criticalPath.current.diagnosticEnd=perfApi.clock();
+          }
         }
         return;
       }
       catch (error) {
+        criticalPath?.stop("frame-error");
         portPerf?.invalidate();
         frameError = true;
         state = "pause";
@@ -13171,6 +13286,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     }
     if (portPerf) {
       portPerf.time("update",perfApi.clock()-perfUpdateStart);
+      if (criticalPath?.current) criticalPath.current.updateEnd=perfApi.clock();
       perfMoving = perfOldX !== P.x || perfOldY !== P.y;
     }
     // The compendium overlays its origin. A home visit must keep the cover
@@ -13273,6 +13389,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       }
       if (portPerf) {
         worldMs = perfApi.clock()-worldStart;
+        if (criticalPath?.current) {
+          const row=criticalPath.current, cam=RENDERER.getCam();
+          row.worldStart=worldStart; row.worldEnd=worldStart+worldMs;
+          row.camX=cam.x; row.camY=cam.y; row.run=perfRun;
+        }
         portPerf.time("world",worldMs);
         portPerf.pass("ui");
       }
@@ -13563,6 +13684,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       drawFinisher(ctx,viewBounds());
       ctx.restore();
     }
+    if (criticalPath?.current) criticalPath.current.hudEnd=perfApi.clock();
     c3aDiagnostics?.();
     devStatusUpdate?.();
     if (portPerf) portPerf.time("ui",Math.max(0,perfApi.clock()-perfBeforeDraw-worldMs));
@@ -13665,7 +13787,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         return {atlas:RENDERER.finishDamageAudit(),timing:portPerf.finishDamageTiming()};
       },
       clearDamageAtlas:RENDERER.clearDamageAtlas,
-      startLongRunTiming: () => portPerf.startLongRunTiming?.(),
+      startLongRunTiming: observe => portPerf.startLongRunTiming?.(observe),
       drainLongRunTiming: () => portPerf.drainLongRunTiming?.(),
       stopLongRunTiming: () => portPerf.stopLongRunTiming?.(),
       pollLongRun() {
@@ -13683,14 +13805,49 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
               route:perfStressRoute?.map(({x,y}) => [x,y])}}
         };
       },
-      // The isolated LAN save is the only place a benchmark may restart a run.
-      ...(lanExportStorageKey && {
+      // Only isolated LAN saves may restart a benchmark run: v06 export on
+      // night-town, or the strict S4 LAN acceptance entry on bamboo-maze.
+      ...((lanExportStorageKey || bambooLanStorageKey) && {
         restartOverrun() {
-          if (state !== "play" || STAGE.id !== "night-town") throw new Error("需要第一關遊玩中");
+          const expectedStage = lanExportStorageKey ? "night-town" : "bamboo-maze";
+          if (state !== "play" || STAGE.id !== expectedStage) throw new Error("需要對應關卡遊玩中");
           clearPerfStress();
+          const hd = bambooLanStorageKey && window.HD2D_V04R;
+          const compareMist = hd && hd.v1MistEvidence?.()?.off === false;
           start(STAGE.id);
+          // Benchmark restarts preserve the explicit A arm before the next rAF.
+          if (compareMist) hd.setV1MistOff?.(false);
           officialCombatSeed = 543;
           simulationCarry = 0;
+        }
+      }),
+      // S4 isolated LAN only. Seed the synchronous reset and fixture separately:
+      // asset initialization during start() must not shift enemy archetype draws.
+      ...(bambooLanStorageKey && {
+        startCriticalPath(at,select) {
+          if (criticalPath || state!=="play" || STAGE.id!=="bamboo-maze") return false;
+          criticalPath=window.HD2D_V04R?.startCriticalPath?.(at) ?? null;
+          if (criticalPath && typeof select==="function") criticalPath.select=select;
+          return !!criticalPath;
+        },
+        stopCriticalPath() {
+          if (!criticalPath) return null;
+          const result=criticalPath.stop();
+          criticalPath=null;
+          window.HD2D_V04R?.stopCriticalPath?.();
+          return result;
+        },
+        restartV1Overrun(settings) {
+          const previous = Math.random, before = perfRun;
+          try {
+            Math.random = expansionApi.randomFor(543);
+            api.restartOverrun();
+            Math.random = expansionApi.randomFor(officialCombatSeed);
+            api.configure(settings);
+            return {before, run:perfRun, seed:officialCombatSeed, elapsed, simulationCarry,
+              player:[P.x,P.y], routeIndex:perfStressRouteIdx,
+              roster:enemies.map(e=>[e.type,e.x,e.y,e.hp,e.speed,e.wob,e.perfStress])};
+          } finally { Math.random = previous; }
         }
       }),
       resetSamples: () => portPerf.configure(portPerf.config),
@@ -14450,6 +14607,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       cv.focus?.({preventScroll:true});
     }
   });
+  // M6-S2-DIRECT-LAN-FIX: exact LAN test route (?v06Export=1&perf=1&
+  // stage=rain-port, 8857) enters S2 directly on its isolated LAN save;
+  // the unchanged S1 entry and every formal/DEV route keep normal flow.
+  const lanDirectStage = window.DEV_MODE?.v06LanDirectStage?.(window.location);
+  if (lanDirectStage) start(lanDirectStage);
   initFusionBridge();
   requestAnimationFrame(frame);
 })();

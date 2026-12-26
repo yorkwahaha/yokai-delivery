@@ -85,6 +85,20 @@ test("M6-16 version/session/motion wiring: v08, isolated key, three motions on, 
     assert.equal(motion(plain), false, "plain loopback v08 unchanged");
 });
 
+test("B3: plain v08 on private LAN without sakuraLan fails closed (no HD lab, no v08 key)", () => {
+  const lanPlain = lanUrl("dev=1&hd2d=v08");
+  const lanPlainPerf = lanUrl("dev=1&hd2d=v08&perf=1");
+  assert.equal(mode.hd2dLabVersion(lanPlain), null, "private plain v08 must not resolve to a lab version");
+  assert.equal(mode.hd2dLabVersion(lanPlainPerf), null, "private plain v08+perf must not resolve either");
+  assert.notEqual(mode.sessionKey(lanPlain), "yokai-hd2d-v08-sakura-pass-v1");
+  assert.notEqual(mode.sessionKey(lanPlain), "yokai-hd2d-v08-sakura-pass-lan-v1");
+  // Approved entries unchanged: loopback plain v08 and private sakuraLan.
+  assert.equal(mode.hd2dLabVersion(url("dev=1&hd2d=v08")), "v08");
+  assert.equal(mode.hd2dLabVersion(url("dev=1&hd2d=v08&perf=1")), "v08");
+  assert.equal(mode.hd2dLabVersion(lanUrl("dev=1&hd2d=v08&sakuraLan=1&perf=1")), "v08");
+  assert.equal(mode.sessionKey(url("dev=1&hd2d=v08")), "yokai-hd2d-v08-sakura-pass-v1");
+});
+
 test("M6-16 serve-tilt wiring: three motion gates admit sakuraLanHd; other motion gates stay strict", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "tools", "serve-tilt.cjs"), "utf8");
   assert.match(src, /const sakuraLanHd=ref && devGate\.isSakuraLanHd\?\.\(ref\);/);

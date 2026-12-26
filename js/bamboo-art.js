@@ -38,15 +38,43 @@ window.BAMBOO_ART = (() => {
     }
     return candidateCache;
   }
+  // Formal HD candidate (8857 LAN acceptance entry; public entry only
+  // after the isBambooFormalHD promotion flag flips): formal assets only
+  // and the six-building formal pool, but with the approved S4BR full look
+  // (grounding, forest, light, depth). Read live so a backend switch
+  // never leaves a stale feature set behind.
+  // Share the result within one synchronous HD collection.
+  // Mode overrides stay live. Never retain a decision across frames or errors.
+  let collectingFormal;
+  function collectHd(collect, sink) {
+    if (collectingFormal !== undefined) return collect(sink);
+    collectingFormal = formalHd();
+    try {
+      return collect(sink);
+    } finally {
+      collectingFormal = undefined;
+    }
+  }
+  function formalHd() {
+    if (collectingFormal !== undefined) return collectingFormal;
+    try {
+      return !candidateActive() &&
+        (!!window.DEV_MODE?.isBambooFormalHD?.(window.location) ||
+         !!window.DEV_MODE?.isBambooLanHd?.(window.location) ||
+         !!window.DEV_MODE?.isHd2dLanDev?.(window.location));
+    } catch { return false; }
+  }
   // V0.9-BR/C/D/E revision (s4br): the s4ab entry keeps the exact AB look.
   // Mode is read live so the HD-2D panel can one-key compare ab/br/brc/full
   // without reload; ab is forced outside the brcde revision.
   const BAMBOO_MODES = ["ab", "br", "brc", "full"];
   function revision() {
+    if (formalHd()) return "formal";
     try { return window.DEV_MODE?.bambooRevision?.(window.location) || (candidateActive() ? "ab" : null); }
     catch { return candidateActive() ? "ab" : null; }
   }
   function mode() {
+    if (revision() === "formal") return "full";
     if (revision() !== "brcde") return "ab";
     const override = window.__YOKAI_S4_MODE__;
     return BAMBOO_MODES.includes(override) ? override : "full";
@@ -59,8 +87,8 @@ window.BAMBOO_ART = (() => {
       depth: value === "brc" || value === "full"
     });
   }
-  function groundingActive() { return candidateActive() && modeFeatures().grounding; }
-  function forestActive() { return candidateActive() && modeFeatures().forest; }
+  function groundingActive() { return (candidateActive() || formalHd()) && modeFeatures().grounding; }
+  function forestActive() { return (candidateActive() || formalHd()) && modeFeatures().forest; }
   // C: deterministic no-collision background bamboo for one chunk. Pure
   // function of chunk coords (own hash, not the stage seed): candidates on a
   // jittered grid are rejected near trails (trail half-width + margin) and
@@ -132,7 +160,7 @@ window.BAMBOO_ART = (() => {
     return { image: img, role, stationIndex: best, width, dx: 0, anchorY: 1 };
   }
   function propLayout(kind, width) {
-    if (!candidateActive()) return null;
+    if (!candidateActive() && !formalHd()) return null;
     const spec = propSpecs[kind];
     if (!spec || !(width > 0)) return null;
     const displayWidth = width * spec.widthFactor;
@@ -181,8 +209,11 @@ window.BAMBOO_ART = (() => {
       images[key] = image;
       // produce-house has no candidate copy (the five buildings replace it
       // visually via houseLayout); keep loading the formal file directly.
+      // Tiles/props are canonical assets since R2: the S4BR versions live in
+      // assets/img/, so every entry point reads the single source.
+      const canonicalScene = path.includes("/scenery/terrain/") || path.includes("/scenery/objects/");
       const formalBuildingKey = key.startsWith("building:") && formalBuildings.includes(key.slice(9));
-      if (candidateActive() && !formalBuildingKey && path.startsWith(`stages/${stage}/scenery/`) && !path.endsWith("__produce-house")) {
+      if (candidateActive() && !formalBuildingKey && !canonicalScene && path.startsWith(`stages/${stage}/scenery/`) && !path.endsWith("__produce-house")) {
         // DEV candidate copy; a missing candidate file falls back to the
         // formal asset at the same canonical path (never blocks play).
         // brcde revision: the five buildings use the S4-only equal-ratio
@@ -462,7 +493,7 @@ window.BAMBOO_ART = (() => {
 
   return Object.freeze({ load, unload, image, monster, paintHazard,
     addShootBurst, liveShootBursts, resetShootBursts, paintShootBurst,
-    candidateActive, houseLayout, propLayout, revision, mode, modeFeatures,
+    candidateActive, formalHd, collectHd, houseLayout, propLayout, revision, mode, modeFeatures,
     groundingActive, forestActive, backgroundForChunk,
     candidateBuildings: Object.freeze([...candidateBuildings]) });
 })();

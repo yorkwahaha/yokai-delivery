@@ -72,7 +72,7 @@ test('V0.8-B3 world applies light, mist, sway, and depth only to sakura-pass',()
 
 test('V0.8-B3R2 petals require hand-drawn raster variants and leave legacy Canvas atmosphere intact',()=>{
  const game=read('js/game.js');
- assert.match(game,/const v08Sakura = sakuraStage && window\.DEV_MODE\?\.hd2dLabVersion\?\.\(location\) === "v08";/);
+ assert.match(game,/const v08Sakura = sakuraStage && \(?window\.DEV_MODE\?\.hd2dLabVersion\?\.\(location\) === "v08"(?: \|\| window\.DEV_MODE\?\.isHd2dLanDev\?\.\(location\) === true\))?;/);
  assert.match(game,/const sakuraMotionOff = STAGE\.id === 'sakura-pass' && window\.HD2D_V04R\?\.sakuraMotion\?\.\(\) === false;/);
  assert.match(game,/const rasterPetals = v08Sakura && !sakuraMotionOff \? window\.sakuraRasterPetals\?\.\(\) : null;/);
  assert.match(game,/const petalScale = v08Sakura \? \(rasterPetals \? 1\.2 : 0\) : 0\.6;/);

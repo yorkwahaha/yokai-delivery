@@ -295,22 +295,25 @@ const server=http.createServer((req,res)=>{
   const harborMotion=harborPreview && /^\/art\/dev-runtime\/img\/enemies\/ikari-umibozu\/(?:motion-manifest\.json|ikari-umibozu__(?:idle|walk|sweep|slam|charge|tsunami|chase|pillars|tidal-fan|tide|submerge|stalk|emerge|hurt|exhausted|death)__(?:grok|agy)\.webp)$/.test(name);
   const harborFinisherArt=harborPreview && name==='/art/dev-runtime/img/stages/rain-port/scene/rain-port__finisher.webp';
   const sakuraTrial=ref && devGate.sakuraBossTrial(ref);
+  const hd2dLanDev=!!ref && devGate.isHd2dLanDev?.(ref);
   const sakuraLanHd=ref && devGate.isSakuraLanHd?.(ref); // M6-16: iPad stage-3 HD acceptance entry
-  const sakuraPreview=port===8858 && !!ref && devGate.hd2dLabVersion(ref)==='v08' &&
-    (sakuraTrial!=='c2' && sakuraTrial!=='c3a' || localRequest);
+  const sakuraPreview=(port===8858 && !!ref && devGate.hd2dLabVersion(ref)==='v08' &&
+    (sakuraTrial!=='c2' && sakuraTrial!=='c3a' || localRequest)) || hd2dLanDev;
   const sakuraB3R2Art=sakuraPreview && (
     /^\/art\/dev-runtime\/img\/enemies\/(sakura-tengu|night-sakura-princess|ancient-sakura-guardian)\/\1__sprite__(?:idle|attack)\.webp$/.test(name) ||
     /^\/art\/dev-runtime\/img\/stages\/sakura-pass\/props\/sakura-pass__petal__f0[1-4]\.webp$/.test(name)
   );
   const guardianMotion=/^\/art\/dev-runtime\/img\/enemies\/ancient-sakura-guardian\/(?:motion-manifest\.json|ancient-sakura-guardian__motion__(?:idle|walk|root-burst|root-spread|wood-slam)\.webp)$/.test(name);
-  if(guardianMotion && !((localRequest && ref && devGate.sakuraGuardianMotion(ref)) || sakuraLanHd))
-    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
   const princessMotion=/^\/art\/dev-runtime\/img\/enemies\/night-sakura-princess\/(?:motion-manifest\.json|night-sakura-princess__motion__(?:idle|drift|fan|blink)\.webp)$/.test(name);
-  if(princessMotion && !((localRequest && ref && devGate.sakuraPrincessMotion(ref)) || sakuraLanHd))
-    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
   const tenguMotion=/^\/art\/dev-runtime\/img\/enemies\/sakura-tengu\/(?:motion-manifest\.json|sakura-tengu__motion__(?:idle|chase|fan)\.webp)$/.test(name);
-  if(tenguMotion && !((localRequest && ref && devGate.sakuraTenguMotion(ref)) || sakuraLanHd))
-    return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  if(!hd2dLanDev){
+    if(guardianMotion && !((localRequest && ref && devGate.sakuraGuardianMotion(ref)) || sakuraLanHd))
+      return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+    if(princessMotion && !((localRequest && ref && devGate.sakuraPrincessMotion(ref)) || sakuraLanHd))
+      return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+    if(tenguMotion && !((localRequest && ref && devGate.sakuraTenguMotion(ref)) || sakuraLanHd))
+      return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
+  }
   const tideCrabMotionArt=/^\/art\/dev-runtime\/img\/enemies\/tide-crab\/(?:motion-manifest\.json|tide-crab__(?:idle|walk|tidalFan|tidalFan-reverse|rainVortex|tide|hurt|death)__(?:loop|windup|active|recovery|hurt|collapse)\d\d\.webp)$/.test(name);
   if(tideCrabMotionArt && !(localRequest && ref && devGate.tideCrabMotion(ref)))
     return res.writeHead(403,{'cache-control':'no-store'}).end('Forbidden');
@@ -351,8 +354,10 @@ const server=http.createServer((req,res)=>{
   // S4 V0.9-AB DEV candidate art: only with the exact s4ab DEV referer
   // (Canvas ?s4ab=1 or HD-2D ?hd2d=s4ab on 8860); never public.
   const bambooABPreview=localRequest && !!ref && devGate.isBambooAB?.(ref);
+  // Tiles/props are canonical assets since R2; only buildings (scene/objects)
+  // remain dev-runtime candidates.
   const bambooABArt=bambooABPreview && (
-    /^\/art\/dev-runtime\/img\/stages\/bamboo-maze\/(?:tiles|props|scene|objects)\/bamboo-maze__[a-z0-9-]+\.webp$/.test(name) ||
+    /^\/art\/dev-runtime\/img\/stages\/bamboo-maze\/(?:scene|objects)\/bamboo-maze__[a-z0-9-]+\.webp$/.test(name) ||
     name==='/art/dev-runtime/img/stages/bamboo-maze/manifest-s4ab.json');
   // S4 V0.9-BR/C/D/E downscaled buildings + manifest: only the exact s4br
   // DEV referer (Canvas ?s4br=1 or HD-2D ?hd2d=s4br on 8860); never public.

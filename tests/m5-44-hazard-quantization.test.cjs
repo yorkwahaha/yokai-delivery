@@ -52,6 +52,16 @@ test('M5-44 port-hazard hitsTile tests rainVortex vortexes, not a fixed 800 radi
   assert.match(snippet, /h\.kind==='rainVortex'\?800:/, 'vortex-less fallback unchanged');
 });
 
+test('M6-S4-PERF-01 bamboo hazard revision is remaining-driven, not elapsed-driven', () => {
+  const start = game.indexOf('M6-S4-PERF-01: bamboo painters are driven by hazard.remaining');
+  assert.ok(start > 0, 'bamboo hazard revision present');
+  const snippet = game.slice(start - 120, start + 520);
+  assert.match(snippet, /h\.phase==="active"\?Math\.round\(\(h\.remaining\?\?0\)\*30\):Math\.round\(\(h\.remaining\?\?0\)\*10\)/,
+    'active keeps 30Hz, telegraph/recovery use 10Hz on remaining');
+  assert.doesNotMatch(snippet, /Math\.round\(elapsed|elapsed\*30|elapsed\*10/, 'bamboo revision never reads the global elapsed clock');
+  assert.match(snippet, /\(h\.zones\|\|\[\]\)\.map\(z=>\[Math\.round\(z\.x\/4\)/, 'zones quantized to 4 world units');
+});
+
 test('M5-44 sheet stability still requires contentRevision equality (no bypass)', () => {
   assert.match(runtime, /const stable = \(cacheKey \|\| contentRevision!==null\)[\s\S]*?sheet\.contentRevision===contentRevision/,
     'paint() skips repaint only when the content revision matches');

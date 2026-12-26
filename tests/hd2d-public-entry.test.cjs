@@ -57,7 +57,7 @@ test('V0.8 sakura-pass gate is exact, isolated, and does not enable public HD-2D
  const nodes=[{id:'sakura-pass',type:'stage'},{id:'night-town',type:'stage'},{id:'rain-port',type:'stage'}];
  for(const hostname of ['127.0.0.1','192.168.50.107','school.example'])for(const port of ['8858','8857'])for(const search of ['?dev=1&hd2d=v08','?dev=1&hd2d=v08&stage=sakura-pass','?hd2d=v08','?dev=1&stage=sakura-pass']){
   const loc={hostname,port,search,pathname:'/'};
-  const enabled=hostname!=='school.example'&&port==='8858'&&search==='?dev=1&hd2d=v08';
+  const enabled=hostname==='127.0.0.1'&&port==='8858'&&search==='?dev=1&hd2d=v08'; // B3: plain v08 loopback-only; LAN requires sakuraLan=1
   assert.equal(gate.hd2dLabVersion(loc)==='v08',enabled);
   assert.equal(shouldUseHD2D(loc,gate),enabled||gate.isPublicHD2D(loc));
   assert.equal(gate.isPublicHD2D(loc),false);

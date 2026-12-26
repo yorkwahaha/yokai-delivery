@@ -1,7 +1,7 @@
 // Public night-town HD-2D release. Explicit Canvas never imports Three.js or creates GL.
 export function shouldUseHD2D(loc,devMode) {
   const lab=devMode?.hd2dLabVersion?.(loc);
-  return devMode?.isPublicHD2D?.(loc)===true || lab==='v06' || lab==='v07' || lab==='v08' || lab==='v09' || lab==='v10' || lab==='v11' || lab==='v12' || lab==='s4ab' || lab==='s4br';
+  return devMode?.isPublicHD2D?.(loc)===true || lab==='lan' || lab==='v06' || lab==='v07' || lab==='v08' || lab==='v09' || lab==='v10' || lab==='v11' || lab==='v12' || lab==='s4ab' || lab==='s4br';
 }
 if(typeof window!=='undefined'&&shouldUseHD2D(location,window.DEV_MODE)){
   import('./hd2d/runtime.mjs?v=20261215-public-panel-l1-20261216-lan-and-reefs').then(({mountHD2D})=>{
