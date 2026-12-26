@@ -155,6 +155,16 @@ test("寫風：任一林口走不通就不出招，交回正式招式", () => {
   assert.equal(e.hazard, undefined);
 });
 
+test("寫風：房屋擋在天狗與出口之間時，天狗仍落在玩家可直達處；落點被佔則不出招", () => {
+  const start = house => ({id: "windWrite", e: boss(1350, 760 - FOOT), p: {x: 1350, y: 1000}, blocked: road([house]),
+    walker: h => h?.phase === "telegraph" ? h.gates.find(g => g.n.x > 0).n : null});
+  const between = run(start({x0: 1400, x1: 1440, y0: 660, y1: 780}));
+  assert.deepEqual([between.breaks, between.hits], [1, 0]);
+  assert.ok(between.reach <= 230);
+  const occupied = run(start({x0: 1500, x1: 1560, y0: 800, y1: 860}));
+  assert.equal(occupied.phases.size, 0);
+});
+
 test("完整戰鬥輪替：候選每三招一次，其餘原封交給正式 AI；非尾王與結界中一律走正式 AI", () => {
   const e = boss(1350, 850), order = [];
   const base = () => { e.attackCd = Math.max(0, e.attackCd - DT); if (e.attackCd) return {}; if (!e.hazard) { e.hazard = {kind: "formal"}; order.push("formal"); } else delete e.hazard; return {}; };

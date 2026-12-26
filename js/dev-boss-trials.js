@@ -181,11 +181,13 @@
     const u = {x: Math.cos(facing), y: Math.sin(facing)};
     const gates = [-1, 1].map(side => {
       const n = {x: -u.y * side, y: u.x * side};
-      return {n, x: p.x + n.x * 130, y: p.y + n.y * 130, inside: false,
-        exit: {x: p.x + n.x * WIND.exit, y: p.y + n.y * WIND.exit}};
+      const exit = {x: p.x + n.x * WIND.exit, y: p.y + n.y * WIND.exit};
+      return {n, x: p.x + n.x * 130, y: p.y + n.y * 130, inside: false, exit,
+        land: {x: exit.x - u.x * WIND.standoff, y: exit.y - u.y * WIND.standoff - (options.bossVisualFootOffsetY || 0)}};
     });
-    // Both choices must be walkable there and back, or the shipped move plays instead.
-    if (!gates.every(g => pathClear(p, g.exit, PLAYER_R, options))) return false;
+    // Each choice must be walkable and leave him in open reach of its exit, or the shipped move plays instead.
+    if (!gates.every(g => pathClear(p, g.exit, PLAYER_R, options) &&
+      !options.escapeBlocked(g.land.x, g.land.y, BODY_R) && pathClear(g.exit, g.land, PLAYER_R, options))) return false;
     const walk = (WIND.exit + PLAYER_R) / walkSpeed(options);
     e.hazard = {trial: "windWrite", kind: "trialWind", phase: "telegraph", t: 0,
       duration: clamp(walk + WIND.slack, WIND.minInvite, WIND.maxInvite), x: origin.x, y: origin.y, reach: 600,
@@ -212,12 +214,11 @@
   function lockFan(e, h, p, options, result) {
     Object.assign(h, {phase: "lock", t: 0, duration: WIND.lock, r: WIND.reach});
     if (h.choice) {
-      const {n, exit} = h.choice, off = options.bossVisualFootOffsetY || 0;
-      const to = {x: exit.x - h.u.x * WIND.standoff, y: exit.y - h.u.y * WIND.standoff - off};
-      h.glide = !options.escapeBlocked(to.x, to.y, BODY_R) && pathClear(e, to, 24, options)
-        ? {from: {x: e.x, y: e.y}, to} : null;
+      // He flies, so only the landing has to be open; startWind checked it.
+      const {n, land: to} = h.choice;
+      h.glide = {from: {x: e.x, y: e.y}, to};
       Object.assign(h, {half: WIND.wide, angle: Math.atan2(-n.y, -n.x)});
-      if (h.glide) { h.x = to.x; h.y = to.y + off; }
+      h.x = to.x; h.y = to.y + (options.bossVisualFootOffsetY || 0);
       result.events.push({banner: "風向已改・從背後反擊！", sound: "sakuraFanWarn"});
     } else {
       Object.assign(h, {half: WIND.narrow, angle: Math.atan2(p.y - h.y, p.x - h.x)});
