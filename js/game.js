@@ -1032,6 +1032,7 @@
   const tenguPursuit = window.SAKURA_TENGU?.pursuit;
   const harborFinalPreview = !unifiedLabEnabled && (window.DEV_MODE?.hd2dLabVersion?.(window.location)==='v07' || window.DEV_MODE?.isHd2dLanDev?.(window.location)===true);
   let unifiedLabRun = null, unifiedLabView = null;
+  const bossTrials = unifiedLabEnabled ? window.DEV_BOSS_TRIALS : null;
   let devBattleLedger = null, devStatusUpdate = null;
   const draftAudit = window.DEV_MODE?.isDevMode?.(window.location) ? [] : null;
   let currentDraftAudit = null;
@@ -2988,7 +2989,8 @@
   function battleMetrics(ledger) {
     const boss = ledger?.boss, pillar = boss?.oniPillar;
     const hasPillarRules = boss && window.NIGHT_TOWN_ONI_COMBAT?.supports(boss);
-    const multiplier = window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(boss) ?? 1;
+    const multiplier = bossTrials?.supports(boss) ? bossTrials.vulnerability(boss)
+      : window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(boss) ?? 1;
     return {title:boss?.title, hp:boss && Math.max(0,boss.hp), max:boss?.max,
       armor:actualOniReduction(boss), pillar:pillar ? pillar.broken ? "已破壞" : `${pillar.hits || 0}/3` : "—",
       intactArmor:hasPillarRules ? selectedOniReduction() : null,
@@ -2998,6 +3000,7 @@
       seconds:ledger?.started != null ? elapsed-ledger.started : 0, breakSeconds:ledger?.breakSeconds,
       raw:ledger?.raw || 0,damage:ledger?.damage || 0,absorbed:ledger?.absorbed || 0,
       healed:boss?.regenRestored || 0,vulnerabilityDamage:ledger?.vulnerabilityDamage || 0,
+      ...(unifiedLabRun && boss ? {oil,trial:boss.trialStats} : {}),
       skills:{...ledger?.skills},lastHit:ledger?.lastHit,result:ledger?.result,
       buildMessage:unifiedLabRun?.buildMessage};
   }
@@ -3949,7 +3952,8 @@
       if(armor>1 && (e.invulnerable || e.untargetable || e.done || e.vanish || e.revealT>0))return;
       dmg*=armor;
     }
-    const oniBreakMultiplier = oniPillarEnabled ? (window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(e) ?? 1) : 1;
+    const oniBreakMultiplier = bossTrials?.supports(e) ? bossTrials.vulnerability(e)
+      : oniPillarEnabled ? (window.NIGHT_TOWN_ONI_COMBAT?.vulnerability(e) ?? 1) : 1;
     dmg *= oniBreakMultiplier;
     const beforeArmor = dmg;
     dmg *= oniArmorMultiplier(e);
@@ -4060,6 +4064,7 @@
     score += isMis ? 0 : e.type === "boss" ? 400 : 15;
 
     if (e.type === "boss") {
+      if (e.hazard?.trial) delete e.hazard;
       if (window.BOSS_MECHANICS?.isCandidateHazard(e.hazard)) window.BOSS_MECHANICS.resetEnemy(e);
       if (e.hazard?.tengu) window.SAKURA_TENGU.clear(e);
       if (e.hazard?.princess) e.slamT = e.slamRecoverT = 0;
@@ -7992,7 +7997,16 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const tsunamiStep = oniDuel?.harbor && oniDuel.boss===e ? stepHarborTsunami(e,dt,
           {...bossOptions,paused:bossOptions.paused||knocked||revealing||deliveryOwnsReadingFrame}) : null;
         const stepped = tsunamiStep ?? (sealedGeneric ? {} : e === closeOni ? oniCombat.step(e,P,dt,bossOptions,e.shield?()=>({}):window.BOSS_AI.step)
-          : window.BOSS_AI.step(e, P, dt, bossOptions));
+          : bossTrials && unifiedLabRun?.config.trial
+            ? bossTrials.step(e,P,dt,bossOptions,unifiedLabRun.config.trial,() => window.BOSS_AI.step(e, P, dt, bossOptions))
+            : window.BOSS_AI.step(e, P, dt, bossOptions));
+        for (const cue of stepped?.events || []) {
+          if (cue.banner) pushBossBanner(cue.banner,"#ffe2ac");
+          if (cue.sound) AUDIO[cue.sound]?.();
+          if (cue.shake) RENDERER.triggerShake(cue.shake);
+          if (cue.hitStop) RENDERER.triggerHitStop(cue.hitStop);
+          if (cue.burst) burst(cue.burst.x,cue.burst.y,"#ffd873",18);
+        }
         window.NIGHT_TOWN_BOSS_MOTION?.sync(e,elapsed,bossVersion);
         // S6 white-night storm wind/slip forcing is stored by the candidate
         // step on P and consumed exactly once, right after that step.
@@ -10976,6 +10990,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         }
       }
       const h = e.hazard;
+      if (h?.trial) {
+        if (e.hp > 0) bossTrials.draw(h,ctx,spatial,visualElapsed);
+        continue;
+      }
       const rush = e.bambooRush;
       if (window.STAGE_ROUTE_LAYOUTS?.[STAGE.id] && e.hp > 0 && rush?.phase === "telegraph" && nearView(e.x, e.y)) {
         // Rush lane is a ground cue: stroke it in this pre-actor pass so it
@@ -12176,6 +12194,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
     if (sakuraStage) {
       for (const e of enemies) {
         const h = e.hazard;
+        if (h?.trial && e.hp > 0) { bossTrials.draw(h,ctx,spatial,visualElapsed,true); continue; }
         if (e.hp <= 0 || !h?.sakura || !nearView(h.x,h.y,Math.max(620,h.reach || 0,h.length || 0))) continue;
         if (h.kind === "tenguCombo") {
           for (const shot of h.shots) {
@@ -14301,6 +14320,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       guardianMoves:(sakuraBossTrial || allBossDuel) ? window.SAKURA_GUARDIAN?.moves : null,
       princessMoves:sakuraPrincessTrial ? window.SAKURA_PRINCESS?.moves : null,
       tenguMoves:sakuraTenguTrial && !allBossDuel ? window.SAKURA_TENGU?.moves : null,
+      trials:bossTrials?.TRIALS || null,
       bossMechanicsMoves:bossMechanicsGate ? (window.BOSS_MECHANICS?.movesByStage() || null) : null,
       skills:Object.fromEntries(Object.entries(WI).filter(([id])=>!id.startsWith("fusion_")).map(([id,card])=>[id,card.zh])),
       passives:Object.fromEntries(UP.filter(card=>!card.consumable).map(card=>[card.id,{name:card.n,max:PASSIVE_MAX_STACKS[card.id]}])),

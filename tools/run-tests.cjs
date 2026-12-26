@@ -81,6 +81,7 @@ const currentExact=new Set([
   'hd2d-s4br-bamboo.test.cjs',
   'omamori-b12-dev.test.cjs',
   'boss-mechanics-integration.test.cjs',
+  'boss-lab-trials.test.cjs',
   'boss-mechanics-cue-router.test.cjs',
   's4-boar-mini.test.cjs',
   's4-w2-escape.test.cjs',

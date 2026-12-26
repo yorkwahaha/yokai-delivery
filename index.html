@@ -428,6 +428,11 @@
     }
   </script>
   <script src="js/dev-boss-lab.js?v=20261212-v08-c2-c3a"></script>
+  <script>
+    if (window.DEV_BOSS_LAB) {
+      document.write('<script src="js/dev-boss-trials.js"><' + '/script>');
+    }
+  </script>
   <script src="js/game.js?v=20261215-k20-finale-l1-20261216-r3-s-attack-edge-compact-v06-lan"></script>
 <script>
   // Visible even if the module graph cannot load. Never modify saved progress.
