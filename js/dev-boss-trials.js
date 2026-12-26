@@ -53,12 +53,14 @@
     return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
   }
 
+  const foot = (e, options) => ({x: e.x, y: e.y + (options.bossVisualFootOffsetY || 0)});
+
   // --- 一筆圓相 -------------------------------------------------------------
   function startEnso(e, p, options) {
-    const lead = Math.max(ENSO.lead, distance(e, p));
-    if (distance(e, p) > ENSO.range) return false;
+    const origin = foot(e, options), gap = distance(origin, p), lead = Math.max(ENSO.lead, gap);
+    if (gap > ENSO.range) return false;
     e.hazard = {trial: "enso", kind: "trialEnso", phase: "telegraph", t: 0, duration: ENSO.tell,
-      x: e.x, y: e.y, reach: 900, rage: enraged(e), from: {x: e.x, y: e.y}, clear: {x: e.x, y: e.y},
+      x: origin.x, y: origin.y, reach: 900, rage: enraged(e), from: origin, clear: {x: e.x, y: e.y},
       trail: [{x: p.x, y: p.y, s: 0}], lead, at: -lead, loop: null};
     return true;
   }
@@ -144,7 +146,7 @@
       h.at = Math.min(tail(h).s, h.at + walkSpeed(options) * Math.min(pace.cap, pace.from + pace.gain * h.t) * dt);
       place(e, h, pointAt(h, h.at), options);
       // Harmless while he glides in; the ink itself is the only dangerous ground.
-      if (h.at >= 0 && distance(e, p) <= ENSO.contact) {
+      if (h.at >= 0 && distance(h, p) <= ENSO.contact) {
         const angle = Math.atan2(p.y - h.from.y, p.x - h.from.x);
         result.hit = {kind: "trialEnso", damage: ENSO.damage,
           knock: {dx: Math.cos(angle), dy: Math.sin(angle), remaining: 80, duration: .2, stopAtWall: true}};
@@ -162,15 +164,15 @@
     }
   }
 
+  // The trail is ground; his drawn feet, not his origin, ride it.
   function place(e, h, at, options) {
-    if (at.x !== e.x || at.y !== e.y) e.faceAng = Math.atan2(at.y - e.y, at.x - e.x);
-    e.x = h.x = at.x; e.y = h.y = at.y;
-    if (!options.escapeBlocked(at.x, at.y, BODY_R)) h.clear = {x: at.x, y: at.y};
+    if (at.x !== h.x || at.y !== h.y) e.faceAng = Math.atan2(at.y - h.y, at.x - h.x);
+    h.x = e.x = at.x; h.y = at.y;
+    e.y = at.y - (options.bossVisualFootOffsetY || 0);
+    if (!options.escapeBlocked(e.x, e.y, BODY_R)) h.clear = {x: e.x, y: e.y};
   }
 
   // --- 寫風 -----------------------------------------------------------------
-  const foot = (e, options) => ({x: e.x, y: e.y + (options.bossVisualFootOffsetY || 0)});
-
   function startWind(e, p, options) {
     const origin = foot(e, options), gap = distance(origin, p);
     if (gap > WIND.range || gap < 1) return false;

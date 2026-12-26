@@ -95,6 +95,16 @@ test("圓相：貼牆與房屋旁不會把 Boss 塞進建物，落點與玩家�
   assert.ok(!edge.spot || !road()(edge.spot.x, edge.spot.y, 52));
 });
 
+test("圓相：天狗畫面上的腳點碰到玩家才扣油", () => {
+  const e = boss(1350, 750), p = {x: 1350, y: 1000};
+  const options = {stageId: "sakura-pass", escapeBlocked: road(), playerWalkSpeed: BASE, bossVisualFootOffsetY: FOOT};
+  for (let i = 0; i < 900; i++) if (T.step(e, p, DT, options, {id: "enso", only: true}, () => ({})).hit) {
+    assert.ok(Math.hypot(e.x - p.x, e.y + FOOT - p.y) <= T.ENSO.contact);
+    return;
+  }
+  assert.fail("站著不動應被追上");
+});
+
 test("圓相：站著不動會被追上一次；來回踱步不算圓；直線遠離只是沒有破綻", () => {
   const start = () => ({id: "enso", e: boss(1350, 850), p: {x: 1350, y: 1000}});
   const idle = run({...start(), walker: () => null});
