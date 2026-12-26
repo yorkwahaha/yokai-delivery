@@ -8533,9 +8533,11 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           knock=window.HARBOR_TSUNAMI.harborKnock(hazardHit,e,P,dmg,harborHitHazard);
         const mechHitBefore = bossMechanicsGate && hazardHit
           ? { oil, shield: b.shield, inv: P.inv } : null;
+        const oilBeforeHit = oil;
         const mechHurt = hurtPlayer(dmg, undefined, autoPlay ? (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type)
           : (duelTelemetry ? (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type) : undefined),
           rallyBoosted && !hazardHit, leapImpact ? 5 : undefined, knock);
+        if (bossTrials && e.enso && oil < oilBeforeHit) pushBossBanner(bossTrials.loseWind(e), "#ffe2ac");
         if (mechHitBefore) bossMechanicsResolveHit(e, harborHitHazard || e.hazard, mechHitBefore);
         if (mechHurt) return;
       }

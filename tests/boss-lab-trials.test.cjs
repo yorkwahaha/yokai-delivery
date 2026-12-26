@@ -173,6 +173,25 @@ test("圓相：收招當幀中招、被擊退或暫停中的移動不算閃避",
   }
 });
 
+test("圓相：收招後天狗碰撞扣油會散風，無敵擋下則保留", () => {
+  const {loadGame} = require("./helpers/game-runtime.cjs");
+  const gameSource = ["dev-boss-trials", "game"].map(id => fs.readFileSync(path.join(root, `js/${id}.js`), "utf8")).join("\n");
+  const g = loadGame({gameSource, location:{hostname:"127.0.0.1", search:"?dev=1&bossLab=configure"}});
+  g.startRun("sakura-pass");
+  const {x, y} = g.snapshot();
+  g.combatScene("katana", [boss(x + 25, y, {speed:0, attackCd:.5, shield:false,
+    enso:{left:7}, trialStats:{casts:1, breaks:0, hits:0, holds:0}})], [], 0);
+  for (const inv of [1, 0]) {
+    g.setInvulnerability(inv);
+    const before = g.snapshot().oil;
+    g.update(.01);
+    const {oil, enemies} = g.snapshot();
+    assert.equal(before - oil > 9, !inv);
+    assert.equal(!!enemies[0].enso, !!inv);
+    assert.equal(enemies[0].trialStats.hits, inv ? 0 : 1);
+  }
+});
+
 test("非尾王、結界與死亡一律交回正式 AI，不留機制狀態", () => {
   for (const extra of [{bossIndex: 2}, {shield: true}, {clone: true}]) {
     let called = 0;

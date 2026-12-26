@@ -57,6 +57,13 @@
   // --- the wind he leaves behind ----------------------------------------------
   const tail = w => w.trail[w.trail.length - 1];
 
+  function loseWind(e) {
+    if (!e.enso) return;
+    delete e.enso;
+    statsOf(e).hits++;
+    return "中招・妖風散了";
+  }
+
   function lendWind(e, p, from, result) {
     const w = e.enso;
     if (w) { w.left = ENSO.wind; w.wake = {x: from.x, y: from.y, t: 0}; return; }
@@ -226,7 +233,7 @@
     if (options.paused) return result;
     if (result.hit) {
       if (cast || current) (cast || current).ensoStruck = true;
-      if (e.enso) { delete e.enso; statsOf(e).hits++; result.events.push({banner: "中招・妖風散了"}); }
+      if (e.enso) result.events.push({banner: loseWind(e)});
       return result;
     }
     if (cast && !cast.ensoJudged && (cast.phase === "recovery" || current !== cast)) {
@@ -364,7 +371,7 @@
     }
   }
 
-  const api = Object.freeze({TRIALS, ENSO, supports, step, reset, vulnerability, stamps, draw});
+  const api = Object.freeze({TRIALS, ENSO, supports, step, reset, loseWind, vulnerability, stamps, draw});
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.DEV_BOSS_TRIALS = api;
 })(globalThis);
