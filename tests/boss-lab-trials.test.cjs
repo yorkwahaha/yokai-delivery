@@ -160,14 +160,15 @@ test("寫風：任一林口走不通就不出招，交回正式招式", () => {
   assert.equal(cast(true, 100), 0, "只是太遠時，只練模式等 Boss 靠近");
 });
 
-test("寫風：房屋擋在天狗與出口之間時，天狗仍落在玩家可直達處；落點被佔則不出招", () => {
+test("寫風：房屋擋在天狗與出口之間時，天狗仍落在玩家可直達處；首選落點被佔則換邊", () => {
   const start = house => ({id: "windWrite", e: boss(1350, 760 - FOOT), p: {x: 1350, y: 1000}, blocked: road([house]),
     walker: h => h?.phase === "telegraph" ? h.gates.find(g => g.n.x > 0).n : null});
   const between = run(start({x0: 1400, x1: 1440, y0: 660, y1: 780}));
   assert.deepEqual([between.breaks, between.hits], [1, 0]);
   assert.ok(between.reach <= 230);
   const occupied = run(start({x0: 1500, x1: 1560, y0: 800, y1: 860}));
-  assert.equal(occupied.phases.size, 0);
+  assert.deepEqual([occupied.breaks, occupied.hits], [1, 0]);
+  assert.ok(occupied.reach <= 230);
 });
 
 test("完整戰鬥輪替：候選每三招一次，其餘原封交給正式 AI；非尾王與結界中一律走正式 AI", () => {
@@ -181,6 +182,18 @@ test("完整戰鬥輪替：候選每三招一次，其餘原封交給正式 AI�
   assert.deepEqual(order, ["trial", "formal", "formal", "trial", "formal", "formal"]);
   for (const extra of [{shield: true}, {final: false}, {bossIndex: 1}, {stageId: "yomi"}])
     assert.equal(T.step(boss(1350, 850, extra), {x: 1350, y: 1000}, DT, {}, {id: "enso"}, () => "base"), "base");
+});
+
+test("完整戰鬥輪替：輪到寫風卻被地形拒絕時，下一招就再試，不必多等三招", () => {
+  const e = boss(1350, 800 - FOOT), order = [];
+  let tight = true;
+  const base = () => { if (!e.hazard) { e.hazard = {kind: "formal"}; order.push("formal"); } else { delete e.hazard; tight = false; } return {}; };
+  for (let i = 0; i < 5 && !order.includes("trial"); i++) {
+    const r = T.step(e, {x: 1350, y: 1000}, DT, {stageId: "sakura-pass", playerWalkSpeed: BASE, bossVisualFootOffsetY: FOOT,
+      escapeBlocked: (...a) => tight || road()(...a)}, {id: "windWrite", only: false}, base);
+    if (r.started) order.push("trial");
+  }
+  assert.deepEqual(order, ["formal", "trial"]);
 });
 
 test("暫停不前進；死亡清除機制與倍率", () => {

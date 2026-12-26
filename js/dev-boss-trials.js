@@ -173,6 +173,14 @@
   }
 
   // --- 寫風 -----------------------------------------------------------------
+  // Every side listed keeps the exit outside the fan he then blows back across the road.
+  function landing(exit, n, u, options) {
+    return [[-1, 0], [1, 0], [-.7, .7], [.7, .7], [0, 1]].map(([along, out]) => ({
+      x: exit.x + (u.x * along + n.x * out) * WIND.standoff,
+      y: exit.y + (u.y * along + n.y * out) * WIND.standoff - (options.bossVisualFootOffsetY || 0)
+    })).find(q => !options.escapeBlocked(q.x, q.y, BODY_R) && pathClear(exit, q, PLAYER_R, options));
+  }
+
   // false: out of range, keep closing in. null: terrain forbids it, so the shipped move plays.
   function startWind(e, p, options) {
     const origin = foot(e, options), gap = distance(origin, p);
@@ -184,11 +192,10 @@
       const n = {x: -u.y * side, y: u.x * side};
       const exit = {x: p.x + n.x * WIND.exit, y: p.y + n.y * WIND.exit};
       return {n, x: p.x + n.x * 130, y: p.y + n.y * 130, inside: false, exit,
-        land: {x: exit.x - u.x * WIND.standoff, y: exit.y - u.y * WIND.standoff - (options.bossVisualFootOffsetY || 0)}};
+        land: landing(exit, n, u, options)};
     });
     // Each choice must be walkable and leave him in open reach of its exit, or the shipped move plays instead.
-    if (!gates.every(g => pathClear(p, g.exit, PLAYER_R, options) &&
-      !options.escapeBlocked(g.land.x, g.land.y, BODY_R) && pathClear(g.exit, g.land, PLAYER_R, options))) return null;
+    if (!gates.every(g => pathClear(p, g.exit, PLAYER_R, options) && g.land)) return null;
     const walk = (WIND.exit + PLAYER_R) / walkSpeed(options);
     e.hazard = {trial: "windWrite", kind: "trialWind", phase: "telegraph", t: 0,
       duration: clamp(walk + WIND.slack, WIND.minInvite, WIND.maxInvite), x: origin.x, y: origin.y, reach: 600,
@@ -291,7 +298,8 @@
     }
     if (!h.trial) {
       const stepped = base();
-      if (!e.hazard) e.trialTurn = (e.trialTurn || 0) + 1;
+      // A due trial that terrain or range refused stays due for the next cast.
+      if (!e.hazard && (e.trialTurn || 0) % 3) e.trialTurn++;
       return stepped;
     }
     if (h.phase === "recovery") {
@@ -368,11 +376,11 @@
         const angle = Math.atan2(b.y - a.y, b.x - a.x);
         const wet = s >= h.at ? 1 : .55;
         put(ink, a.x, a.y, 66, {alpha: wet});
-        put(wind, a.x, a.y, 74, {angle, alpha: wet});
+        put(wind, a.x, a.y, 74, {angle, alpha: wet, guide: true});
       }
       const first = pointAt(h, from);
       if (!bound) {
-        put(seal(ready ? "#ffd873" : "#fff4e0"), first.x, first.y, ready ? 96 + beat * 16 : 76, {alpha: ready ? 1 : .8});
+        put(seal(ready ? "#ffd873" : "#fff4e0"), first.x, first.y, ready ? 96 + beat * 16 : 76, {alpha: ready ? 1 : .8, guide: true});
         say(ready ? "收筆" : "起筆", first.x, first.y, 34, ready ? "#ffe08a" : "#fff3d2");
       }
       if (h.phase !== "telegraph") for (let i = 0; i < 3; i++)
@@ -383,7 +391,7 @@
         const angle = Math.atan2(g.n.y, g.n.x), gold = h.choice === g;
         for (const d of [-60, -20, 20, 60]) put(wash("rgba(20,12,28,.86)"), g.x + g.n.x * d, g.y + g.n.y * d, 96);
         for (const d of [-44, 0, 44])
-          put(blade(gold ? "#ffd873" : "#fff4e0", .75), g.x + g.n.x * d, g.y + g.n.y * d, 92, {angle, alpha: gold ? 1 : .75 + beat * .25});
+          put(blade(gold ? "#ffd873" : "#fff4e0", .75), g.x + g.n.x * d, g.y + g.n.y * d, 92, {angle, alpha: gold ? 1 : .75 + beat * .25, guide: true});
         const lantern = root.SAKURA_ART?.stoneLantern, r = lantern?.sakuraSourceRect;
         const post = lantern?.naturalWidth && r && bake("lantern", 96, Math.round(96 * r.sh / r.sw), c =>
           c.drawImage(lantern, r.sx, r.sy, r.sw, r.sh, 0, 0, 96, Math.round(96 * r.sh / r.sw)));
@@ -406,18 +414,20 @@
     return out;
   }
 
-  // Ground marks paint below actors; labels paint after them so roofs and trees never cover the instruction.
+  // Ground marks paint below actors. Labels and a faint repeat of the walking guides paint after them,
+  // so skill effects, roofs and trees never hide where to go.
   function draw(h, ctx, sink, elapsed, labels = false) {
     for (const s of stamps(h, elapsed)) {
-      if (!!s.label !== labels) continue;
+      if (labels ? !s.label && !s.guide : s.label) continue;
+      const alpha = labels && s.guide ? s.alpha * .6 : s.alpha;
       const box = {dx: -s.w / 2, dy: s.upright ? -s.h - s.lift : -s.h / 2, dw: s.w, dh: s.h};
       if (sink) {
-        sink.sprite(null, s.x, s.y, s.y, s.image, box, {kind: "boss-trial", phase: h.phase, alpha: s.alpha, angle: s.angle,
-          pass: s.label ? sink.Pass.air : s.upright ? sink.Pass.actor : sink.Pass.warning});
+        sink.sprite(null, s.x, s.y, s.y, s.image, box, {kind: "boss-trial", phase: h.phase, alpha, angle: s.angle,
+          pass: labels ? sink.Pass.air : s.upright ? sink.Pass.actor : sink.Pass.warning});
         continue;
       }
       const paint = () => {
-        ctx.save(); ctx.globalAlpha *= s.alpha; ctx.translate(s.x, s.y); ctx.rotate(s.angle);
+        ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(s.x, s.y); ctx.rotate(s.angle);
         ctx.drawImage(s.image, box.dx, box.dy, box.dw, box.dh); ctx.restore();
       };
       if (s.upright) root.VIEWPORT.upright(ctx, s.x, s.y, paint); else paint();
