@@ -203,4 +203,5 @@ test("候選只在 Boss Lab 載入；正式入口不下載也不接線", () => {
   const game = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
   assert.match(game, /const bossTrials = unifiedLabEnabled \? window\.DEV_BOSS_TRIALS : null;/);
   assert.equal(game.match(/DEV_BOSS_TRIALS/g).length, 1);
+  assert.match(game, /trials:bossMechanicsGate \? null : bossTrials\?\.TRIALS \|\| null/);
 });

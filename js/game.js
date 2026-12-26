@@ -14320,7 +14320,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       guardianMoves:(sakuraBossTrial || allBossDuel) ? window.SAKURA_GUARDIAN?.moves : null,
       princessMoves:sakuraPrincessTrial ? window.SAKURA_PRINCESS?.moves : null,
       tenguMoves:sakuraTenguTrial && !allBossDuel ? window.SAKURA_TENGU?.moves : null,
-      trials:bossTrials?.TRIALS || null,
+      // The bossMechanics entries swap the shipped S3 moves, so no honest baseline exists there.
+      trials:bossMechanicsGate ? null : bossTrials?.TRIALS || null,
       bossMechanicsMoves:bossMechanicsGate ? (window.BOSS_MECHANICS?.movesByStage() || null) : null,
       skills:Object.fromEntries(Object.entries(WI).filter(([id])=>!id.startsWith("fusion_")).map(([id,card])=>[id,card.zh])),
       passives:Object.fromEntries(UP.filter(card=>!card.consumable).map(card=>[card.id,{name:card.n,max:PASSIVE_MAX_STACKS[card.id]}])),
