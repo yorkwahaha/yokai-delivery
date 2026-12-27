@@ -420,7 +420,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       return [`${s.title || "等候 Boss"}　HP ${fmt(s.hp)} / ${fmt(s.max)}　${s.result || ""}`,
         `減傷 ${s.armor}%　石柱 ${s.pillar}${s.healing ? "・回血中" : ""}　戰鬥 ${fmt(s.seconds)} 秒　破柱 ${fmt(s.breakSeconds)} 秒`,
         s.oil != null ? `玩家剩餘油量 ${fmt(s.oil)}` : "",
-        s.trial ? `借風 ${s.trial.casts} 次　封印 ${s.trial.breaks} 次　壓住 ${s.trial.holds} 次　中招散風 ${s.trial.hits} 次` : "",
+        s.trial ? `借風 ${s.trial.casts} 次　封印 ${s.trial.breaks} 次　壓住 ${s.trial.holds} 次　掙脫爆 ${s.trial.escapes || 0} 次　分身 ${s.trial.clones || 0} 次　散風 ${s.trial.hits} 次` : "",
         s.intactArmor != null ? `完整／破柱減傷 ${s.intactArmor}%／${s.brokenArmor}%` : "",
         s.downSeconds > 0 ? `破防！傷害 ×${s.downMultiplier}　剩餘 ${fmt(s.downSeconds)} 秒` : "",
         `原始傷害 ${fmt(s.raw)}　實扣 ${fmt(s.damage)}　護甲吸收 ${fmt(s.absorbed)}　回血 ${fmt(s.healed)}`,

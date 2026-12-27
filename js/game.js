@@ -2048,7 +2048,7 @@
   }
 
   function applyFrost(e, now, volley = null) {
-    if (e.hp <= 0 || e.shield) return false;
+    if (e.hp <= 0 || e.shield || e.trialClone) return false;
     if (e.freezeReady && e.freezeReady > now) return false;
     if (e.freezeT > 0 && (e.freezeEnds == null || now < e.freezeEnds)) return false;
 
@@ -3938,6 +3938,16 @@
     // Boss 封印反噬期間，即使有延遲傷害也不可造成任何玩家攻擊傷害。
     if ((state !== "play" && state !== "levelup") || e.dying || e.hp <= 0 || bossCurseRemaining > 0) return;
     if (e.invulnerable || e.untargetable) return;
+    if (e.trialClone) {
+      if (bossTrials?.onCloneWhiff?.(e)) {
+        AUDIO.sakuraWhiff?.();
+        if (!e._whiffBurstAt || elapsed - e._whiffBurstAt >= .16) {
+          e._whiffBurstAt = elapsed;
+          burst(e.x, e.y, "#ffd8e4", 5);
+        }
+      }
+      return false;
+    }
     if (e.shield) {
       e.flash = 0.08;
       if (!e.shieldFeedbackUntil || elapsed >= e.shieldFeedbackUntil) {
@@ -4064,7 +4074,7 @@
     score += isMis ? 0 : e.type === "boss" ? 400 : 15;
 
     if (e.type === "boss") {
-      bossTrials?.reset(e);
+      bossTrials?.reset(e, enemies);
       if (window.BOSS_MECHANICS?.isCandidateHazard(e.hazard)) window.BOSS_MECHANICS.resetEnemy(e);
       if (e.hazard?.tengu) window.SAKURA_TENGU.clear(e);
       if (e.hazard?.princess) e.slamT = e.slamRecoverT = 0;
@@ -5785,7 +5795,7 @@
                 hurt(e, spec.slashDmg * (e.type === "boss" ? spec.bossDamageMultiplier : e.type === "tank" ? spec.armoredDamageMultiplier : 1) * crit.mult, crit.isCrit, false, "blade");
                 if (state === "victory") return;
                 if (katanaHits && e.hp < hpBefore) katanaHits.near++;
-                SKILLFX.play("katana", "hit", WL.katana, { x: e.x, y: e.y, ang: faceAng, crit: crit.isCrit });
+                if (!e.trialClone) SKILLFX.play("katana", "hit", WL.katana, { x: e.x, y: e.y, ang: faceAng, crit: crit.isCrit });
                 if (spec.hasDuoInkfire && !qualifyingInkfireHit && wasBurned && e.hp < hpBefore && !e.shield && !e.vanish && !e.done) {
                   qualifyingInkfireHit = { x: e.x, y: e.y, baseDmg: spec.slashDmg };
                 }
@@ -5894,7 +5904,7 @@
             katanaHits.wind++;
             if (wave.nearHits?.has(e)) katanaHits.both++;
           }
-        }        SKILLFX.play("katana", "hit", 5, { x: e.x, y: e.y, ang: wave.ang, crit: crit.isCrit });
+        }        if (!e.trialClone) SKILLFX.play("katana", "hit", 5, { x: e.x, y: e.y, ang: wave.ang, crit: crit.isCrit });
         if (wave.attackSnapshot?.hasDuoInkfire && !wave.inkfireUsed && wasBurned && e.hp < hpBefore && !e.shield && !e.vanish && !e.done) {
           wave.inkfireUsed = true;
           if (inkfireMarks.length < 16) {
@@ -6505,13 +6515,13 @@
         let hitAny = false;
         for (const e of enemies) {
             if (e.hp > 0 && !e.shield && !e.vanish && !e.done && dist(P, e) <= r) {
-            hitAny = true;
+            if (!e.trialClone) hitAny = true;
             const crit = rollCrit(spec);
             hurt(e, spec.damage * crit.mult, crit.isCrit, false, "", "barrier");
             if (state === "victory") return;
             if (e.hp > 0 && e.type !== "boss" && spec.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, spec.slowDuration);
             if (spec.knockback > 0 && e.type !== "boss") knockback(e, spec.knockback);
-            burst(e.x, e.y, "#ffe082", 6);
+            if (!e.trialClone) burst(e.x, e.y, "#ffe082", 6);
           }
         }
         if (hitAny) RENDERER.triggerShake(5);
@@ -6548,13 +6558,13 @@
             if (e.hp > 0 && !e.shield && !e.vanish && !e.done && !bp.hits.has(e)) {
               if (Math.hypot(e.x - bp.x, e.y - bp.y) <= bp.radius) {
                 bp.hits.add(e);
-                hitAny = true;
+                if (!e.trialClone) hitAny = true;
                 const crit = rollCrit(bp.attackSnapshot || bp);
                 hurt(e, bp.damage * crit.mult, crit.isCrit, false, "", "barrier");
                 if (state === "victory") return;
                 if (e.hp > 0 && e.type !== "boss" && bp.attackSnapshot?.slowDuration > 0) e.slowT = Math.max(e.slowT || 0, bp.attackSnapshot.slowDuration);
                 if (bp.knockback > 0 && e.type !== "boss") knockback(e, bp.knockback, bp);
-                burst(e.x, e.y, "#ffe082", 6);
+                if (!e.trialClone) burst(e.x, e.y, "#ffe082", 6);
               }
             }
           }
@@ -6791,6 +6801,11 @@
       for (const e of enemies) {
         const returnBonusHit = nd.hasReturn && nd.returning && nd.hits?.has(e) && !nd.returnBonusHits?.has(e);
         if (e.hp > 0 && !e.invulnerable && !e.untargetable && (returnBonusHit || (!(e.inb > elapsed) && !nd.hits?.has(e))) && dist(e, nd) < (e.type === "boss" ? 54 : 30)) {
+          if (e.trialClone) {
+            nd.hits?.add(e);
+            hurt(e, 0, false, false, "", "needle");
+            continue;
+          }
           if (returnBonusHit) {
             (nd.returnBonusHits ??= new Set()).add(e);
           } else {
@@ -6955,7 +6970,12 @@
       q.life -= dt;
       if ((q.trail = (q.trail || 0) - dt) <= 0) { q.trail = 0.035; SKILLFX.play("boom", "trail", rank, { x: q.x, y: q.y }); }
       const stickTarget = window.GAME_COMBAT_MATH.boomStickTarget(enemies, q);
-      if (stickTarget) {
+      if (stickTarget?.trialClone) {
+        if (!q.whiffed?.has(stickTarget)) {
+          (q.whiffed ||= new Set()).add(stickTarget);
+          hurt(stickTarget, 0, false, false, "", "boom");
+        }
+      } else if (stickTarget) {
           const e = stickTarget;
           q.stuck = true;
           // Only a short-flight attachment to the Boss receives the bonus.
@@ -6967,8 +6987,8 @@
           q.y = e.y;
           q.vx = 0;
           q.vy = 0;
+          continue;
       }
-      if (stickTarget) continue;
       if (q.life <= 0) q.done = true;
     }
     proj = proj.filter(q => !q.done);
@@ -7801,6 +7821,10 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       window.GAME_ENEMY_SPACING?.frame((oniDuel?.ring || oniDuel?.crowd) ? enemies.filter(e=>!e.oniSpectator) : enemies) : null;
     for (const e of enemies) {
       if (e.hp <= 0) continue;
+      if (e.trialClone) {
+        e.flash = 0;
+        continue;
+      }
       e.flash = Math.max(0, e.flash - dt);
       if (expansionLabRound?.stationary) continue;
       e.hitReactT = Math.max(0, (e.hitReactT || 0) - dt);
@@ -7864,13 +7888,15 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const guardianBoss = (sakuraBossTrial || allBossDuel) && !sealedBoss && window.SAKURA_GUARDIAN?.supports(e);
       const princessBoss = sakuraPrincessTrial && !sealedBoss && window.SAKURA_PRINCESS?.supports(e);
       const tenguBoss = (sakuraTenguTrial || bossMechanicsGate) && !sealedBoss && window.SAKURA_TENGU?.supports(e);
+      const trialOwnsCombat = !!(bossTrials && unifiedLabRun?.config.trial &&
+        bossTrials.ownsCombat?.(e, unifiedLabRun.config.trial));
       const princessFoot = princessBoss ? 44/tiltK() : 0;
       // Slice 44: generic (non-specialized) bosses only. Sealed bosses keep
       // sealedBasic, guardian/princess/tengu and the approved oni route keep
       // theirs, bossMechanics final bosses keep the candidate route, and
       // clones/summons/dying never strike. Ordinary mobs are untouched.
       const genericBasicEligible = (genericBasicGate || (formalTrialBasicGate && FORMAL_TRIAL_BASIC_IDS.has(e.trialBoss?.id))) && e.type === "boss" && !sealedBoss &&
-        !guardianBoss && !princessBoss && !tenguBoss && !(e.umibozu && e.final) &&
+        !guardianBoss && !princessBoss && !tenguBoss && !trialOwnsCombat && !(e.umibozu && e.final) &&
         !(oniCombat?.supports(e)) && !(bossMechanicsGate && e.final) &&
         !e.isClone && !e.clone && !e.isSummon && !e.summon && !e.dying && e.hp > 0 &&
         !!window.BOSS_BASIC_ATTACK;
@@ -7951,6 +7977,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           oniSmash: oniSmashEnabled && oniDuel?.boss === e,
           playerForcedMove: !!forcedMove,
           playerDashing: dashT > 0,
+          enemies: trialOwnsCombat ? enemies : undefined,
           breachWall: oniBreachWall,
           oniLeapRange: nightTownOniMoves ? Math.max(450, Math.min(600, VIEWPORT.bounds().width / 2)) : undefined,
           escapeBlocked: blocked,
@@ -8006,7 +8033,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           if (cue.sound) AUDIO[cue.sound]?.();
           if (cue.shake) RENDERER.triggerShake(cue.shake);
           if (cue.hitStop) RENDERER.triggerHitStop(cue.hitStop);
-          if (cue.burst) burst(cue.burst.x,cue.burst.y,"#ffd873",18);
+          if (cue.burst) burst(cue.burst.x,cue.burst.y,cue.burst.color || "#ffd873",cue.burst.n || 18);
         }
         window.NIGHT_TOWN_BOSS_MOTION?.sync(e,elapsed,bossVersion);
         // S6 white-night storm wind/slip forcing is stored by the candidate
@@ -8251,7 +8278,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           escapeBlocked:blocked,bossVisualFootOffsetY:princessFoot,speed:curSpd
         });
       }
-      if (e.type === "boss" && (e.umibozu || STAGE.id === "sakura-pass" && !guardianBoss && !princessBoss && !tenguBoss) && !knocked && !revealing &&
+      if (e.type === "boss" && (e.umibozu || STAGE.id === "sakura-pass" && !guardianBoss && !princessBoss && !tenguBoss && !trialOwnsCombat) && !knocked && !revealing &&
           !e.hazard && !e.shield && !(surgeWarningT > 0)) {
         harborSidestep = window.BOSS_AI?.footwork?.(e, P, dt, {
           blocked: (x, y) => blocked(x, y, 24),
@@ -8317,7 +8344,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
           ? window.BOSS_BASIC_ATTACK.visualFor(e) : null;
       }
       if (knocked || e.hazard) e.genericBasicVisual = null;
-      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast ||
+      const bossBusy = e.type === "boss" && (!!e.hazard || harborSidestep || oniFinishingCast || trialOwnsCombat ||
         (sealedGeneric && e.sealedBasicT>0) || (princessBoss && (e.princessHolding || e.princessRetreating)) ||
         (genericBasicEligible && genericBasicResult?.holding));
       const shiomeHold = e.type === "shiome" && e.hazard && e.hazard.phase !== "recover";
@@ -8537,7 +8564,7 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const mechHurt = hurtPlayer(dmg, undefined, autoPlay ? (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type)
           : (duelTelemetry ? (hazardHit ? hazardHit.kind || e.hazard?.kind || "boss-hazard" : e.title || e.type) : undefined),
           rallyBoosted && !hazardHit, leapImpact ? 5 : undefined, knock);
-        if (bossTrials && e.enso && oil < oilBeforeHit) pushBossBanner(bossTrials.loseWind(e), "#ffe2ac");
+        if (bossTrials && e.enso && oil < oilBeforeHit && bossTrials.loseWind(e)) burst(P.x, P.y, "#d8fff6", 12);
         if (mechHitBefore) bossMechanicsResolveHit(e, harborHitHazard || e.hazard, mechHitBefore);
         if (mechHurt) return;
       }
@@ -11326,7 +11353,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (nearView(e.x,e.y)) actors.push({spectator:e,y:e.y+19});
     }
     for (const e of enemies) if (nearView(e.x,e.y)) {
-      const sakuraPose = guardianMotion?.frame(e,elapsed) || princessMotion?.frame(e,elapsed) || tenguMotion?.frame(e,elapsed);
+      const sakuraPose = guardianMotion?.frame(e,elapsed) || princessMotion?.frame(e,elapsed) ||
+        (e.v3Clones?.length || e.trialClone ? null : tenguMotion?.frame(e,elapsed));
       const foot = sakuraPose ? 44/tiltK() : e.type==="boss" ? 44 : e.type==="mis" ? 27 : 19;
       actors.push({enemy:e,y:e.y+foot,sakuraPose});
       if (routeBosses && e.type === "boss" && e.hp > 0) routeBosses.push(e);

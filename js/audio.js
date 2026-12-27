@@ -485,7 +485,7 @@ window.AUDIO = (() => {
     bufferSources.forEach(source=>{try {source.stop();} catch(e) {}});
     bufferSources.clear();wordSource=null;
     sakuraBossVoice = null;
-    sakuraBloomAt = -Infinity;
+    sakuraGapAt.clear();
     stageVoices.clear();
     expansionVoices.clear();
   }
@@ -658,13 +658,14 @@ window.AUDIO = (() => {
     sakuraFanCast:.74,sakuraBloomWarn:.62,sakuraBloomImpact:.82,
     skillLv5: 0.88, charmPickup: 0.70, fanfare: 0.75, lose: 0.7
   };
-  // Lab only: a strike fades its tell; ringing roots skip closely spaced retriggers.
+  // Lab only: tame >2kHz sibilance on feather/rush clips, fade prior tell, and rate-limit retriggers.
   const sakuraLabMix = {
-    sakuraRushWarn:{volume:.52}, sakuraRushCast:{volume:.35,rate:.92,tone:3200},
-    sakuraFanWarn:{volume:.44,rate:.86,tone:2600}, sakuraFanCast:{volume:.38,rate:.92,tone:3600},
-    sakuraBloomWarn:{volume:.39}, sakuraBloomImpact:{volume:.46,rate:.94,gap:.45}
+    sakuraRushWarn:{volume:.38,rate:1.08}, sakuraRushCast:{volume:.34,rate:1.04,tone:2400,gap:.20},
+    sakuraFanWarn:{volume:.34,rate:.96,tone:1800,gap:.20}, sakuraFanCast:{volume:.32,rate:.96,tone:2200,gap:.20},
+    sakuraBloomWarn:{volume:.32,rate:1.04}, sakuraBloomImpact:{volume:.38,rate:.98,tone:2400,gap:.45}
   };
-  let sakuraBossVoice = null, sakuraBloomAt = -Infinity;
+  let sakuraBossVoice = null;
+  const sakuraGapAt = new Map();
   function claimSakuraVoice(source, gain) {
     if (sakuraBossVoice) {
       const old = sakuraBossVoice;
@@ -722,8 +723,9 @@ window.AUDIO = (() => {
     const mix = window.DEV_BOSS_LAB && sakuraLabMix[name];
     if (mix?.gap) {
       const now = getCtx()?.currentTime ?? performance.now() / 1000;
-      if (now >= sakuraBloomAt && now - sakuraBloomAt < mix.gap) return;
-      sakuraBloomAt = now;
+      const last = sakuraGapAt.get(name) ?? -Infinity;
+      if (now >= last && now - last < mix.gap) return;
+      sakuraGapAt.set(name, now);
     }
     const src = SFX_FILES[name];
     const volume = mix?.volume ?? SFX_VOLUME[name] ?? 0.7;
@@ -2051,6 +2053,148 @@ window.AUDIO = (() => {
     gain.gain.exponentialRampToValueAtTime(.001,now+.19);
     osc.connect(gain);gain.connect(output(ac));osc.start(now);osc.stop(now+.2);
     osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  };
+
+  // M7-S3 V3 Hanatengu trial cues: warm midrange rope/wind/whiff synthesis (no harsh treble).
+  let v3NoiseBuf = null, lastSakuraWhiff = -Infinity;
+  function getV3Noise(ac) {
+    if (!v3NoiseBuf || v3NoiseBuf.sampleRate !== ac.sampleRate) {
+      const len = Math.ceil(ac.sampleRate * 0.65);
+      v3NoiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      const ch = v3NoiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    }
+    return v3NoiseBuf;
+  }
+  api.sakuraRopeBind = () => {
+    if (muted || suspended) return;
+    const ac = getCtx(); if (!ac || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime, bus = output(ac);
+      // Braided hemp rope cinching taut: sweeping resonant noise + braided micro-creak + knot lock.
+      const noise = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      noise.buffer = getV3Noise(ac);
+      bp.type = "bandpass"; bp.Q.value = 4.6;
+      bp.frequency.setValueAtTime(360, now);
+      bp.frequency.exponentialRampToValueAtTime(1240, now + .26);
+      g.gain.setValueAtTime(.001, now);
+      g.gain.linearRampToValueAtTime(.16, now + .04);
+      g.gain.setValueAtTime(.09, now + .10);
+      g.gain.linearRampToValueAtTime(.18, now + .17);
+      g.gain.exponentialRampToValueAtTime(.001, now + .34);
+      noise.connect(bp); bp.connect(g); g.connect(bus);
+      noise.start(now); noise.stop(now + .36);
+      const knot = ac.createOscillator(), kg = ac.createGain();
+      knot.type = "triangle";
+      knot.frequency.setValueAtTime(240, now + .20);
+      knot.frequency.exponentialRampToValueAtTime(98, now + .34);
+      kg.gain.setValueAtTime(.001, now + .19);
+      kg.gain.linearRampToValueAtTime(.17, now + .21);
+      kg.gain.exponentialRampToValueAtTime(.001, now + .36);
+      knot.connect(kg); kg.connect(bus);
+      knot.start(now + .19); knot.stop(now + .38);
+    } catch {}
+  };
+  api.sakuraRopeStrain = () => {
+    if (muted || suspended) return;
+    const ac = getCtx(); if (!ac || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime, bus = output(ac);
+      const noise = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      noise.buffer = getV3Noise(ac);
+      bp.type = "bandpass"; bp.Q.value = 5.2;
+      bp.frequency.setValueAtTime(290, now);
+      bp.frequency.exponentialRampToValueAtTime(560, now + .24);
+      g.gain.setValueAtTime(.001, now);
+      g.gain.linearRampToValueAtTime(.13, now + .05);
+      g.gain.exponentialRampToValueAtTime(.001, now + .28);
+      noise.connect(bp); bp.connect(g); g.connect(bus);
+      noise.start(now); noise.stop(now + .30);
+    } catch {}
+  };
+  api.sakuraEscapeWarn = () => {
+    if (muted || suspended) return;
+    const ac = getCtx(); if (!ac || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime, bus = output(ac);
+      const noise = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      noise.buffer = getV3Noise(ac);
+      bp.type = "bandpass"; bp.Q.value = 3.0;
+      bp.frequency.setValueAtTime(320, now);
+      bp.frequency.exponentialRampToValueAtTime(980, now + .56);
+      g.gain.setValueAtTime(.001, now);
+      g.gain.linearRampToValueAtTime(.14, now + .46);
+      g.gain.exponentialRampToValueAtTime(.001, now + .60);
+      noise.connect(bp); bp.connect(g); g.connect(bus);
+      noise.start(now); noise.stop(now + .62);
+      const osc = ac.createOscillator(), og = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(390, now + .55);
+      og.gain.setValueAtTime(.001, now);
+      og.gain.linearRampToValueAtTime(.11, now + .45);
+      og.gain.exponentialRampToValueAtTime(.001, now + .60);
+      osc.connect(og); og.connect(bus);
+      osc.start(now); osc.stop(now + .62);
+    } catch {}
+  };
+  api.sakuraWindCatch = () => {
+    if (muted || suspended) return;
+    const ac = getCtx(); if (!ac || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime, bus = output(ac);
+      const noise = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      noise.buffer = getV3Noise(ac);
+      bp.type = "bandpass"; bp.Q.value = 2.4;
+      bp.frequency.setValueAtTime(520, now);
+      bp.frequency.exponentialRampToValueAtTime(1380, now + .20);
+      g.gain.setValueAtTime(.001, now);
+      g.gain.linearRampToValueAtTime(.11, now + .05);
+      g.gain.exponentialRampToValueAtTime(.001, now + .24);
+      noise.connect(bp); bp.connect(g); g.connect(bus);
+      noise.start(now); noise.stop(now + .26);
+      playSuzu(1175, .07);
+      scheduleNote(() => playSuzu(1568, .06), 55);
+    } catch {}
+  };
+  api.sakuraCloneSplit = () => {
+    if (muted || suspended) return;
+    const ac = getCtx(); if (!ac || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime, bus = output(ac);
+      playHyoshigi(.10);
+      const noise = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      noise.buffer = getV3Noise(ac);
+      bp.type = "bandpass"; bp.Q.value = 2.2;
+      bp.frequency.setValueAtTime(680, now);
+      bp.frequency.exponentialRampToValueAtTime(1120, now + .12);
+      bp.frequency.exponentialRampToValueAtTime(480, now + .28);
+      g.gain.setValueAtTime(.001, now);
+      g.gain.linearRampToValueAtTime(.10, now + .05);
+      g.gain.exponentialRampToValueAtTime(.001, now + .30);
+      noise.connect(bp); bp.connect(g); g.connect(bus);
+      noise.start(now); noise.stop(now + .32);
+    } catch {}
+  };
+  api.sakuraWhiff = () => {
+    if (muted || suspended) return;
+    const ac = getCtx(); if (!ac || ac.state === "suspended") return;
+    const now = ac.currentTime;
+    if (now >= lastSakuraWhiff && now - lastSakuraWhiff < .24) return;
+    lastSakuraWhiff = now;
+    try {
+      const bus = output(ac);
+      const noise = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      noise.buffer = getV3Noise(ac);
+      bp.type = "bandpass"; bp.Q.value = 1.6;
+      bp.frequency.setValueAtTime(460, now);
+      bp.frequency.exponentialRampToValueAtTime(250, now + .10);
+      g.gain.setValueAtTime(.001, now);
+      g.gain.linearRampToValueAtTime(.075, now + .02);
+      g.gain.exponentialRampToValueAtTime(.001, now + .12);
+      noise.connect(bp); bp.connect(g); g.connect(bus);
+      noise.start(now); noise.stop(now + .13);
+    } catch {}
   };
   const needleBurstPath = "assets/audio/sfx/skills/needle/needle__burst__lv05.mp3";
   let lastNeedleBurst = -Infinity;
