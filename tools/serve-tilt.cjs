@@ -197,7 +197,8 @@ const server=http.createServer((req,res)=>{
     const page=fixedLab||name==='/index.html';
     const gate=new URL(req.url,'http://'+requestHost);
     const variant=v04rEnabled?'v04r':'a2';
-    const explicitV04R=gate.searchParams.size===2&&gate.searchParams.get('dev')==='1'&&gate.searchParams.get('hd2d')==='v04r';
+    const routeParams=devGate.searchParams(gate);
+    const explicitV04R=routeParams.size===2&&routeParams.get('dev')==='1'&&routeParams.get('hd2d')==='v04r';
     if (page && (v04rEnabled?!explicitV04R:!devGate.isHd2dLab(gate)))
       return res.writeHead(307,{location:(fixedLab?'/fixed-lab.html':'/index.html')+'?dev=1&hd2d='+variant,'cache-control':'no-store'}).end();
     const source=page?path.join(root,'index.html'):v04rModules.get(name)||path.join(hd2dRoot,hd2dModules.get(name));

@@ -1,8 +1,11 @@
 "use strict";
-// DEV Boss Lab only: M7-S3 V3 Hanatengu complete agile combat prototype.
-// Keeps the formal S3 boss untouched as the baseline comparison option.
+// M7-S3 Hanatengu: approved V4 combat, with V3 and legacy comparison available only in DEV Boss Lab.
 ((root) => {
-  const TRIALS = Object.freeze({enso: "疾風花天狗・借風縛鳶（V3）"});
+  const TRIALS = Object.freeze({
+    enso: "疾風花天狗・借風縛鳶（V3）",
+    ensoV4: "疾風花天狗・疾風連影（V4）"
+  });
+  const FORMAL = Object.freeze({id: "ensoV4"});
   const PLAYER_R = 18, BODY_R = 32;
 
   const V3 = Object.freeze({
@@ -40,6 +43,25 @@
     order: Object.freeze(["galeDash", "featherFan", "galeDash", "phantomTriad"])
   });
 
+  const V4 = Object.freeze({
+    order: Object.freeze(["galeDash", "featherFan", "phantomChain", "phantomTriad"]),
+    feather: Object.freeze({
+      life: 7.0, pickupR: 30, settle: .14, maxActive: 2, visualWakeLife: 2.6
+    }),
+    // Signature move: 疾風連影 (4-chain normal / 6-chain enraged cross-screen blink-dash blitz + punish window).
+    chain: Object.freeze({
+      range: 680,
+      legs: 4, rageLegs: 6,
+      prepare: .54, ragePrepare: .48,
+      legWarn: .42, rageLegWarn: .38, extLegWarn: .50,
+      speed: 2350, rageSpeed: 2650,
+      minLen: 140, preferredMin: 380, wantMin: 390, wantMax: 550, overshoot: 265,
+      r: 32, damage: 15,
+      recovery: 1.30, rageRecovery: 1.50,
+      afterimageLife: .46, maxAfterimages: 22
+    })
+  });
+
   const ENSO = Object.freeze({
     wind: 8.0, wet: 1300, sample: 10, reach: 48, minArc: 240, minArea: 5500, minRoundness: .025,
     bind: .38, fall: 1.0, lastFall: 1.95, strain: 2.0, blastWarnAt: 1.15,
@@ -57,9 +79,13 @@
   const supports = e => e?.type === "boss" && e.stageId === "sakura-pass" && e.officialWaveBoss === true &&
     e.final === true && e.bossIndex === 3 && !e.dying && !e.clone && !e.isClone && !e.summon && !e.isSummon;
   const ownsCombat = (e, config) => supports(e) && !e.shield && !!config && Object.hasOwn(TRIALS, config.id);
+  const isV4 = (e, config) => (config?.id ?? e?.trialMode) === "ensoV4";
   const vulnerability = e => e?.hazard?.trial !== "enso" || e.hazard.kind !== "trialEnso" ? 1
     : e.hazard.phase === "fall" ? ENSO.fallen : e.hazard.phase === "strain" ? ENSO.bound : 1;
-  const statsOf = e => e.trialStats ||= {casts: 0, breaks: 0, holds: 0, escapes: 0, clones: 0, whiffs: 0, hits: 0};
+  const statsOf = e => e.trialStats ||= {
+    casts: 0, breaks: 0, holds: 0, escapes: 0, clones: 0, whiffs: 0, hits: 0,
+    feathersDropped: 0, feathersPicked: 0, chains: 0, chainLegs: 0
+  };
   const footOf = (e, footY) => ({x: e.x, y: e.y + (footY || 0)});
   const foot = (e, options) => footOf(e, options?.bossVisualFootOffsetY || 0);
 
@@ -98,28 +124,57 @@
     return odd;
   }
 
+  function nudgeIfBlocked(ent, options) {
+    const blocked = options?.escapeBlocked;
+    if (typeof blocked !== "function" || !blocked(ent.x, ent.y, BODY_R)) return false;
+    for (const rad of [2, 6, 12, 20, 28]) {
+      for (let k = 0; k < 16; k++) {
+        const a = k * (Math.PI / 8);
+        const nx = ent.x + Math.cos(a) * rad, ny = ent.y + Math.sin(a) * rad;
+        if (!blocked(nx, ny, BODY_R)) { ent.x = nx; ent.y = ny; return true; }
+      }
+    }
+    return false;
+  }
+
   function slideEntity(ent, vx, vy, dt, options) {
     const blocked = options?.escapeBlocked;
     const mx = vx * dt, my = vy * dt;
     const total = Math.hypot(mx, my);
     if (!(total > 1e-6)) return false;
+    nudgeIfBlocked(ent, options);
     const steps = Math.max(1, Math.ceil(total / 8));
     const sx = mx / steps, sy = my / steps;
+    const stepLen = Math.hypot(sx, sy);
     const oldX = ent.x, oldY = ent.y;
+    const prefSign = ent.v3Move?.escapeSign || ent.v3Move?.sign || 1;
     for (let i = 0; i < steps; i++) {
-      if (!blocked || !blocked(ent.x + sx, ent.y, BODY_R, ent.x, ent.y)) ent.x += sx;
-      if (!blocked || !blocked(ent.x, ent.y + sy, BODY_R, ent.x, ent.y)) ent.y += sy;
+      const ix = ent.x, iy = ent.y;
+      if (!blocked || !blocked(ix + sx, iy + sy, BODY_R, ix, iy)) {
+        ent.x = ix + sx; ent.y = iy + sy;
+        continue;
+      }
+      if (!blocked(ix + sx, iy, BODY_R, ix, iy)) ent.x += sx;
+      if (!blocked(ent.x, iy + sy, BODY_R, ent.x, iy)) ent.y += sy;
+      if (ent.x === ix && ent.y === iy) {
+        const baseAng = Math.atan2(sy, sx);
+        for (const off of [0.55, -0.55, 1.05, -1.05, 1.48, -1.48]) {
+          const a = baseAng + off * prefSign;
+          const nx = ix + Math.cos(a) * stepLen, ny = iy + Math.sin(a) * stepLen;
+          if (!blocked(nx, ny, BODY_R, ix, iy)) { ent.x = nx; ent.y = ny; break; }
+        }
+      }
     }
     return ent.x !== oldX || ent.y !== oldY;
   }
 
-  function clipRay(origin, angle, maxLen, r, options) {
+  function clipRay(origin, angle, maxLen, r, options, stepSize = 8) {
     const blocked = options?.escapeBlocked;
     if (typeof blocked !== "function") return maxLen;
     const dx = Math.cos(angle), dy = Math.sin(angle);
     let len = 0;
     while (len < maxLen) {
-      const next = Math.min(len + 8, maxLen);
+      const next = Math.min(len + stepSize, maxLen);
       if (blocked(origin.x + next * dx, origin.y + next * dy, r, origin.x + len * dx, origin.y + len * dy)) break;
       len = next;
     }
@@ -191,16 +246,88 @@
     return true;
   }
 
-  function addWake(e, ax, ay, bx, by, p) {
+  function addWake(e, ax, ay, bx, by, p, opts = {}) {
     const len = Math.hypot(bx - ax, by - ay);
     if (len < 40) return;
     const wakes = e.v3Wakes ||= [];
+    const life = opts.visualOnly ? V4.feather.visualWakeLife : V3.dash.wakeLife;
     wakes.push({
       ax, ay, bx, by, angle: Math.atan2(by - ay, bx - ax), len,
-      left: V3.dash.wakeLife, maxLeft: V3.dash.wakeLife,
-      age: 0, lastP: p ? {x: p.x, y: p.y} : null, walked: 0
+      left: life, maxLeft: life,
+      age: 0, lastP: p ? {x: p.x, y: p.y} : null, walked: 0,
+      visualOnly: !!opts.visualOnly
     });
-    while (wakes.length > V3.dash.maxWakes) wakes.shift();
+    const cap = opts.visualOnly ? 4 : V3.dash.maxWakes;
+    while (wakes.length > cap) wakes.shift();
+  }
+
+  function safeFeatherSpot(x, y, fromX, fromY, options) {
+    const blocked = options?.escapeBlocked;
+    if (typeof blocked !== "function" || !blocked(x, y, PLAYER_R)) return {x, y};
+    // Walk back along the dash segment toward start to guarantee an unobstructed pickup spot.
+    const dx = fromX - x, dy = fromY - y, len = Math.hypot(dx, dy);
+    if (len > 4) {
+      for (let d = 12; d <= len; d += 12) {
+        const qx = x + (dx / len) * d, qy = y + (dy / len) * d;
+        if (!blocked(qx, qy, PLAYER_R)) return {x: qx, y: qy};
+      }
+    }
+    for (const r of [24, 42, 64]) {
+      for (let k = 0; k < 8; k++) {
+        const a = k * (Math.PI / 4);
+        const qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r;
+        if (!blocked(qx, qy, PLAYER_R)) return {x: qx, y: qy};
+      }
+    }
+    return {x: fromX, y: fromY};
+  }
+
+  // Requirement 4 (V4): exactly ONE fallen feather drops at the end of a complete dash move.
+  function dropFeather(e, x, y, fromX, fromY, angle, options, result) {
+    const spot = safeFeatherSpot(x, y, fromX, fromY, options);
+    const list = e.v4Feathers ||= [];
+    list.push({
+      x: spot.x, y: spot.y, angle: angle || 0,
+      left: V4.feather.life, maxLeft: V4.feather.life, age: 0
+    });
+    while (list.length > V4.feather.maxActive) list.shift();
+    statsOf(e).feathersDropped++;
+    result.events.push({burst: {x: spot.x, y: spot.y, color: "#9efae0", n: 10}});
+  }
+
+  function stepFeathers(e, p, dt, result) {
+    const list = e.v4Feathers;
+    if (!list?.length) return;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const f = list[i];
+      f.left -= dt;
+      f.age += dt;
+      if (f.left <= 0) { list.splice(i, 1); continue; }
+      if (f.age < V4.feather.settle) continue;
+      if (distance(p, f) <= V4.feather.pickupR + PLAYER_R) {
+        list.splice(i, 1);
+        statsOf(e).feathersPicked++;
+        lendWind(e, p, f, result);
+      }
+    }
+  }
+
+  function stepAfterimages(e, dt) {
+    const list = e.v4Afterimages;
+    if (!list?.length) return;
+    for (let i = list.length - 1; i >= 0; i--) {
+      list[i].life -= dt;
+      if (list[i].life <= 0) list.splice(i, 1);
+    }
+  }
+
+  function pushAfterimage(e, x, y, footY, angle, faceAng) {
+    const list = e.v4Afterimages ||= [];
+    list.push({
+      x, y, footY: footY || 0, angle: angle || 0, faceAng: faceAng ?? angle ?? 0,
+      life: V4.chain.afterimageLife, maxLife: V4.chain.afterimageLife
+    });
+    while (list.length > V4.chain.maxAfterimages) list.shift();
   }
 
   function lendWind(e, p, from, result) {
@@ -224,6 +351,7 @@
       w.left -= dt;
       w.age = (w.age || 0) + dt;
       if (w.left <= 0) { wakes.splice(i, 1); continue; }
+      if (w.visualOnly) continue;
       if (w.lastP) w.walked = (w.walked || 0) + distance(w.lastP, p);
       w.lastP = {x: p.x, y: p.y};
       if (w.age < .16 || (w.walked || 0) < 14) continue;
@@ -281,7 +409,7 @@
     e.slamT = e.slamRecoverT = 0;
     e.pose = "idle"; e.attackT = 0;
     e.hazard = {
-      trial: "enso", kind: "trialEnso", phase: "bind", t: 0, duration: ENSO.bind,
+      trial: "enso", v4: isV4(e), kind: "trialEnso", phase: "bind", t: 0, duration: ENSO.bind,
       x: at.x, y: at.y, reach: 260, home: {x: e.x, y: e.y}, loop,
       pull: null, post: null, turn: 0, hold: 0, held: false,
       blastWarned: false, blastRadius: ENSO.blastRadius, blastHit: false
@@ -394,9 +522,98 @@
     }
   }
 
-  // --- agile movement & personality (Requirement 7) ----------------------------
+  // --- agile movement, local obstacle escape & anti-overlap (V4.2) -------------
+  function peerRepulsion(ent, peers, seed = 0) {
+    let sepX = 0, sepY = 0;
+    if (!peers?.length) return {x: 0, y: 0};
+    for (let k = 0; k < peers.length; k++) {
+      const other = peers[k];
+      if (!other || other === ent) continue;
+      let ox = ent.x - other.x, oy = ent.y - other.y;
+      let od = Math.hypot(ox, oy);
+      if (od >= V3.phantom.minSpacing) continue;
+      if (od < 1e-3) {
+        const tieAng = (seed - k) * 2.094 + (ent.wob || 0) * .17;
+        ox = Math.cos(tieAng); oy = Math.sin(tieAng); od = 1;
+      }
+      const frac = (V3.phantom.minSpacing - od) / V3.phantom.minSpacing;
+      const gain = od < 76 ? 2.5 : 1.5;
+      sepX += (ox / od) * frac * gain;
+      sepY += (oy / od) * frac * gain;
+    }
+    return {x: sepX, y: sepY};
+  }
+
+  function pickEscapeAngle(ent, p, goalX, goalY, sep, m, options, footY) {
+    const blocked = options?.escapeBlocked;
+    if (typeof blocked !== "function") return Math.atan2(goalY, goalX);
+    const stalled = (m.stallT || 0) >= 0.20;
+    const prevAng = Number.isFinite(m.escapeAng) ? m.escapeAng : (Math.hypot(m.vx, m.vy) > 30 ? Math.atan2(m.vy, m.vx) : null);
+    const sepMag = Math.hypot(sep.x, sep.y);
+    const sepNX = sepMag > 1e-3 ? sep.x / sepMag : 0;
+    const sepNY = sepMag > 1e-3 ? sep.y / sepMag : 0;
+    let bestAng = Math.atan2(goalY, goalX), bestScore = -1e9;
+    const dirs = 16;
+    for (let k = 0; k < dirs; k++) {
+      const a = k * (Math.PI * 2 / dirs);
+      const cl = clipRay(ent, a, 160, BODY_R, options, 16);
+      if (cl < 24) continue;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const probeDist = Math.min(cl, 112);
+      const ex = ent.x + ca * probeDist, ey = ent.y + sa * probeDist;
+      // 2-step L-turn lookahead: rewards moving past a shrine/rock corner into an open lane toward the player.
+      const toPAng = Math.atan2(p.y - footY - ey, p.x - ex);
+      const turnClear = clipRay({x: ex, y: ey}, toPAng, 120, BODY_R, options, 24) / 120;
+      const goalDot = ca * goalX + sa * goalY;
+      let score = (cl / 160) * 1.15 + turnClear * 1.40 + goalDot * (stalled ? 0.35 : 0.78);
+      if (cl < 56) score -= 0.55;
+      if (sepMag > 1e-3) score += (ca * sepNX + sa * sepNY) * Math.min(1.6, sepMag * 0.9);
+      if (prevAng !== null) score += Math.cos(turnTo(prevAng, a)) * (stalled ? 0.45 : 0.70);
+      if (score > bestScore) { bestScore = score; bestAng = a; }
+    }
+    return bestAng;
+  }
+
+  function resolveTriadOverlap(actors, dt, options, minGap = 82) {
+    const blocked = options?.escapeBlocked;
+    if (!actors || actors.length < 2) return;
+    const maxPushSpd = 340;
+    for (let i = 0; i < actors.length; i++) {
+      for (let j = i + 1; j < actors.length; j++) {
+        const a = actors[i], b = actors[j];
+        let dx = a.x - b.x, dy = a.y - b.y;
+        let d = Math.hypot(dx, dy);
+        if (d >= minGap) continue;
+        if (d < 1e-3) {
+          const tie = (i * 2.094 + j * 1.047);
+          dx = Math.cos(tie); dy = Math.sin(tie); d = 1;
+        }
+        const deficit = (minGap - d) / minGap;
+        const pushSpd = maxPushSpd * Math.min(1, 0.45 + deficit * 1.2);
+        const awayA = Math.atan2(dy, dx), awayB = awayA + Math.PI;
+        const pushOne = (ent, baseAng, sidePref) => {
+          const tries = [0, 0.55 * sidePref, -0.55 * sidePref, 1.15 * sidePref, -1.15 * sidePref, (Math.PI / 2) * sidePref, -(Math.PI / 2) * sidePref];
+          for (const off of tries) {
+            const ang = baseAng + off;
+            const stepCheck = Math.min(16, Math.max(6, pushSpd * dt * 1.5));
+            if (!blocked || !blocked(ent.x + Math.cos(ang) * stepCheck, ent.y + Math.sin(ang) * stepCheck, BODY_R, ent.x, ent.y)) {
+              if (slideEntity(ent, Math.cos(ang) * pushSpd, Math.sin(ang) * pushSpd, dt, options)) return true;
+            }
+          }
+          return false;
+        };
+        pushOne(a, awayA, 1);
+        pushOne(b, awayB, -1);
+      }
+    }
+  }
+
   function steerAgile(ent, p, dt, options, speed, opts = {}) {
-    const m = ent.v3Move ||= {vx: 0, vy: 0, sign: (opts.sign ?? 1), cutT: V3.cutMin + (opts.seed || 0) * .25, hops: 0};
+    const m = ent.v3Move ||= {
+      vx: 0, vy: 0, sign: (opts.sign ?? 1), cutT: V3.cutMin + (opts.seed || 0) * .25, hops: 0,
+      escapeAng: null, escapeT: 0, escapeSign: (opts.sign ?? 1), stallT: 0,
+      anchorX: ent.x, anchorY: ent.y, anchorT: 0
+    };
     const footY = options?.bossVisualFootOffsetY || 0;
     const f = footOf(ent, footY);
     const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1;
@@ -405,7 +622,7 @@
     if (m.cutT <= 0) {
       m.hops++;
       m.cutT = V3.cutMin + ((m.hops * 37 + (opts.seed || 0) * 13) % 10) * V3.cutStep;
-      if (d >= 115) m.sign = -m.sign;
+      if (d >= 115 && !(m.escapeT > 0)) m.sign = -m.sign;
     }
     const minR = opts.ringMin ?? V3.ringMin, maxR = opts.ringMax ?? V3.ringMax;
     let radial;
@@ -414,42 +631,80 @@
     else if (d < 95) radial = -.96;
     else radial = clamp((d - minR) / 55, -.90, -.06);
     const tangent = Math.sqrt(Math.max(0, 1 - radial * radial));
-    let dirX = rx * radial - ry * tangent * m.sign;
-    let dirY = ry * radial + rx * tangent * m.sign;
+    let goalX = rx * radial - ry * tangent * m.sign;
+    let goalY = ry * radial + rx * tangent * m.sign;
 
-    // Mutual spacing among triad actors so the 3 tengus never pile on top of each other.
-    if (opts.peers?.length) {
-      let sepX = 0, sepY = 0;
-      for (const other of opts.peers) {
-        if (other === ent) continue;
-        const ox = ent.x - other.x, oy = ent.y - other.y, od = Math.hypot(ox, oy) || 1;
-        if (od < V3.phantom.minSpacing) {
-          const push = (V3.phantom.minSpacing - od) / V3.phantom.minSpacing;
-          sepX += (ox / od) * push * 1.4;
-          sepY += (oy / od) * push * 1.4;
+    // Mutual spacing among triad actors (preserved even near obstacles & corners).
+    const sep = peerRepulsion(ent, opts.peers, opts.seed || 0);
+    if (sep.x || sep.y) {
+      goalX += sep.x; goalY += sep.y;
+      const mag = Math.hypot(goalX, goalY) || 1;
+      goalX /= mag; goalY /= mag;
+    }
+
+    const blocked = options?.escapeBlocked;
+    const blockedAhead = typeof blocked === "function" && (
+      blocked(ent.x + goalX * 22, ent.y + goalY * 22, BODY_R, ent.x, ent.y) ||
+      blocked(ent.x + goalX * 44, ent.y + goalY * 44, BODY_R, ent.x, ent.y)
+    );
+
+    let dirX = goalX, dirY = goalY;
+    if (m.escapeT > 0) m.escapeT = Math.max(0, m.escapeT - dt);
+
+    // Release committed detour early once the direct desired path opens cleanly.
+    if (m.escapeT > 0 && !blockedAhead && (m.stallT || 0) < 0.08 &&
+        clipRay(ent, Math.atan2(goalY, goalX), 96, BODY_R, options, 16) >= 92) {
+      m.escapeT = 0;
+      m.escapeAng = null;
+    }
+
+    const escaping = blockedAhead || m.escapeT > 0 || (m.stallT || 0) >= 0.14;
+    if (escaping && typeof blocked === "function") {
+      const needPick = !Number.isFinite(m.escapeAng) || m.escapeT <= 0 ||
+        (m.stallT || 0) >= 0.18 ||
+        blocked(ent.x + Math.cos(m.escapeAng) * 32, ent.y + Math.sin(m.escapeAng) * 32, BODY_R, ent.x, ent.y);
+      if (needPick) {
+        const chosen = pickEscapeAngle(ent, p, goalX, goalY, sep, m, options, footY);
+        m.escapeAng = chosen;
+        m.escapeT = (m.stallT || 0) >= 0.18 ? 0.72 : 0.46;
+        const cross = rx * Math.sin(chosen) - ry * Math.cos(chosen);
+        if (Math.abs(cross) > 0.20) {
+          m.escapeSign = cross >= 0 ? 1 : -1;
+          m.sign = m.escapeSign;
         }
       }
-      if (sepX || sepY) {
-        dirX += sepX; dirY += sepY;
-        const mag = Math.hypot(dirX, dirY) || 1;
-        dirX /= mag; dirY /= mag;
+      dirX = Math.cos(m.escapeAng);
+      dirY = Math.sin(m.escapeAng);
+    }
+
+    const accel = escaping ? V3.steerAccel * 1.45 : V3.steerAccel;
+    const blend = 1 - Math.exp(-accel * dt);
+    m.vx += (dirX * speed - m.vx) * blend;
+    m.vy += (dirY * speed - m.vy) * blend;
+    const bx = ent.x, by = ent.y;
+    const moved = slideEntity(ent, m.vx, m.vy, dt, options);
+    const actualDisp = Math.hypot(ent.x - bx, ent.y - by);
+
+    // Progress & micro-jitter stall detection (active only when commanded to move fast).
+    if (speed > 40) {
+      if (actualDisp < speed * dt * 0.28) m.stallT = Math.min(2.0, (m.stallT || 0) + dt);
+      else m.stallT = Math.max(0, (m.stallT || 0) - dt * 1.6);
+      m.anchorT = (m.anchorT || 0) + dt;
+      if (m.anchorT >= 0.38) {
+        const net = Math.hypot(ent.x - (m.anchorX ?? ent.x), ent.y - (m.anchorY ?? ent.y));
+        if (net < speed * 0.18) {
+          m.stallT = Math.max(m.stallT || 0, 0.35);
+          m.escapeAng = null;
+          m.escapeT = 0.72;
+        }
+        m.anchorX = ent.x; m.anchorY = ent.y; m.anchorT = 0;
       }
     }
 
-    // Rebound cleanly from road edges or houses instead of scraping walls.
-    if (options?.escapeBlocked?.(ent.x + dirX * 36, ent.y + dirY * 36, BODY_R, ent.x, ent.y)) {
-      m.sign = -m.sign;
-      dirX = rx * radial - ry * tangent * m.sign;
-      dirY = ry * radial + rx * tangent * m.sign;
-    }
-
-    const blend = 1 - Math.exp(-V3.steerAccel * dt);
-    m.vx += (dirX * speed - m.vx) * blend;
-    m.vy += (dirY * speed - m.vy) * blend;
-    const moved = slideEntity(ent, m.vx, m.vy, dt, options);
     ent.walking = moved;
     const curSpd = Math.hypot(m.vx, m.vy);
-    if (curSpd > 25) ent.faceAng = Math.atan2(m.vy, m.vx);
+    if (actualDisp > 0.4) ent.faceAng = Math.atan2(ent.y - by, ent.x - bx);
+    else if (curSpd > 25) ent.faceAng = Math.atan2(m.vy, m.vx);
     const now = options?.now || 0;
     ent.trialPose = {
       lean: clamp((m.vx / (speed || 1)) * .16, -.18, .18),
@@ -458,19 +713,25 @@
     return moved;
   }
 
-  // --- Move 1: Gale Dash (short agile dash + leaves Wind Wake) -----------------
-  function buildDash(e, p, options, leg = 0) {
+  // --- Move 1: Gale Dash (short agile dash + V3 Wind Wake / V4 Single Fallen Feather) ---
+  function buildDash(e, p, options, leg = 0, v4 = false) {
     const D = V3.dash, rage = enraged(e), footY = options.bossVisualFootOffsetY || 0;
     const origin = footOf(e, footY);
     const baseAngle = aim(origin, p);
     const want = clamp(distance(origin, p) + 85, D.wantMin, D.wantMax);
-    const tries = leg === 0 ? [0, .42, -.42, .85, -.85] : [.18, -.18, 0, .6, -.6];
+    const primary = leg === 0 ? [0, .42, -.42, .85, -.85] : [.18, -.18, 0, .6, -.6];
     let best = null;
-    for (const off of tries) {
+    for (const off of primary) {
       const a = baseAngle + off;
-      const bodyOrigin = {x: e.x, y: e.y};
-      const len = clipRay(bodyOrigin, a, want, BODY_R, options);
+      const len = clipRay({x: e.x, y: e.y}, a, want, BODY_R, options);
       if (len >= D.minLen) { best = {angle: a, len}; break; }
+    }
+    if (!best) {
+      for (const off of [1.25, -1.25, Math.PI / 2, -Math.PI / 2, 1.85, -1.85]) {
+        const a = baseAngle + off;
+        const len = clipRay({x: e.x, y: e.y}, a, want, BODY_R, options);
+        if (len >= D.minLen && (!best || len > best.len)) best = {angle: a, len};
+      }
     }
     if (!best) return null;
     const endFoot = {x: origin.x + Math.cos(best.angle) * best.len, y: origin.y + Math.sin(best.angle) * best.len};
@@ -478,7 +739,7 @@
     const onLane = segmentDistance(p, origin, endFoot) <= D.r + PLAYER_R + 8;
     const warn = onLane && (options.playerWalkSpeed ?? 230) < 200 ? D.extWarn : warnBase;
     return {
-      trial: "enso", kind: "v3GaleDash", phase: "telegraph", t: 0, duration: warn,
+      trial: "enso", v4: !!v4, kind: "v3GaleDash", phase: "telegraph", t: 0, duration: warn,
       x: origin.x, y: origin.y, endX: endFoot.x, endY: endFoot.y,
       angle: best.angle, length: best.len, travelled: 0,
       speed: rage ? D.rageSpeed : D.speed, r: D.r, damage: D.damage,
@@ -499,7 +760,7 @@
       if (h.t < h.duration) return;
       h.phase = "active"; h.t = 0; h.duration = h.length / h.speed; e.slamT = 0;
       e.pose = "attack"; e.attackT = .28;
-      result.events.push({sound: "sakuraRushCast"});
+      result.events.push(h.v4 ? {sound: "sakuraV4DashCast", soundArg: h.leg} : {sound: "sakuraRushCast"});
       return;
     }
     if (h.phase === "active") {
@@ -523,21 +784,23 @@
       e.walking = true;
       e.trialPose = {lean: Math.cos(h.angle) * .24, squash: .92};
       if (stopped || h.travelled >= h.length - .5) {
+        const endNow = footOf(e, h.footOffsetY);
         if (!h.wakeDropped) {
           h.wakeDropped = true;
-          const endNow = footOf(e, h.footOffsetY);
-          addWake(e, h.x, h.y, endNow.x, endNow.y, p);
+          addWake(e, h.x, h.y, endNow.x, endNow.y, p, {visualOnly: !!h.v4});
           result.events.push({burst: {x: endNow.x, y: endNow.y, color: "#d8fff6", n: 8}});
         }
         // Enraged zig-zag second short dash!
         if (h.rage && h.leg === 0) {
-          const second = buildDash(e, p, options, 1);
+          const second = buildDash(e, p, options, 1, h.v4);
           if (second) {
             e.hazard = second; e.slamT = second.duration;
-            result.events.push({sound: "sakuraRushWarn"});
+            result.events.push({sound: h.v4 ? "sakuraV4RushWarn" : "sakuraRushWarn"});
             return;
           }
         }
+        // Requirement 4 (V4): drop ONE single feather ONLY after the full dash move finishes.
+        if (h.v4) dropFeather(e, endNow.x, endNow.y, h.x, h.y, h.angle, options, result);
         h.phase = "recovery"; h.t = 0; h.duration = h.rage ? D.rageRecovery : D.recovery;
         e.pose = "idle"; e.walking = false;
       }
@@ -553,7 +816,7 @@
   }
 
   // --- Move 2: Crosswind Feather Fan + quick sidestep --------------------------
-  function buildFan(e, p, options) {
+  function buildFan(e, p, options, v4 = false) {
     const F = V3.fan, rage = enraged(e), footY = options.bossVisualFootOffsetY || 0;
     const origin = footOf(e, footY);
     const angle = aim(origin, p);
@@ -562,12 +825,18 @@
       const a = angle - spread + (spread * 2 * i) / (count - 1);
       return {x: origin.x, y: origin.y, angle: a, limit: clipRay(origin, a, F.reach, 8, options), travelled: 0, dead: false};
     });
+    // If every single blade is immediately blocked by a shrine/wall right in front, skip fan to reposition first.
+    if (shots.every(s => s.limit < 96)) return null;
     const sideSign = (e.v3Move?.sign || 1);
-    const stepAng = angle + sideSign * Math.PI / 2;
-    const sideDir = clipRay({x: e.x, y: e.y}, stepAng, F.sidestepDist, BODY_R, options) >= 56
-      ? stepAng : angle - sideSign * Math.PI / 2;
+    let sideDir = angle + sideSign * Math.PI / 2, bestSideClear = -1;
+    for (const off of [Math.PI / 2, -Math.PI / 2, Math.PI * 2 / 3, -Math.PI * 2 / 3, Math.PI / 3, -Math.PI / 3, Math.PI]) {
+      const cand = angle + sideSign * off;
+      const cl = clipRay({x: e.x, y: e.y}, cand, F.sidestepDist, BODY_R, options);
+      if (cl >= 64) { sideDir = cand; break; }
+      if (cl > bestSideClear) { bestSideClear = cl; sideDir = cand; }
+    }
     return {
-      trial: "enso", kind: "v3FeatherFan", phase: "telegraph", t: 0,
+      trial: "enso", v4: !!v4, kind: "v3FeatherFan", phase: "telegraph", t: 0,
       duration: rage ? F.rageWarn : F.warn,
       x: origin.x, y: origin.y, angle, shots,
       speed: rage ? F.rageSpeed : F.speed, r: F.r, reach: F.reach, damage: F.damage,
@@ -611,7 +880,7 @@
       if (h.t < h.duration) return;
       h.phase = "active"; h.t = 0; h.duration = h.reach / h.speed; e.slamT = 0;
       e.pose = "attack"; e.attackT = .30;
-      result.events.push({sound: "sakuraFanCast"});
+      result.events.push({sound: h.v4 ? "sakuraV4FeatherCast" : "sakuraFanCast"});
       return;
     }
     if (h.phase === "active") {
@@ -641,30 +910,82 @@
     }
   }
 
-  // --- Move 3: Phantom Sakura Triad (Requirements 8 & 9) -----------------------
+  // --- Move 3: Phantom Sakura Triad (Requirements 8 & 9 + V4.2 reachable split) -
   // 3 visually identical tengus move independently for ~5s and fire 2 waves of
   // 3-direction wind blades. All 3 damage the player; only the real body can be
   // damaged by the player (hitting fake clones whiffs cleanly).
-  function phantomSpots(e, p, options) {
-    const P = V3.phantom, footY = options.bossVisualFootOffsetY || 0;
-    const baseA = aim(p, footOf(e, footY));
-    for (const rad of [P.orbitRadius, 185, 155]) {
-      for (const rot of [0, .35, -.35, .7]) {
-        const spots = [];
-        for (let i = 0; i < 3; i++) {
-          const a = baseA + rot + i * (Math.PI * 2 / 3);
-          const x = p.x + Math.cos(a) * rad, y = p.y + Math.sin(a) * rad - footY;
-          if (!options.escapeBlocked(x, y, BODY_R)) spots.push({x, y});
-        }
-        if (spots.length === 3) return spots;
+  function routeToSpot(origin, target, options) {
+    const blocked = options?.escapeBlocked;
+    if (typeof blocked === "function" && blocked(target.x, target.y, BODY_R)) return null;
+    if (pathClear(origin, target, BODY_R, options)) {
+      return {target, waypoint: null, direct: true};
+    }
+    const dx = target.x - origin.x, dy = target.y - origin.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const mx = (origin.x + target.x) * .5, my = (origin.y + target.y) * .5;
+    const px = -dy / len, py = dx / len;
+    for (const off of [125, -125, 195, -195]) {
+      const mid = {x: mx + px * off, y: my + py * off};
+      if (typeof blocked === "function" && blocked(mid.x, mid.y, BODY_R)) continue;
+      if (pathClear(origin, mid, BODY_R, options) && pathClear(mid, target, BODY_R, options)) {
+        return {target, waypoint: mid, direct: false};
       }
     }
     return null;
   }
 
-  function buildPhantomTriad(e, p, options, result) {
-    const spots = phantomSpots(e, p, options);
-    if (!spots) return null;
+  function phantomSpots(e, p, options) {
+    const P = V3.phantom, footY = options.bossVisualFootOffsetY || 0;
+    const origin = {x: e.x, y: e.y};
+    const baseA = aim(p, footOf(e, footY));
+    let detourPick = null;
+    for (const rad of [P.orbitRadius, 190, 160, 255]) {
+      for (const rot of [0, .35, -.35, .7, -.7, 1.05]) {
+        const routed = [];
+        let allDirect = true;
+        for (let i = 0; i < 3; i++) {
+          const a = baseA + rot + i * (Math.PI * 2 / 3);
+          const cand = {x: p.x + Math.cos(a) * rad, y: p.y + Math.sin(a) * rad - footY};
+          const r = routeToSpot(origin, cand, options);
+          if (!r) break;
+          if (!r.direct) allDirect = false;
+          routed.push(r);
+        }
+        if (routed.length === 3) {
+          if (allDirect) return routed;
+          if (!detourPick) detourPick = routed;
+        }
+      }
+    }
+    if (detourPick) return detourPick;
+    // Fallback when boxed near a shrine/cliff: fan out along 3 well-separated clear rays from Hanatengu.
+    const toP = aim(origin, {x: p.x, y: p.y - footY});
+    const fan = [];
+    const probes = [];
+    for (let k = 0; k < 16; k++) {
+      const a = toP + k * (Math.PI * 2 / 16);
+      const cl = clipRay(origin, a, 220, BODY_R, options, 8);
+      if (cl >= 110) {
+        const distOut = Math.min(cl, 190);
+        const pt = {x: origin.x + Math.cos(a) * distOut, y: origin.y + Math.sin(a) * distOut};
+        probes.push({target: pt, waypoint: null, direct: true, score: distOut - distance(pt, p) * .25});
+      }
+    }
+    probes.sort((a, b) => b.score - a.score);
+    for (const cand of probes) {
+      if (fan.every(f => distance(f.target, cand.target) >= 120)) {
+        fan.push(cand);
+        if (fan.length === 3) return fan;
+      }
+    }
+    return null;
+  }
+
+  function buildPhantomTriad(e, p, options, result, v4 = false) {
+    const routed = phantomSpots(e, p, options);
+    if (!routed) return null;
+    const spots = routed.map(r => r.target);
+    const waypoints = routed.map(r => r.waypoint);
     const rage = enraged(e), footY = options.bossVisualFootOffsetY || 0;
     const turn = (e.v3PhantomTurn || 0);
     e.v3PhantomTurn = turn + 1;
@@ -684,18 +1005,168 @@
 
     const starts = actors.map(a => ({x: a.x, y: a.y}));
     for (let i = 0; i < 3; i++) {
-      actors[i].v3Move = {vx: 0, vy: 0, sign: i % 2 ? -1 : 1, cutT: .9 + i * .35, hops: i};
+      actors[i].v3Move = {
+        vx: 0, vy: 0, sign: i % 2 ? -1 : 1, cutT: .9 + i * .35, hops: i,
+        escapeAng: null, escapeT: 0, escapeSign: i % 2 ? -1 : 1, stallT: 0,
+        anchorX: actors[i].x, anchorY: actors[i].y, anchorT: 0
+      };
     }
     statsOf(e).clones++;
-    result.events.push({sound: "sakuraCloneSplit", burst: {x: e.x, y: e.y + footY, color: "#ffd8e4", n: 18}});
+    result.events.push({sound: v4 ? "sakuraV4CloneSplit" : "sakuraCloneSplit", burst: {x: e.x, y: e.y + footY, color: "#ffd8e4", n: 18}});
 
     return {
-      trial: "enso", kind: "v3PhantomTriad", phase: "split", t: 0, duration: V3.phantom.splitDur,
+      trial: "enso", v4: !!v4, kind: "v3PhantomTriad", phase: "split", t: 0, duration: V3.phantom.splitDur,
       x: e.x, y: e.y + footY, reach: 640, footOffsetY: footY, rage,
-      actors, realIndex, starts, targets: spots,
+      actors, realIndex, starts, targets: spots, waypoints,
       waveIndex: 0, wavePhase: "move", waveT: 0,
       telegraphs: [], shots: [], waveHit: false
     };
+  }
+
+  // --- Move 4 (V4 Signature): 疾風連影 (Gale Phantom Chain) -------------------
+  // 4 rapid cross-screen locked-corridor blink-dashes (6 at half HP, ~380-550u)
+  // with purely visual afterimages, zero mid-leg homing, obstacle clipping,
+  // single feather drop & clear punish window.
+  function buildChainLeg(e, p, options, legIndex, prevAngle, rage) {
+    const C = V4.chain, footY = options.bossVisualFootOffsetY || 0;
+    const origin = footOf(e, footY), bodyOrigin = {x: e.x, y: e.y};
+    let baseA = aim(origin, p);
+    // Avoid sticky 180-deg ping-pong on consecutive legs; weave wide sweeping X-cuts.
+    if (legIndex > 0 && Number.isFinite(prevAngle) && Math.abs(turnTo(prevAngle + Math.PI, baseA)) < .30) {
+      baseA += (legIndex % 2 ? 1 : -1) * .26;
+    }
+    const want = clamp(distance(origin, p) + C.overshoot, C.wantMin, C.wantMax);
+    const tries = [0, .22, -.22, .44, -.44, .72, -.72, 1.05, -1.05, Math.PI / 2, -Math.PI / 2, 1.85, -1.85, Math.PI];
+    let directSweep = null, wideSweep = null, longest = null;
+    for (const off of tries) {
+      const a = baseA + off;
+      const len = clipRay(bodyOrigin, a, want, BODY_R, options);
+      if (len < C.minLen) continue;
+      const bodyEnd = {x: bodyOrigin.x + Math.cos(a) * len, y: bodyOrigin.y + Math.sin(a) * len};
+      if (!pathClear(bodyOrigin, bodyEnd, BODY_R, options)) continue;
+      const cand = {angle: a, len};
+      if (!directSweep && Math.abs(off) <= .45 && len >= C.preferredMin) { directSweep = cand; break; }
+      if (!wideSweep && len >= C.preferredMin) wideSweep = cand;
+      if (!longest || len > longest.len) longest = cand;
+    }
+    const best = directSweep || wideSweep || longest;
+    if (!best) return null;
+    const endFoot = {x: origin.x + Math.cos(best.angle) * best.len, y: origin.y + Math.sin(best.angle) * best.len};
+    const warnBase = legIndex === 0
+      ? (rage ? C.ragePrepare : C.prepare)
+      : (rage ? C.rageLegWarn : C.legWarn);
+    const onLane = segmentDistance(p, origin, endFoot) <= C.r + PLAYER_R + 8;
+    const warn = onLane && (options.playerWalkSpeed ?? 230) < 200 ? Math.max(warnBase, C.extLegWarn) : warnBase;
+    return {
+      index: legIndex,
+      startX: origin.x, startY: origin.y, endX: endFoot.x, endY: endFoot.y,
+      angle: best.angle, length: best.len, travelled: 0,
+      warn, speed: rage ? C.rageSpeed : C.speed, r: C.r, damage: C.damage,
+      hit: false, nextGhostAt: best.len * .16
+    };
+  }
+
+  function buildPhantomChain(e, p, options, result) {
+    const C = V4.chain, rage = enraged(e), footY = options.bossVisualFootOffsetY || 0;
+    const first = buildChainLeg(e, p, options, 0, null, rage);
+    if (!first) return null;
+    statsOf(e).chains++;
+    result.events.push({sound: "sakuraV4ChainWarn", burst: {x: e.x, y: e.y + footY, color: "#ffd8e4", n: 10}});
+    return {
+      trial: "enso", v4: true, kind: "v4PhantomChain", phase: "legWarn", t: 0, duration: first.warn,
+      x: first.startX, y: first.startY, reach: 640, footOffsetY: footY, rage,
+      totalLegs: rage ? C.rageLegs : C.legs,
+      legIndex: 0, leg: first, completedLegs: 0, featherDropped: false
+    };
+  }
+
+  function finishPhantomChain(e, h, p, options, result) {
+    const C = V4.chain;
+    const endFoot = footOf(e, h.footOffsetY);
+    if (!h.featherDropped) {
+      h.featherDropped = true;
+      const fromX = h.leg?.startX ?? h.x, fromY = h.leg?.startY ?? h.y;
+      dropFeather(e, endFoot.x, endFoot.y, fromX, fromY, h.leg?.angle ?? e.faceAng, options, result);
+    }
+    h.phase = "recovery"; h.t = 0; h.duration = h.rage ? C.rageRecovery : C.recovery;
+    h.x = endFoot.x; h.y = endFoot.y;
+    e.pose = "idle"; e.walking = false;
+    e.slamT = 0; e.slamRecoverT = h.duration;
+  }
+
+  function stepPhantomChain(e, h, p, dt, options, result) {
+    const leg = h.leg;
+    h.t += dt;
+    if (h.phase === "legWarn") {
+      e.slamT = Math.max(0, h.duration - h.t);
+      e.faceAng = leg.angle;
+      e.pose = "idle"; e.walking = false;
+      const u = clamp(h.t / (h.duration || 1), 0, 1);
+      e.trialPose = {lean: -Math.cos(leg.angle) * .18 * u, squash: 1 - .16 * u};
+      if (h.t < h.duration) return;
+      h.phase = "legDash"; h.t = 0; h.duration = leg.length / leg.speed; e.slamT = 0;
+      e.pose = "attack"; e.attackT = .22;
+      pushAfterimage(e, e.x, e.y, h.footOffsetY, leg.angle, leg.angle);
+      result.events.push({sound: "sakuraV4DashCast", soundArg: h.legIndex});
+      return;
+    }
+    if (h.phase === "legDash") {
+      const slow = Number.isFinite(options.speed) && e.speed > 0 ? clamp(options.speed / e.speed, .45, 1) : 1;
+      const move = Math.min(leg.speed * slow * dt, Math.max(0, leg.length - leg.travelled));
+      const steps = Math.max(1, Math.ceil(move / 10)), stride = move / steps;
+      const dx = Math.cos(leg.angle), dy = Math.sin(leg.angle);
+      let stopped = false;
+      for (let i = 0; i < steps; i++) {
+        const prevFoot = footOf(e, h.footOffsetY);
+        const nx = e.x + dx * stride, ny = e.y + dy * stride;
+        if (options.escapeBlocked(nx, ny, BODY_R, e.x, e.y)) { stopped = true; break; }
+        e.x = nx; e.y = ny; leg.travelled += stride;
+        if (leg.travelled >= leg.nextGhostAt) {
+          pushAfterimage(e, e.x, e.y, h.footOffsetY, leg.angle, leg.angle);
+          leg.nextGhostAt += leg.length * .24;
+        }
+        const curFoot = footOf(e, h.footOffsetY);
+        // Single hit per leg; afterimages are purely visual and NEVER damage the player.
+        if (!leg.hit && segmentDistance(p, prevFoot, curFoot) <= leg.r + PLAYER_R) {
+          leg.hit = true;
+          result.hit = {kind: h.kind, damage: leg.damage, x: curFoot.x, y: curFoot.y};
+        }
+      }
+      e.faceAng = leg.angle;
+      e.walking = true;
+      e.trialPose = {lean: Math.cos(leg.angle) * .28, squash: .88};
+      const curFoot = footOf(e, h.footOffsetY);
+      h.x = curFoot.x; h.y = curFoot.y;
+      if (stopped || leg.travelled >= leg.length - .5) {
+        h.completedLegs++;
+        statsOf(e).chainLegs++;
+        addWake(e, leg.startX, leg.startY, curFoot.x, curFoot.y, p, {visualOnly: true});
+        result.events.push({burst: {x: curFoot.x, y: curFoot.y, color: "#ffd8e4", n: 6}});
+        h.legIndex++;
+        if (h.legIndex < h.totalLegs) {
+          const next = buildChainLeg(e, p, options, h.legIndex, leg.angle, h.rage);
+          if (next) {
+            h.leg = next;
+            h.phase = "legWarn"; h.t = 0; h.duration = next.warn;
+            h.x = next.startX; h.y = next.startY;
+            e.slamT = next.warn;
+            return;
+          }
+        }
+        finishPhantomChain(e, h, p, options, result);
+      }
+      return;
+    }
+    // Generous post-chain counterattack / punish window!
+    e.slamRecoverT = Math.max(0, h.duration - h.t);
+    const breath = Math.sin(h.t * 10);
+    e.trialPose = {lean: .06 * breath, squash: .92 + .04 * breath};
+    if (h.t >= h.duration) {
+      delete e.hazard; e.slamT = e.slamRecoverT = 0;
+      e.trialPose = {lean: 0, squash: 1};
+      e.attackCd = h.rage ? V3.rageCooldown : V3.cooldown;
+      result.finished = true;
+    }
   }
 
   function stepPhantomTriad(e, h, p, dt, options, result) {
@@ -714,14 +1185,24 @@
       const ease = 1 - (1 - u) ** 2;
       for (let i = 0; i < 3; i++) {
         const a = h.actors[i];
-        const tx = h.starts[i].x + (h.targets[i].x - h.starts[i].x) * ease;
-        const ty = h.starts[i].y + (h.targets[i].y - h.starts[i].y) * ease;
+        const s = h.starts[i], tPt = h.targets[i], wp = h.waypoints?.[i];
+        let tx, ty;
+        if (wp) {
+          // Two-leg smooth detour around an intervening shrine/rock so clones never slam into the same wall.
+          const m = 1 - ease;
+          tx = m * m * s.x + 2 * m * ease * wp.x + ease * ease * tPt.x;
+          ty = m * m * s.y + 2 * m * ease * wp.y + ease * ease * tPt.y;
+        } else {
+          tx = s.x + (tPt.x - s.x) * ease;
+          ty = s.y + (tPt.y - s.y) * ease;
+        }
         const dx = tx - a.x, dy = ty - a.y;
         slideEntity(a, dx / (dt || 1 / 60), dy / (dt || 1 / 60), dt, options);
         a.faceAng = aim(footOf(a, h.footOffsetY), p);
         a.walking = true;
         a.trialPose = {lean: Math.cos(a.faceAng) * .16 * (1 - u), squash: .94 + .06 * u};
       }
+      if (u > 0.35) resolveTriadOverlap(h.actors, dt, options, 84);
       if (h.t >= h.duration) {
         h.phase = "active"; h.t = 0; h.duration = P.duration;
       }
@@ -743,7 +1224,7 @@
             });
           }
         }
-        result.events.push({sound: "sakuraFanWarn"});
+        result.events.push({sound: h.v4 ? "sakuraV4FanWarn" : "sakuraFanWarn"});
       } else if (h.wavePhase === "telegraph") {
         h.waveT += dt;
         // Keep telegraph rays anchored to each tengu's locked start point & angle.
@@ -757,7 +1238,7 @@
             });
           }
           h.telegraphs = [];
-          result.events.push({sound: "sakuraFanCast"});
+          result.events.push({sound: h.v4 ? "sakuraV4FeatherCast" : "sakuraFanCast"});
         }
       }
 
@@ -771,6 +1252,7 @@
         });
         if (h.wavePhase === "telegraph") a.faceAng = aim(footOf(a, h.footOffsetY), p);
       }
+      resolveTriadOverlap(h.actors, dt, options, h.wavePhase === "telegraph" ? 72 : 86);
 
       // Step all active blades from all 3 tengus (every tengu's blades damage the player!).
       if (h.shots.length) {
@@ -817,23 +1299,25 @@
     }
   }
 
-  // --- Start next V3 move ------------------------------------------------------
-  function startNextMove(e, p, options, result) {
+  // --- Start next V3/V4 move ---------------------------------------------------
+  function startNextMove(e, p, options, result, v4) {
+    const order = v4 ? V4.order : V3.order;
     const turn = e.v3Turn || 0;
     const distP = distance(foot(e, options), p);
-    for (let tries = 0; tries < V3.order.length; tries++) {
-      const kind = V3.order[(turn + tries) % V3.order.length];
+    for (let tries = 0; tries < order.length; tries++) {
+      const kind = order[(turn + tries) % order.length];
       let h = null;
-      if (kind === "galeDash" && distP <= V3.dash.range) h = buildDash(e, p, options, 0);
-      else if (kind === "featherFan" && distP <= V3.fan.range) h = buildFan(e, p, options);
-      else if (kind === "phantomTriad") h = buildPhantomTriad(e, p, options, result);
+      if (kind === "galeDash" && distP <= V3.dash.range) h = buildDash(e, p, options, 0, v4);
+      else if (kind === "featherFan" && distP <= V3.fan.range) h = buildFan(e, p, options, v4);
+      else if (kind === "phantomChain" && distP <= V4.chain.range) h = buildPhantomChain(e, p, options, result);
+      else if (kind === "phantomTriad") h = buildPhantomTriad(e, p, options, result, v4);
       if (h) {
         e.v3Turn = turn + tries + 1;
         e.hazard = h;
         e.slamT = h.duration;
         e.slamRecoverT = 0;
-        if (kind === "galeDash") result.events.push({sound: "sakuraRushWarn"});
-        else if (kind === "featherFan") result.events.push({sound: "sakuraFanWarn"});
+        if (kind === "galeDash") result.events.push({sound: v4 ? "sakuraV4RushWarn" : "sakuraRushWarn"});
+        else if (kind === "featherFan") result.events.push({sound: v4 ? "sakuraV4FanWarn" : "sakuraFanWarn"});
         result.started = true;
         return true;
       }
@@ -849,7 +1333,10 @@
 
     const result = {hit: null, started: false, finished: false, events: []};
     if (options.paused) return result;
+    const v4 = isV4(e, config);
+    e.trialMode = config.id;
     statsOf(e);
+    stepAfterimages(e, dt);
 
     // 1. Bound Enso state owns everything (no wakes or attacks while sealed).
     if (e.hazard?.kind === "trialEnso") {
@@ -858,20 +1345,22 @@
       return result;
     }
 
-    // 2. Step Wind Wakes (player actively touching a dash wake borrows wind).
+    // 2. Step Wind Wakes (V3: collectible; V4: pure visual) & V4 Single Fallen Feathers.
     stepWakes(e, p, dt, result);
+    if (v4) stepFeathers(e, p, dt, result);
 
-    // 3. Step active V3 attack OR agile pursuit + launch next move.
+    // 3. Step active V3/V4 attack OR agile pursuit + launch next move.
     if (e.hazard?.trial === "enso") {
       if (e.hazard.kind === "v3GaleDash") stepGaleDash(e, e.hazard, p, dt, options, result);
       else if (e.hazard.kind === "v3FeatherFan") stepFeatherFan(e, e.hazard, p, dt, options, result);
       else if (e.hazard.kind === "v3PhantomTriad") stepPhantomTriad(e, e.hazard, p, dt, options, result);
+      else if (e.hazard.kind === "v4PhantomChain") stepPhantomChain(e, e.hazard, p, dt, options, result);
     } else {
       const slow = Number.isFinite(options.speed) && e.speed > 0 ? clamp(options.speed / e.speed, .25, 1) : 1;
       const moveSpd = (enraged(e) ? V3.rageWalkSpeed : V3.walkSpeed) * slow;
       steerAgile(e, p, dt, options, moveSpd, {seed: 0, sign: e.v3Move?.sign ?? 1});
       e.attackCd = Math.max(0, (e.attackCd || 0) - dt);
-      if (e.attackCd === 0) startNextMove(e, p, options, result);
+      if (e.attackCd === 0) startNextMove(e, p, options, result, v4);
     }
 
     // 4. Hit check: taking a hit scatters active Borrowed Wind (silently, no text!).
@@ -893,13 +1382,42 @@
     clearClones(e, enemies);
     delete e.enso;
     delete e.v3Wakes;
+    delete e.v4Feathers;
+    delete e.v4Afterimages;
     delete e.v3Move;
     delete e.trialPose;
+    delete e.trialMode;
     if (e.hazard?.trial) delete e.hazard;
     e.slamT = e.slamRecoverT = 0;
   }
 
-  // --- presentation: static baked sprites (zero per-frame GPU uploads, zero text) ---
+  // --- presentation: shared V4 sumi-e WebP telegraph atlas + V3 static baked sprites ---
+  // Single lightweight 1024x512 WebP (2 MiB GPU, zero per-frame uploads, zero text).
+  const V4_ATLAS_PATH = "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__telegraph-atlas.webp";
+  const V4_CELLS = Object.freeze({
+    laneBody:        Object.freeze({sx: 4,   sy: 0,   sw: 248, sh: 256}),
+    laneCap:         Object.freeze({sx: 256, sy: 0,   sw: 256, sh: 256}),
+    chevron:         Object.freeze({sx: 512, sy: 0,   sw: 256, sh: 256}),
+    rayRibbon:       Object.freeze({sx: 768, sy: 0,   sw: 256, sh: 256}),
+    aoeRing:         Object.freeze({sx: 0,   sy: 256, sw: 256, sh: 256}),
+    aoeCharge:       Object.freeze({sx: 256, sy: 256, sw: 256, sh: 256}),
+    fallenFeather:   Object.freeze({sx: 512, sy: 256, sw: 256, sh: 256}),
+    afterimageSlash: Object.freeze({sx: 768, sy: 256, sw: 256, sh: 256})
+  });
+  const LANE_SCALE = 256 / 216, RAY_SCALE = 256 / 192, RING_SCALE = 256 / 216;
+  let v4AtlasImg = null, v4AtlasRequested = false;
+  function getV4Atlas() {
+    if (v4AtlasImg?.naturalWidth) return v4AtlasImg;
+    if (!v4AtlasRequested && typeof root.Image === "function") {
+      v4AtlasRequested = true;
+      const img = new root.Image();
+      img.decoding = "async";
+      img.src = V4_ATLAS_PATH + "?v=4.1";
+      v4AtlasImg = img;
+    }
+    return v4AtlasImg?.naturalWidth ? v4AtlasImg : null;
+  }
+
   const baked = new Map();
   function bake(key, w, h, paint) {
     if (baked.has(key)) return baked.get(key);
@@ -909,6 +1427,48 @@
     if (paint(canvas.getContext("2d")) === false) return null;
     baked.set(key, canvas);
     return canvas;
+  }
+
+  function v4CellFallback(name) {
+    if (name === "laneBody" || name === "rayRibbon") {
+      return bake("v4fb:" + name, 128, 128, g => {
+        g.fillStyle = "rgba(214,54,48,0.18)"; g.fillRect(0, 10, 128, 108);
+        g.strokeStyle = "#1e0c14"; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(0, 10); g.lineTo(128, 10); g.moveTo(0, 118); g.lineTo(128, 118); g.stroke();
+      });
+    }
+    if (name === "laneCap") {
+      return bake("v4fb:cap", 128, 128, g => {
+        g.fillStyle = "rgba(214,54,48,0.18)";
+        g.beginPath(); g.arc(64, 64, 54, -Math.PI / 2, Math.PI / 2); g.fill();
+        g.strokeStyle = "#1e0c14"; g.lineWidth = 4;
+        g.beginPath(); g.arc(64, 64, 54, -Math.PI / 2, Math.PI / 2); g.stroke();
+      });
+    }
+    if (name === "chevron") {
+      return bake("v4fb:chev", 96, 96, g => {
+        g.strokeStyle = "#1e0c14"; g.lineWidth = 10;
+        g.beginPath(); g.moveTo(28, 18); g.lineTo(66, 48); g.lineTo(28, 78); g.stroke();
+        g.strokeStyle = "#ffd694"; g.lineWidth = 5;
+        g.beginPath(); g.moveTo(28, 18); g.lineTo(66, 48); g.lineTo(28, 78); g.stroke();
+      });
+    }
+    if (name === "aoeRing" || name === "aoeCharge") {
+      return bake("v4fb:" + name, 160, 160, g => {
+        g.strokeStyle = name === "aoeRing" ? "#1e0c14" : "#ff8a52"; g.lineWidth = 7;
+        g.beginPath(); g.arc(80, 80, 68, 0, Math.PI * 2); g.stroke();
+      });
+    }
+    if (name === "fallenFeather") {
+      return bake("v4fb:feather", 128, 128, g => {
+        g.strokeStyle = "#9efae0"; g.lineWidth = 5;
+        g.beginPath(); g.arc(64, 64, 48, 0, Math.PI * 2); g.stroke();
+      });
+    }
+    return bake("v4fb:slash", 128, 128, g => {
+      g.strokeStyle = "#ffd8e4"; g.lineWidth = 8;
+      g.beginPath(); g.arc(64, 64, 44, -1.1, 1.1); g.stroke();
+    });
   }
 
   function blade(tint, alpha) {
@@ -944,7 +1504,7 @@
     });
   };
 
-  // Requirement 5: bold ink-outlined brush directional arrow (zero text!).
+  // Bold ink-outlined brush directional arrow (zero text!).
   const arrow = tint => bake("arrow:" + tint, 96, 96, g => {
     g.lineJoin = "round"; g.lineCap = "round";
     g.beginPath();
@@ -955,7 +1515,7 @@
     g.fillStyle = tint; g.fill();
   });
 
-  // Requirement 4: exact-radius danger boundary ring & shockwave ring.
+  // V3 exact-radius danger boundary ring & shockwave ring.
   const ring = (stroke, fill, dashed = false) => bake(`ring:${stroke}:${fill}:${dashed ? 1 : 0}`, 192, 192, g => {
     if (fill) {
       g.fillStyle = fill;
@@ -979,25 +1539,147 @@
 
   function stamps(e, elapsed, player) {
     const out = [], h = e.hazard?.trial === "enso" ? e.hazard : null, w = e.enso;
+    const v4Mode = isV4(e) || !!h?.v4;
+    const atlas = v4Mode ? getV4Atlas() : null;
     const put = (image, x, y, width, extra = {}) => {
-      if (image) out.push({image, x, y, w: width, h: width * image.height / image.width, angle: 0, alpha: 1, upright: false, lift: 0, ...extra});
+      if (!image) return;
+      const ih = image.naturalHeight || image.height || 1, iw = image.naturalWidth || image.width || 1;
+      out.push({
+        image, x, y, w: width, h: extra.h ?? (width * ih / iw),
+        angle: 0, alpha: 1, upright: false, lift: 0, scaleX: 1, white: 0, ...extra
+      });
     };
+    const putCell = (cellName, x, y, width, height, extra = {}) => {
+      if (atlas) {
+        const c = V4_CELLS[cellName];
+        out.push({
+          image: atlas, sx: c.sx, sy: c.sy, sw: c.sw, sh: c.sh, cell: cellName,
+          x, y, w: width, h: height, angle: 0, alpha: 1, upright: false, lift: 0, scaleX: 1, white: 0, ...extra
+        });
+      } else {
+        const fb = v4CellFallback(cellName);
+        if (fb) out.push({
+          image: fb, cell: cellName, x, y, w: width, h: height,
+          angle: 0, alpha: 1, upright: false, lift: 0, scaleX: 1, white: 0, ...extra
+        });
+      }
+    };
+    // Exact-hitbox sumi-e capsule corridor (laneBody + caps + charge wave + high-contrast chevrons + late glow).
+    const putCorridor = (ax, ay, bx, by, angle, length, r, charge, elapsedT, alphaMul = 1) => {
+      const bandH = r * 2 * LANE_SCALE;
+      const mx = (ax + bx) * .5, my = (ay + by) * .5;
+      const late = clamp((charge - .62) / .38, 0, 1);
+      const baseAlpha = clamp((.76 + .24 * charge) * alphaMul, 0, 1);
+      putCell("laneBody", mx, my, Math.max(4, length), bandH, {angle, alpha: baseAlpha});
+      putCell("laneCap", bx, by, bandH, bandH, {angle, alpha: baseAlpha});
+      putCell("laneCap", ax, ay, bandH, bandH, {angle: angle + Math.PI, alpha: baseAlpha});
+      // FFXIV/Hades-style progressive charge wave filling along the corridor.
+      if (charge > .04) {
+        const fillLen = Math.max(4, length * charge);
+        const fx = ax + Math.cos(angle) * (fillLen * .5), fy = ay + Math.sin(angle) * (fillLen * .5);
+        putCell("laneBody", fx, fy, fillLen, bandH * .94, {angle, alpha: (.28 + .42 * charge) * alphaMul});
+      }
+      // Late-charge warm-white/vermilion-gold luminosity surge (last 38% of windup).
+      if (late > 0) {
+        const glowA = (.20 + .46 * late) * alphaMul;
+        putCell("laneBody", mx, my, Math.max(4, length), bandH, {angle, alpha: glowA, blend: "lighter", white: .30 * late});
+        putCell("laneCap", bx, by, bandH, bandH, {angle, alpha: glowA, blend: "lighter", white: .30 * late});
+      }
+      // High-contrast marching directional chevrons along the corridor.
+      const chevCount = Math.max(3, Math.floor(length / 92));
+      const chevSize = r * 1.56;
+      const shift = (elapsedT * 3.0) % 1;
+      for (let i = 0; i < chevCount; i++) {
+        const u = (i + shift) / chevCount;
+        const cx = ax + Math.cos(angle) * length * u, cy = ay + Math.sin(angle) * length * u;
+        const env = Math.sin(u * Math.PI);
+        const ca = (.64 + .36 * env) * (.78 + .22 * charge) * alphaMul;
+        putCell("chevron", cx, cy, chevSize, chevSize, {angle, alpha: ca});
+        if (late > 0) putCell("chevron", cx, cy, chevSize * 1.06, chevSize * 1.06, {angle, alpha: (.25 + .45 * late) * env * alphaMul, blend: "lighter", white: .35 * late});
+      }
+      // Terminus focal seal showing exact landing stop point.
+      putCell("afterimageSlash", bx, by, r * 2.3, r * 2.3, {angle, alpha: (.42 + .52 * charge) * alphaMul});
+    };
+    // Exact-hitbox slender calligraphic trajectory ribbon for Feather Fan & Phantom Triad.
+    const putRay = (ox, oy, angle, limit, r, charge, elapsedT, alphaMul = 1) => {
+      const bandH = r * 2 * RAY_SCALE;
+      const cx = ox + Math.cos(angle) * (limit * .5), cy = oy + Math.sin(angle) * (limit * .5);
+      const late = clamp((charge - .62) / .38, 0, 1);
+      putCell("rayRibbon", cx, cy, Math.max(12, limit), bandH, {angle, alpha: clamp((.72 + .28 * charge) * alphaMul, 0, 1)});
+      if (charge > .08) {
+        const cLen = Math.max(12, limit * charge);
+        putCell("rayRibbon", ox + Math.cos(angle) * (cLen * .5), oy + Math.sin(angle) * (cLen * .5),
+          cLen, bandH * .88, {angle, alpha: (.24 + .38 * charge) * alphaMul});
+      }
+      if (late > 0) {
+        putCell("rayRibbon", cx, cy, Math.max(12, limit), bandH, {angle, alpha: (.22 + .44 * late) * alphaMul, blend: "lighter", white: .34 * late});
+      }
+      // Two marching directional chevrons along each ray for unmistakable direction on bright HD-2D terrain.
+      const shift = (elapsedT * 2.2) % 1;
+      for (let i = 0; i < 2; i++) {
+        const chevU = .14 + ((i * .5 + shift * .5) % 1) * .74;
+        const px = ox + Math.cos(angle) * limit * chevU, py = oy + Math.sin(angle) * limit * chevU;
+        const env = Math.sin(chevU * Math.PI);
+        putCell("chevron", px, py, r * 2.35, r * 2.35, {angle, alpha: (.68 + .32 * charge) * (.7 + .3 * env) * alphaMul});
+        if (late > 0) putCell("chevron", px, py, r * 2.45, r * 2.45, {angle, alpha: (.26 + .44 * late) * alphaMul, blend: "lighter", white: .36 * late});
+      }
+    };
+
     const beat = .5 + .5 * Math.sin(elapsed * 10);
     const ink = wash("rgba(20,12,28,.82)");
 
-    // 1. Collectible Wind Wakes left by Hanatengu's Short Gale Dashes.
+    // 1. Wind Wakes (V3: collectible bright ribbon; V4: softer purely visual motion ribbon).
     for (const wake of e.v3Wakes || []) {
-      const fade = clamp(wake.left / 1.0, 0, 1);
-      const count = Math.max(3, Math.floor(wake.len / 44));
-      const wakeBlade = blade("#b8fff0", .85);
-      const wakeGlow = wash("rgba(90,235,205,.38)");
+      const fade = clamp(wake.left / (wake.visualOnly ? 1.2 : 1.0), 0, 1);
+      const count = Math.max(3, Math.floor(wake.len / (wake.visualOnly ? 58 : 44)));
+      const wakeBlade = blade(wake.visualOnly ? "#ffdde6" : "#b8fff0", wake.visualOnly ? .65 : .85);
+      const wakeGlow = wake.visualOnly ? null : wash("rgba(90,235,205,.38)");
       for (let i = 0; i <= count; i++) {
         const u = (i / count + (elapsed * .75) % (1 / count)) % 1;
         const x = wake.ax + (wake.bx - wake.ax) * u;
         const y = wake.ay + (wake.by - wake.ay) * u;
         const env = Math.sin(u * Math.PI);
-        put(wakeGlow, x, y, 76 + beat * 10, {alpha: fade * (.42 + env * .35)});
-        put(wakeBlade || ink, x, y, 86, {angle: wake.angle, alpha: fade * (.55 + env * .45), guide: true});
+        if (wakeGlow) put(wakeGlow, x, y, 76 + beat * 10, {alpha: fade * (.42 + env * .35)});
+        put(wakeBlade || ink, x, y, wake.visualOnly ? 68 : 86, {
+          angle: wake.angle,
+          alpha: fade * (wake.visualOnly ? (.22 + env * .26) : (.55 + env * .45)),
+          guide: !wake.visualOnly
+        });
+      }
+    }
+
+    // 1b. Requirement 4 (V4): Single collectible Fallen Feather (zero text!).
+    for (const f of e.v4Feathers || []) {
+      const fade = clamp(f.left / 1.4, 0, 1);
+      const pop = clamp(f.age / .18, 0, 1);
+      const hover = Math.sin(elapsed * 5.2 + f.x * .02) * 5;
+      const pulse = 1 + .08 * beat;
+      const sz = (V4.feather.pickupR * 2.75) * (.65 + .35 * pop) * pulse;
+      putCell("fallenFeather", f.x, f.y + hover * .35, sz, sz, {
+        angle: Math.sin(elapsed * 2.4 + f.y * .02) * .12,
+        alpha: fade * .96
+      });
+    }
+
+    // 1c. Requirement 5 (V4): Purely visual fading afterimages from 疾風連影 (0 extra GPU textures!).
+    const tenguGhost = v4Mode ? (root.ART?.sakura_tengu_attack || root.ART?.sakura_tengu_idle) : null;
+    const ghostFrame = tenguGhost?.sakuraFrame;
+    for (const ai of e.v4Afterimages || []) {
+      const fade = clamp(ai.life / (ai.maxLife || .42), 0, 1);
+      const footPtY = ai.y + (ai.footY || 0);
+      putCell("afterimageSlash", ai.x, footPtY, 108, 108, {
+        angle: ai.angle, alpha: fade * .58
+      });
+      if (tenguGhost?.naturalWidth && ghostFrame) {
+        const aspect = ghostFrame[3] / (ghostFrame[2] || 1);
+        const gw = 112;
+        put(tenguGhost, ai.x, footPtY, gw, {
+          sx: ghostFrame[0], sy: ghostFrame[1], sw: ghostFrame[2], sh: ghostFrame[3],
+          h: gw * aspect, upright: true, lift: 4,
+          scaleX: Math.cos(ai.faceAng) < 0 ? -1 : 1,
+          angle: Math.cos(ai.faceAng) * .16,
+          alpha: fade * .44, white: .42
+        });
       }
     }
 
@@ -1032,21 +1714,27 @@
       }
     }
 
-    // 3. V3 Attack telegraphs & active blades.
+    // 3. Attack telegraphs & active blades (V4: refined sumi-e atlas; V3: preserved baseline).
     if (h && h.kind === "v3GaleDash") {
-      const warnBlade = blade("#ff8570", .85);
       if (h.phase === "telegraph") {
-        const count = Math.max(3, Math.ceil(h.length / 64));
-        const shift = (elapsed * 3.2) % 1;
-        for (let i = 0; i < count; i++) {
-          const u = (i + shift) / count;
-          const x = h.x + Math.cos(h.angle) * h.length * u;
-          const y = h.y + Math.sin(h.angle) * h.length * u;
-          put(ink, x, y, 54, {alpha: .55});
-          put(warnBlade, x, y, 78, {angle: h.angle, alpha: .75, guide: true});
+        if (h.v4) {
+          const charge = clamp(h.t / (h.duration || 1), 0, 1);
+          putCorridor(h.x, h.y, h.endX, h.endY, h.angle, h.length, h.r, charge, elapsed, 1);
+        } else {
+          const warnBlade = blade("#ff8570", .85);
+          const count = Math.max(3, Math.ceil(h.length / 64));
+          const shift = (elapsed * 3.2) % 1;
+          for (let i = 0; i < count; i++) {
+            const u = (i + shift) / count;
+            const x = h.x + Math.cos(h.angle) * h.length * u;
+            const y = h.y + Math.sin(h.angle) * h.length * u;
+            put(ink, x, y, 54, {alpha: .55});
+            put(warnBlade, x, y, 78, {angle: h.angle, alpha: .75, guide: true});
+          }
         }
       } else if (h.phase === "active") {
         const cur = footOf(e, h.footOffsetY);
+        if (h.v4) putCell("afterimageSlash", cur.x, cur.y, h.r * 3.1, h.r * 3.1, {angle: h.angle, alpha: .88, above: true});
         const fastBlade = blade("#ffe0c8", .8);
         for (let i = 2; i >= 0; i--) {
           const back = Math.min(h.travelled || 0, i * 34);
@@ -1054,31 +1742,60 @@
         }
       }
     } else if (h && h.kind === "v3FeatherFan") {
-      const warnBlade = blade("#ff8570", .8);
       const liveBlade = blade("#fff2d6", .45);
+      const charge = clamp(h.t / (h.duration || 1), 0, 1);
+      if (h.phase === "telegraph" && h.v4) {
+        putCell("afterimageSlash", h.x, h.y, 92 + 28 * charge, 92 + 28 * charge, {angle: h.angle, alpha: .42 + .38 * charge});
+      }
       for (const s of h.shots || []) {
         if (h.phase === "telegraph") {
-          for (const u of [.28, .58, .86]) {
-            put(warnBlade, h.x + Math.cos(s.angle) * s.limit * u, h.y + Math.sin(s.angle) * s.limit * u, 60, {angle: s.angle, alpha: .52});
+          if (h.v4) {
+            putRay(h.x, h.y, s.angle, s.limit, h.r, charge, elapsed, .95);
+          } else {
+            const warnBlade = blade("#ff8570", .8);
+            for (const u of [.28, .58, .86]) {
+              put(warnBlade, h.x + Math.cos(s.angle) * s.limit * u, h.y + Math.sin(s.angle) * s.limit * u, 60, {angle: s.angle, alpha: .52});
+            }
           }
         } else if (h.phase === "active" && !s.dead) {
           put(liveBlade, s.x, s.y, 82, {angle: s.angle, alpha: .95, above: true});
         }
       }
     } else if (h && h.kind === "v3PhantomTriad") {
-      const warnBlade = blade("#ff8570", .8);
       const liveBlade = blade("#ffe8f0", .4);
+      const charge = clamp((h.waveT || 0) / (V3.phantom.waveWarn || 1), 0, 1);
       for (const ray of h.telegraphs || []) {
-        for (const u of [.28, .58, .86]) {
-          put(warnBlade, ray.x + Math.cos(ray.angle) * ray.limit * u, ray.y + Math.sin(ray.angle) * ray.limit * u, 54, {angle: ray.angle, alpha: .50});
+        if (h.v4) {
+          putRay(ray.x, ray.y, ray.angle, ray.limit, V3.phantom.bladeR, charge, elapsed, .92);
+        } else {
+          const warnBlade = blade("#ff8570", .8);
+          for (const u of [.28, .58, .86]) {
+            put(warnBlade, ray.x + Math.cos(ray.angle) * ray.limit * u, ray.y + Math.sin(ray.angle) * ray.limit * u, 54, {angle: ray.angle, alpha: .50});
+          }
         }
       }
       for (const s of h.shots || []) {
         if (!s.dead) put(liveBlade, s.x, s.y, 76, {angle: s.angle, alpha: .95, above: true});
       }
+    } else if (h && h.kind === "v4PhantomChain") {
+      const leg = h.leg;
+      if (h.phase === "legWarn" && leg) {
+        const charge = clamp(h.t / (h.duration || 1), 0, 1);
+        putCorridor(leg.startX, leg.startY, leg.endX, leg.endY, leg.angle, leg.length, leg.r, charge, elapsed, 1);
+      } else if (h.phase === "legDash" && leg) {
+        const cur = footOf(e, h.footOffsetY);
+        putCorridor(leg.startX, leg.startY, leg.endX, leg.endY, leg.angle, leg.length, leg.r, 1, elapsed, .35);
+        putCell("afterimageSlash", cur.x, cur.y, leg.r * 3.4, leg.r * 3.4, {angle: leg.angle, alpha: .94, above: true});
+        const fastBlade = blade("#ffe8f0", .78);
+        put(fastBlade, cur.x, cur.y, 124, {angle: leg.angle, alpha: .92, above: true});
+      } else if (h.phase === "recovery") {
+        // Subtle punish-window exhaust shimmer at boss feet (zero text!).
+        const leftFrac = clamp(1 - h.t / (h.duration || 1), 0, 1);
+        put(sigil("#ffd873"), h.x, h.y, 134 + beat * 12, {angle: -elapsed * 1.4, alpha: .46 * leftFrac});
+      }
     }
 
-    // 4. Enso Binding, Suppression Arrows (Req 5), & Escape Blast Telegraph (Req 4).
+    // 4. Enso Binding, Suppression Arrows, & Escape Blast Telegraph.
     if (h && h.kind === "trialEnso") {
       const strain = h.phase === "strain";
       const escaping = h.phase === "escape";
@@ -1104,16 +1821,27 @@
       }
 
       if (strain) {
-        // Requirement 4: Clear Escape Blast AoE telegraph in final 0.85s of strain!
+        // Escape Blast AoE telegraph in final 0.85s of strain:
+        // V4 uses airy exact-radius sumi-e aoeRing + expanding aoeCharge wave (no solid red blob!).
         if (h.blastWarned) {
           const charge = clamp((h.t - ENSO.blastWarnAt) / (ENSO.strain - ENSO.blastWarnAt), 0, 1);
-          const diam = h.blastRadius * 2;
-          put(ring("#ff4e3a", "rgba(214,48,36,0.14)", true), h.x, h.y, diam, {alpha: .72 + .28 * beat, guide: true});
-          put(disc("rgba(255,84,54,0.34)"), h.x, h.y, diam * (.22 + .78 * charge), {alpha: .65 + .3 * charge});
-          put(sigil("#ff5b42"), h.x, h.y, diam * (.45 + .55 * charge), {angle: elapsed * 3.5, alpha: .38 + .35 * charge});
+          if (h.v4) {
+            const late = clamp((charge - .60) / .40, 0, 1);
+            const exactDiam = h.blastRadius * 2 * RING_SCALE;
+            putCell("aoeRing", h.x, h.y, exactDiam, exactDiam, {angle: elapsed * .22, alpha: .88 + .12 * beat});
+            if (late > 0) putCell("aoeRing", h.x, h.y, exactDiam, exactDiam, {angle: elapsed * .22, alpha: .42 * late, blend: "lighter", white: .30 * late});
+            const waveDiam = exactDiam * (.16 + .84 * charge);
+            putCell("aoeCharge", h.x, h.y, waveDiam, waveDiam, {angle: -elapsed * .65, alpha: .74 + .26 * charge});
+            if (late > 0) putCell("aoeCharge", h.x, h.y, waveDiam, waveDiam, {angle: -elapsed * .65, alpha: .28 + .46 * late, blend: "lighter", white: .36 * late});
+          } else {
+            const diam = h.blastRadius * 2;
+            put(ring("#ff4e3a", "rgba(214,48,36,0.14)", true), h.x, h.y, diam, {alpha: .72 + .28 * beat, guide: true});
+            put(disc("rgba(255,84,54,0.34)"), h.x, h.y, diam * (.22 + .78 * charge), {alpha: .65 + .3 * charge});
+            put(sigil("#ff5b42"), h.x, h.y, diam * (.45 + .55 * charge), {angle: elapsed * 3.5, alpha: .38 + .35 * charge});
+          }
         }
 
-        // Requirement 5: Pure directional arrow chain pointing to suppression zone (zero text!).
+        // Pure directional arrow chain pointing to suppression zone (zero text!).
         const {x, y} = h.post;
         const padTint = h.held ? "#6ef2c4" : "#ffd873";
         put(sigil(h.held ? "#6ef2c4" : "#ff9a7a"), x, y, 114 + beat * 14, {angle: elapsed * (h.held ? 4.5 : 1.5), alpha: 1, guide: true});
@@ -1128,7 +1856,6 @@
           const ax = h.x + d * Math.cos(h.pull), ay = h.y + d * Math.sin(h.pull);
           put(arrImg, ax, ay, 42 + beat * 4, {angle: h.pull, alpha: .75 + .25 * Math.sin((i + march) / 3 * Math.PI), guide: true});
         }
-        // Two flanking arrows converging onto the target pad so the stand spot reads instantly.
         const perp = h.pull + Math.PI / 2;
         const bob = 46 + (1 - beat) * 10;
         put(arrImg, x + Math.cos(perp) * bob, y + Math.sin(perp) * bob, 34, {angle: perp + Math.PI, alpha: .9, guide: true});
@@ -1137,37 +1864,56 @@
 
       if (escaping) {
         const u = clamp(h.t / h.duration, 0, 1);
-        const diam = h.blastRadius * 2 * (.55 + .62 * u);
-        put(ring("#ff7256", "rgba(255,110,75,0.20)"), h.x, h.y, diam, {alpha: (1 - u) * .95, guide: true});
-        put(sigil("#ffd873"), h.x, h.y, diam * .92, {angle: u * 4, alpha: (1 - u) * .75});
+        if (h.v4) {
+          const exactDiam = h.blastRadius * 2 * RING_SCALE * (.72 + .42 * u);
+          putCell("aoeCharge", h.x, h.y, exactDiam, exactDiam, {angle: u * 2.4, alpha: (1 - u) * .95});
+          putCell("aoeRing", h.x, h.y, exactDiam * 1.04, exactDiam * 1.04, {alpha: (1 - u) * .72});
+        } else {
+          const diam = h.blastRadius * 2 * (.55 + .62 * u);
+          put(ring("#ff7256", "rgba(255,110,75,0.20)"), h.x, h.y, diam, {alpha: (1 - u) * .95, guide: true});
+          put(sigil("#ffd873"), h.x, h.y, diam * .92, {angle: u * 4, alpha: (1 - u) * .75});
+        }
       }
     }
     return out;
   }
 
   function draw(e, ctx, sink, elapsed, player, labels = false) {
-    if (!(e.hp > 0) || (!e.enso && !e.v3Wakes?.length && e.hazard?.trial !== "enso")) return;
+    if (!(e.hp > 0) || (!e.enso && !e.v3Wakes?.length && !e.v4Feathers?.length && !e.v4Afterimages?.length && e.hazard?.trial !== "enso")) return;
     for (const s of stamps(e, elapsed, player)) {
       if (labels ? !s.above && !s.guide : s.above) continue;
       const alpha = labels && s.guide && !s.above ? s.alpha * .55 : s.alpha;
-      const box = {dx: -s.w / 2, dy: s.upright ? -s.h - s.lift : -s.h / 2, dw: s.w, dh: s.h};
+      const iw = s.image.naturalWidth || s.image.width || 1;
+      const ih = s.image.naturalHeight || s.image.height || 1;
+      const box = s.sw > 0
+        ? {dx: -s.w / 2, dy: s.upright ? -s.h - s.lift : -s.h / 2, dw: s.w, dh: s.h,
+           u: s.sx / iw, v: s.sy / ih, uw: s.sw / iw, vh: s.sh / ih}
+        : {dx: -s.w / 2, dy: s.upright ? -s.h - s.lift : -s.h / 2, dw: s.w, dh: s.h};
       if (sink) {
         sink.sprite(null, s.x, s.y, s.y, s.image, box, {
           kind: "boss-trial", phase: e.hazard?.phase || "wind", alpha, angle: s.angle,
+          scaleX: s.scaleX ?? 1, white: s.white ?? 0, blend: s.blend || null,
           pass: labels ? sink.Pass.air : s.upright ? sink.Pass.actor : sink.Pass.warning
         });
         continue;
       }
       const paint = () => {
-        ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(s.x, s.y); ctx.rotate(s.angle);
-        ctx.drawImage(s.image, box.dx, box.dy, box.dw, box.dh); ctx.restore();
+        ctx.save(); ctx.globalAlpha *= alpha;
+        if (s.blend) ctx.globalCompositeOperation = s.blend;
+        ctx.translate(s.x, s.y);
+        if (s.scaleX && s.scaleX !== 1) ctx.scale(s.scaleX, 1);
+        if (s.angle) ctx.rotate(s.angle);
+        if (s.sw > 0) ctx.drawImage(s.image, s.sx, s.sy, s.sw, s.sh, box.dx, box.dy, box.dw, box.dh);
+        else ctx.drawImage(s.image, box.dx, box.dy, box.dw, box.dh);
+        ctx.restore();
       };
       if (s.upright) root.VIEWPORT.upright(ctx, s.x, s.y, paint); else paint();
     }
   }
 
   const api = Object.freeze({
-    TRIALS, V3, ENSO, supports, ownsCombat, step, reset, onCloneWhiff, loseWind, vulnerability, stamps, draw
+    TRIALS, FORMAL, V3, V4, ENSO, V4_ATLAS_PATH, V4_CELLS,
+    supports, ownsCombat, step, reset, onCloneWhiff, loseWind, vulnerability, stamps, draw
   });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.DEV_BOSS_TRIALS = api;

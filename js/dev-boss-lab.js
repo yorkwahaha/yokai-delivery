@@ -178,7 +178,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const tenguMove = model.tenguMoves && select([["","輪替"],...Object.entries(model.tenguMoves)]);
     const tenguMoveLabel = tenguMove && label("花天狗招式",tenguMove);
     if (tenguMoveLabel) basic.append(tenguMoveLabel);
-    const trialPick = model.trials && select([["","現行正式戰鬥（基準）"],...Object.entries(model.trials)]);
+    const trialPick = model.trials && select([["","舊版戰鬥（基準）"],...Object.entries(model.trials)]);
     const trialLabels = trialPick ? [label("戰鬥機制",trialPick)] : [];
     basic.append(...trialLabels);
     const bossMove = bossMechanicsMoves && select([["","輪替"]]);
@@ -263,7 +263,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     quick("50% 三連",{hp:50,phase:2});
     quick("25% 五連",{hp:25,phase:3});
     quick("破柱快測",{pillar:2});
-    for (const [id,name] of Object.entries(model.trials ? {"":"現行正式",...model.trials} : {})) {
+    for (const [id,name] of Object.entries(model.trials ? {"":"舊版基準",...model.trials} : {})) {
       const control = button("換："+name,()=>start({...current,trial:id ? {id} : undefined}));
       control.dataset.trial = id;
       buttons.append(control);
@@ -420,7 +420,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       return [`${s.title || "等候 Boss"}　HP ${fmt(s.hp)} / ${fmt(s.max)}　${s.result || ""}`,
         `減傷 ${s.armor}%　石柱 ${s.pillar}${s.healing ? "・回血中" : ""}　戰鬥 ${fmt(s.seconds)} 秒　破柱 ${fmt(s.breakSeconds)} 秒`,
         s.oil != null ? `玩家剩餘油量 ${fmt(s.oil)}` : "",
-        s.trial ? `借風 ${s.trial.casts} 次　封印 ${s.trial.breaks} 次　壓住 ${s.trial.holds} 次　掙脫爆 ${s.trial.escapes || 0} 次　分身 ${s.trial.clones || 0} 次　散風 ${s.trial.hits} 次` : "",
+        s.trial ? `借風 ${s.trial.casts} 次　封印 ${s.trial.breaks} 次　壓住 ${s.trial.holds} 次　掙脫爆 ${s.trial.escapes || 0} 次　分身 ${s.trial.clones || 0} 次${s.trial.chains ? `　連影 ${s.trial.chains} 次` : ""}${s.trial.feathersDropped ? `　掉羽 ${s.trial.feathersDropped}／拾羽 ${s.trial.feathersPicked || 0}` : ""}　散風 ${s.trial.hits} 次` : "",
         s.intactArmor != null ? `完整／破柱減傷 ${s.intactArmor}%／${s.brokenArmor}%` : "",
         s.downSeconds > 0 ? `破防！傷害 ×${s.downMultiplier}　剩餘 ${fmt(s.downSeconds)} 秒` : "",
         `原始傷害 ${fmt(s.raw)}　實扣 ${fmt(s.damage)}　護甲吸收 ${fmt(s.absorbed)}　回血 ${fmt(s.healed)}`,

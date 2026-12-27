@@ -423,6 +423,8 @@ def inventory(entries):
  art_trials.update(x['path'] for x in expansion['assets'].values())
  audio=json.loads((ROOT/'assets/audio/stage58-manifest.json').read_text(encoding='utf-8'))
  art_trials.update(x['path'] for x in audio['assets'])
+ # M7-S3 approved 2026-12-27: formal Hanatengu atlas and five original cues.
+ selected.update(('assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__telegraph-atlas.webp', 'assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-volley.mp3', 'assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__gale-dash.mp3', 'assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__clone-split.mp3', 'assets/audio/sfx/player/player__hurt-light.mp3', 'assets/audio/sfx/player/player__hurt-heavy.mp3'))
  items=[]
  for base in ('assets/img','assets/audio','assets/fonts'):
   for f in sorted((ROOT/base).rglob('*')):

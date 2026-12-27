@@ -16,7 +16,7 @@ export function mountHD2D() {
   const bambooReview=window.DEV_MODE?.hd2dLabVersion?.(location)==='s4ab'||window.DEV_MODE?.hd2dLabVersion?.(location)==='s4br';
   const bambooBrEntry=window.DEV_MODE?.hd2dLabVersion?.(location)==='s4br';
   const lanDev=window.DEV_MODE?.isHd2dLanDev?.(location)===true;
-  const bambooPerfParams=bambooBrEntry ? new URLSearchParams(location.search) : null;
+  const bambooPerfParams=bambooBrEntry ? window.DEV_MODE.searchParams(location) : null;
   const bambooSubAllowed=bambooPerfParams?.size===3 && bambooPerfParams.get('perf')==='1' &&
     window.DEV_MODE?.isBambooLanHd?.(location)===true;
   // Only the loopback 8860 DEV s4br entry loads the DEV scene-br player art;

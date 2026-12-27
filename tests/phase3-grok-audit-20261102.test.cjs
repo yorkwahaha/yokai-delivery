@@ -78,7 +78,7 @@ test('typical 50ms frames: warn on slam start, impact on activation, no duplicat
 });
 
 test('optional OGG on HTMLAudio network failure is marked missing (no repeated request)',()=>{
- const start=audioSrc.indexOf('  function playExternalSfx(name, fallback, args, buffered = true) {');
+ const start=audioSrc.indexOf('  function playExternalSfx(');
  const end=audioSrc.indexOf('\n  // 接單、提示、送達與誤配',start);
  assert.ok(start>0&&end>start);
  const played=[];const instances=[];

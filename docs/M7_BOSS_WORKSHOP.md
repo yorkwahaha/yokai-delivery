@@ -1,5 +1,7 @@
 # 《妖怪快遞》M7 Boss 設計研討報告
 
+**M7-S3 音效接入＋DEV 網址相容（12/27，五項均通過耳聽驗收，正式發布準備）**：V4.2 玩法凍結。既有四個槽位已啟用原創 Sound MP3（羽扇 0.7s／7868 B／SHA 8b74bbfa63ef、短衝 0.8s／9308 B／e08c1d006fee、玩家輕傷 0.6s／7100 B／37a9d5d99ab1、重傷 0.9s／8684 B／65e06a5c48b1）；三 Boss 音檔與兩共用玩家 SFX 已移入 assets/ 並登錄 canonical，保留既有束縛／掙脫音。Sound 原始 WAV＋配對續作資料已保留在本次 Codex 工作區，未將私有續作資料放入 Git。四個錄音均成功解碼，使用者已批准羽扇、短衝、輕傷、重傷音效。V4 幻櫻分身專屬原創 Sound MP3 依玩家回饋以連續風切與忍術煙霧爆散取代木擊聲（0.8s／7268 B／SHA 47e214e0a352），三體分身成功時僅播一次，使用者已核准；正式第三關第 4 波預設 V4.2，DEV 比較仍可選舊基準與 V3。DEV_MODE 統一在 loopback／私網忽略五個標準 UTM 歸因欄位，未知參數、路由、埠、正式存檔隔離仍受原契約限制。8857／8858 已重啟；Chromium 帶 utm_source=chatgpt.com 的 V08 Boss Lab 入口正常，四槽 provided=true、四個 MP3 HTTP 200 且 Web Audio 播放時長吻合、0 pageerror、正式存檔未寫入。聚焦 59 PASS；完整 2430 PASS／0 FAIL／1 TODO；清冊 1984／163 PASS。2026-12-27 使用者授權提交部署；正式入口啟用 V4.2，三至八關 HD-2D 仍保留 DEV 閘門，實體 iPad 新 Boss 待複驗。
+
 基準為本機 `1e03227`。本輪成果為五席的獨立構想、匿名評審、密封票選、同分決選及反方審查。下列設計皆待原型與真人驗收。
 
 ## 推薦原型
@@ -89,7 +91,8 @@ S8 言靈之核試圖把寄出的名字收回，快遞員用最後一次簽收�
 | --- | --- | --- | --- |
 | 現行正式戰鬥 | 閃躲既有招式、待收招 | 4/10；原有 AI／傷害照舊，Lab 內兩組共用新版混音 | 基準 |
 | 寫風（票選第一） | 穿燈口改扇向 | 3/10；不穿也能躲，穿過變化不明顯 | 已淘汰、無執行入口 |
-| 疾風花天狗・借風縛鳶（V3） | 兩倍移速疾風遊走＋短衝留風痕；主動踩風痕借風畫圓封印；壓制改方向箭頭並具掙脫範圍爆發預警；重構三體同貌幻櫻分身（移動 5 秒、兩波三方向、三者皆傷玩家、打假身揮空） | 兩輪 6/10 止損後完整重構花天狗戰鬥個性；零教學文字、繩索束縛音＋掙脫護盾破裂音＋降噪混音 | DEV 候選，待 V3 真人驗收 |
+| 疾風花天狗・借風縛鳶（V3） | 兩倍移速疾風遊走＋短衝留風痕；主動踩風痕借風畫圓封印；壓制改方向箭頭並具掙脫範圍爆發預警；重構三體同貌幻櫻分身（移動 5 秒、兩波三方向、三者皆傷玩家、打假身揮空） | 真機評分 8/10（高速移動、幻櫻分身均 9/10）；保留為 Boss Lab 對照基準 | DEV 基準（保留切換） |
+| 疾風花天狗・疾風連影（V4） | 延續 V3 核心玩法，全面升級和風水墨共用 WebP 預警圖集（羽扇／衝刺／分身／連影／掙脫爆發精準貼合傷害範圍）；改每次完整衝刺招式結束後只掉落單一發光羽毛實拾借風（風痕純視覺、零文字）；新增招牌技「疾風連影」（普通 4 連／半血 6 連高速鎖向瞬移衝刺＋純視覺殘像＋不穿障＋連畢反擊窗）；接妥 Codex 羽毛／衝刺音效替換槽位與八關共用玩家輕重傷音效架構 | V4 候選，與現行正式及 V3 共存於 Boss Lab 即時切換 | DEV 候選，待 V4 真人驗收 |
 | 繞線收鳶（原創備案） | 繞樹屋纏短風線，把 Boss 拉落地 | 空地可能無解、需要另做地形纏繞碰撞 | 僅設計、未施工 |
 
 **V3 完整戰鬥重構（2026-12-27）：** 花天狗改由 `js/dev-boss-trials.js` 獨立主導 Boss Lab 完整戰鬥循環（現行正式基準維持不變供同配置比較）。常態疾風遊走移速提升至 330 u/s（半血 360 u/s，約現行兩倍），採平滑向量轉向、定時變向與近身外掃，避免黏人抖動。核心四拍為「疾風短衝（半血二段折衝）→ 旋風羽扇加橫移步 → 疾風短衝 → 幻櫻分身」。
@@ -99,9 +102,16 @@ S8 言靈之核試圖把寄出的名字收回，快遞員用最後一次簽收�
 - **幻櫻分身（三體同貌）：** 場上同時出現 1 本體＋2 假身（共用單一 `sakura-tengu` 貼圖、陰影與動作姿態，無明顯外觀差異、不增加 Boss 血條或額外 GPU 貼圖），三者各自遊走約 5 秒並發動兩波三方向風刃（每波 3×3 共 9 刃），三者風刃均對玩家造成傷害。假身註冊於 `enemies[]` 支援全技能自動索敵，但命中假身立即揮空（0 傷、無閃白、無掉落、不汙染存檔，陰陽符不黏附、靈針穿過），僅本體承受傷害；本體受縛、死亡或重開即時清除假身。
 - **Boss Lab 混音與合成音：** 依頻譜量測將第三關 Lab 混音的高頻尖刺下壓（羽扇預警／施放低通 1800／2200 Hz、降音量並逐招節流），並補上繩索拉緊、繩索繃緊、爆發預警、借風、分身與節流揮空合成音；正式入口音效與存檔完全不變。
 
-Boss Lab 選第三關第 4 波「現行正式戰鬥（基準）」或「疾風花天狗・借風縛鳶（V3）」，以相同構築、血量快速重開比較。現行正式遊戲預設與正式存檔均不載入候選模組。真機手感、音色、iPad／觸控／手把仍待真人驗收。
+Boss Lab 選第三關第 4 波「現行正式戰鬥（基準）」、「疾風花天狗・借風縛鳶（V3）」或「疾風花天狗・疾風連影（V4）」，可於對戰中以同配置即時切換比較。現行正式遊戲預設與正式存檔均不載入候選模組。
 
-移除剩餘候選：刪 `js/dev-boss-trials.js`、其測試與 `index.html` 載入行，再移除 `game.js`、`dev-boss-lab.js`、`renderer.js` 的 trial 接點及 `tools/run-tests.cjs` 的登錄。混音可獨立移除 `audio.js` 的 Lab 設定及接點。
+**V4／V4.1 演出與手感精修（2026-12-27，延續 V3 8/10 基準）：**
+- **和風水墨共用 WebP 預警圖集（V4.1 強化對比與蓄力末段光度）：** 單張輕量化 `art/dev-runtime/img/vfx/enemies/sakura-tengu/sakura-tengu__telegraph-atlas.webp`（1024×512、167 KB、2 MiB GPU、零逐幀上傳），涵蓋 `laneBody`/`laneCap`/`chevron`/`rayRibbon`/`aoeRing`/`aoeCharge`/`fallenFeather`/`afterimageSlash` 八格。保留半透明和紙內部，外框強化為深墨描邊＋朱金光帶＋暖白高光三層結構，方向箭頭加粗暖白核心，並於各招蓄力末段（後 38%）疊加 `lighter` 暖白／朱金增亮演出，實測於 HD-2D 明亮石板與提燈光池上的分身 9 道多重預警及羽扇皆清晰可辨且與實際傷害範圍 1:1 對齊。**Git 追蹤備忘**：目前該圖集位於 `/art/` 下，受 `.gitignore` 第 17 行 `/art/` 忽略而僅存在本機工作樹（未進 Git 追蹤）；留待 V4 驗收通過並正式接入時，一併移入正式 `assets/img/vfx/enemies/sakura-tengu/` 並依 `tools/asset_registry.py` 登錄清冊與更新引用。
+- **單一羽毛掉落（零文字）：** 每次完整衝刺招式結束後（普通短衝、半血二段短衝完畢或疾風連影 4/6 連結束）只於合法無障礙落點掉落 1 根發光天狗羽；原風痕改為純視覺特效不再觸發借風，玩家須實際拾取該羽毛才獲妖風，全程無文字提示。
+- **招牌技「疾風連影」（`v4PhantomChain`，V4.1 跨畫面距離精修）：** V4 輪替為「疾風短衝 → 羽扇 → 疾風連影 → 幻櫻分身」。普通 4 連、半血 6 連高速跨屏瞬移式衝刺（2350／2650 u/s，每段鎖定目標距離提升至 390～550 u、實戰優先選取 ≥380 u 開闊交叉突襲線，HD-2D 實測四連實移 485／550／539／550 u）；每段前搖鎖定起終點與角度、不追蹤不穿障，泥地步速可躲；每段最多命中一次，殘像採既有天狗貼圖純視覺呈現（零新增 GPU 貼圖、不入 `enemies[]`、不重複傷人）；連擊結束後掉落單羽並進入 1.30s（半血 1.50s）反擊窗口。
+- **音效替換準備與八關共用輕／重傷架構：** 保留已核准的 `sakuraRopeBind`、`sakuraRopeStrain`、`sakuraEscapeWarn` 與 `breakShield` 不動；`js/audio.js` 預留 `AUDIO.CODEX_SFX_SLOTS` 四處原創音檔槽位（`playerHurtLight`：`assets/audio/sfx/player/player__hurt-light.mp3`、`playerHurtHeavy`：`assets/audio/sfx/player/player__hurt-heavy.mp3`、`sakuraV4FeatherCast`：`art/dev-runtime/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-cast__v4.mp3`、`sakuraV4DashCast`：`art/dev-runtime/audio/sfx/enemies/sakura-tengu/sakura-tengu__gale-dash__v4.mp3`），放檔並移出 `unprovidedSfx` 即自動接管。`js/game.js::hurtPlayer()` 改由 `AUDIO.classifyPlayerHurt(actualDamage, maxOil, knock)` 單一來源依實扣燈油（≥15 或 ≥15% 或強擊退且 ≥12 為重傷，其餘輕傷）觸發，嚴格於無敵／護盾／零傷判定之後且經單聲道 0.18s 冷卻防疊音爆音。
+- **V4.2 障礙物脫困與分身防重疊（2026-12-27，V3／V4 共用修復）：** 修正神社右側 36–50 u 夾道、岩石與建築邊角卡死及分身重疊問題。不導入逐幀全圖尋路、不穿牆、不無預警瞬移、不降速或縮短連影：`slideEntity` 改為對角優先＋軸向＋圓角切向滑移與微邊界回復；`steerAgile` 於遇障或停滯時採 16 向局部開闊度＋兩步 L 形轉角前瞻＋承諾繞行計時器，保留分身排斥與零距破平；`phantomSpots`/`stepPhantomTriad` 僅選直達或雙段繞角可達落點並加上窄巷錯身分離 `resolveTriadOverlap`；`buildDash`/`buildFan`/`buildChainLeg` 補齊側繞與垂直走廊脫困角；`game.js` 保護 `trialOwnsCombat` 之 `e.walking`/`faceAng`。真實 18 區塊、U 型死角與窄巷強制重疊皆自然脫困（穿牆 0、連卡 ≤1 幀、強制重疊 <0.5s 分離）。
+
+移除剩餘候選：刪 `js/dev-boss-trials.js`、`art/dev-runtime/img/vfx/enemies/sakura-tengu/sakura-tengu__telegraph-atlas.webp`、其測試與 `index.html` 載入行，再移除 `game.js`、`dev-boss-lab.js`、`renderer.js`、`tools/serve-tilt.cjs` 的 trial 接點及 `tools/run-tests.cjs` 的登錄。混音與輕重傷槽位可獨立於 `audio.js` 調整。
 
 ## 玩法與效能驗收
 

@@ -1788,10 +1788,10 @@
     }
   ],
   "totals": {
-    "files": 2001,
+    "files": 2007,
     "by_status": {
       "trial_pending_review": 741,
-      "canonical": 609,
+      "canonical": 615,
       "legacy_unmigrated": 562,
       "legacy_review_required": 25,
       "legacy_source_pending_renderer": 38,
@@ -3120,16 +3120,34 @@
       "sha256": "39659c02284d6fadd8af99a03df03225dfbede6e011a994fa07bc82e85a9dc1e"
     },
     {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__clone-split.mp3",
+      "status": "canonical",
+      "bytes": 7268,
+      "sha256": "47e214e0a3522af136d937bba461441dfa0554fc742518ea949dc22a071f2195"
+    },
+    {
       "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-cast.mp3",
       "status": "trial_pending_review",
       "bytes": 13835,
       "sha256": "68ae8548889fea94a0b1ac63344ce2824bc256989af5c262728107b84ea2e865"
     },
     {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-volley.mp3",
+      "status": "canonical",
+      "bytes": 7868,
+      "sha256": "8b74bbfa63ef0320f51f6344d8de70896853ee5b89a2acc5c4f2d27f1f47fad8"
+    },
+    {
       "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-warn.mp3",
       "status": "trial_pending_review",
       "bytes": 21985,
       "sha256": "3ef946137b233bb8184e701e8bdb7d860d7eaa2d421635c23c2f915044d4255c"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__gale-dash.mp3",
+      "status": "canonical",
+      "bytes": 9308,
+      "sha256": "e08c1d006fee920cac8fb16c6790a840f2546f301070f80bdd3260f8b61951b7"
     },
     {
       "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__root-impact.mp3",
@@ -3322,6 +3340,18 @@
       "status": "legacy_review_required",
       "bytes": 29362,
       "sha256": "42a56449ca89b651e97e3b326865739656f71a65d3d840474b2c1346d5bacd7b"
+    },
+    {
+      "path": "assets/audio/sfx/player/player__hurt-heavy.mp3",
+      "status": "canonical",
+      "bytes": 8684,
+      "sha256": "65e06a5c48b1fd0d3523fc98ce1973d1c75d1ec2bb7eab61455fc3d48502747d"
+    },
+    {
+      "path": "assets/audio/sfx/player/player__hurt-light.mp3",
+      "status": "canonical",
+      "bytes": 7100,
+      "sha256": "37a9d5d99ab18caab75a80e186a9901e198e0d1cef94f32d19ed20cfdbe29957"
     },
     {
       "path": "assets/audio/sfx/skilllv5.mp3",
@@ -9232,6 +9262,12 @@
       "status": "canonical",
       "bytes": 56518,
       "sha256": "3bd68b6484dbe96abe64cb3dcbde2b12d84f7bab09766eb40995624ca6e6aeb5"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__telegraph-atlas.webp",
+      "status": "canonical",
+      "bytes": 166902,
+      "sha256": "ba57ad905d872c11fb66eeea24adf176433b9dae98e524746fee21d0f13212d2"
     },
     {
       "path": "assets/img/stages/sakura-pass/enemies/hanakage-fox/hanakage-fox__sprite__attack.webp",

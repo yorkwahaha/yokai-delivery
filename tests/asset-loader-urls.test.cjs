@@ -305,6 +305,7 @@ const EXEMPT = new Map([
   ['late-stage-art.js', 'root+path scene manifest'],
   ['snow-temple-art.js', 'root+path scene manifest'],
   ['boss-roster-trial.js', 'trial manifest ids'],
+  ['dev-boss-trials.js', 'DEV Boss Lab telegraph atlas (T1-verified)'],
   ['assets.js', 'slot maps + T1 literals'],
 ]);
 

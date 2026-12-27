@@ -1032,7 +1032,9 @@
   const tenguPursuit = window.SAKURA_TENGU?.pursuit;
   const harborFinalPreview = !unifiedLabEnabled && (window.DEV_MODE?.hd2dLabVersion?.(window.location)==='v07' || window.DEV_MODE?.isHd2dLanDev?.(window.location)===true);
   let unifiedLabRun = null, unifiedLabView = null;
-  const bossTrials = unifiedLabEnabled ? window.DEV_BOSS_TRIALS : null;
+  const bossTrials = window.DEV_BOSS_TRIALS;
+  const activeTenguCombat = () => unifiedLabEnabled ? unifiedLabRun?.config.trial :
+    (!bossMechanicsGate && !allBossDuel && !sakuraBossTrial ? bossTrials?.FORMAL : null);
   let devBattleLedger = null, devStatusUpdate = null;
   const draftAudit = window.DEV_MODE?.isDevMode?.(window.location) ? [] : null;
   let currentDraftAudit = null;
@@ -3901,7 +3903,12 @@
       hurtText = `${hurtText}・燈油 −${displayDamage}`;
     }
     say(hurtText, P.x, P.y + 22 / tiltK(), "#cb6e60");
-    AUDIO.hurt();
+    const fallbackSeverity = actualDamage >= 15 || (maxOil > 0 && actualDamage / maxOil >= .15) ||
+      (knock && ((knock.remaining || 0) >= 90 || (knock.initial || 0) >= 90) && actualDamage >= 12) ? "heavy" : "light";
+    const classified = typeof AUDIO.classifyPlayerHurt === "function"
+      ? AUDIO.classifyPlayerHurt(actualDamage, maxOil, knock) : null;
+    const hurtSeverity = classified === "heavy" || classified === "light" ? classified : fallbackSeverity;
+    AUDIO.hurt(hurtSeverity);
     HAPTICS.damage();
     if (oil <= 0) {
       oil = 0;
@@ -7888,8 +7895,8 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       const guardianBoss = (sakuraBossTrial || allBossDuel) && !sealedBoss && window.SAKURA_GUARDIAN?.supports(e);
       const princessBoss = sakuraPrincessTrial && !sealedBoss && window.SAKURA_PRINCESS?.supports(e);
       const tenguBoss = (sakuraTenguTrial || bossMechanicsGate) && !sealedBoss && window.SAKURA_TENGU?.supports(e);
-      const trialOwnsCombat = !!(bossTrials && unifiedLabRun?.config.trial &&
-        bossTrials.ownsCombat?.(e, unifiedLabRun.config.trial));
+      const trialConfig = activeTenguCombat();
+      const trialOwnsCombat = !!bossTrials?.ownsCombat?.(e, trialConfig);
       const princessFoot = princessBoss ? 44/tiltK() : 0;
       // Slice 44: generic (non-specialized) bosses only. Sealed bosses keep
       // sealedBasic, guardian/princess/tengu and the approved oni route keep
@@ -8025,12 +8032,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
         const tsunamiStep = oniDuel?.harbor && oniDuel.boss===e ? stepHarborTsunami(e,dt,
           {...bossOptions,paused:bossOptions.paused||knocked||revealing||deliveryOwnsReadingFrame}) : null;
         const stepped = tsunamiStep ?? (sealedGeneric ? {} : e === closeOni ? oniCombat.step(e,P,dt,bossOptions,e.shield?()=>({}):window.BOSS_AI.step)
-          : bossTrials && unifiedLabRun?.config.trial
-            ? bossTrials.step(e,P,dt,bossOptions,unifiedLabRun.config.trial,() => window.BOSS_AI.step(e, P, dt, bossOptions))
+          : trialOwnsCombat
+            ? bossTrials.step(e,P,dt,bossOptions,trialConfig,() => window.BOSS_AI.step(e, P, dt, bossOptions))
             : window.BOSS_AI.step(e, P, dt, bossOptions));
-        if (bossTrials && unifiedLabRun?.config.trial) for (const cue of stepped?.events || []) {
+        if (trialOwnsCombat) for (const cue of stepped?.events || []) {
           if (cue.banner) pushBossBanner(cue.banner,"#ffe2ac");
-          if (cue.sound) AUDIO[cue.sound]?.();
+          if (cue.sound) AUDIO[cue.sound]?.(cue.soundArg);
           if (cue.shake) RENDERER.triggerShake(cue.shake);
           if (cue.hitStop) RENDERER.triggerHitStop(cue.hitStop);
           if (cue.burst) burst(cue.burst.x,cue.burst.y,cue.burst.color || "#ffd873",cue.burst.n || 18);
@@ -8467,10 +8474,12 @@ function spawnEnemy(tier, rad, ang, ring, closeAmbush = false) {
       if (separate && !sealedBoss && !princessBoss && !tenguBoss && !knocked && !revealing && !bambooMotion?.rush && !shiomeHold &&
           !(genericBasicEligible && genericBasicResult?.holding))
         separate(e,P,blocked,dt,(drawnByWind ? .50 : 1)*silkSpeed);
-      e.walking = !knocked && !revealing && (e.x !== oldX || e.y !== oldY || harborSidestep);
-      // 真移動方向記錄：移動時更新 faceAng，停止/凍結/暫停/擊退/揭露不轉向
-      if (e.walking && (e.x !== oldX || e.y !== oldY)) {
-        e.faceAng = Math.atan2(e.y - oldY, e.x - oldX);
+      if (!trialOwnsCombat) {
+        e.walking = !knocked && !revealing && (e.x !== oldX || e.y !== oldY || harborSidestep);
+        // 真移動方向記錄：移動時更新 faceAng，停止/凍結/暫停/擊退/揭露不轉向
+        if (e.walking && (e.x !== oldX || e.y !== oldY)) {
+          e.faceAng = Math.atan2(e.y - oldY, e.x - oldX);
+        }
       }
       if (e.type === "mis") {
         e.stuckT = step > 0 && e.x === oldX && e.y === oldY ? (e.stuckT || 0) + dt : 0;

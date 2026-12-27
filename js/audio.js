@@ -486,6 +486,8 @@ window.AUDIO = (() => {
     bufferSources.clear();wordSource=null;
     sakuraBossVoice = null;
     sakuraGapAt.clear();
+    if (playerHurtVoice) { try { playerHurtVoice.stop ? playerHurtVoice.stop() : playerHurtVoice.pause(); } catch {} playerHurtVoice = null; }
+    lastPlayerHurtAt = -Infinity;
     stageVoices.clear();
     expansionVoices.clear();
   }
@@ -638,6 +640,13 @@ window.AUDIO = (() => {
     sakuraFanCast: "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-cast.mp3",
     sakuraBloomWarn: "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__root-warn.mp3",
     sakuraBloomImpact: "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__root-impact.mp3",
+    // Codex drop-in replacement slots (8-stage shared player hurt + M7-S3 V4 feather/dash).
+    // Remove key from unprovidedSfx once the original MP3 lands at its path.
+    playerHurtLight: "assets/audio/sfx/player/player__hurt-light.mp3",
+    playerHurtHeavy: "assets/audio/sfx/player/player__hurt-heavy.mp3",
+    sakuraV4FeatherCast: "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-volley.mp3",
+    sakuraV4DashCast: "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__gale-dash.mp3",
+    sakuraV4CloneSplit: "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__clone-split.mp3",
     fanfare: "assets/audio/sfx/fanfare.mp3",
     lose: "assets/audio/sfx/lose.mp3"
   };
@@ -656,6 +665,8 @@ window.AUDIO = (() => {
     rainPortHeavyRain: .45,
     sakuraRushWarn:.62,sakuraRushCast:.80,sakuraFanWarn:.58,
     sakuraFanCast:.74,sakuraBloomWarn:.62,sakuraBloomImpact:.82,
+    playerHurtLight:.68,playerHurtHeavy:.78,
+    sakuraV4FeatherCast:.62,sakuraV4DashCast:.60,sakuraV4CloneSplit:.82,
     skillLv5: 0.88, charmPickup: 0.70, fanfare: 0.75, lose: 0.7
   };
   // Lab only: tame >2kHz sibilance on feather/rush clips, fade prior tell, and rate-limit retriggers.
@@ -666,6 +677,20 @@ window.AUDIO = (() => {
   };
   let sakuraBossVoice = null;
   const sakuraGapAt = new Map();
+  let playerHurtVoice = null, lastPlayerHurtAt = -Infinity;
+  const PLAYER_HURT_HEAVY_OIL = 15, PLAYER_HURT_HEAVY_RATIO = .15, PLAYER_HURT_COOLDOWN = .18;
+  function classifyPlayerHurt(actualDamage, maxOil = 100, knock = null) {
+    if (typeof actualDamage !== "number" || !Number.isFinite(actualDamage) || actualDamage <= 0) return null;
+    const ratio = maxOil > 0 ? actualDamage / maxOil : 0;
+    const hasHeavyKnock = !!(knock && ((knock.remaining || 0) >= 90 || (knock.initial || 0) >= 90) && actualDamage >= 12);
+    return (actualDamage >= PLAYER_HURT_HEAVY_OIL || ratio >= PLAYER_HURT_HEAVY_RATIO || hasHeavyKnock) ? "heavy" : "light";
+  }
+  function claimPlayerHurtVoice(voice) {
+    if (playerHurtVoice) {
+      try { playerHurtVoice.stop ? playerHurtVoice.stop() : playerHurtVoice.pause(); } catch {}
+    }
+    playerHurtVoice = voice;
+  }
   function claimSakuraVoice(source, gain) {
     if (sakuraBossVoice) {
       const old = sakuraBossVoice;
@@ -714,13 +739,13 @@ window.AUDIO = (() => {
   const unavailableSfx = new Set();
   const activeSfx = new Set();
 
-  function playExternalSfx(name, fallback, args, buffered = true) {
+  function playExternalSfx(name, fallback, args, buffered = true, tenguMix = false) {
     if (muted || suspended) return;
     if (unprovidedSfx.has(name)) {
       if (!SILENT_OPTIONAL_SFX.has(name)) fallback(...args);
       return;
     }
-    const mix = window.DEV_BOSS_LAB && sakuraLabMix[name];
+    const mix = (tenguMix || window.DEV_BOSS_LAB) && sakuraLabMix[name];
     if (mix?.gap) {
       const now = getCtx()?.currentTime ?? performance.now() / 1000;
       const last = sakuraGapAt.get(name) ?? -Infinity;
@@ -1656,22 +1681,14 @@ window.AUDIO = (() => {
       osc.stop(now + 0.1);
     },
 
-    // 擊中受傷
-    hurt() {
-      const ac = getCtx();
-      if (!ac || muted) return;
-      const now = ac.currentTime;
-      const osc = ac.createOscillator();
-      const gain = ac.createGain();
-      osc.type = "square";
-      osc.frequency.setValueAtTime(160, now);
-      osc.frequency.exponentialRampToValueAtTime(50, now + 0.2);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      osc.connect(gain);
-      gain.connect(output(ac));
-      osc.start(now);
-      osc.stop(now + 0.24);
+    // 擊中受傷（單一聲道、防爆音／防重疊，輕傷與重傷共用）
+    hurt(severityOrDamage) {
+      const sev = severityOrDamage === "heavy" || severityOrDamage === "light"
+        ? severityOrDamage
+        : typeof severityOrDamage === "number"
+          ? (classifyPlayerHurt(severityOrDamage) || "light")
+          : "light";
+      return playPlayerHurt(sev);
     },
 
     // 拾取靈玉 / 經驗
@@ -2054,6 +2071,131 @@ window.AUDIO = (() => {
     osc.connect(gain);gain.connect(output(ac));osc.start(now);osc.stop(now+.2);
     osc.onended=()=>{osc.disconnect();gain.disconnect();};
   };
+
+  // Shared 8-stage light/heavy player hurt dispatcher (single voice, cooldown-guarded, Codex MP3 drop-in ready).
+  function playPlayerHurtSynth(severity) {
+    const ac = getCtx();
+    if (!ac || muted || suspended || ac.state === "suspended") return;
+    try {
+      const now = ac.currentTime, bus = output(ac);
+      const heavy = severity === "heavy";
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = heavy ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(heavy ? 138 : 210, now);
+      osc.frequency.exponentialRampToValueAtTime(heavy ? 44 : 84, now + (heavy ? .23 : .13));
+      gain.gain.setValueAtTime(.001, now);
+      gain.gain.linearRampToValueAtTime(heavy ? .15 : .10, now + .012);
+      gain.gain.exponentialRampToValueAtTime(.001, now + (heavy ? .25 : .14));
+      if (heavy && ac.createBiquadFilter) {
+        const lp = ac.createBiquadFilter();
+        lp.type = "lowpass"; lp.frequency.value = 520;
+        osc.connect(lp); lp.connect(gain);
+        osc.onended = () => { osc.disconnect?.(); lp.disconnect?.(); gain.disconnect?.(); if (playerHurtVoice === osc) playerHurtVoice = null; };
+      } else {
+        osc.connect(gain);
+        osc.onended = () => { osc.disconnect?.(); gain.disconnect?.(); if (playerHurtVoice === osc) playerHurtVoice = null; };
+      }
+      gain.connect(bus);
+      claimPlayerHurtVoice(osc);
+      osc.start(now);
+      osc.stop(now + (heavy ? .27 : .16));
+    } catch {}
+  }
+  function playPlayerHurt(severity = "light") {
+    if (muted || suspended) return false;
+    const sev = severity === "heavy" ? "heavy" : "light";
+    const now = getCtx()?.currentTime ?? (typeof performance !== "undefined" ? performance.now() / 1000 : Date.now() / 1000);
+    if (now >= lastPlayerHurtAt && now - lastPlayerHurtAt < PLAYER_HURT_COOLDOWN) return false;
+    lastPlayerHurtAt = now;
+    const key = sev === "heavy" ? "playerHurtHeavy" : "playerHurtLight";
+    if (unprovidedSfx.has(key) || unavailableSfx.has(key)) {
+      playPlayerHurtSynth(sev);
+      return true;
+    }
+    const src = SFX_FILES[key], volume = SFX_VOLUME[key] ?? (sev === "heavy" ? .78 : .68);
+    const req = (sfxRequests.get("playerHurt") || 0) + 1;
+    sfxRequests.set("playerHurt", req);
+    if (src && playBuffer(src, volume, {
+      isCurrent: () => sfxRequests.get("playerHurt") === req,
+      onstart: source => claimPlayerHurtVoice(source),
+      onended: source => { if (playerHurtVoice === source) playerHurtVoice = null; },
+      onerror: () => { unavailableSfx.add(key); playPlayerHurtSynth(sev); }
+    })) return true;
+    playPlayerHurtSynth(sev);
+    return true;
+  }
+  api.classifyPlayerHurt = classifyPlayerHurt;
+  api.playerHurt = severity => playPlayerHurt(severity === "heavy" ? "heavy" : "light");
+  api.hurtLight = () => playPlayerHurt("light");
+  api.hurtHeavy = () => playPlayerHurt("heavy");
+
+  // Codex-ready M7-S3 V4 replacement hooks for Feather Cast & High-Speed Dash.
+  // Preserves approved bind/strain/escapeWarn/breakShield cues untouched.
+  api.sakuraV4FeatherCast = () => {
+    if (muted || suspended) return;
+    if (unprovidedSfx.has("sakuraV4FeatherCast") || unavailableSfx.has("sakuraV4FeatherCast")) {
+      return api.sakuraFanCast();
+    }
+    const now = getCtx()?.currentTime ?? (typeof performance !== "undefined" ? performance.now() / 1000 : 0);
+    const last = sakuraGapAt.get("sakuraV4FeatherCast") ?? -Infinity;
+    if (now >= last && now - last < .14) return;
+    sakuraGapAt.set("sakuraV4FeatherCast", now);
+    const req = (sfxRequests.get("sakuraLab") || 0) + 1;
+    sfxRequests.set("sakuraLab", req);
+    if (!playBuffer(SFX_FILES.sakuraV4FeatherCast, SFX_VOLUME.sakuraV4FeatherCast, {
+      isCurrent: () => sfxRequests.get("sakuraLab") === req,
+      onstart: (source, gain) => claimSakuraVoice(source, gain),
+      onended: source => { if (sakuraBossVoice?.source === source) sakuraBossVoice = null; },
+      onerror: () => { unavailableSfx.add("sakuraV4FeatherCast"); api.sakuraFanCast(); }
+    })) api.sakuraFanCast();
+  };
+  api.sakuraV4DashCast = (chainIndex = 0) => {
+    if (muted || suspended) return;
+    const rate = Math.max(.96, Math.min(1.22, 1 + (Number.isFinite(chainIndex) ? chainIndex : 0) * .045));
+    const now = getCtx()?.currentTime ?? (typeof performance !== "undefined" ? performance.now() / 1000 : 0);
+    const last = sakuraGapAt.get("sakuraV4DashCast") ?? -Infinity;
+    if (now >= last && now - last < .12) return;
+    sakuraGapAt.set("sakuraV4DashCast", now);
+    const useCodex = !unprovidedSfx.has("sakuraV4DashCast") && !unavailableSfx.has("sakuraV4DashCast");
+    const src = useCodex ? SFX_FILES.sakuraV4DashCast : SFX_FILES.sakuraRushCast;
+    const volume = useCodex ? SFX_VOLUME.sakuraV4DashCast : (sakuraLabMix.sakuraRushCast?.volume ?? .34);
+    const tone = useCodex ? undefined : sakuraLabMix.sakuraRushCast?.tone;
+    const req = (sfxRequests.get("sakuraLab") || 0) + 1;
+    sfxRequests.set("sakuraLab", req);
+    if (!playBuffer(src, volume, {
+      isCurrent: () => sfxRequests.get("sakuraLab") === req,
+      rate, tone,
+      onstart: (source, gain) => claimSakuraVoice(source, gain),
+      onended: source => { if (sakuraBossVoice?.source === source) sakuraBossVoice = null; },
+      onerror: () => { if (useCodex) { unavailableSfx.add("sakuraV4DashCast"); api.sakuraRushCast(); } }
+    })) api.sakuraRushCast();
+  };
+  api.sakuraV4CloneSplit = () => {
+    if (muted || suspended) return;
+    const now = getCtx()?.currentTime ?? (typeof performance !== "undefined" ? performance.now() / 1000 : 0);
+    const last = sakuraGapAt.get("sakuraV4CloneSplit") ?? -Infinity;
+    if (now >= last && now - last < .25) return;
+    sakuraGapAt.set("sakuraV4CloneSplit", now);
+    if (unprovidedSfx.has("sakuraV4CloneSplit") || unavailableSfx.has("sakuraV4CloneSplit")) return api.sakuraCloneSplit();
+    const req = (sfxRequests.get("sakuraLab") || 0) + 1;
+    sfxRequests.set("sakuraLab", req);
+    if (!playBuffer(SFX_FILES.sakuraV4CloneSplit, SFX_VOLUME.sakuraV4CloneSplit, {
+      isCurrent: () => sfxRequests.get("sakuraLab") === req,
+      onstart: (source, gain) => claimSakuraVoice(source, gain),
+      onended: source => { if (sakuraBossVoice?.source === source) sakuraBossVoice = null; },
+      onerror: () => { unavailableSfx.add("sakuraV4CloneSplit"); api.sakuraCloneSplit(); }
+    })) api.sakuraCloneSplit();
+  };
+  api.sakuraV4RushWarn = () => playExternalSfx("sakuraRushWarn", () => {}, [], true, true);
+  api.sakuraV4FanWarn = () => playExternalSfx("sakuraFanWarn", () => {}, [], true, true);
+  api.sakuraV4ChainWarn = api.sakuraV4RushWarn;
+  api.CODEX_SFX_SLOTS = Object.freeze({
+    playerHurtLight: Object.freeze({path: SFX_FILES.playerHurtLight, scope: "all-stages", provided: !unprovidedSfx.has("playerHurtLight")}),
+    playerHurtHeavy: Object.freeze({path: SFX_FILES.playerHurtHeavy, scope: "all-stages", provided: !unprovidedSfx.has("playerHurtHeavy")}),
+    sakuraV4FeatherCast: Object.freeze({path: SFX_FILES.sakuraV4FeatherCast, scope: "s3-formal", provided: !unprovidedSfx.has("sakuraV4FeatherCast")}),
+    sakuraV4DashCast: Object.freeze({path: SFX_FILES.sakuraV4DashCast, scope: "s3-formal", provided: !unprovidedSfx.has("sakuraV4DashCast")}),
+    sakuraV4CloneSplit: Object.freeze({path: SFX_FILES.sakuraV4CloneSplit, scope: "s3-formal", provided: !unprovidedSfx.has("sakuraV4CloneSplit")})
+  });
 
   // M7-S3 V3 Hanatengu trial cues: warm midrange rope/wind/whiff synthesis (no harsh treble).
   let v3NoiseBuf = null, lastSakuraWhiff = -Infinity;

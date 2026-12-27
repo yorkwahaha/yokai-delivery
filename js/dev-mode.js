@@ -17,7 +17,13 @@ function isLoopback(loc) {
 
 function searchParams(loc) {
   const raw = String(loc && loc.search || "");
-  return new URLSearchParams(raw.charAt(0) === "?" ? raw.slice(1) : raw);
+  const params = new URLSearchParams(raw.charAt(0) === "?" ? raw.slice(1) : raw);
+  // Strip only standard attribution metadata on local/private review origins.
+  // Route allowlists, duplicate gameplay parameters, ports and hosts remain strict.
+  if (isLoopback(loc) || isPrivateIPv4(loc)) {
+    for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"]) params.delete(key);
+  }
+  return params;
 }
 
 function isDevMode(loc) {
@@ -1109,6 +1115,7 @@ const api = {
   DEV_KEY,
   NOTE,
   BUILD_ID,
+  searchParams,
   isLoopback,
   isDevMode,
   isBatchBCandidate,

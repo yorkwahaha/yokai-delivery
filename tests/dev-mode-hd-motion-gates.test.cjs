@@ -417,3 +417,29 @@ test('M6-08B: v08 gates accept one exact perf=1 (loopback 8858) and stay isolate
   assert.equal(gate.isV06LanExport(new URL('http://192.168.1.2:8857/?v06Export=1&perf=1')), true);
   assert.equal(gate.isV06LanExport(new URL('http://192.168.1.2:8858/?dev=1&hd2d=v08&perf=1')), false);
 });
+
+test('M7 local review: attribution parameters do not change HD2D, Boss Lab or isolated save; gameplay gates remain strict', () => {
+  const source = '&utm_source=chatgpt.com&utm_medium=referral';
+  for (const base of [
+    'http://127.0.0.1:8858/?dev=1&bossLab=configure&hd2d=v08',
+    'http://127.0.0.1:8857/?dev=1&hd2d=lan&perf=1',
+    'http://192.168.50.107:8857/?dev=1&hd2d=lan&perf=1',
+    'http://192.168.50.107:8857/?v06Export=1&perf=1'
+  ]) {
+    const clean = new URL(base), tagged = new URL(base + source);
+    assert.equal(gate.hd2dLabVersion(tagged), gate.hd2dLabVersion(clean));
+    assert.equal(gate.isUniversalBossLab(tagged), gate.isUniversalBossLab(clean));
+    assert.equal(gate.isHd2dLanDev(tagged), gate.isHd2dLanDev(clean));
+    assert.equal(gate.isV06LanExport(tagged), gate.isV06LanExport(clean));
+    assert.equal(gate.sessionKey(tagged), gate.sessionKey(clean));
+    assert.notEqual(gate.sessionKey(tagged), 'yokai-delivery-v1');
+  }
+  const boss = 'http://127.0.0.1:8858/?dev=1&bossLab=configure&hd2d=v08';
+  for (const loc of [boss + '&foo=1', boss + '&dev=1', boss.replace('8858','8857'), boss.replace('127.0.0.1','school.example')]) {
+    const tagged = new URL(loc+source);
+    assert.equal(gate.hd2dLabVersion(tagged), null);
+  }
+  const publicLoc = new URL(boss.replace('127.0.0.1','school.example')+source);
+  assert.equal(gate.isDevMode(publicLoc), false);
+  assert.equal(gate.isUniversalBossLab(publicLoc), false);
+});
