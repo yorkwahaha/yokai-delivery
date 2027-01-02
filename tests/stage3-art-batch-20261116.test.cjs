@@ -110,8 +110,7 @@ test('source padding is cropped for building and prop contact with ground',()=>{
 test('monster shadows meet upright sprite feet in 2D and tilt; rain-port specialized shadows retain their offsets',()=>{
  const {env,draws,ctx}=renderer(), shadows=[];
  ctx.ellipse=(...args)=>shadows.push(args);
- for(const tilt of [1,.6]){
-  env.VIEWPORT.setTiltScale(tilt);
+ for(const tilt of [env.VIEWPORT.tiltScale()]){
   for(const type of ['ghost','runner','tank','shooter','mis','boss']){
    const e={type,x:200,y:300,wob:0};
    env.RENDERER.drawMonsterShadow(e);
@@ -136,8 +135,7 @@ test('Stage3 building envelopes match ordinary night-town houses in 2D and tilt'
  env.ART.house_shop={naturalWidth:384,naturalHeight:355};
  env.ART.house_shrine={naturalWidth:384,naturalHeight:401};
  env.ART.house_tavern={naturalWidth:384,naturalHeight:385};
- for(const tilt of [1,.6]){
-  env.VIEWPORT.setTiltScale(tilt);
+ for(const tilt of [env.VIEWPORT.tiltScale()]){
   env.RENDERER.setDepthStage('night-town');draws.length=0;
   env.RENDERER.drawHouse({x:200,y:300,bType:'house_shop'},400);
   const firstShop=draws.find(a=>a[0]===env.ART.house_shop);
@@ -157,8 +155,7 @@ test('Stage3 ordinary enemies match S1 visible idle area and keep shared attack 
  const dimensions={ghost:[149,208],runner:[227,157],tank:[280,328],shooter:[199,199],mis:[191,331],boss:[253,331]};
  for(const [key,[w,h]]of Object.entries(dimensions))env.ART[key]={naturalWidth:w,naturalHeight:h};
  const pairs=[['ghost','sakura-kodama'],['ghost','paper-umbrella-spirit'],['runner','hanakage-fox'],['tank','moss-tanuki'],['shooter','stone-lantern-kid'],['mis','paper-umbrella-spirit']];
- for(const tilt of [1,.6]){
-  env.VIEWPORT.setTiltScale(tilt);
+ for(const tilt of [env.VIEWPORT.tiltScale()]){
   for(const [type,id]of pairs){
    env.RENDERER.setDepthStage('night-town');draws.length=0;
    env.RENDERER.drawMonster({type,x:100,y:100,wob:0},{x:200},0);
@@ -262,11 +259,12 @@ test('forest fills both banks deterministically, keeps roots outside the walls a
 test('arriving forest images invalidate the cached engineering boundary',()=>{
  const {env}=renderer();
  env.SAKURA_ART.dirt={naturalWidth:512,naturalHeight:512,src:'dirt'};
- env.RENDERER.drawGround(0,600,[],'ground_dirt','sakura-pass');
- const before=env.RENDERER.groundCacheStats().builds;
+ const floor=require('./helpers/hd-floor.cjs').floorProbe(env);
+ floor.draw('sakura-pass');
  for(const role of ['forestLeft','forestRight'])env.SAKURA_ART[role]={naturalWidth:768,naturalHeight:768,src:role};
- env.RENDERER.drawGround(0,600,[],'ground_dirt','sakura-pass');
- assert.equal(env.RENDERER.groundCacheStats().builds,before+1);
- env.RENDERER.drawGround(0,600,[],'ground_dirt','sakura-pass');
- assert.equal(env.RENDERER.groundCacheStats().builds,before+1,'stationary frame reuses cache');
+ floor.draw('sakura-pass');
+ assert.ok(floor.terrain.size>0);
+ for(const sheet of floor.terrain.values())assert.equal(sheet.revision,2);
+ floor.draw('sakura-pass');
+ for(const sheet of floor.terrain.values())assert.equal(sheet.revision,2);
 });

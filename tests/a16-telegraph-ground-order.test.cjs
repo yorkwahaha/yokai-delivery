@@ -17,9 +17,8 @@ const ACTORS = game.indexOf("for (const actor of actors)");
 assert.ok(ACTORS > 0, "actor loop located");
 
 test("rain-port telegraph overlay paints in the ground pass, never after actors", () => {
-  const call = "drawPortBossTelegraphOverlay?.(ctx";
   const hits = [...game.matchAll(/drawPortBossTelegraphOverlay/g)].map(m => m.index);
-  assert.ok(hits.length >= 2, "Canvas ground + HD warning-sheet call sites exist");
+  assert.equal(hits.length,1,"only the HD warning sheet paints the overlay");
   for (const i of hits) assert.ok(i < ACTORS, `telegraph overlay at ${i} must precede actor loop at ${ACTORS}`);
   const afterActors = game.slice(ACTORS);
   assert.doesNotMatch(afterActors, /drawPortBossTelegraphOverlay/, "no after-actor telegraph overlay remains");
@@ -68,7 +67,7 @@ test("sakura princess telegraph stays in warning pass; impact overlay is active/
   assert.match(sakura, /tengu-sweep/, "active tengu sweep preserved");
   // Ground warning paint precedes actors in Canvas and uses pass.warning in HD
   const groundLoop = game.slice(game.indexOf("for (const e of hazardOwners)"), ACTORS);
-  assert.match(groundLoop, /drawBossHazard\(h,e,"warning"\)/, "sakura warning pass paint");
+  assert.match(groundLoop, /drawBossHazard\(h,e,"warning",null,true\)/, "sakura warning pass paint");
   assert.match(groundLoop, /local\("sakura-warning",pass\.warning/, "HD sakura warning sheet");
 });
 
@@ -91,5 +90,5 @@ test("ground telegraph durations, geometry and hazard damage sources are untouch
   const ai = read("js/boss-ai.js");
   assert.match(ai, /rainVortex/, "boss AI unchanged source");
   assert.doesNotMatch(read("js/bamboo-art.js"), /warningDuration\s*=/, "no timing rewrite in bamboo art");
-  assert.match(game, /drawPortBossTelegraphOverlay\?\.\(ctx, h, visualElapsed\)/, "same telegraph painter, ground call site");
+  assert.match(game, /drawPortBossTelegraphOverlay\?\.\(ctx,h,visualElapsed\)/);
 });

@@ -178,7 +178,7 @@ test("rain-port sealed boss preserves formal straight approach and detours only 
   }
 });
 
-test("night-town HD-2D reuses Rain Port sprite caches for ofuda, ofuda-debris and needle without affecting Stage 3 or Canvas fallback", () => {
+test("night-town HD-2D reuses Rain Port sprite caches for ofuda, ofuda-debris and needle across Stage 3 and legacy renderer URLs", () => {
   function mountMockSpatial(g) {
     const sprites = [];
     const paints = [];
@@ -359,9 +359,10 @@ test("night-town HD-2D reuses Rain Port sprite caches for ofuda, ofuda-debris an
       "Stage 3 must use the shared skill sprite cache branch (M6-09B)");
   }
 
-  // 4. Canvas 2D fallback (no HD2D_V04R) still draws normally
+  // 4. The old renderer URL still submits HD projectiles.
   {
     const g = loadGame({ stage: "night-town", seed: 7, location: { hostname: "127.0.0.1", search: "?renderer=canvas" } });
+    const mock = mountMockSpatial(g);
     primeArt(g, true);
     g.startRun();
     g.stopSpawns();
@@ -374,6 +375,7 @@ test("night-town HD-2D reuses Rain Port sprite caches for ofuda, ofuda-debris an
     const p = g.snapshot();
     g.snapshot().enemies.push({ x: p.x + 90, y: p.y, type: "tank", hp: 9999, max: 9999, speed: 0, flash: 0, wob: 0 });
     for (let i = 0; i < 60; i++) g.stepFrame(16.7);
+    assert.ok(mock.sprites.some(s=>s.kind==="needle"));
     assert.equal(g.snapshot().state, "play");
   }
 });

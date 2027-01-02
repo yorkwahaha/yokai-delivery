@@ -164,13 +164,12 @@ test("a live-run codex keeps the camera anchor and the same houses, oil and time
   const game = loadGame();
   game.start();
   game.env.URLSearchParams = URLSearchParams;
-  game.env.VIEWPORT.setTiltScale(1);
   game.env.location = { hostname: "127.0.0.1", search: "?zoom=1.15&tilt=1" };
   game.env.VIEWPORT.setZoomStage("sakura-pass");
   const cam = { x: 900, y: 600 };
   game.env.RENDERER.getCam = () => ({ x: cam.x, y: cam.y });
   game.env.RENDERER.setCam = (x, y) => { cam.x = x; cam.y = y; };
-  game.env.VIEWPORT.animateTiltScale(0.6, 0.8);
+  assert.equal(game.env.VIEWPORT.tiltScale(), .6);
   game.frame(120);
   game.setState("pause");
   const houses = game.housesNow().map(house => [house.id, house.x, house.y]);
@@ -203,7 +202,7 @@ test("a live-run codex keeps the camera anchor and the same houses, oil and time
 
   const menuCam = { x: cam.x, y: cam.y };
   game.setState("menu");
-  game.env.VIEWPORT.animateTiltScale(1, 0.8);
+  assert.equal(game.env.VIEWPORT.tiltScale(),.6);
   game.events.keydown(keydown("KeyC", "c"));
   assert.equal(game.snapshot().codexBack, "menu");
   for (let now = 1200; now <= 2100; now += 50) game.frame(now);

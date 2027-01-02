@@ -1,56 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const viewport = require('../js/viewport.js');
-test('2D↔2.5D camera tilt interpolates smoothly and can reverse mid-transition',()=>{
-  const previous=global.location;
-  try {
-    global.location={search:''}; viewport.setTiltScale(0.6);
-    assert.equal(viewport.animateTiltScale(1,0.8),0.6);
-    assert.equal(viewport.tiltTargetScale(),1);
-    viewport.advanceTilt(0.2);
-    assert.ok(viewport.tiltScale()>0.6&&viewport.tiltScale()<1);
-    const quarter=viewport.tiltScale();
-    viewport.advanceTilt(0.2);
-    assert.ok(viewport.tiltScale()>quarter);
-    assert.ok(Math.abs(viewport.tiltScale()-0.8)<1e-6,'smoothstep midpoint');
-    const midpoint=viewport.tiltScale();
-    viewport.animateTiltScale(0.6,0.8);
-    assert.equal(viewport.tiltScale(),midpoint,'reverse begins without any jump');
-    viewport.advanceTilt(0.4);
-    assert.ok(viewport.tiltScale()>0.6&&viewport.tiltScale()<midpoint);
-    assert.equal(viewport.spacingScaleY(),1.2,'world layout never changes during tween');
-    viewport.advanceTilt(0.4);
-    assert.equal(viewport.tiltScale(),0.6);
-    assert.equal(viewport.tiltTargetScale(),0.6);
-    assert.equal(viewport.animateTiltScale(1,0),1,'reduced motion bypasses animation');
-  }finally{viewport.setTiltScale(null);global.location=previous;}
-});
-
-test('live projection switch preserves stage geometry and supports reset without reload',()=>{
-  const previous=global.location;
-  try {
-    global.location={search:''};
-    viewport.setTiltScale(null);
-    assert.equal(viewport.tiltScale(),0.6);
-    assert.equal(viewport.spacingScaleY(),1.2);
-    assert.equal(viewport.setTiltScale(1),1);
-    assert.equal(viewport.tiltScale(),1);
-    assert.equal(viewport.spacingScaleY(),1.2,'running stage must retain its world layout');
-    assert.equal(viewport.worldBounds().height,viewport.bounds().height);
-    assert.equal(viewport.setTiltScale(0.6),0.6);
-    assert.equal(viewport.worldBounds().height,viewport.bounds().height/0.6);
-    assert.equal(viewport.setTiltScale(0.25),0.6,'other tilts cannot be selected at runtime');
-  } finally {
-    viewport.setTiltScale(null);
-    global.location=previous;
-  }
-});
-
-test('playable 0.60 default, explicit 2D fallback and coordinate reversibility',()=>{
+test('every entry uses the same reversible oblique camera and world spacing',()=>{
   const old=global.location;
-  viewport.setTiltScale(null);
   try {
-    for(const [query,k,spacing] of [['',.6,1.2],['?tilt=0.85',.85,1],['?tilt=0.70',.7,1],['?tilt=0.60',.6,1.2],['?tilt=0.60&spacing=1',.6,1],['?tilt=1',1,1],['?tilt=off',1,1],['?tilt=0.01',.6,1.2]]) {
+    const k=.6, spacing=1.2;
+    for(const query of ['', '?dev=1&tilt=0.85','?tilt=0.70','?tilt=0.60','?tilt=0.60&spacing=1','?tilt=1','?tilt=off','?tilt=0.01']) {
       global.location={search:query};
       assert.equal(viewport.tiltScale(),k);
       assert.equal(viewport.spacingScaleY(),spacing);
@@ -67,7 +22,7 @@ test('playable 0.60 default, explicit 2D fallback and coordinate reversibility',
       viewport.upright(ctx,20,40,()=>events.push('draw'));
       assert.deepEqual(events,k===1?['draw']:['save',['translate',20,40],['scale',1,1/k],['translate',-20,-40],'draw','restore']);
     }
-  }finally{global.location=old;viewport.setTiltScale(null);}
+  }finally{global.location=old;}
 });
 
 
@@ -102,4 +57,17 @@ test('each HUD edge adds exactly 20 CSS pixels across screen scales', () => {
       }
     }
   } finally { global.innerWidth = oldW; global.innerHeight = oldH; }
+});
+
+test('public routes lock tilt and spacing, including legacy URLs and invalid DEV requests',()=>{
+  const vm=require('node:vm'), src=require('node:fs').readFileSync('js/viewport.js','utf8');
+  for(const hostname of ['localhost','school.example'])for(const search of ['', '?tilt=1&spacing=1','?tilt=off','?tilt=0.85','?dev=0&tilt=2d','?dev=1&tilt=off','?renderer=canvas&tilt=1']){
+    const env={location:{hostname,search},DEV_MODE:require('../js/dev-mode.js')};
+    vm.runInNewContext(src,env);
+    const v=env.VIEWPORT;
+    assert.equal(v.tiltScale(),.6);
+    for (const method of ['setTiltScale','animateTiltScale','advanceTilt','tiltTargetScale'])
+      assert.equal(v[method], undefined);
+    assert.equal(v.spacingScaleY(),1.2);
+  }
 });

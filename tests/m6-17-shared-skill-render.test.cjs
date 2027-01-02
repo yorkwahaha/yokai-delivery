@@ -46,9 +46,9 @@ test('M6-17: shikigami formal loaders use assets/ only (historical dev-runtime b
   assert.match(shikigami, /const root = "assets\/img\/vfx\/shikigami\/shikigami__sprite__black-awakened-"/);
 });
 
-test('M6-17: formal HD-2D gates unchanged (S1-S2 public, S3-S8 DEV-only)', () => {
+test('M7-R: stage promotion is separate from batch candidates and late-stage DEV adapters', () => {
   const entry = read('js/hd2d-entry.mjs');
-  assert.match(entry, /isPublicHD2D\?\.\(loc\)===true/);
+  assert.doesNotMatch(entry, /isPublicHD2D|hd2dLabVersion|renderer=/);
   const dev = read('js/dev-mode.js');
   assert.match(dev, /const BATCH_B_STAGES = new Set\(\["night-town", "rain-port"\]\)/);
   assert.match(dev, /HD2D_LATE_STAGE_ADAPTERS/);

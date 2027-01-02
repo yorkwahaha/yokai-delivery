@@ -31,7 +31,6 @@ window.DEV_ACTIVE_SKILL_LAB = {
             <option value="farBoss">遠距單王（360）</option><option value="empty">無敵人</option>
           </select></label>
           <label>種子 <input name="seed" type="number" min="0" max="4294967295" value="1201" inputmode="numeric" required></label>
-          <label>視角 <select name="tilt"><option value=".6">2.5D</option><option value="1">2D</option></select></label>
           <label><input name="stationary" type="checkbox">固定敵人位置</label>
           <label><input name="diagnostics" type="checkbox" checked>顯示碰撞診斷</label>
         </div>
@@ -83,7 +82,6 @@ window.DEV_ACTIVE_SKILL_LAB = {
     refresh();
     form.addEventListener("change", event => {
       refresh();
-      if (event.target === fields.tilt) actions.tilt(Number(fields.tilt.value));
       if (event.target === fields.diagnostics) actions.diagnostics(fields.diagnostics.checked);
     });
     form.addEventListener("submit", event => {
@@ -102,13 +100,13 @@ window.DEV_ACTIVE_SKILL_LAB = {
         return {id,rank:Number(rank.value),mutations:variants.filter(box => box.checked).map(box => box.value)};
       });
       actions.start({loadout,stage:fields.stage.value,scene:fields.scene.value,seed:Number(fields.seed.value),
-        tilt:Number(fields.tilt.value),stationary:fields.stationary.checked,diagnostics:fields.diagnostics.checked});
+        stationary:fields.stationary.checked,diagnostics:fields.diagnostics.checked});
       title.textContent = `DEV 技能演練 · ${catalog.cards[ids[0]].zh} Lv${loadout[0].rank}`;
       message.textContent = "";
       panel.open = false;
     });
     for (const button of form.querySelectorAll("[data-action]")) button.addEventListener("click", () => {
-      actions[button.dataset.action](Number(fields.seed.value),Number(fields.tilt.value));
+      actions[button.dataset.action](Number(fields.seed.value));
       panel.open = false;
     });
     panel.addEventListener("toggle", () => {

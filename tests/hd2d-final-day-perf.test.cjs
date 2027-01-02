@@ -44,7 +44,7 @@ function canonicalRenderer() {
 
 test('S5 kyoto candidate localFade widened/strengthened; default parity unchanged', () => {
   const { env } = canonicalRenderer(), r = env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   env.KYOTO_SCENE_ART = { image: () => ({ naturalWidth: 200, naturalHeight: 300 }), terrain: () => null, terrainStamp: () => 127 };
   const sprites = [], shadows = [];
   const sink = { shadow(...a) { shadows.push(a); }, sprite(...a) { sprites.push(a); }, unsupported() {} };
@@ -63,7 +63,7 @@ test('S5 kyoto candidate localFade widened/strengthened; default parity unchange
 
 test('S5 wide frontage gains grounding shadow only under candidate wideFade', () => {
   const { env } = canonicalRenderer(), r = env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   env.KYOTO_SCENE_ART = { image: () => ({ naturalWidth: 600, naturalHeight: 200 }), terrain: () => null, terrainStamp: () => 127 };
   env.ROUTE_PROP_IMAGES = undefined;
   const sprites = [], shadows = [];
@@ -127,7 +127,7 @@ async function lifecycle() {
     return rt.slice(i,j);
   }
   const raf=[], uploads=[];
-  const env={makePresentation, lost(){}, performance, window:{}, matchMedia:()=>({matches:true}),
+  const env={panel:{addEventListener(){}},makePresentation, lost(){}, performance, window:{}, matchMedia:()=>({matches:true}),
     canvas:{removeEventListener(){},cloneNode(){return this;},replaceWith(){}},
     requestAnimationFrame:fn=>raf.push(fn), mode:{value:'three'},
     gpu:{warm(img){uploads.push(img);return 42;},diagnostics(){return {};},dispose(){},uploadedBytes:0,evictions:0}};

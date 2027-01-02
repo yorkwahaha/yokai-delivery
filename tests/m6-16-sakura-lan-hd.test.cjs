@@ -117,6 +117,7 @@ test("M6-16 serve-tilt wiring: three motion gates admit sakuraLanHd; other motio
     assert.ok(line, `strict gate present: ${strictGate}`);
     assert.ok(!line.includes("sakuraLanHd"), `strict gate untouched: ${strictGate}`);
   }
-  // The LAN entry resolves through hd2dLabVersion v08, which drives sakuraPreview.
-  assert.match(src, /devGate\.hd2dLabVersion\(ref\)==='v08'/);
+  // Native stills and petals now come from the same formal paths on all HD routes.
+  assert.doesNotMatch(src, /sakuraB3R2Art|sakura-pass__petal/);
+  assert.equal(mode.hd2dLabVersion(lanUrl("dev=1&hd2d=v08&sakuraLan=1")), "v08");
 });

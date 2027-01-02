@@ -190,13 +190,13 @@ test('runFrame: even a ten-second stall processes at most four 50ms simulation s
  assert.ok(after.oil<=before.oil);
  assert.ok(g.combatPhase().simulationCarry<=.000001);
 });
-test('drawWorld: rain-port frames and Boss bars preserve context save/restore at two tilt modes',()=>{
+test('HD drawWorld: rain-port frames and Boss bars balance the context for all URLs',()=>{
  for(const tilt of [.6,1]){
   const g=loadGame({seed:110,stage:'rain-port'});
   let depth=0,draws=0;
   g.ctx.save=()=>{depth++;draws++;};
   g.ctx.restore=()=>{depth--;assert.ok(depth>=0);};
-  g.env.VIEWPORT.setTiltScale(tilt);
+  g.env.location={search:'?tilt='+tilt};assert.equal(g.env.VIEWPORT.tiltScale(),.6);
   g.start();g.stopSpawns();g.clearOrders();
   g.prepareBoss();
   for(let i=0;i<3;i++){g.stepFrame(16.7);assert.equal(depth,0);}

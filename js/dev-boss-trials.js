@@ -7,38 +7,40 @@
   });
   const FORMAL = Object.freeze({id: "ensoV4"});
   const PLAYER_R = 18, BODY_R = 32;
-
+  // Retain the lab baseline. The public roster uses the faster, lower-damage rain balance.
+  const rainBalance = !!root.M7 && !root.DEV_MODE?.isDevMode?.(root.location);
+  const tune = (baseline, rain) => rainBalance ? rain : baseline;
   const V3 = Object.freeze({
     // Fastest, most agile boss across all 8 stages (~2x formal 165 u/s).
-    walkSpeed: 330, rageWalkSpeed: 360,
+    walkSpeed: tune(330, 350), rageWalkSpeed: tune(360, 380),
     steerAccel: 13, ringMin: 150, ringMax: 265, closeSweep: 130,
     cutMin: .85, cutStep: .045,
-    cooldown: .72, rageCooldown: .55,
+    cooldown: tune(.72, .58), rageCooldown: tune(.55, .46),
     // Short Gale Dash: fast burst that leaves a collectible Wind Wake.
     dash: Object.freeze({
       range: 480, minLen: 110, wantMin: 220, wantMax: 330,
-      warn: .50, rageWarn: .44, extWarn: .64,
-      speed: 920, rageSpeed: 980, r: 38, damage: 16,
-      recovery: .42, rageRecovery: .36,
-      secondWarn: .42, wakeLife: 4.8, wakeRadius: 40, maxWakes: 2
+      warn: tune(.50, .44), rageWarn: tune(.44, .40), extWarn: tune(.64, .56),
+      speed: tune(920, 1020), rageSpeed: tune(980, 1080), r: 38, damage: tune(16, 7),
+      recovery: tune(.42, .34), rageRecovery: tune(.36, .30),
+      secondWarn: tune(.42, .38), wakeLife: 4.8, wakeRadius: 40, maxWakes: 2
     }),
     // Agile Crosswind Feather Fan + lateral repositioning step.
     fan: Object.freeze({
-      range: 460, warn: .68, rageWarn: .60,
+      range: 460, warn: tune(.68, .60), rageWarn: tune(.60, .54),
       count: 5, rageCount: 7, spread: .84, rageSpread: .96,
-      speed: 650, rageSpeed: 710, r: 15, reach: 470, damage: 14,
+      speed: tune(650, 720), rageSpeed: tune(710, 780), r: 15, reach: 470, damage: tune(14, 6),
       sidestepDelay: .18, sidestepDist: 130, sidestepDur: .24,
-      recovery: .38
+      recovery: tune(.38, .32)
     }),
     // Phantom Sakura Triad: 3 identical tengus moving ~5s with 2 waves of 3-way blades.
     phantom: Object.freeze({
-      splitDur: .45, duration: 5.0, recovery: .38,
-      orbitRadius: 225, moveSpeed: 255, rageMoveSpeed: 280,
+      splitDur: .45, duration: tune(5.0, 4.6), recovery: tune(.38, .32),
+      orbitRadius: 225, moveSpeed: tune(255, 275), rageMoveSpeed: tune(280, 300),
       minSpacing: 135, playerSpacing: 135,
-      waveStarts: Object.freeze([.85, 2.95]),
-      waveWarn: .82, spread: .56,
-      bladeSpeed: 560, rageBladeSpeed: 610, bladeR: 14, bladeReach: 460,
-      damage: 12
+      waveStarts: Object.freeze([tune(.85, .75), tune(2.95, 2.55)]),
+      waveWarn: tune(.82, .70), spread: .56,
+      bladeSpeed: tune(560, 610), rageBladeSpeed: tune(610, 660), bladeR: 14, bladeReach: 460,
+      damage: tune(12, 5)
     }),
     order: Object.freeze(["galeDash", "featherFan", "galeDash", "phantomTriad"])
   });
@@ -52,21 +54,21 @@
     chain: Object.freeze({
       range: 680,
       legs: 4, rageLegs: 6,
-      prepare: .54, ragePrepare: .48,
-      legWarn: .42, rageLegWarn: .38, extLegWarn: .50,
-      speed: 2350, rageSpeed: 2650,
+      prepare: tune(.54, .48), ragePrepare: tune(.48, .44),
+      legWarn: tune(.42, .38), rageLegWarn: tune(.38, .36), extLegWarn: tune(.50, .46),
+      speed: tune(2350, 2550), rageSpeed: tune(2650, 2850),
       minLen: 140, preferredMin: 380, wantMin: 390, wantMax: 550, overshoot: 265,
-      r: 32, damage: 15,
-      recovery: 1.30, rageRecovery: 1.50,
+      r: 32, damage: tune(15, 7),
+      recovery: tune(1.30, 1.05), rageRecovery: tune(1.50, 1.20),
       afterimageLife: .46, maxAfterimages: 22
     })
   });
 
   const ENSO = Object.freeze({
     wind: 8.0, wet: 1300, sample: 10, reach: 48, minArc: 240, minArea: 5500, minRoundness: .025,
-    bind: .38, fall: 1.0, lastFall: 1.95, strain: 2.0, blastWarnAt: 1.15,
+    bind: .38, fall: 1.0, lastFall: 1.95, strain: tune(2.0, 1.8), blastWarnAt: tune(1.15, 1.1),
     hold: .30, escape: .55,
-    blastRadius: 205, blastDamage: 18, blastKnock: 110,
+    blastRadius: 205, blastDamage: tune(18, 9), blastKnock: 110,
     pulls: Object.freeze([105, -135]), arc: 52 * Math.PI / 180, stand: 190, post: 105, postRadius: 72, tether: 26,
     fallen: 1.5, bound: 1.2
   });
@@ -183,6 +185,7 @@
 
   // --- clone lifecycle (shared single-source tengu sprite/atlas) ---------------
   function clearClones(e, enemies) {
+    delete e?.r6Pending; delete e?.r6HitAt;
     const list = e?.v3Clones;
     if (Array.isArray(list)) {
       for (const c of list) { c.hp = 0; c.done = true; }
@@ -225,6 +228,55 @@
       hitReactT: 0,
       wob: ((owner.wob || 0) + (idx + 1) * 2.09) % 6.283
     };
+  }
+
+  // R6: each effective hit on the REAL body during the triad grows one more
+  // fake tengu (2->3->4->5). Cap 5 fakes protects performance; the cap is
+  // recorded on the hazard (r6CloneCap) during the encounter.
+  const R6_CLONE_CAP = 5;
+  function r6SpawnClone(e, h, p, options, result) {
+    const enemies = options?.enemies;
+    if (!Array.isArray(enemies) || !Array.isArray(e.v3Clones) || !Array.isArray(h.actors)) return false;
+    if (e.v3Clones.length >= R6_CLONE_CAP) return false;
+    const blocked = options.escapeBlocked;
+    const footY = h.footOffsetY || 0;
+    const origin = footOf(e, footY);
+    const idx = e.v3Clones.length;
+    const baseA = aim(origin, p) + idx * 2.4 + .7;
+    let spot = null, fallback = null;
+    for (const rad of [170, 210, 135, 240]) {
+      for (let k = 0; k < 16 && !spot; k++) {
+        const a = baseA + k * (Math.PI / 8);
+        const fx = origin.x + Math.cos(a) * rad, fy = origin.y + Math.sin(a) * rad;
+        const bx = fx, by = fy - footY;
+        if (typeof blocked === "function" && blocked(bx, by, BODY_R)) continue;
+        const cand = {x: bx, y: by};
+        if (!fallback) fallback = cand;
+        if (h.actors.every(o => distance({x: o.x, y: o.y + footY}, {x: fx, y: fy}) >= 85)) spot = cand;
+      }
+      if (spot) break;
+    }
+    spot = spot || fallback;
+    if (!spot) return false;
+    const c = makeClone(e, spot.x, spot.y, idx + 2);
+    c.v3Move = {
+      vx: 0, vy: 0, sign: idx % 2 ? -1 : 1, cutT: .9 + idx * .35, hops: idx,
+      escapeAng: null, escapeT: 0, escapeSign: idx % 2 ? -1 : 1, stallT: 0,
+      anchorX: c.x, anchorY: c.y, anchorT: 0
+    };
+    e.v3Clones.push(c);
+    enemies.push(c);
+    h.actors.push(c);
+    h.r6Spawned = (h.r6Spawned || 0) + 1;
+    statsOf(e).clones++;
+    result.events.push({sound: h.v4 ? "sakuraV4CloneSplit" : "sakuraCloneSplit", burst: {x: c.x, y: c.y + footY, color: "#ffd8e4", n: 14}});
+    return true;
+  }
+  function r6ProcessPending(e, h, p, options, result) {
+    if (h.phase !== "active" || !(e.r6Pending > 0)) return;
+    if (h.t - (h.r6SpawnT ?? -9) < .2) return;
+    if (r6SpawnClone(e, h, p, options, result)) { e.r6Pending--; h.r6SpawnT = h.t; }
+    else e.r6Pending = 0;
   }
 
   // Subtle non-revealing whiff when a player attack passes through a fake clone.
@@ -1019,7 +1071,7 @@
       x: e.x, y: e.y + footY, reach: 640, footOffsetY: footY, rage,
       actors, realIndex, starts, targets: spots, waypoints,
       waveIndex: 0, wavePhase: "move", waveT: 0,
-      telegraphs: [], shots: [], waveHit: false
+      telegraphs: [], shots: [], waveHit: false, r6CloneCap: R6_CLONE_CAP, r6Spawned: 0
     };
   }
 
@@ -1172,6 +1224,7 @@
   function stepPhantomTriad(e, h, p, dt, options, result) {
     const P = V3.phantom;
     h.t += dt;
+    r6ProcessPending(e, h, p, options, result);
     // Update whiff shimmer decay on clones (kept subtle & brief).
     for (const a of h.actors) {
       if (a.whiffT > 0) a.whiffT = Math.max(0, a.whiffT - dt);
@@ -1245,7 +1298,7 @@
       // Move all 3 identical tengus independently (slow slightly during telegraph for clear reads).
       const baseSpeed = h.rage ? P.rageMoveSpeed : P.moveSpeed;
       const moveSpeed = h.wavePhase === "telegraph" ? baseSpeed * .24 : baseSpeed;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < h.actors.length; i++) {
         const a = h.actors[i];
         steerAgile(a, p, dt, options, moveSpeed, {
           ringMin: P.playerSpacing, ringMax: 290, peers: h.actors, seed: i, sign: i % 2 ? -1 : 1
@@ -1299,9 +1352,28 @@
     }
   }
 
+
+  function clearRainState(e) {
+    if (!e) return;
+    delete e.rainLift;
+    delete e.rainAlpha;
+    delete e.invulnerable;
+    delete e.untargetable;
+    delete e.trialPose;
+    if (e.pose === "attack") e.pose = "idle";
+  }
+
   // --- Start next V3/V4 move ---------------------------------------------------
+  const rainOrder = Object.freeze([...V4.order,"rain"]);
   function startNextMove(e, p, options, result, v4) {
-    const order = v4 ? V4.order : V3.order;
+    const order = v4 ? (rainBalance && root.TENGU_RAIN ? rainOrder : V4.order) : V3.order;
+    if (rainBalance && root.TENGU_RAIN && v4 && e.final && ((e.v3Turn || 0) % order.length === order.length-1) && Math.hypot(e.x - p.x, e.y + (options.bossVisualFootOffsetY || 0) - p.y) <= 560) {
+      const rh = root.TENGU_RAIN.build(e, p, options);
+      if (rh) {
+        e.v3Turn = (e.v3Turn || 0) + 1; e.hazard = rh; e.slamT = rh.crouchDur + rh.ascendDur; e.slamRecoverT = 0;
+        e.rainAlpha=0; result.started = true; return true;
+      }
+    }
     const turn = e.v3Turn || 0;
     const distP = distance(foot(e, options), p);
     for (let tries = 0; tries < order.length; tries++) {
@@ -1355,12 +1427,19 @@
       else if (e.hazard.kind === "v3FeatherFan") stepFeatherFan(e, e.hazard, p, dt, options, result);
       else if (e.hazard.kind === "v3PhantomTriad") stepPhantomTriad(e, e.hazard, p, dt, options, result);
       else if (e.hazard.kind === "v4PhantomChain") stepPhantomChain(e, e.hazard, p, dt, options, result);
+      else if (e.hazard.kind === "v4FeatherRain") root.TENGU_RAIN.step(e, e.hazard, p, dt, result);
     } else {
       const slow = Number.isFinite(options.speed) && e.speed > 0 ? clamp(options.speed / e.speed, .25, 1) : 1;
       const moveSpd = (enraged(e) ? V3.rageWalkSpeed : V3.walkSpeed) * slow;
-      steerAgile(e, p, dt, options, moveSpd, {seed: 0, sign: e.v3Move?.sign ?? 1});
+      const flank=options.flank?.(e,p,dt,options,moveSpd);
+      if(!flank) steerAgile(e, p, dt, options, moveSpd, {seed: 0, sign: e.v3Move?.sign ?? 1});
       e.attackCd = Math.max(0, (e.attackCd || 0) - dt);
-      if (e.attackCd === 0) startNextMove(e, p, options, result, v4);
+      if(e.attackCd===0 && flank!=='move' && flank!=='hold'){
+        // If the body cannot fit through the attack lane, use the existing
+        // locked, telegraphed crosswind instead of dashing into the wall.
+        if(flank==='fan' && V4.order[(e.v3Turn||0)%(V4.order.length+1)]==='galeDash')e.v3Turn=(e.v3Turn||0)+1;
+        startNextMove(e,p,options,result,v4);
+      }
     }
 
     // 4. Hit check: taking a hit scatters active Borrowed Wind (silently, no text!).
@@ -1370,7 +1449,7 @@
     }
 
     // 5. Drag Borrowed Wind trail & check Enso loop around the REAL Hanatengu.
-    if (e.enso) {
+    if (e.enso && !(e.hazard?.kind === "v4FeatherRain" && (e.rainLift || 0) > 40)) {
       dragWind(e, p, dt, options, result);
       if (e.hazard?.kind === "trialEnso") boundPose(e);
     }
@@ -1385,7 +1464,7 @@
     delete e.v4Feathers;
     delete e.v4Afterimages;
     delete e.v3Move;
-    delete e.trialPose;
+    clearRainState(e);
     delete e.trialMode;
     if (e.hazard?.trial) delete e.hazard;
     e.slamT = e.slamRecoverT = 0;
@@ -1793,6 +1872,7 @@
         const leftFrac = clamp(1 - h.t / (h.duration || 1), 0, 1);
         put(sigil("#ffd873"), h.x, h.y, 134 + beat * 12, {angle: -elapsed * 1.4, alpha: .46 * leftFrac});
       }
+    } else if (h && h.kind === "v4FeatherRain") {if(h.r5)return out;
     }
 
     // 4. Enso Binding, Suppression Arrows, & Escape Blast Telegraph.
@@ -1880,9 +1960,14 @@
 
   function draw(e, ctx, sink, elapsed, player, labels = false) {
     if (!(e.hp > 0) || (!e.enso && !e.v3Wakes?.length && !e.v4Feathers?.length && !e.v4Afterimages?.length && e.hazard?.trial !== "enso")) return;
-    for (const s of stamps(e, elapsed, player)) {
+    paintStamps(stamps(e, elapsed, player), e, ctx, sink, labels);
+  }
+
+  function paintStamps(rows, e, ctx, sink, labels, kind = "boss-trial") {
+    for (const s of rows) {
       if (labels ? !s.above && !s.guide : s.above) continue;
       const alpha = labels && s.guide && !s.above ? s.alpha * .55 : s.alpha;
+      if(s.cell && root.M7?.index){root.M7.inkCell(s);if(!s.alpha)continue;}
       const iw = s.image.naturalWidth || s.image.width || 1;
       const ih = s.image.naturalHeight || s.image.height || 1;
       const box = s.sw > 0
@@ -1891,7 +1976,8 @@
         : {dx: -s.w / 2, dy: s.upright ? -s.h - s.lift : -s.h / 2, dw: s.w, dh: s.h};
       if (sink) {
         sink.sprite(null, s.x, s.y, s.y, s.image, box, {
-          kind: "boss-trial", phase: e.hazard?.phase || "wind", alpha, angle: s.angle,
+          kind, phase: e.hazard?.phase || "wind", alpha, angle: s.angle,
+          height: s.height ?? 0,
           scaleX: s.scaleX ?? 1, white: s.white ?? 0, blend: s.blend || null,
           pass: labels ? sink.Pass.air : s.upright ? sink.Pass.actor : sink.Pass.warning
         });
@@ -1900,7 +1986,7 @@
       const paint = () => {
         ctx.save(); ctx.globalAlpha *= alpha;
         if (s.blend) ctx.globalCompositeOperation = s.blend;
-        ctx.translate(s.x, s.y);
+        ctx.translate(s.x, s.y - (s.height ? s.height * 0.8 : 0));
         if (s.scaleX && s.scaleX !== 1) ctx.scale(s.scaleX, 1);
         if (s.angle) ctx.rotate(s.angle);
         if (s.sw > 0) ctx.drawImage(s.image, s.sx, s.sy, s.sw, s.sh, box.dx, box.dy, box.dw, box.dh);
@@ -1911,7 +1997,66 @@
     }
   }
 
+  // W1–3 use the same source cells and ground projection as the final.
+  // No animated canvas sheets. The caller keeps its safety pass until decode.
+  function drawSakuraWarning(e, ctx, sink) {
+    const h = e.hazard;
+    if (!(e.bossIndex >= 0 && e.bossIndex < 3) || !h?.sakura || h.trial ||
+        h.tengu || h.tenguLab || h.c3aArt || h.c3aV2Art) return false;
+    const shaped = h.guardian || h.princess;
+    const bloom = h.kind === "sakuraBloom";
+    if (h.phase !== "telegraph" && !(bloom && h.phase === "active")) return false;
+    if (shaped ? !h.shapes?.every(s => s.type === "circle" || s.type === "lane")
+               : !bloom && h.kind !== "sakuraRush" && h.kind !== "sakuraFan") return false;
+    const image = getV4Atlas();
+    if (!image) return false;
+    const rows = [];
+    const cell = (name, x, y, w, height, angle, alpha) => {
+      rows.push({image, ...V4_CELLS[name], x, y, w, h:height, angle, alpha});
+    };
+    const progress = clamp(h.t / h.duration, 0, 1);
+    const circle = (x, y, r, u) => {
+      const d = 2 * r * RING_SCALE, inner = d * (.16 + .84 * u);
+      cell("aoeRing", x, y, d, d, 0, .9 + .1 * u);
+      cell("aoeCharge", x, y, inner, inner, 0, .65 + .35 * u);
+    };
+    const lane = (x, y, angle, length, r) => {
+      const dx = Math.cos(angle), dy = Math.sin(angle), d = 2 * r * LANE_SCALE;
+      const alpha = .78 + .22 * progress;
+      // A zero-travel strike still checks the starting point.
+      if (length > 0) cell("laneBody", x + dx*length/2, y + dy*length/2, length, d, angle, alpha);
+      cell("laneCap", x, y, d, d, angle + Math.PI, alpha);
+      cell("laneCap", x + dx*length, y + dy*length, d, d, angle, alpha);
+      const count = Math.ceil(length / 112), size = Math.min(length, r * 1.56);
+      for (let i = 0; i < count; i++) {
+        const along = length * (i + .3 + .4 * progress) / count;
+        cell("chevron", x + dx*along, y + dy*along, size, size, angle, alpha);
+      }
+    };
+    if (shaped) {
+      // C1/C2 shape radii already test the player's centre.
+      for (const s of h.shapes) {
+        if (s.type === "circle") circle(s.x, s.y, s.r, progress);
+        else lane(s.x, s.y, s.angle, s.length, s.r);
+      }
+    } else {
+      const r = h.r + 18; // boss-sakura.js sweeps against the player radius.
+      if (bloom) {
+        for (const mark of h.marks) {
+          const left = h.phase === "active" ? mark.delay - (h.activeTime ?? h.t)
+            : h.duration - h.t + mark.delay;
+          if (h.phase === "active" && left <= 0) continue;
+          circle(mark.x, mark.y, r, clamp(1 - left / 1.02, 0, 1));
+        }
+      } else if (h.kind === "sakuraRush") lane(h.x, h.y, h.angle, h.length, r);
+      else for (const shot of h.shots) lane(h.x, h.y, shot.angle, shot.limit ?? h.reach, r);
+    }
+    paintStamps(rows, e, ctx, sink, false, "sakura-warning");
+    return true;
+  }
+
   const api = Object.freeze({
+    getV4Atlas, drawSakuraWarning, bake,
     TRIALS, FORMAL, V3, V4, ENSO, V4_ATLAS_PATH, V4_CELLS,
     supports, ownsCombat, step, reset, onCloneWhiff, loseWind, vulnerability, stamps, draw
   });

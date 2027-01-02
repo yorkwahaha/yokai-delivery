@@ -1,6 +1,8 @@
+import {createRig as crab} from './crab/gpu.mjs?v=20270102';import {createRig as catRig} from './cat/gpu.mjs?v=20270102';
+import {createRig} from './boar/gpu.mjs?v=20270102';
 import * as T from './vendor/three.module.js';
 import { makeBatch, flushBatch } from './batches.mjs';
-import { K, C, Pass, FLOOR_CLEARANCE, placeSprite, alphaWindow, windowUV, stripAtlas, sceneryStripQuads, coldTextureCandidates, hintSpriteBatches, visualProfile, visualStyleId, Visual, visualMask, Candidate, candidateMask, sceneDepthCue, lanternPulse, depthProfile, depthProtection, rainPortReefMist, sakuraDepthBreath, spriteOutsideView, solidOutsideView, solidOutsideMainView, spriteCropEligible, subrectCropEligible, staticSubrectCropEligible } from './contract.mjs';
+import { K, C, Pass, FLOOR_CLEARANCE, placeSprite, alphaWindow, windowUV, stripAtlas, sceneryStripQuads, coldTextureCandidates, hintSpriteBatches, visualProfile, visualStyleId, Visual, visualMask, Candidate, candidateMask, sceneDepthCue, lanternPulse, depthProfile, depthProtection, rainPortReefMist, sakuraDepthBreath, spriteOutsideView, solidOutsideView, solidOutsideMainView, spriteCropEligible, subrectCropEligible, staticSubrectCropEligible } from './contract.mjs?v=m7-class-20270102';
 import { environment, MIST_NOISE_BYTES } from './environment.mjs';
 
 const SLOTS = 8, CAPACITY = 2048;
@@ -238,7 +240,7 @@ function spriteMaterial(empty, lighting, port, sakuraAir, constantColor=false, g
       (sakuraAir?'uniform vec3 sakuraHazeTint; varying float haze;\n':'')+
       (groveTone?'flat varying vec3 vGroveMul; flat varying vec3 vGroveAdd;\n':'')+declarations+'\n'+
       shader.fragmentShader.replace('#include <premultiplied_alpha_fragment>',
-        '#include <premultiplied_alpha_fragment>\ngl_FragColor.a*=stamp.y;')
+        '#include <premultiplied_alpha_fragment>\nif(stamp.y>1.5){vec3 c=gl_FragColor.rgb;float y=dot(c,vec3(.2126,.7152,.0722));gl_FragColor.rgb=mix(c,vec3(y),.24)*(stamp.y<2.5?.48:.74);gl_FragColor.a*=.87*(stamp.y-2.);}else gl_FragColor.a*=stamp.y;')
       .replace('#include <map_fragment>', constantColor
         // M5-54 E1: constant-color isolation. Sampling/textureGrad removed;
         // alphaTest/transparent/depthWrite/blending flags unchanged, but
@@ -500,7 +502,7 @@ export function makeDepthGroups(scene, sun, plane) {
   return {begin,end,dispose,get count(){return originals.length;}};
 }
 
-export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=false,bambooSharpPlayer=false,sceneryIsoDev=false,gpuOpt=false,playerHalfRes=null,msaa=null,mistMode='texture'}={}) {
+export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=false,bambooSharpPlayer=false,sceneryIsoDev=false,gpuOpt=false,playerHalfRes=null,msaa=null,movingMist=true,mistMode='texture'}={}) {
   // DEV opt-in only (runtime gpuOpt gate): keep dynamic canvas textures
   // resident while under the existing byte budget instead of evicting them
   // purely for age (>360 frames). Over-budget LRU eviction is unchanged.
@@ -509,8 +511,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
   // desktop/tablet/mobile). DEV routes may opt in with ?msaa=1 or setMsaa(true).
   const msaaAllowed = typeof window==='undefined' ||
     window.DEV_MODE?.isV06LanExport?.(location)===true ||
-    window.DEV_MODE?.isDevMode?.(location)===true ||
-    !!window.PORT_PERF;
+    window.DEV_MODE?.isDevMode?.(location)===true;
   const msaaOnRequested = typeof msaa==='boolean' ? msaa
     : (typeof location!=='undefined' && new URLSearchParams(location.search).get('msaa')==='1');
   const msaaOff = !(msaaAllowed && msaaOnRequested);
@@ -620,7 +621,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
   }
   const textures = new Map(), replacements = new Map();
   const touchDevice=matchMedia('(any-pointer: coarse)').matches;
-  const textureBudget=(touchDevice ? 96 : 160)*MiB;
+  const sakuraTouch=touchDevice&&window.M7?.index===3;const portTouch=sakuraTouch||touchDevice&&window.M7?.port2;if(window.M7)M7.portTouch=portTouch;const textureBudget=(touchDevice ? 96 : 160)*MiB;
   // M5-38: touch devices upload player frames at half resolution (the
   // M5-34 candidate proven on iPad: -95% player reupload bytes, visual
   // PASS by the player). Source frames/frames count are unchanged; the
@@ -672,7 +673,10 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
   const residentAdd=(kind,bytes)=>{const cur=residentKinds[kind]||(residentKinds[kind]={bytes:0,count:0});cur.bytes+=bytes;cur.count++;};
   const residentRemove=(kind,bytes)=>{const cur=residentKinds[kind];if(!cur)return;cur.bytes-=bytes;cur.count--;if(cur.count<=0)delete residentKinds[kind];};
   const uploadEvents = [];
-  let mist, deliveryRingMesh=null;
+  // Public worlds never allocate or compile the three comparison planes.
+  // Scene fog and the static offshore tint use separate uniforms.
+  const mist=movingMist ? environment(scene,{},null) : null;
+  let deliveryRingMesh=null;const rig6=crab(T,scene),catMesh=catRig(T,scene);const rig7=createRig(T,scene,{rigKey:'rig7',diagKey:'M7_BOAR'});
   let mistTextureBytes=0;
   const deliveryRingCut={value:1}, deliveryRingAspect={value:new T.Vector2(1,1)};
   const evictedImages=new WeakSet(), evictedUrls=new Set();
@@ -1026,6 +1030,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
     // M5-52 A/B switch (perf panel; optimized is the formal default).
     const spriteOpt = typeof window === 'undefined' || window.PORT_PERF?.config?.spriteOpt !== 'original';
+    const sakuraCell=sakuraTouch&&w===640&&h===1280&&box?.uw===.5&&box?.vh===.25;
     const bossCell = kind==='boss' && typeof key==='string' && w*h>=1024*1024 &&
       box?.uw>0 && box.vh>0 && box.uw*box.vh<=.25;
     // Per-cell 2x4 grid cache for the 1536x2048 8-frame port-wave loop atlas
@@ -1043,7 +1048,15 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
         waveGridCell = { u: u0, v: v0, uw: .5, vh: .25 };
       }
     }
-    const cell = waveGridCell || ((bossCell || (spriteOpt && subrectCropEligible(kind,box,w*h,revision))) ? box : null);
+    let playerCell=null;
+    if(portTouch && spriteOpt && kind==='player' && revision===0 &&
+       image instanceof HTMLImageElement && (w===5120 || w===6400) && h===640 &&
+       box?.v===0 && box.vh===1 && box.uw===640/w && Number.isInteger(box.u*w/640) &&
+       box.u>=0 && box.u+box.uw<=1){
+      const left=Math.max(0,box.u*w-1), right=Math.min(w,box.u*w+641);
+      playerCell={u:left/w,v:0,uw:(right-left)/w,vh:1};
+    }
+    const cell = playerCell || waveGridCell || ((bossCell || (sakuraCell && kind==='boss' && typeof key==='string') || (spriteOpt && subrectCropEligible(kind,box,w*h,revision))) ? box : null);
     let entryDynamic = typeof key!=='string';
     if(cell) {
       const baseKey = typeof key==='string' ? key : canvasKeyFor(image);
@@ -1054,7 +1067,9 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     let entry = textures.get(key);
     const full=!box?.u && !box?.v && (box?.uw??1)===1 && (box?.vh??1)===1;
     // A full-frame strip layout is not a valid sampler for a source subrect.
-    if(!full && entry?.map.userData.strips){
+
+    const portPose=(sakuraCell && kind==='boss' && typeof key==='string')||portTouch&&bossCell&&key.includes('/ikari-umibozu/')&&box.uw===.5&&box.vh===.25;
+    if(!full && !portPose && entry?.map.userData.strips){
       key+='|subrect';
       entry=textures.get(key);
     }
@@ -1096,8 +1111,8 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
         spriteCropEligibleCreations++;
         if (extendedCrop || staticSubrectCrop || cell) spriteCropExtendedCreations++;
       }
-      if (half || cell || compactArt || extendedCrop || staticSubrectCrop) {
-        const cut=compactFrame(image,uw,uh,cell,touchDevice && full && (compactArt || extendedCrop),half);
+      if (!image?.rig6 && !image?.rig8 && !image?.rig7 && (half || cell || compactArt || extendedCrop || staticSubrectCrop)) {
+        const cut=compactFrame(image,uw,uh,cell,portPose || (touchDevice && full && (compactArt || extendedCrop)),half);
         uploadSource=cut.data;uv=cut.uv;strips=cut.strips;
       }
       const tw=uploadSource.naturalWidth||uploadSource.width, th=uploadSource.naturalHeight||uploadSource.height, bytes=tw*th*4;
@@ -1178,7 +1193,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     // Limit upload work in each menu frame. The source pose and normalized crops are shared.
     // Compile the same material variants while loading. Retain the linked programs
     // until the first world render acquires them, including on a restored context.
-    mist=environment(scene,{},null);mist.makeMist();
+    mist?.makeMist();
     const batch=nextBatch(0);
     batch.mesh.visible=true;
     for(const [alphaTest,transparent] of [[0,false],[.12,true]]) {
@@ -1218,7 +1233,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
         replacements.set(name,image);
         // The legacy player atlases remain decoded for fallback. Do not pin
         // three unused GPU copies while the canonical animation is active.
-        if(name==='ground')texture(image,0,'preload');
+        if(name==='ground' && !portTouch)texture(image,0,'preload');
       }
     } finally {
       for(const mesh of warmMeshes)mesh.visible=false;
@@ -1541,7 +1556,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     if(strips){
       const warmth=lit?(subSeg?lightAt(row,meta):lightAtInner(row,meta)):-1;
       const flipX=Math.sign(p.uw),flipY=Math.sign(p.vh);
-      const blendFlag=row.blend==='lighter'?0:1, white=row.white||0, alpha=row.alpha;
+      const blendFlag=stampBlend(row), white=row.white||0, alpha=row.alpha;
       let haze=0;
       if(hazeArr && air.strength.value.x>0 && sakuraSceneryKinds.has(row.kind)){
         const cam=meta.camera;
@@ -1615,7 +1630,7 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
       }
       hazeArr[i]=haze;
     }
-    stampArr[u4]=slot; stampArr[u4+1]=row.blend==='lighter'?0:1; stampArr[u4+2]=0;
+    stampArr[u4]=slot; stampArr[u4+1]=stampBlend(row); stampArr[u4+2]=0;
   }
   function putPortrait(row,meta,sequence) {
     const key=row.kind+':'+row.id;
@@ -1805,6 +1820,12 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     }
     return area/(cam.width*cam.height);
   }
+  function stampBlend(row) {
+    const flag=row.blend==='lighter'?0:1;
+    if(row.phase!=='jade5')return flag;
+    return flag+2;
+  }
+  const keepOracle=!globalThis.M7 || globalThis.DEV_MODE?.isDevMode?.(globalThis.location);
   let lastOracle = null, oracleAmbientFreeze = null, oracleSuppressShadowRefresh = false, oracleReverseShadowOrder = false;
   function readCanvasPixels() {
     const w = canvas.width, h = canvas.height;
@@ -1845,8 +1866,14 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     if (gl.isContextLost()) throw new Error('WebGL context lost');
     bambooSub=sceneryIsoGate && isoCase==='bamboosub'
       ? {bambooCut:0,bambooShoots:0,saved:0,errors:0,paintMs:0,submitMs:0,checkMs:0} : null;
-    lastOracle = { view, physicalWidth, physicalHeight, renderCase, isoCase };
-    frame++;
+    if(keepOracle) lastOracle = { view, physicalWidth, physicalHeight, renderCase, isoCase };
+    frame++;catMesh.hide();
+    for(let i=0;i<view.count;i++){
+      const row=view.rows[i];
+      if(row.kind!=='boss'||!(row.image?.rig7||row.image?.rig6||row.image?.rig8))continue;
+      const active=textures.get(textureKey(row.image));
+      if(active)active.seen=frame;
+    }
     // 驗收修正 (ROOT-CAUSE-HIGH): toggle off / idle → 清標籤並停計（帳本保留
     // 供匯出；>60 幀無新 tag 視為 off，attributeHazardUpload 即不再計數）。
     if (hazardTags.size && frame - hazardTagFrame > 60) { hazardTags.clear(); hazardAttrActive = false; }
@@ -1953,9 +1980,9 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
         if(candidate&Candidate.motion)lamp.intensity*=1+.45*(lanternPulse(meta.ambientTime,point.x,point.z)-1);
       }
     }
-    if (!mist) {mist=environment(scene,{},null);mist.makeMist();for(const layer of mist.mistLayers)layer.material.uniforms.tint.value.setHex(palette.mist);}
+    if (mist && !mist.mistLayers.length) mist.makeMist();
     let actualMistMode='off', visibleMistLayers=0;
-    for (const [i,layer] of mist.mistLayers.entries()) {
+    if (mist) for (const [i,layer] of mist.mistLayers.entries()) {
       // M5-51 mist isolation: hide the 3 mist planes only (scene.fog stays).
       layer.visible = isoCase==='mist' ? false : sakuraStage ? sakuraMist && meta.fog > 0 : meta.fog > 0;
       if (v1MistOff) layer.visible = false;
@@ -2092,6 +2119,30 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
         putPortrait(row,meta,sequence++);
         continue;
       }
+      if(row.image?.rig6){
+   flush(batch,freezeBuffer);batch=null;
+   const atlas=texture(row.image,0,'boss','art06');
+   const flip=placementFor(row).uw<0?-1:1;
+   rig6.update(row,atlas,matrix,flip,lightAt(row,meta),palette,sequence++,frame);
+   continue;
+ }
+if(row.image?.rig7){
+   flush(batch,freezeBuffer);batch=null;
+   const atlas=texture(row.image,0,'boss','M7_BOAR');
+   const flip=placementFor(row).uw<0?-1:1;
+   rig7.update(row,atlas,matrix,flip,lightAt(row,meta),palette,sequence++,frame);
+   continue;
+ }
+      if(row.image?.rig8){
+        flush(batch,freezeBuffer);batch=null;
+        const map=texture(row.image,0,'boss','M7_CAT');
+        const {rig,current,flip}=row.image.rig8;
+        placementFor(row);
+        const light=lightAt(row,meta);
+        const ink=palette.actorGain?.map((v,i)=>v*light+palette.actorBase[i]);
+        catMesh.update(rig,current,map,{matrix,flip,ink,flash:row.white,alpha:row.alpha,seq:sequence++,frame});
+        continue;
+      }
       if (row.kind==='delivery-ring') {
         flush(batch,freezeBuffer);batch=null;
         putDeliveryRing(row,sequence++);
@@ -2136,7 +2187,8 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
       for (let i=0;i<index;i++) batches[i].mesh.visible=false;
       if (deliveryRingMesh) deliveryRingMesh.visible=false;
     }
-    for (const [key,entry] of portraits) {
+    rig6.endFrame(frame);rig7.endFrame(frame);
+for (const [key,entry] of portraits) {
       entry.mesh.visible=entry.seen===frame;
       if(frame-entry.seen>180){remove(entry.mesh);portraits.delete(key);}
     }
@@ -2322,7 +2374,8 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     disposed=true;
     hazardTags.clear(); hazardLedger.byHitSet.clear(); hazardAttrActive = false; // 無留存
     if(floorTarget)setFloorTarget(false);
-    if (deliveryRingMesh) { remove(deliveryRingMesh); deliveryRingMesh=null; }
+    rig6.dispose();catMesh.dispose();rig7.dispose();
+if (deliveryRingMesh) { remove(deliveryRingMesh); deliveryRingMesh=null; }
     for(const mesh of warmMeshes.splice(0)) remove(mesh);
     for (const batch of batches) removeBatch(batch);
     depthGroups?.dispose();
@@ -2343,7 +2396,8 @@ export function createWorld(canvas,{layered=false,portReview=false,sakuraReview=
     const halfBytes=playerHalfResEnabled&&kind==='player'&&(source.naturalWidth||source.width)>=832;
     const bytes=(source.naturalWidth||source.width)*(source.naturalHeight||source.height)*4/(halfBytes?4:1);
     if(!bytes || textures.has(textureKey(source)) || textureBytes+bytes>textureBudget-10*MiB)return 0;
-    if(kind==='warm/boss-motion' && bytes>=4*MiB)return 0;
+    if(portTouch && kind==='warm/fire_dragon_l5')return 0;
+    if(kind==='warm/boss-motion' && (sakuraTouch||bytes>=4*MiB))return 0;
     if(!gpuOptEnabled && (kind==='warm/player-blade' || kind==='warm/barrier'))return 0;
     const before=textureBytes;
     texture(source,0,kind);return textureBytes-before;

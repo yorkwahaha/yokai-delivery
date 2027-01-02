@@ -15,7 +15,7 @@ function fixture(width, height, zoom, k, stage = 'sakura-pass') {
   const env = { innerWidth: width, innerHeight: height, location: { hostname: 'localhost', search: `?tilt=0.6&zoom=${zoom}` }, URLSearchParams };
   env.window = env;
   vm.runInNewContext(viewportSource, env);
-  env.VIEWPORT.setZoomStage(stage); env.VIEWPORT.setTiltScale(k);
+  env.VIEWPORT.setZoomStage(stage); assert.equal(env.VIEWPORT.tiltScale(), k);
   const v = env.VIEWPORT.get(), density = 1.5, ld = v.scale * density;
   let matrix = [ld, 0, 0, ld, ld * v.offsetX, ld * v.offsetY];
   const stack = [];
@@ -30,7 +30,7 @@ function fixture(width, height, zoom, k, stage = 'sakura-pass') {
 }
 for (const [width, height] of [[1280, 800], [1194, 834], [844, 390]]) {
   for (const zoom of [1.10, 1.15]) test(`actual game world CTM matches camera contract at ${width}x${height}, Z=${zoom}`, () => {
-    for (const k of [1, .6]) {
+    for (const k of [.6]) {
       const f = fixture(width, height, zoom, k), cam = { x: -754.3, y: 2001.2 }, shake = { x: 3, y: -2 };
       f.env.applyActualWorld(cam, shake);
       const c = math.makeCamera({ tilt: k, zoom: k === 1 ? 1 : zoom, cam, shake });

@@ -49,30 +49,17 @@ function loadRenderer(width = 900, height = 600, dpr = 1) {
   return { env: context, main, canvases, texts, images, paths, scales, rotates };
 }
 
-test('parallax functions are exported and active under motion', () => {
-  const r = loadRenderer(900, 600);
-  assert.equal(typeof r.env.RENDERER.drawGroundParallax, 'function');
-  assert.equal(typeof r.env.RENDERER.drawMistParallax, 'function');
-
-  // Verify paths are drawn when motion is active
-  r.paths.length = 0;
-  r.env.RENDERER.drawGroundParallax(1.5, 600, { x: 100, y: 100 });
-  assert.ok(r.paths.filter(p => Array.isArray(p) && p[0] === 'ellipse').length >= 3);
-
-  // Soft feathered mist puffs
-  r.paths.length = 0;
-  r.env.RENDERER.drawMistParallax(1.5, 600, { x: 100, y: 100 });
-  assert.ok(r.paths.filter(p => Array.isArray(p) && p[0] === 'ellipse').length >= 4);
+test('HD removes the Canvas ground overlay and keeps moving mist off', () => {
+  const r=loadRenderer();
+  assert.equal(r.env.RENDERER.drawGroundParallax,undefined);
+  assert.equal(r.env.RENDERER.drawMistParallax,undefined);
+  assert.doesNotMatch(fs.readFileSync('js/game.js','utf8'), /draw(?:Ground|Mist)Parallax/);
+  assert.match(fs.readFileSync('js/hd2d/runtime.mjs','utf8'), /movingMist:false/);
 });
-
-test('parallax functions respect prefers-reduced-motion', () => {
-  const r = loadRenderer(900, 600);
-  r.env.motionChange({ matches: true }); // Enable reduced motion
-  r.paths.length = 0;
-
-  r.env.RENDERER.drawGroundParallax(1.5, 600, { x: 100, y: 100 });
-  r.env.RENDERER.drawMistParallax(1.5, 600, { x: 100, y: 100 });
-  assert.equal(r.paths.length, 0);
+test('reduced motion disables ambient movement', () => {
+  const r=loadRenderer();
+  r.env.motionChange({matches:true});
+  assert.equal(r.env.RENDERER.allowsMotion(),false);
 });
 
 test('shop signs remain uncorrupted without dead 2.5D shift code', () => {

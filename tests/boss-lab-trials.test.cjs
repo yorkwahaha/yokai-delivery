@@ -449,7 +449,7 @@ test("正式 V4 接入；Boss Lab 比較與存檔維持隔離", () => {
     assert.equal(gate.sessionKey(location), key, url);
   }
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /<script src="js\/dev-boss-trials\.js\?v=20261227-m7-formal"><\/script>/);
+  assert.match(html, /<script src="js\/dev-boss-trials\.js\?v=20261227-m7-formal-s3-m7-class-20270102"><\/script>/);
   assert.equal(html.match(/dev-boss-trials/g).length, 1);
   const game = fs.readFileSync(path.join(root, "js/game.js"), "utf8");
   assert.match(game, /const bossTrials = window\.DEV_BOSS_TRIALS;/); assert.equal(T.FORMAL.id, "ensoV4");
@@ -725,7 +725,8 @@ test("V4 需求 2 & 3：八關共用玩家輕傷／重傷單一來源、防無�
 
   // Codex replacement hooks & rate progression on V4 chain dash; approved bind/break untouched.
   assert.deepEqual(Object.keys(A.CODEX_SFX_SLOTS).sort(), [
-    "playerHurtHeavy", "playerHurtLight", "sakuraV4CloneSplit", "sakuraV4DashCast", "sakuraV4FeatherCast"
+    "hitHeavy", "hitNormal", "playerHurtHeavy", "playerHurtLight", "sakuraV4CloneSplit",
+    "sakuraV4DashCast", "sakuraV4FeatherCast", "spiritGem"
   ]);
   for (const slot of Object.values(A.CODEX_SFX_SLOTS)) {
     assert.equal(slot.provided, true);
@@ -992,4 +993,100 @@ test("V4.2 分身防重疊與全招式高風險地形：神社右側施放幻櫻
   }
   assert.ok(sepFrame > 0 && sepFrame <= 35, `強制重疊於窄巷內須在 0.6s 內分離，實測 ${sepFrame} 幀`);
   assert.ok(minAfter >= 64, `分離後不得再次重疊，實測最小距=${minAfter.toFixed(1)}`);
+});
+
+test("S3 W1–3 atlas on the floor matches real swept hits, clipped lanes and delayed marks", () => {
+  const ai = require("../js/boss-sakura.js");
+  const atlas = {naturalWidth:1024, naturalHeight:512};
+  const window = {Image:class { constructor() { return atlas; } }};
+  vm.runInNewContext(fs.readFileSync(path.join(root,"js/dev-boss-trials.js"),"utf8"), window);
+  const draw = window.DEV_BOSS_TRIALS.drawSakuraWarning;
+  const rows = [], sink = {Pass:{warning:2},sprite(owner,x,y,z,image,box,attr) {
+    assert.equal(image, atlas);
+    assert.equal(attr.pass, 2);
+    assert.equal(attr.kind, "sakura-warning");
+    rows.push({x,y,box,attr});
+  }};
+  const cells = key => rows.filter(({box}) => box.u*1024 === T.V4_CELLS[key].sx && box.v*512 === T.V4_CELLS[key].sy);
+  const paint = e => {
+    rows.length = 0;
+    const prior = structuredClone(e);
+    assert.equal(draw(e,null,sink),true);
+    assert.deepEqual(e,prior);
+  };
+  const p = {x:1330,y:1000}, opts = options(road([{x0:1500,x1:1520,y0:930,y1:1070}]));
+  for (let wave=0;wave<3;wave++) for (let turn=0;turn<3;turn++) {
+    const e = boss(1100,1000-FOOT,{final:false,bossIndex:wave,_sakuraAttackStep:turn});
+    assert.ok(ai.start(e,p,opts));
+    const h = e.hazard, bloom = h.kind==="sakuraBloom", fan = h.kind==="sakuraFan";
+    const r = bloom ? 92 : fan ? 35 : 64;
+    paint(e);
+    const outside = structuredClone(e);
+    outside.bossIndex = 3;
+    assert.equal(draw(outside,null,sink),false);
+    if (bloom) {
+      assert.deepEqual(cells("aoeRing").map(s=>[s.x,s.y]),h.marks.map(s=>[s.x,s.y]));
+      assert.ok(cells("aoeRing").every(s=>Math.abs(s.box.dw*216/512-r)<1e-6));
+    } else {
+      const lengths = fan ? h.shots.map(s=>s.limit) : [h.length];
+      assert.deepEqual(cells("laneBody").map(s=>s.box.dw), lengths);
+      assert.ok(cells("laneBody").every(s=>Math.abs(s.box.dh*216/512-r)<1e-6));
+      assert.equal(cells("laneCap").length, lengths.length*2);
+      for (const [i,d] of lengths.entries()) {
+        const a = fan ? h.shots[i].angle : h.angle, end = cells("laneCap")[2*i+1];
+        assert.ok(Math.hypot(end.x-h.x-d*Math.cos(a),end.y-h.y-d*Math.sin(a))<1e-6);
+      }
+    }
+    assert.equal(ai.step(e,p,h.duration,opts).hit,null);
+    if (bloom) {
+      for (const t of [0,.24,.48]) {
+        const copy = structuredClone(e);
+        copy.hazard.activeTime=t;
+        paint(copy);
+        assert.equal(cells("aoeRing").length,h.marks.filter(m=>m.delay>t).length);
+      }
+    } else assert.equal(draw(e,null,sink),false);
+    for (const delta of [-.01,.01]) {
+      const point = bloom ? {x:p.x+r+delta,y:p.y} : {x:1300,y:1000+r+delta};
+      assert.equal(!!ai.step(structuredClone(e),point,.3,opts).hit,delta<0,h.kind);
+    }
+  }
+  for (const [bossIndex,kind,type,r] of [[0,"guardianRoots","circle",62],[2,"guardianSpread","lane",29],
+    [2,"guardianSweep","circle",288],[1,"princessFan","lane",24],[1,"princessReturn","lane",26],[1,"princessBlink","lane",24]]) {
+    const e = {bossIndex,hazard:{kind,sakura:true,guardian:bossIndex!==1,princess:bossIndex===1,
+      phase:"telegraph",duration:1,t:.4,shapes:[{x:100,y:125,type,r,angle:.5,length:180}]}};
+    paint(e);
+    assert.ok(Math.abs(rows[0].box.dh*216/512-r)<1e-6);
+    const calls = [];
+    const ctx = {globalAlpha:1,save(){},restore(){},translate(){},rotate(){},drawImage(...args){calls.push(args)}};
+    assert.ok(draw(e,ctx,null));
+    assert.equal(calls.length, rows.length);
+    assert.ok(calls.every(a=>a[0]===atlas));
+  }
+});
+
+test("classroom Tengu locks the new landing, hits separately and clears rain", () => {
+  const cues = new Set();
+  const env = { M7: { paint:{}, need(){} }, AUDIO:{ playOptionalCue(key){ cues.add(key); } } };
+  env.window = env;
+  vm.runInNewContext(fs.readFileSync(path.join(root, "js/boss-tengu-rain.js"),"utf8"), env);
+  const e = boss(1300, 900, {v3Turn:4}), p = {x:1210,y:920};
+  const h = e.hazard = env.TENGU_RAIN.build(e, p, {escapeBlocked:()=>false,bossVisualFootOffsetY:FOOT});
+  assert.equal(h.waves.length, 3);
+  assert.equal(h.marks.length, 78);
+  assert.equal(h.spinR, 276);
+  p.x += 130;
+  const hits = [];
+  for (let i=0; i<900 && e.hazard; i++) {
+    const out={events:[]};
+    env.TENGU_RAIN.step(e,h,p,DT,out);
+    if (out.hit && ["v4FeatherRainLand","r5SkyCut"].includes(out.hit.kind))
+      hits.push([out.hit.kind, out.hit.damage, i]);
+  }
+  assert.equal(h.land.x,p.x);
+  assert.deepEqual(hits.map(hit=>hit.slice(0,2)), [["v4FeatherRainLand",7],["r5SkyCut",8]]);
+  assert.equal(hits[1][2]-hits[0][2], Math.ceil(h.braceDur/DT)+Math.ceil(h.windDur/DT));
+  assert.equal(cues.size,8);
+  assert.equal(e.hazard,undefined);
+  assert.equal(e.invulnerable,undefined);
 });

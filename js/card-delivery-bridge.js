@@ -10,6 +10,7 @@ const DEV_KEY = "yokai-delivery-dev-cards-v1";
 const META_KEY = "yokai-delivery-dev-meta-v1:cards";
 const V06_LAN_CARD_KEY = DEV_KEY + ":v06-lan-export";
 const HD_AUTOPLAY_CARD_PREFIX = "yokai-delivery-dev-hdautoplay-";
+const HD58_CARD_PREFIX = DEV_KEY + ":hd58-";
 const LEARNING_KEY = "yokai-delivery-v1";
 
 function isDev(loc) {
@@ -29,6 +30,9 @@ function cardKey(loc) {
   if (hdAutoplayStage) return HD_AUTOPLAY_CARD_PREFIX + hdAutoplayStage + "-cards-v1";
   if (globalThis.DEV_MODE?.isV06LanExport?.(loc)) return V06_LAN_CARD_KEY;
   if (globalThis.DEV_MODE?.isHd2dLanDev?.(loc)) return DEV_KEY + ":hd2d-lan";
+  const lateReview = globalThis.DEV_MODE?.lateStageReview?.(loc);
+  if (lateReview) return HD58_CARD_PREFIX + lateReview.version + "-" + lateReview.review.toLowerCase();
+  if (globalThis.DEV_MODE?.isLateReviewRequest?.(loc)) return HD58_CARD_PREFIX + "invalid";
   if (globalThis.DEV_MODE?.isMetaTrial?.(loc)) return META_KEY;
   return isDev(loc) ? DEV_KEY : OFFICIAL_KEY;
 }
@@ -146,7 +150,8 @@ function cachedState(storage, key, trace) {
   }
   let raw = null;
   try { raw = JSON.parse(text || "null"); } catch { raw = null; }
-  const legacy = !raw && key !== V06_LAN_CARD_KEY && !key.startsWith(HD_AUTOPLAY_CARD_PREFIX)
+  const legacy = !raw && key !== V06_LAN_CARD_KEY && !key.startsWith(HD_AUTOPLAY_CARD_PREFIX) &&
+    !key.startsWith(HD58_CARD_PREFIX)
     ? readRaw(storage, LEARNING_KEY) : undefined;
   const state = cards.migrate(raw, legacy);
   const valid = cards.isCardDoc?.(raw) ?? Boolean(raw);

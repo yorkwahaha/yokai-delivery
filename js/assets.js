@@ -34,7 +34,12 @@ function loadSharedSceneImage(url, priority = "auto", share = true) {
   return pending;
 }
 // Bump when replacing audio assets so deployed browser caches fetch the new clips.
-window.audioAsset = path => `${window.ASSET_PATHS?.resolve(path) || path}?v=${path.endsWith("/hamaya__draw__lv05.mp3") ? "20261128-charge-v2" : "20261125-sfx-pack3"}`;
+window.audioAsset = path => {
+  const version = path.endsWith("/hamaya__draw__lv05.mp3") ? "20261128-charge-v2"
+    : /\/(?:player__hit-(?:normal|heavy)|world__spirit-gem)\.mp3$/.test(path) ? "20261228-m7-audio-v4"
+    : "20261125-sfx-pack3";
+  return `${window.ASSET_PATHS?.resolve(path) || path}?v=${version}`;
+};
 
 const GAME_ASSET_NAMES = [
   "player_idle_v2", "player_walk_left_v2", "player_walk_right_v2", "player_dash_v2", "player_hurt_v2", "player_attack_v2",
@@ -363,8 +368,7 @@ async function loadS2ArtProdAssets() {
           while(next<items.length) await visitor(items[next++]);
         }));
       };
-      // Load stone variants
-      await loadGroup(S2_ART_PROD_CACHE.tiles.stoneVariants, async tile => {
+      const loadTile = async tile => {
         const srcWebp = tile.path_webp || (tile.path && tile.path.endsWith('.webp') ? tile.path : null) || tile.path;
         const srcPng = tile.path_png || (tile.path && tile.path.endsWith('.png') ? tile.path : null);
         if (tile._loaded && tile._img?.naturalWidth) { anyLoaded = true; return; }
@@ -374,43 +378,11 @@ async function loadS2ArtProdAssets() {
           tile._loaded = result.ok;
           if (result.ok) anyLoaded = true;
         }
-      });
-      // Load wood variants
-      await loadGroup(S2_ART_PROD_CACHE.tiles.woodVariants, async tile => {
-        const srcWebp = tile.path_webp || (tile.path && tile.path.endsWith('.webp') ? tile.path : null) || tile.path;
-        const srcPng = tile.path_png || (tile.path && tile.path.endsWith('.png') ? tile.path : null);
-        if (tile._loaded && tile._img?.naturalWidth) { anyLoaded = true; return; }
-        if (srcWebp || srcPng) {
-          const result = await loadImage(srcWebp, srcPng, tile.legacy_source_path || tile.legacy_path_webp);
-          tile._img = result.img;
-          tile._loaded = result.ok;
-          if (result.ok) anyLoaded = true;
-        }
-      });
-      // Load transitions H
-      await loadGroup(S2_ART_PROD_CACHE.tiles.transitions.h, async tile => {
-        const srcWebp = tile.path_webp || (tile.path && tile.path.endsWith('.webp') ? tile.path : null) || tile.path;
-        const srcPng = tile.path_png || (tile.path && tile.path.endsWith('.png') ? tile.path : null);
-        if (tile._loaded && tile._img?.naturalWidth) { anyLoaded = true; return; }
-        if (srcWebp || srcPng) {
-          const result = await loadImage(srcWebp, srcPng, tile.legacy_source_path || tile.legacy_path_webp);
-          tile._img = result.img;
-          tile._loaded = result.ok;
-          if (result.ok) anyLoaded = true;
-        }
-      });
-      // Load transitions V
-      await loadGroup(S2_ART_PROD_CACHE.tiles.transitions.v, async tile => {
-        const srcWebp = tile.path_webp || (tile.path && tile.path.endsWith('.webp') ? tile.path : null) || tile.path;
-        const srcPng = tile.path_png || (tile.path && tile.path.endsWith('.png') ? tile.path : null);
-        if (tile._loaded && tile._img?.naturalWidth) { anyLoaded = true; return; }
-        if (srcWebp || srcPng) {
-          const result = await loadImage(srcWebp, srcPng, tile.legacy_source_path || tile.legacy_path_webp);
-          tile._img = result.img;
-          tile._loaded = result.ok;
-          if (result.ok) anyLoaded = true;
-        }
-      });
+      };
+      await loadGroup(S2_ART_PROD_CACHE.tiles.stoneVariants, loadTile);
+      await loadGroup(S2_ART_PROD_CACHE.tiles.woodVariants, loadTile);
+      await loadGroup(S2_ART_PROD_CACHE.tiles.transitions.h, loadTile);
+      await loadGroup(S2_ART_PROD_CACHE.tiles.transitions.v, loadTile);
       // Load buildings
       await loadGroup(S2_ART_PROD_CACHE.buildings, async bld => {
         const srcWebp = bld.path_webp || (bld.path && bld.path.endsWith('.webp') ? bld.path : null) || bld.path;
@@ -2817,28 +2789,26 @@ const sakuraSceneRequested = new Set();
 const sakuraCharacterRequested = new Set();
 const sakuraNativeBossArt = new Map();
 const sakuraPetals = new Map();
-// Player-selected hand-painted raster candidates; v08 DEV trial only.
+// Hand-painted petals and native boss frames shared by all Sakura HD views.
 const sakuraPetalVariants = Object.freeze(["01", "02", "03", "04"]);
 window.sakuraNativeBossImage = key => sakuraNativeBossArt.get(key);
 let sakuraPetalImages;
 window.sakuraRasterPetals = () => sakuraPetalImages;
 
-function loadSakuraB3R2Image(path, onload) {
+function loadSakuraHDImage(path, onload) {
   const img = new Image();
   img.decoding = "async";
   img.onload = () => onload(img);
-  img.src = `art/dev-runtime/img/${path}?v=20261212-v08-b3r2`;
+  img.src = "assets/img/stages/sakura-pass/" + path;
 }
 
-function refreshSakuraB3R2Art() {
-  const labVer = window.DEV_MODE?.hd2dLabVersion?.(window.location);
-  if (labVer !== "v08" && labVer !== "lan") return;
+function refreshSakuraHDArt() {
   for (const id of new Set(window.SAKURA_ART_DATA?.bossWaves?.map(wave => wave.id))) {
     for (const [pose, data] of Object.entries(window.SAKURA_ART_DATA.characters[id])) {
       const key = `v08:${data.key}`;
       if (sakuraCharacterRequested.has(key)) continue;
       sakuraCharacterRequested.add(key);
-      loadSakuraB3R2Image(`enemies/${id}/${id}__sprite__${pose}.webp`, img => {
+      loadSakuraHDImage(`bosses/${id}/${id}__sprite__${pose}__native.webp`, img => {
         img.sakuraFrame = data.frame;
         img.sakuraBaseHeight = data.baseHeight;
         img.sakuraNativeFrame = [2, 2, img.naturalWidth - 4, img.naturalHeight - 4];
@@ -2850,7 +2820,7 @@ function refreshSakuraB3R2Art() {
     const name = `sakura-pass__petal__f${variant}.webp`;
     if (sakuraSceneRequested.has(name)) continue;
     sakuraSceneRequested.add(name);
-    loadSakuraB3R2Image(`stages/sakura-pass/props/${name}`, img => {
+    loadSakuraHDImage(`scenery/objects/${name}`, img => {
       sakuraPetals.set(variant,img);
       const ready = sakuraPetalVariants.map(id=>sakuraPetals.get(id)).filter(Boolean);
       if (ready.length >= 2) sakuraPetalImages = ready;
@@ -2860,7 +2830,7 @@ function refreshSakuraB3R2Art() {
 
 window.refreshSakuraCharacters = () => {
   if (typeof Image !== "function" || !window.isSakuraCandidateEnabled()) return;
-  refreshSakuraB3R2Art();
+  refreshSakuraHDArt();
   for (const poses of Object.values(window.SAKURA_ART_DATA?.characters || {})) {
     for (const data of Object.values(poses)) {
       if (sakuraCharacterRequested.has(data.key)) continue;

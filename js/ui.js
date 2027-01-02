@@ -330,20 +330,14 @@ window.UI = (() => {
       img.src=src;
     }
   }
+
   if(typeof window.Image==="function" && releasedUiArt){
-    for(const name of ["pause_medallion",
-      "camera_medallion","view_flat_medallion"]){
-      const img=new window.Image();img.decoding="async";
-      img.onload=()=>{b12Art[name]=img;};
-      img.src="assets/img/other/"+name+".webp?v=20261101-b12";
-    }
-  }
-
-
-  if(typeof window.Image === "function" && releasedUiArt){
     const img=new window.Image();img.decoding="async";
     img.onload=()=>{paintedBossSealBreak=img;};
     img.src="assets/img/stages/night-town/bosses/night-town-boss/vfx/night-town-boss__seal-break-painted.webp?v=20261101-b8";
+    const pause=new window.Image();pause.decoding="async";
+    pause.onload=()=>{b12Art.pause_medallion=pause;};
+    pause.src="assets/img/other/pause_medallion.webp?v=20261101-b12";
   }
 
   if(typeof window.Image==="function"){
@@ -694,55 +688,6 @@ window.UI = (() => {
     ctx.restore();
   }
 
-  // ── R18-U1 乾淨橫向和風卷軸（僅 u1scroll 審閱模式）────────────────────────────
-  // 底圖規格是「卷首／卷尾左右端固定、中段米色和紙可橫向延展」的三切片 raster WebP。
-  // 候選檔人審核准前不落 assets/img/、不接 assets.js／runtime-art-manifest；
-  // 本函式只有在候選圖真的存在並載入成功時才畫得出來，否則回報 false，
-  // 呼叫端沿用 R17 既有 drawWashiBoard／drawRitualCard 底材，不冒充「已正式替換」。
-  const U1_SCROLL = {
-    enabled: () => typeof window !== "undefined" && window.U1_EMAKI_PREVIEW === true,
-    CANDIDATE_PATH: "scratch/r18-ui-scroll-opencode/candidate/ui_scroll_emaki_horizontal.webp",
-    CROP_SPEC: "scratch/r18-ui-scroll-opencode/CROP_SPEC.md",
-    SLICE_SPEC: { leftFixedRatio: 0.20, rightFixedRatio: 0.20 },
-    _art: undefined,
-    image() {
-      if (U1_SCROLL._art !== undefined) return U1_SCROLL._art;
-      if (typeof Image === "undefined") { U1_SCROLL._art = null; return null; }
-      const img = new Image();
-      img.onload = () => {};
-      img.onerror = () => {};   // 無候選圖＝維持既有底材，不傷正式模式
-      img.src = U1_SCROLL.CANDIDATE_PATH;
-      U1_SCROLL._art = img;
-      return img;
-    }
-  };
-  function drawEmakiScroll(ctx, x, y, w, h) {
-    if (typeof ctx?.drawImage !== "function" || !(w > 8 && h > 8)) return false;
-    const img = U1_SCROLL.image();
-    if (!img || !img.complete || img.naturalWidth <= 10 || img.naturalHeight <= 10) return false;
-    const nw = img.naturalWidth, nh = img.naturalHeight;
-    const capW = Math.max(1, Math.round(nw * U1_SCROLL.SLICE_SPEC.leftFixedRatio));
-    const rightW = Math.max(1, Math.round(nw * U1_SCROLL.SLICE_SPEC.rightFixedRatio));
-    const midW = Math.max(1, nw - capW - rightW);
-    const drawW = Math.round(w * (capW / nw));
-    const drawRight = Math.round(w * (rightW / nw));
-    const midDrawW = w - drawW - drawRight;
-    if (drawW <= 0 || drawRight <= 0 || midDrawW <= 0) return false;
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(img, 0, 0, capW, nh, x, y, drawW, h);                 // 卷首（含上下木軸起端）
-    ctx.drawImage(img, capW, 0, midW, nh, x + drawW, y, midDrawW, h);   // 中段：橫向延展，不重複花面
-    ctx.drawImage(img, capW + midW, 0, rightW, nh, x + drawW + midDrawW, y, drawRight, h); // 卷尾
-    ctx.restore();
-    return true;
-  }
-  // 三選單共用：審閱模式下用卷軸底圖，失敗／未啟用時退回 R17 和紙帳板。
-  function emakiBoard(ctx, x, y, w, h, fallback) {
-    if (U1_SCROLL.enabled() && drawEmakiScroll(ctx, x, y, w, h)) return true;
-    if (fallback) fallback();
-    return false;
-  }
-
   // ── R18-UI 三選單共用：橫向卷軸面板（左右木軸、和紙中段、3-slice 保角飾比例）──
   // 第一層：注入的人審候選 WebP（art/ui-scroll-proposal/，未核准不會出現在正式站）；
   // 第二層：既有已核可素材組合（result_panel 和紙中段＋其左右框木條作物當木軸）；
@@ -1002,24 +947,6 @@ window.UI = (() => {
     if(pressed){
       ctx.fillStyle="rgba(242,211,146,.62)";
       ctx.fillRect(b.x+20,b.y+b.h-6,Math.max(5,b.w-49),1.5);
-    }
-    ctx.restore();
-  }
-
-  function drawViewMedallion(ctx,b,flat=false,inputMode="keyboard"){
-    const img=b12Art[flat?"view_flat_medallion":"camera_medallion"];
-    ctx.save();
-    if(img?.naturalWidth){
-      const size=Math.min(b.w,b.h);
-      ctx.drawImage(img,b.x+(b.w-size)/2,b.y+(b.h-size)/2,size,size);
-    } else drawButton(ctx,b,"視角",{size:12,quiet:true,scrollText:false});
-    // A small unframed R3 hint appears only when the gamepad is the active device.
-    if (inputMode === "gamepad") {
-      ctx.font = "800 11px 'Yokai Noto JP', sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-      ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(18,31,44,.9)";
-      ctx.strokeText("R3",b.x+b.w/2,b.y+b.h-1);
-      ctx.fillStyle = "#fff0cd";ctx.fillText("R3",b.x+b.w/2,b.y+b.h-1);
     }
     ctx.restore();
   }
@@ -1782,7 +1709,50 @@ window.UI = (() => {
     ctx.restore();
   }
 
-  function drawRadarPillar(ctx,place,cx,cy,pillar,time) {
+  function drawRadarPillar(ctx,place,cx,cy,pillar,time,mapR=56,k=0.04,P=null) {
+    if (pillar?.sealZones) {
+      for (const zone of pillar.sealZones) {
+        if (!P || !zone) continue;
+        let dx = (zone.cx - P.x) * k, dy = (zone.cy - P.y) * k;
+        const zr = Math.max(6.5, zone.r * k);
+        const len = Math.hypot(dx, dy);
+        // Keep far zones subtly visible at the radar rim as a broad soft glow
+        // without ever showing an exact arrow, icon, or distance.
+        const maxDist = mapR + zr * 0.28;
+        if (len > maxDist && len > 0) {
+          dx *= maxDist / len;
+          dy *= maxDist / len;
+        }
+        const zx = cx + dx, zy = cy + dy;
+        ctx.save();
+        const fill = ctx.createRadialGradient(zx, zy, 0, zx, zy, zr);
+        fill.addColorStop(0, "rgba(255, 206, 112, 0.28)");
+        fill.addColorStop(0.72, "rgba(244, 174, 84, 0.20)");
+        fill.addColorStop(1, "rgba(232, 148, 72, 0.10)");
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(zx, zy, zr, 0, 6.283);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 224, 142, 0.64)";
+        ctx.lineWidth = 1.35;
+        ctx.setLineDash([3.5, 2.5]);
+        ctx.beginPath();
+        ctx.arc(zx, zy, zr, 0, 6.283);
+        ctx.stroke();
+        ctx.restore();
+      }
+      return;
+    }
+    if(pillar?.seals) {
+      for(const stone of pillar.seals) {
+        const m=place(stone.x,stone.y);
+        const angle=Math.atan2(m.y-cy,m.x-cx);
+        if(m.edge) drawCompass(ctx,m.x,m.y,angle,{color:"#ffeaa0",size:.65});
+        const x=m.x-(m.edge?13*Math.cos(angle):0),y=m.y-(m.edge?13*Math.sin(angle):0);
+        if(pillar.sealArt) ctx.drawImage(pillar.sealArt,x-5,y-10,10,21);
+      }
+      return;
+    }
     if (!pillar || pillar.broken) return;
     const marker = place(pillar.x,pillar.y);
     const angle = Math.atan2(marker.y-cy,marker.x-cx);
@@ -1807,7 +1777,7 @@ window.UI = (() => {
     ctx.strokeStyle = 'rgba(127,227,240,.13)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx-mapR,cy); ctx.lineTo(cx+mapR,cy); ctx.moveTo(cx,cy-mapR); ctx.lineTo(cx,cy+mapR); ctx.stroke();
     for (const rr of [mapR*.38,mapR*.72]) { ctx.beginPath(); ctx.arc(cx,cy,rr,0,6.283); ctx.stroke(); }
     const place = (wx, wy) => { let dx = (wx - P.x) * k, dy = (wy - P.y) * k; const len = Math.hypot(dx,dy), max = mapR - 8, edge = len > max; if (edge && len > 0) { dx *= max / len; dy *= max / len; } return {x:cx+dx,y:cy+dy,edge}; };
-    drawRadarPillar(ctx,place,cx,cy,pillar,time);
+    drawRadarPillar(ctx,place,cx,cy,pillar,time,mapR,k,P);
     for (const o of orders) { const m = place(o.from.x,o.from.y), urgent = o.life < 25; drawRadarPickupIcon(ctx,m.x,m.y,m.edge?.72:1,urgent); }
     if (job) { const m=place(job.to.x,job.to.y); drawRadarDeliverySeal(ctx,m.x,m.y,m.edge?.76:1); }
     if (boss) { const m=place(boss.x,boss.y); glow(ctx,m.x,m.y,28,'#ff3b4f',.6); ctx.fillStyle='#ff3b4f';ctx.beginPath();ctx.arc(m.x,m.y,5,0,6.283);ctx.fill(); }
@@ -2208,7 +2178,7 @@ window.UI = (() => {
       return { x: cx + dx, y: cy + dy, edge };
     };
 
-    drawRadarPillar(ctx,place,cx,cy,pillar,time);
+    drawRadarPillar(ctx,place,cx,cy,pillar,time,mapR,k,P);
     for (const o of orders) {
       const m = place(o.from.x, o.from.y), urgent = o.life < 25;
       drawRadarPickupIcon(ctx, m.x, m.y, m.edge ? 0.72 : 1, urgent);
@@ -2372,6 +2342,66 @@ window.UI = (() => {
     return slots;
   }
 
+  function effectiveSkillRank(k, WL, extra) {
+    if (k === "katana" && Number.isInteger(extra?.katanaEffectiveLevel) && extra.katanaEffectiveLevel > 0) {
+      return extra.katanaEffectiveLevel;
+    }
+    return WL[k] || 1;
+  }
+
+  function drawSkillSeal(ctx,x,y,extra=null,r=16) {
+    ctx.save();
+    const intro = extra?.sealIntroRatio;
+    const slam = intro != null ? Math.max(1, 1.65 - Math.min(1, Math.max(0, (intro - 0.18) / 0.34)) * 0.65) : 1;
+    const alpha = intro != null ? Math.min(1, Math.max(0.15, intro / 0.32)) : 1;
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle="rgba(12,8,20,0.52)";
+    ctx.beginPath(); ctx.arc(x,y,r,0,6.283); ctx.fill();
+    const talisman = extra?.sealV5 ? extra.sealTalismanArt : null;
+    if (talisman?.complete && talisman.naturalWidth) {
+      const s = r * 1.85 * slam;
+      ctx.drawImage(talisman, x - s / 2, y - s / 2, s, s);
+    }
+    ctx.translate(x,y); ctx.scale(slam,slam);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.font=readableFont(17,"900");
+    ctx.lineWidth=4; ctx.strokeStyle="#281429"; ctx.fillStyle="#ffcf94";
+    ctx.strokeText("封",0,0); ctx.fillText("封",0,0);
+    ctx.restore();
+  }
+
+  function drawSkillRestoreGlow(ctx,x,y,extra,r=16) {
+    const u = extra?.unsealOutroRatio;
+    if (u == null || u >= 0.78) return;
+    const k = u / 0.78;
+    const a = (1 - k) * 0.85;
+    ctx.save();
+    glow(ctx, x, y, r * (2.6 + k * 1.4), "#ffe596", a * 0.65);
+    ctx.strokeStyle = `rgba(255, 236, 168, ${a})`;
+    ctx.lineWidth = 2.4 * (1 - k * 0.5);
+    ctx.beginPath();
+    ctx.arc(x, y, r * (0.95 + k * 0.75), 0, 6.283);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawKatanaClampCue(ctx,x,y,extra,r=16) {
+    if (!(extra?.sealV5 && extra.seals?.length && (extra.katanaOriginalLevel || 1) > 1)) return;
+    const intro = extra.sealIntroRatio;
+    ctx.save();
+    if (intro != null && intro < 0.75) {
+      const k = intro / 0.75;
+      ctx.strokeStyle = `rgba(255, 178, 96, ${(1 - k) * 0.9})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, r * (1.75 - k * 0.7), 0, 6.283); ctx.stroke();
+    }
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = readableFont(10, "900");
+    ctx.lineWidth = 3; ctx.strokeStyle = "#281429"; ctx.fillStyle = "#ffd18c";
+    ctx.strokeText("壓L1", x, y + r * 0.62); ctx.fillText("壓L1", x, y + r * 0.62);
+    ctx.restore();
+  }
+
   function drawSkillFieldCount(ctx, count, x, y) {
     if (!Number.isInteger(count)) return;
     ctx.save();
@@ -2406,8 +2436,13 @@ window.UI = (() => {
         }
         const cd=extra?.cd?.[k]||0;
         if(cd>.02){ctx.fillStyle='rgba(4,6,14,.67)';ctx.beginPath();ctx.moveTo(sx,sy);ctx.arc(sx,sy,18,-Math.PI/2,-Math.PI/2+Math.PI*2*cd);ctx.closePath();ctx.fill();}
-        drawSkillFieldCount(ctx, extra?.skillCounts?.[k], sx + 13, sy + 13);
-        const lvl=WL[k]||1;const isFusion=isFusionSkill(k);const badgeLabel=isFusion||lvl>=5?'MAX':'L'+lvl;
+        if(extra.seals?.length && k!=="katana") drawSkillSeal(ctx,sx,sy,extra,18);
+        else {
+          drawSkillFieldCount(ctx, extra?.skillCounts?.[k], sx + 13, sy + 13);
+          if (k === "katana") drawKatanaClampCue(ctx, sx, sy, extra, 18);
+        }
+        drawSkillRestoreGlow(ctx, sx, sy, extra, 18);
+        const lvl=effectiveSkillRank(k,WL,extra);const isFusion=isFusionSkill(k);const badgeLabel=isFusion||lvl>=5?'MAX':'L'+lvl;
         ctx.fillStyle='#e8c36a';ctx.strokeStyle='#6d471d';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(sx-22,sy+20,44,badgeH,4);ctx.fill();ctx.stroke();ctx.fillStyle='#201516';ctx.textAlign='center';ctx.font='900 '+badgeTextSize+'px Noto Sans JP, sans-serif';ctx.fillText(badgeLabel,sx,sy+20+badgeTextSize+3);
       }else{ctx.strokeStyle='rgba(232,195,106,.42)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,19,0,6.283);ctx.stroke();ctx.fillStyle='rgba(232,195,106,.5)';ctx.textAlign='center';ctx.font=readableFont(13,'900');ctx.fillText('＋',sx,sy+5);}
     }
@@ -2463,10 +2498,15 @@ window.UI = (() => {
           ctx.closePath();
           ctx.fill();
         }
-        drawSkillFieldCount(ctx, extra?.skillCounts?.[k], sx + 11, sy + 12);
+        if(extra.seals?.length && k!=="katana") drawSkillSeal(ctx,sx,sy,extra,slotR-1);
+        else {
+          drawSkillFieldCount(ctx, extra?.skillCounts?.[k], sx + 11, sy + 12);
+          if (k === "katana") drawKatanaClampCue(ctx, sx, sy, extra, slotR - 1);
+        }
+        drawSkillRestoreGlow(ctx, sx, sy, extra, slotR);
         // 等級融入技能球外圈：弧長＋和風色階同時區分 Lv1~5，並以克制呼吸光提示成長。
         const isFusion = isFusionSkill(k);
-        const lvl = isFusion ? 5 : Math.max(1, Math.min(5, WL[k] || 1));
+        const lvl = isFusion ? 5 : Math.max(1, Math.min(5, effectiveSkillRank(k, WL, extra)));
         const levelProgress = clamp(lvl / 5, 0, 1);
         if (levelProgress > 0) {
           const levelArcStart = -Math.PI / 2;
@@ -2482,7 +2522,7 @@ window.UI = (() => {
           ctx.strokeStyle = levelColor;
           ctx.shadowColor = levelColor;
           ctx.shadowBlur = hudShadow((lvl >= 5 ? 9 : 4) + breathe * 3);
-          ctx.globalAlpha = 0.68 + levelGlowAlpha * 0.32;
+          ctx.globalAlpha = (0.68 + levelGlowAlpha * 0.32) * (extra?.sealV5 && extra.seals?.length && k !== "katana" ? 0.35 : 1);
           ctx.beginPath();
           ctx.arc(sx, sy, levelR, levelArcStart, levelArcStart + levelArcSweep);
           ctx.stroke();
@@ -2582,7 +2622,7 @@ window.UI = (() => {
       if (edge) { dx /= f; dy /= f; }
       return { x: cx + dx, y: cy + dy, edge };
     };
-    drawRadarPillar(ctx,place,cx,cy,pillar,time);
+    drawRadarPillar(ctx,place,cx,cy,pillar,time,Math.min(hx,hy),k,P);
     for (const o of orders) {
       const m = place(o.from.x, o.from.y), urgent = o.life < 25;
       const color = urgent ? "#ff6b5b" : o.life < 55 ? "#ffb347" : C.gold;
@@ -2834,7 +2874,7 @@ window.UI = (() => {
 
     if (diegetic) {
       mapY = sBoxY;
-      drawDiegeticMinimap(ctx, mapX, mapY, mapW, P, orders || [], job, extra.boss, dawnProgress, dawnSecLeft, time, extra.oniPillar);
+      drawDiegeticMinimap(ctx, mapX, mapY, mapW, P, orders || [], job, extra.boss, dawnProgress, dawnSecLeft, time, extra.seals?.length ? extra : extra.oniPillar);
       const statY = mapY + mapH - 8;
       const statH = drawDiegeticRadarStatus(ctx, mapX, statY, mapW, delivered, goalDeliveries, score);
       orderY = statY + statH + 4;
@@ -2868,7 +2908,7 @@ window.UI = (() => {
       ctx.font = readableFont(14, "900");
       inkText(ctx, `${delivered}件`, sBoxX + 32, sBoxY + 47);
       mapY = sBoxY + sBoxH + 8;
-      drawMinimap(ctx, mapX, mapY, mapW, mapH, P, orders || [], job, extra.boss, time, extra.oniPillar);
+      drawMinimap(ctx, mapX, mapY, mapW, mapH, P, orders || [], job, extra.boss, time, extra.seals?.length ? extra : extra.oniPillar);
       orderY = mapY + mapH + 6;
     }
     if (!compact && orders?.length) drawOrderList(ctx, mapX, orderY, mapW, fontPx(readableFont(12)) + 14, orders, P, inter);
@@ -2896,7 +2936,8 @@ window.UI = (() => {
     // --- 中上任務：暫停使用假繪馬，diegetic 先回到乾淨的浮動資訊。 ---
     const taskX = Math.max(248, pBoxX + pBoxW + 5), taskY = bounds.top + 14;
     const useQuestBoard = diegetic && DIEGETIC_QUEST_BOARD_ENABLED;
-    const taskW = Math.min(370, sBoxX - taskX - 15), taskH = bossHunt && taskW<280 ? 94 : useQuestBoard ? 68 : 52;
+    const seals=extra.seals;
+    const taskW = Math.min(370, sBoxX - taskX - 15), taskH = (bossHunt || seals?.length) && taskW<280 ? 94 : useQuestBoard ? 68 : 52;
     if (useQuestBoard) drawDiegeticQuestBoard(ctx, taskX, taskY - 5, taskW, taskH + 5);
     let omamoriEntryProgress = 1;
     if (diegetic && job && !bossHunt) {
@@ -2937,7 +2978,19 @@ window.UI = (() => {
     }
     ctx.textAlign = "left";
     let afterTask = taskY + taskH + 6;
-    if (bossHunt) {
+    if(seals?.length) {
+      const title="封技・剩 "+seals.length+" 碑";
+      const layout=bossHuntTitleLayout(ctx,title,taskW);
+      ctx.textAlign="center"; ctx.fillStyle="#ffdb8c";
+      inkText(ctx,title,taskX+taskW/2,taskY+32,layout.maxWidth);
+      if (!extra.sealZones) {
+        const range=s=>Math.hypot(s.x-P.x,s.y-P.y);
+        const near=seals.reduce((a,b)=>range(a)<range(b)?a:b);
+        for(const dx of layout.arrowOffsets)
+          drawCompass(ctx,taskX+taskW/2+dx,taskY+layout.arrowY,
+            Math.atan2((near.y-P.y)*.6,near.x-P.x),{color:"#ffdd84",size:1.15});
+      }
+    } else if (bossHunt) {
       const bossPulse = motion ? 0.65 + 0.35 * Math.sin(time * 4) : 0.85;
       ctx.textAlign = "center";
       ctx.fillStyle = `rgba(255, 138, 154, ${0.7 + bossPulse * 0.3})`;
@@ -2967,8 +3020,6 @@ window.UI = (() => {
       }
 
       // The lantern-side location is now reserved for the three held charm icons.
-      const hintStage = 2;
-      const hintLabel = '';
       // No free replay, hint button, elimination, or '免費' badge is painted.
 
       if (!sealed && job.showMeaningT > 0) {
@@ -3018,8 +3069,13 @@ window.UI = (() => {
             ctx.fillStyle = 'rgba(4, 6, 14, 0.66)'; ctx.beginPath(); ctx.moveTo(scx, scy);
             ctx.arc(scx, scy, slotSize / 2 - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cd); ctx.closePath(); ctx.fill();
           } else if (motion && extra?.cd) glow(ctx, scx, scy, slotSize * 1.5, tone, 0.18 * pulse(3, 0.4));
-          drawSkillFieldCount(ctx, extra?.skillCounts?.[k], scx + slotSize*.29, scy + slotSize*.28);
-          const lvl = WL[k] || 1;
+          if(extra.seals?.length && k!=="katana") drawSkillSeal(ctx,scx,scy,extra,slotSize/2-2);
+          else {
+            drawSkillFieldCount(ctx, extra?.skillCounts?.[k], scx + slotSize*.29, scy + slotSize*.28);
+            if (k === "katana") drawKatanaClampCue(ctx, scx, scy, extra, slotSize / 2 - 2);
+          }
+          drawSkillRestoreGlow(ctx, scx, scy, extra, slotSize / 2);
+          const lvl = effectiveSkillRank(k, WL, extra);
           const badgeText = isFusionSkill(k) || lvl >= 5 ? 'MAX' : 'L' + lvl;
           ctx.fillStyle = C.gold; ctx.beginPath(); ctx.roundRect(sx, slotY + slotSize, slotSize, badgeH, 3); ctx.fill();
           ctx.fillStyle = '#161022'; ctx.textAlign = 'center'; ctx.font = '900 ' + badgeTextSize + 'px Noto Sans JP, sans-serif';
@@ -3927,8 +3983,6 @@ window.UI = (() => {
     return { card, cards, reroll, panel, titleBar, summaryBar, footer: { y: footerTop, h: 44 }, count: n, scale, pad: 8 };
   }
   const CHOICE_TYPE_LABEL = { weapon: "主動", passive: "被動", charm: "御守", mutation: "變異", duo: "共鳴", fusion: "合武" };
-  // 修行進階：drawLevelUp 每幀用真 measureText 量出的內容高（供版面與驗收對照）
-  const __levelUpMeasured = { n: 0, h: 0 };
   function choiceText(v) { return (typeof v === "string" && v.length) ? v : ""; }
   // 真卡精簡玩家文案：每則只留「玩家要決定的事」——效果（真實數值照抄 game 的 f）＋必要條件＋硬限制。
   // 未登錄的卡不做字串替換、不截斷、不縮字級：直接顯示遊戲原文，並在下方只補一條不重複的條件/限制行。
@@ -4083,10 +4137,6 @@ window.UI = (() => {
       const asc=Number.isFinite(m.actualBoundingBoxAscent)&&m.actualBoundingBoxAscent>0?m.actualBoundingBoxAscent:px*0.82;
       const desc=Number.isFinite(m.actualBoundingBoxDescent)&&m.actualBoundingBoxDescent>0?m.actualBoundingBoxDescent:px*0.18;
       return {px,asc,desc,lh:Math.max(px,Math.ceil(asc+desc))};
-    };
-    const bandBase=(bar)=>{
-      const m=inkOf();
-      return bar.y+(bar.h-(m.asc+m.desc))/2+m.asc;
     };
     // Formal visual hierarchy: large printed title, small dynamic ribbon below.
     // These elements are text, never pre-rendered into the blank background art.
@@ -4501,7 +4551,6 @@ window.UI = (() => {
       const push = beat * maxPush;
       const yTopLimit = d === "right" ? lanternRect.y + lanternRect.h + pad : radarRect.y + radarRect.h + pad;
       let yBotLimit = d === "right" ? weaponRect.y - pad : dashRect.y - pad;
-      const baseX0 = d === "right" ? bounds.left + baseSize * 0.5 + 6 : bounds.right - baseSize * 0.5 - 6;
       const shiftedByInteract = d === "left" && pickupRect && bossBarRect &&
         (pickupRect.x - pad - maxPush - baseSize < bossBarRect.x + bossBarRect.w);
       if (shiftedByInteract) yBotLimit = Math.min(yBotLimit, bossBarRect.y - pad);
@@ -6098,14 +6147,11 @@ function fusionLayout(customViewport, model) {
     const buttons = pauseButtons(page);
     const compact=(window.VIEWPORT?.get().scale||1)<.8;
     const panelX = Math.min(...buttons.map(b => b.x)) - (compact?24:65);
-    const panelY = 92;
-    const panelR = Math.max(...buttons.map(b => b.x + b.w)) + (compact?24:54);
     // Preserve the FULL hand-painted footer instead of crowding it with
     // the last button and help legend (formerly only 28 px below the button).
     const panelB = Math.max(...buttons.filter(b => b.id !== "build").map(b => b.y + b.h)) + 72;
     // 大尺寸版仿照核准稿：角色與狐狸面具／燈籠留在左側，
     // 右側只放一塊告示紙和七張克制的紙札；狹長螢幕保留原適配排列。
-    const panelMid=(panelX+panelR)/2;
     window.loadPauseRestArt?.();
     const courier=window.ART?.player_rest_v1;
     if(courier?.naturalWidth && courier?.naturalHeight){
@@ -6535,7 +6581,6 @@ function fusionLayout(customViewport, model) {
     drawEndScreen, reviewButtons,
     drawAssetProgress,
     drawPauseMenu,
-    drawViewMedallion,
     setButtonHover, pressButton, buttonTextArea,
     drawSurgeWarning,
     drawTitleCard,

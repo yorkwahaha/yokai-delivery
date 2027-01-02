@@ -12,7 +12,7 @@ const visualProfiles=Object.freeze({
   // acoustic night-town and rain-port palettes remain untouched.
   sakura:Object.freeze({sky:0xa7b7d8,ground:0x7a6a60,sun:0xe2e8ff,lamp:0xffb47a,courier:0xffcf98,
     mist:0xb4a2ad,ambient:.96,key:1.02,lampGain:1.2,actorBase:Object.freeze([.84,.88,.98]),actorGain:Object.freeze([.3,.19,.01])}),
-  // V0.9 S5 hyakki-kyoto DEV only: dusk-indigo sky with warmer paper-lantern
+  // V0.9 S5 hyakki-kyoto profile A: dusk-indigo sky with warmer paper-lantern
   // pools over the night-market tiles. Other stages keep their own profiles.
   kyoto:Object.freeze({sky:0x8ea2c9,ground:0x77624c,sun:0xffe0b4,lamp:0xffb45e,courier:0xffcf8a,
     mist:0xa79a9c,ambient:.98,key:1,lampGain:1.28,actorBase:Object.freeze([.86,.9,.98]),actorGain:Object.freeze([.3,.19,.02])}),
@@ -21,7 +21,7 @@ const visualProfiles=Object.freeze({
   // paper-lantern pools and sign readability. Original kyoto profile unchanged.
   'kyoto-r2':Object.freeze({sky:0x7e93bd,ground:0x6b5a48,sun:0xf2d9b0,lamp:0xffaa52,courier:0xffc98a,
     mist:0x9a8f98,ambient:.94,key:.94,lampGain:1.12,actorBase:Object.freeze([.84,.88,.97]),actorGain:Object.freeze([.26,.17,.01])}),
-  // V0.10 S6 snow-temple DEV only: cool blue-grey daylight over bright snow
+  // V0.10 S6 snow-temple profile A: cool blue-grey daylight over bright snow
   // tiles (slightly dimmer key so white skill sprites stay legible), warm
   // amber stone/paper lanterns pulled forward by a higher lamp gain.
   snow:Object.freeze({sky:0x9fb4cf,ground:0x71809a,sun:0xeaf2ff,lamp:0xffb45e,courier:0xffd09a,
@@ -38,7 +38,7 @@ const visualProfiles=Object.freeze({
   // actorBase are unchanged, so lantern pools and actors keep R2 tone.
   'snow-r2':Object.freeze({sky:0x8fa6c4,ground:0x506482,sun:0xdfeaff,lamp:0xffab52,courier:0xffc98a,
     mist:0xa9bcd2,ambient:.80,key:.82,lampGain:1.22,actorBase:Object.freeze([.76,.83,.95]),actorGain:Object.freeze([.3,.2,0])}),
-  // V0.11 S7 spirit-ferry DEV only: grey-cyan dusk over the riverbank with
+  // V0.11 S7 spirit-ferry profile A: grey-cyan dusk over the riverbank with
   // pale teal local ghost-mist sheets (shared HD-2D mist, ferry tint) and
   // warm spirit-lantern pools. Rain-port sea/wave machinery is not reused.
   ferry:Object.freeze({sky:0x8fa8b8,ground:0x5f6f66,sun:0xd8e8e0,lamp:0xffc06a,courier:0xffd09a,
@@ -49,7 +49,7 @@ const visualProfiles=Object.freeze({
   // art/path/terrain tiles are untouched; no rain-port sea/wave machinery.
   'ferry-r2':Object.freeze({sky:0x7f97a8,ground:0x46545c,sun:0xc9dcee,lamp:0xffb45e,courier:0xffc98a,
     mist:0x9db4b8,ambient:.88,key:.90,lampGain:1.18,actorBase:Object.freeze([.80,.86,.94]),actorGain:Object.freeze([.26,.17,-.02])}),
-  // V0.12 S8 yomi DEV only: dark-ink cold light. Dim indigo sky/ground and a
+  // V0.12 S8 yomi profile A: dark-ink cold light. Dim indigo sky/ground and a
   // cooler key keep the basalt ground dark, while pale cold lantern gain and
   // a blue-leaning actor base keep actors and boss warnings readable on it.
   yomi:Object.freeze({sky:0x64779e,ground:0x3d4356,sun:0xcfe0ff,lamp:0x9fd4ff,courier:0xd6e8ff,
@@ -332,7 +332,7 @@ export function makePresentation(limit = 8192) {
 // R.4 A: the boss motion atlas is 16 MiB and its post-preheat upload costs 32.3 ms.
 // Eviction orders general cold textures first and only reaches the atlas when the
 // budget is still unmet — a soft preference, not a hard pin.
-const BOSS_MOTION_ATLAS_PATH = '/assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__motion.webp';
+const BOSS_MOTION_ATLAS_PATH = 'assets/img/stages/night-town/bosses/night-town-boss/night-town-boss__motion.webp';
 const isBossMotionAtlas = key =>
   typeof key === 'string' && key.split(/[?#]/, 1)[0].endsWith(BOSS_MOTION_ATLAS_PATH);
 
@@ -456,7 +456,26 @@ export function stripAtlas(pixels,w,h,crop) {
   }
   if(!strips.length || strips.length>256)return null;
   strips.sort((a,b)=>b.width-a.width);
-  const limit=Math.max(1024,strips[0].width);
+  let limit=Math.max(1024,strips[0].width);
+  // First-fit decreasing, identical sorted strips. Try tighter shelf widths
+  // before allocating. Commit only a smaller area, retaining the 10% rule.
+  if(globalThis.M7?.portTouch && strips.length<=64){
+    const widths=[], max=limit;
+    let best=Infinity;
+    for(let cap=max;cap>=strips[0].width;cap-=32){
+      widths.length=0;
+      let widest=0;
+      for(const part of strips){
+        let i=0;
+        while(i<widths.length && widths[i]+part.width>cap)i++;
+        const n=(widths[i]||0)+part.width;
+        widths[i]=n;
+        if(n>widest)widest=n;
+      }
+      const area=widest*widths.length;
+      if(area<best && widths.length*(step+2)<=2048){best=area;limit=cap;}
+    }
+  }
   for(const part of strips){
     let shelf=used.findIndex(n=>n+part.width<=limit);
     if(shelf<0){shelf=used.length;used.push(0);}

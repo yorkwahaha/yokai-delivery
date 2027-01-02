@@ -23,10 +23,7 @@ test('VIEWPORT exports is2D() and guards zero/invalid calculate() dimensions', (
   const vp = env.window.VIEWPORT;
   assert.equal(typeof vp.is2D, 'function');
   assert.equal(vp.is2D(), false);
-  vp.setTiltScale(1);
-  assert.equal(vp.is2D(), true);
-  vp.setTiltScale(0.6);
-  assert.equal(vp.is2D(), false);
+  assert.equal(vp.setTiltScale, undefined);
   const safe = vp.calculate(0, 0);
   assert.ok(Number.isFinite(safe.width) && Number.isFinite(safe.height) && safe.scale > 0);
 });

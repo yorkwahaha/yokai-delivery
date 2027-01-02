@@ -124,6 +124,31 @@ function tier2() {
   const verify = (p, what) => { if (!fs.existsSync(path.join(ROOT, p))) problems.push(`${what}: missing ${p}`); };
   const sha256 = p => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, p))).digest('hex');
 
+  // Stage-specific, lazily decoded combat media on the public path.
+  const stages = 'assets/img/stages/';
+  for (const family of ['night-town/bosses/dual-lantern-nekomata','rain-port/bosses/tide-crab','bamboo-maze/bosses/bamboo-boar']) {
+    for (const part of ['rig.json','rig-atlas.webp']) verify(stages + family + '/' + part, 'boss rig');
+  }
+  for (const [name,count] of Object.entries({run:12,idle:12,'basic-attack':10,'slam-charge':8})) {
+    for (let i=0;i<count;i++) verify(stages + 'night-town/bosses/stone-lion/' + name + '/key' + String(i).padStart(2,'0') + '.webp', 'stone lion');
+  }
+  for (const name of ['charge-single-b13','slam-earth-warning'])
+    verify(stages + 'night-town/bosses/night-town-boss/vfx/night-town-boss__' + name + '.webp', 'warning');
+  for (const file of ['boss-encounters','boss-harbor','boss-rigs','boss-sakura-encounters','boss-tengu-rain']) {
+    const src = read('js/' + file + '.js');
+    for (const [,path] of src.matchAll(/'(assets\/[^']+\.(?:mp3|webp|json))'/g)) verify(path,file);
+    for (const [,cue] of src.matchAll(/'((?:enemies|player|skills|world|system|stages)\/[\w/-]+__[\w-]+)'/g)) {
+      if (file!=='boss-tengu-rain') verify('assets/audio/sfx/' + cue + '.mp3', file);
+    }
+    covered.add('js/' + file + '.js');
+  }
+  const rain = read('js/boss-tengu-rain.js');
+  const layers = Array.from(rain.matchAll(/:(base|fx)\+'([^']+)'/g));
+  assert.equal(layers.length,7);
+  for (const [,type,key] of layers) verify((type==='fx'?'assets/img/vfx/':stages+'sakura-pass/bosses/sakura-tengu/sakura-tengu__sprite__') + key + '.webp', 'tengu rain');
+  for (const cue of ['coil','lift','pierce','quill','dive','crash','draw','spiral'])
+    verify('assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-' + cue + '.wav','tengu rain');
+
   // Boss motion loaders: manifest-driven families must resolve and hash-match.
   const motionFiles = fs.readdirSync(JS_DIR).filter(f =>
     /^boss-(?:.*motion.*|rain-cropped-adapter)\.js$/.test(f));

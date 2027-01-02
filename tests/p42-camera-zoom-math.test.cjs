@@ -26,14 +26,14 @@ test('P42-01: pure camera API exists without adding a browser global', () => {
   assert.equal(global.P42_CAMERA_MODEL, undefined);
 });
 
-test('P42-02: 2D and Z=1 preserve the actual legacy projection, shake and bounds', () => {
+test('P42-02: obsolete tilt parameters preserve projection, shake and bounds', () => {
   const v = viewport();
   for (const k of [1, .85, .70, .60]) {
-    // Existing setTiltScale permits only endpoints; legacy intermediates are initial URL values.
     const env = { innerWidth: 1280, innerHeight: 800, location: { search: `?tilt=${k}` } };
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../js/viewport.js'), 'utf8'), env);
     const legacy = env.VIEWPORT, cam = { x: 500, y: -290 }, shake = { x: 4, y: -2 };
-    const c = M.makeCamera({ tilt: k, zoom: 1, cam, shake });
+    assert.equal(legacy.tiltScale(),.6);
+    const c = M.makeCamera({ tilt: .6, zoom: 1, cam, shake });
     for (const p of [{ x: 703, y: 444 }, { x: -1200, y: -444 }, { x: 500, y: -290 }]) {
       point(M.worldToScreen(p, c), legacy.worldToScreen(p.x, p.y, cam, shake));
       point(M.screenToWorld(M.worldToScreen(p, c), c), p);

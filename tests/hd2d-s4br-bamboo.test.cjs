@@ -62,7 +62,7 @@ async function bambooAssets() {
 
 test('S4BR gate is exact loopback DEV on 8860, isolated saves, AB entry untouched', async () => {
   const gate = require('../js/dev-mode.js');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   assert.equal(gate.hd2dLabVersion(HD), 's4br');
   assert.equal(gate.isBambooBRHD2D(HD), true);
   assert.equal(gate.isBambooBRCDE(HD), true);
@@ -72,8 +72,8 @@ test('S4BR gate is exact loopback DEV on 8860, isolated saves, AB entry untouche
   assert.equal(gate.bambooRevision(HD), 'brcde');
   assert.equal(gate.bambooRevision(CV), 'brcde');
   assert.equal(gate.bambooRevision(L('127.0.0.1', '8860', '?dev=1&hd2d=s4ab')), 'ab');
-  assert.equal(shouldUseHD2D(HD, gate), true);
-  assert.equal(shouldUseHD2D(CV, gate), false);
+  assert.equal(requestsHD2D(HD, gate), true);
+  assert.equal(requestsHD2D(CV, gate), true);
   assert.equal(gate.isPublicHD2D(HD), false);
   assert.equal(gate.sessionKey(HD), 'yokai-hd2d-s4br-bamboo-maze-v1');
   assert.equal(gate.sessionKey(CV), 'yokai-delivery-dev-s4br-v1');
@@ -229,7 +229,7 @@ function labelRendererBR(grounding) {
 
 test('S4-BR R2 HD house: no artificial contact shadow, centerX retained; floor stamp carries mode', () => {
   const { env } = labelRendererBR(true);
-  env.VIEWPORT.setTiltScale(.60);
+
   const r = env.RENDERER;
   const sprites = [], shadows = [], tiles = [];
   const sink = {
@@ -246,7 +246,7 @@ test('S4-BR R2 HD house: no artificial contact shadow, centerX retained; floor s
   assert.ok(tiles.length >= 4 && tiles.every(t => t.image.includes('|full|')), 'mode in floor stamp');
   // AB behaviour preserved when grounding is off
   const ab = labelRendererBR(false);
-  ab.env.VIEWPORT.setTiltScale(.60);
+
   const s2 = [], sh2 = [];
   const sink2 = { shadow(...a) { sh2.push(a); }, sprite(...a) { s2.push(a); }, unsupported() {} };
   const placedAb = ab.env.RENDERER.publishBambooHouse(sink2, { bType: 'bamboo_produce_house', x: 400, y: 200 });
@@ -267,7 +267,7 @@ test('S4BR wiring: contract profiles, runtime panel, server gate, game hooks; fo
   assert.match(runtime, /bamboo-r2/);
   assert.match(runtime, /s4br-bamboo/);
   const entry = fs.readFileSync('js/hd2d-entry.mjs', 'utf8');
-  assert.match(entry, /lab==='s4br'/);
+  assert.match(entry,/import\(.*runtime.mjs/);
   const serve = fs.readFileSync('tools/serve-tilt.cjs', 'utf8');
   assert.match(serve, /scene-br/);
   assert.match(serve, /isBambooBRCDE/);
@@ -276,7 +276,7 @@ test('S4BR wiring: contract profiles, runtime panel, server gate, game hooks; fo
   assert.match(game, /placed\.centerX/);
   const renderer = fs.readFileSync('js/renderer.js', 'utf8');
   assert.match(renderer, /homestead plots/);
-  assert.match(renderer, /bambooMode/);
+  assert.match(renderer, /BAMBOO_ART\?\.mode\?\.\(\)/);
   const formal = JSON.parse(fs.readFileSync('assets/img/stages/bamboo-maze/manifest.json', 'utf8'));
   for (const suffix of ['scenery/terrain/bamboo-maze__forest-duff.webp', 'scenery/houses/bamboo-maze__tea-house.webp', 'scenery/objects/bamboo-maze__bamboo-column.webp']) {
     const row = formal.assets.find(a => a.path.endsWith(suffix));
@@ -284,26 +284,28 @@ test('S4BR wiring: contract profiles, runtime panel, server gate, game hooks; fo
   }
 });
 
-test('S4 R1: public entry stays Canvas (promotion off), LAN 8857 acceptance is isolated and exact', async () => {
+test('M7-R: public HD defaults follow the shared profiles, LAN 8857 acceptance is isolated and exact', async () => {
   const gate = require('../js/dev-mode.js');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   const withProtocol = loc => ({ protocol: 'http:', ...loc });
   const PUB = withProtocol(L('192.168.50.107', '8857', ''));
   const LAN = withProtocol(L('192.168.50.107', '8857', '?dev=1&hd2d=s4br'));
   const LAN_PERF = withProtocol(L('192.168.50.107', '8857', '?dev=1&hd2d=s4br&perf=1'));
-  // R1: no public promotion until real iPad acceptance; single flag off.
-  assert.equal(gate.isBambooFormalHD(PUB), false);
-  assert.equal(gate.isBambooFormalHD(LAN), false);
-  assert.match(fs.readFileSync('js/dev-mode.js', 'utf8'), /const S4_FORMAL_HD_PROMOTED = false/);
+  const { STAGE_RENDER_PROFILES } = await import('../js/hd2d/contract.mjs');
+  assert.equal(requestsHD2D(PUB, gate), true);
+  assert.equal(gate.isDevMode(PUB), false);
+  assert.equal(gate.sessionKey(PUB), gate.OFFICIAL_KEY);
+  assert.deepEqual(Object.keys(STAGE_RENDER_PROFILES),
+    ['night-town','rain-port','sakura-pass','bamboo-maze','hyakki-kyoto','snow-temple','spirit-ferry','yomi']);
   const runtime = fs.readFileSync('js/hd2d/runtime.mjs', 'utf8');
-  assert.match(runtime, /bambooFormal=window\.DEV_MODE\?\.isBambooFormalHD/);
+  assert.match(runtime, /Object\.hasOwn\(STAGE_RENDER_PROFILES,stage\)/);
   assert.doesNotMatch(runtime, /publicMode&&\(stage==='rain-port'\|\|stage==='bamboo-maze'\)/);
   assert.match(runtime, /perfStageAllowed=stage==='night-town'/);
   assert.equal(gate.isBambooLanHd(LAN), true);
   assert.equal(gate.isBambooLanHd(LAN_PERF), true);
   assert.equal(gate.hd2dLabVersion(LAN), 's4br');
   assert.equal(gate.hd2dLabVersion(LAN_PERF), 's4br');
-  assert.equal(shouldUseHD2D(LAN, gate), true);
+  assert.equal(requestsHD2D(LAN, gate), true);
   assert.equal(gate.isPublicHD2D(LAN), false);
   assert.equal(gate.sessionKey(LAN), 'yokai-hd2d-s4br-bamboo-maze-lan-v1');
   assert.equal(gate.sessionKey(LAN_PERF), 'yokai-hd2d-s4br-bamboo-maze-lan-v1');
@@ -339,8 +341,7 @@ function loadFormalHdBamboo(location, dims = new Map()) {
       isBambooAB: () => false,
       bambooRevision: () => null,
       isStageLab: () => false,
-      // R1: promotion flag off, so the public entry is not formal-HD.
-      isBambooFormalHD: () => false,
+      isPublicHD2D: require('../js/dev-mode.js').isPublicHD2D,
       isBambooLanHd: loc => loc === LAN_FORMAL,
     },
     location,
@@ -455,16 +456,21 @@ test('HD bamboo collection shares only a synchronous visual decision and release
   assert.ok(reads>=120);
   reads=0;
   assert.deepEqual(art.collectHd(inspect,sink),old);
-  assert.equal(reads,1);
+  assert.equal(reads,0);
   assert.equal(art.collectHd(()=>art.collectHd(()=>art.formalHd())),true);
-  assert.equal(reads,2);
+  assert.equal(reads,0);
   assert.throws(()=>art.collectHd(()=>{throw Error('collect');}),/collect/);
-  for(const loc of [{...PUBLIC_FORMAL,protocol:"http:"},{...lan,hash:'#x'},
+  env.location={...PUBLIC_FORMAL,protocol:'http:'};
+  assert.equal(art.formalHd(),false);
+  assert.deepEqual(art.collectHd(inspect,sink),old);
+  assert.throws(()=>art.collectHd(()=>{throw Error('collect');}),/collect/);
+  assert.equal(art.formalHd(),false);
+  for(const loc of [{...lan,hash:'#x'},
     {...lan,search:LAN_FORMAL.search+'&perf=1'}, {...lan,port:'8858'},
     {...lan,hostname:'example.org'}]) {
     env.location=loc;
-    assert.equal(art.formalHd(),false);
-    assert.equal(art.collectHd(()=>art.propLayout('bamboo-column',100)),null);
+    assert.deepEqual(art.collectHd(inspect,sink),old);
+    assert.ok(art.collectHd(()=>art.propLayout('bamboo-column',100)).width>0);
   }
   env.location=lan;
   assert.deepEqual(art.collectHd(inspect,sink),old);
@@ -475,9 +481,9 @@ test('HD bamboo collection shares only a synchronous visual decision and release
   }
 });
 
-test('Formal HD bamboo-art: LAN uses formal assets only, six buildings, full features; public does not', () => {
+test('Formal HD bamboo-art: public HD matches LAN with six buildings and no DEV images', () => {
   const pub = loadFormalHdBamboo(PUBLIC_FORMAL);
-  assert.equal(pub.env.BAMBOO_ART.formalHd(), false, 'public entry is not formal-HD (R1)');
+  assert.equal(pub.env.BAMBOO_ART.formalHd(), false, 'Canvas recovery outside HD collection');
   assert.equal(pub.env.BAMBOO_ART.revision(), null);
   const { env, loaded } = loadFormalHdBamboo(LAN_FORMAL);
   const art = env.BAMBOO_ART;
@@ -489,6 +495,10 @@ test('Formal HD bamboo-art: LAN uses formal assets only, six buildings, full fea
   assert.deepEqual({ ...art.modeFeatures() }, { grounding: true, forest: true, light: true, depth: true });
   art.load();
   assert.ok(loaded.length > 0 && loaded.every(p => p.startsWith('assets/img/')), 'formal assets only');
+  const publicArt = pub.env.BAMBOO_ART;
+  publicArt.load();
+  assert.deepEqual(pub.loaded,loaded);
+  assert.deepEqual(publicArt.collectHd(()=>({...publicArt.modeFeatures()})),{...art.modeFeatures()});
   const stations = env.STAGE_ROUTE_LAYOUTS['bamboo-maze'].stations;
   const roles = stations.map(([x, y], i) => {
     const bType = i % 2 === 0 ? 'bamboo_tea_house' : 'bamboo_produce_house';

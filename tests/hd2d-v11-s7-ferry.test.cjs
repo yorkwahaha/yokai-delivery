@@ -17,11 +17,11 @@ test('V0.11 S7 adapter enables spirit-ferry (yomi enabled separately in V0.12 S8
 });
 
 test('M6-NIGHT-DEVICE P1: spirit-ferry exact perf=1 combo keeps adapter key; wrong port/LAN/duplicate/extra params rejected',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const perf={hostname:'127.0.0.1',port:'8863',search:'?dev=1&hd2d=v11&perf=1',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(perf),'v11');
   assert.equal(gate.hd2dLateStage(perf).stage,'spirit-ferry');
-  assert.equal(shouldUseHD2D(perf,gate),true);
+  assert.equal(requestsHD2D(perf,gate),true);
   assert.equal(gate.sessionKey(perf),'yokai-hd2d-v11-spirit-ferry-v1');
   assert.notEqual(gate.sessionKey(perf),gate.OFFICIAL_KEY);
   assert.notEqual(gate.sessionKey(perf),gate.DEV_KEY);
@@ -40,12 +40,12 @@ test('M6-NIGHT-DEVICE P1: spirit-ferry exact perf=1 combo keeps adapter key; wro
 });
 
 test('V0.11 spirit-ferry gate is exact loopback DEV on 8863 and never public or S1/S2 batch',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const nodes=[{id:'spirit-ferry',type:'stage'},{id:'snow-temple',type:'stage'},{id:'night-town',type:'stage'}];
   const enabled={hostname:'127.0.0.1',port:'8863',search:'?dev=1&hd2d=v11',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(enabled),'v11');
   assert.equal(gate.hd2dLateStage(enabled).stage,'spirit-ferry');
-  assert.equal(shouldUseHD2D(enabled,gate),true);
+  assert.equal(requestsHD2D(enabled,gate),true);
   assert.equal(gate.isPublicHD2D(enabled),false);
   assert.equal(gate.sessionKey(enabled),'yokai-hd2d-v11-spirit-ferry-v1');
   assert.notEqual(gate.sessionKey(enabled),gate.OFFICIAL_KEY);
@@ -72,7 +72,7 @@ test('V0.11 spirit-ferry gate is exact loopback DEV on 8863 and never public or 
   for(const loc of negatives){
     assert.equal(gate.hd2dLabVersion(loc),null,JSON.stringify(loc));
     assert.equal(gate.hd2dLateStage(loc),null,JSON.stringify(loc));
-    assert.equal(shouldUseHD2D(loc,gate),gate.isPublicHD2D(loc),JSON.stringify(loc));
+    assert.equal(requestsHD2D(loc,gate),true,JSON.stringify(loc));
   }
   assert.equal(gate.isBatchCCandidate({hostname:'127.0.0.1',port:'8863',search:'?dev=1&hd2d=v11&batchC=1'}),false);
   assert.equal(gate.isBatchBCandidate({hostname:'127.0.0.1',port:'8863',search:'?dev=1&hd2d=v11&batchB=1'}),false);
@@ -142,7 +142,7 @@ test('V0.11 ferry floor publishes 512 tiles from LATE_STAGE_ART only and waits s
 
 test('V0.11 ferry house and prop publishers keep foot anchors, kinds and occlusion alpha parity',()=>{
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const {art}=ferryArt(env);
   const houseImg={naturalWidth:200,naturalHeight:300};
   let houseReady=true;
@@ -207,11 +207,11 @@ test('V0.11 game and runtime wire the spirit-ferry branch without rain-port mach
   assert.match(game,/publishSakuraFloor/);
   assert.match(game,/publishPortFloor/);
   const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
-  assert.match(runtime,/ferryReview\?stage==='spirit-ferry'/);
+  assert.match(runtime,/stageRenderProfile\(stage\)/);
   assert.match(runtime,/v11-s7-ferry/);
   assert.match(runtime,/meta\.visualStyle='ferry'/);
   const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
-  assert.match(entry,/lab==='v11'/);
+  assert.match(entry,/import\(.*runtime.mjs/);
 });
 
 test('S7 R2 candidate is opt-in only: ferry-r2 profile, house localFade, boat grounding shadow, lateStage ground warning, thinner mist',async()=>{
@@ -226,7 +226,7 @@ test('S7 R2 candidate is opt-in only: ferry-r2 profile, house localFade, boat gr
   assert.equal(c.visualProfile('ferry'),ferry,'original ferry profile untouched');
   assert.equal(c.K,.60);
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const {art}=ferryArt(env);
   const sprites=[],shadows=[];
   const sink={shadow(...a){shadows.push(a);},sprite(...a){sprites.push(a);},unsupported(){}};
@@ -281,8 +281,8 @@ test('S7 R2 candidate is opt-in only: ferry-r2 profile, house localFade, boat gr
   const game=fs.readFileSync('js/game.js','utf8');
   assert.match(game,/publishFerryHouse\(spatial, actor\.house, P,/);
   assert.match(game,/ferryR2Candidate === true/);
-  assert.match(game,/spatial\.ferryR2Candidate === true && h\.kind==="lateStage"\) drawBossHazard\(h,e,"ground"\)/);
+  assert.match(game,/const groundWarning = isStageLabRasterHazard\(h\) && !h\.bossMechanicsCandidate/);
   // default spatial warning call retained byte-for-byte (S5/S6/S8 oracle preserved)
-  assert.match(game,/else drawBossHazard\(h,e,h\.kind==="slam"\?"spatial-ground":undefined\);/);
+  assert.match(game,/drawBossHazard\(h,e,groundWarning \? "ground" : h.kind==="slam"\?"spatial-ground":undefined\)/);
   assert.doesNotMatch(game,/STAGE\.id==='spirit-ferry'\) RENDERER\.publishPortFloor/);
 });

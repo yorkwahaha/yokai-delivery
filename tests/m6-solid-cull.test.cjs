@@ -46,7 +46,7 @@ test('m6-solid-cull is registered in the current regression lane, not legacy', (
 
 test('world gates the solid cull behind the DEV-only cull-on isoCase pair', () => {
   const world = read('js/hd2d/world.mjs');
-  assert.match(world, /import \{[^}]*solidOutsideView[^}]*\} from '\.\/contract\.mjs'/);
+  assert.match(world, /import \{[^}]*solidOutsideView[^}]*\} from '\.\/contract\.mjs\?v=m7-class-20270102'/);
   // M6-NIGHT-GPU-P1 default-off: the formal path (isoCase null) keeps the
   // pre-cull M5 render path; only 'cull-on'/'cull-on-final' engage the cull.
   assert.match(world, /if \(\(isoCase === 'cull-on' \|\| isoCase === 'cull-on-final'\) &&\s*\n\s*solidOutsideView\(row, cam\)\) \{ culledSolids\+\+; continue; \}/);

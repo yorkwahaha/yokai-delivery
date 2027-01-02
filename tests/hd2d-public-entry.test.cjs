@@ -1,73 +1,154 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const vm=require('node:vm');
+
+for(const [stage,style] of Object.entries({
+  'night-town':'ink','rain-port':'original','sakura-pass':'ink','bamboo-maze':'bamboo-r2',
+  'hyakki-kyoto':'kyoto','snow-temple':'snow','spirit-ferry':'ferry',yomi:'yomi'
+})){
+  test('shared HD scene profile and fixed projection — '+stage,async()=>{
+    const {STAGE_RENDER_PROFILES,stageRenderProfile,K}=await import('../js/hd2d/contract.mjs');
+    const profile=stageRenderProfile(stage);
+    assert.equal(K,.60);
+    assert.equal(profile,STAGE_RENDER_PROFILES[stage]);
+    assert.equal(profile.visualStyle,style);
+    assert.equal(profile.portLab,stage==='rain-port');
+    assert.equal(profile.sakuraAir,stage==='sakura-pass');
+    assert.equal(Object.hasOwn(profile,'publicHD'),false);
+    assert.equal(profile.depth,stage==='bamboo-maze'?'bamboo-lite':
+      ['night-town','sakura-pass'].includes(stage)?'c-lite':'off');
+  });
+}
+
+test('boot deadline offers a single explicit reload and blocks the simulation until ready',()=>{
+  const html=fs.readFileSync('index.html','utf8');
+  const boot=html.slice(html.indexOf('// Keep recovery outside'),html.indexOf('</script>',html.indexOf('// Keep recovery outside')));
+  const retry={focus(){}},notice={style:{},firstChild:{},querySelector:()=>retry,setAttribute(){},
+    showModal(){this.open=true;},close(){this.open=false;}};
+  let timeout,reloads=0;
+  const window={addEventListener(){}};
+  vm.runInNewContext(boot,{window,location:{reload(){reloads++;}},
+    document:{createElement:()=>notice,body:{append(){}}},
+    setTimeout(fn,ms){assert.equal(ms,20000);timeout=fn;},clearTimeout(){}});
+  const status=window.HD2D_BOOT_STATUS;
+  assert.ok(notice.open&&status.blocked);
+  timeout();
+  assert.equal(reloads,0);
+  assert.match(notice.firstChild.textContent,/WebGL/);
+  assert.ok(!retry.hidden&&status.blocked);
+  retry.onclick();
+  assert.equal(reloads,1);
+  status();
+  assert.ok(!notice.open&&!status.blocked);
+  assert.equal(retry.onclick,null);
+});
+
+function recoveryProbe(){
+  const src=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
+  const events=[];
+  const scope={panel:{addEventListener(){}},performance:{now:()=>scope.now},now:0,portLab:false,worldCanvas:{hidden:false},
+    world:{stopCriticalPath:reason=>events.push(reason)},release:()=>events.push('release'),
+    window:{HD2D_BOOT_STATUS:(message,action)=>Object.assign(scope,{message,action})},
+    losses:0,backend:'HD-2D',fallbacks:{},preloadState:'ready',frameReason:null,events};
+  vm.runInNewContext(src.slice(src.indexOf('let waitingSince='),src.indexOf('  function clear()')),scope);
+  return scope;
+}
+test('a lost context releases the surface once and requires a gesture before preparing again',()=>{
+  const s=recoveryProbe();
+  let prevented=0;
+  for(let i=0;i<2;i++)s.lost({preventDefault(){prevented++;}});
+  assert.equal(prevented,2);
+  assert.equal(s.losses,1);
+  assert.deepEqual(s.events,['context-lost','release']);
+  assert.ok(s.worldCanvas.hidden);
+  assert.match(s.message,/WebGL/);
+  assert.equal(s.backend,'stopped');
+  s.action();
+  assert.equal(s.backend,'waiting');
+  assert.equal(s.action,null);
+});
+test('incomplete scene assets share a finite deadline across frames and reset only on retry',()=>{
+  const s=recoveryProbe();
+  s.waitForScene('preparing');
+  s.now=14999;s.waitForScene('loading');
+  assert.equal(s.backend,'waiting');
+  s.now=15000;s.waitForScene('missing');
+  assert.equal(s.backend,'stopped');
+  assert.deepEqual(s.events,['release']);
+  assert.equal(s.frameReason,'missing');
+  s.action();
+  s.now+=14999;s.waitForScene('loading');
+  assert.equal(s.backend,'waiting');
+});
+
 test('public HD-2D default and exact opt-in never grant DEV authority or change save key',async()=>{
-  const {shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const {requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const gate=require('../js/dev-mode.js');
   for(const search of ['?renderer=canvas','?renderer=hd2d&dev=1','?renderer=hd2d&renderer=hd2d','?dev=1&hd2d=v04r','?renderer=HD2D','?renderer=canvas&utm_source=class','?dev=0','?hd2d=v04r']){
     const loc={hostname:'school.example',search,port:'443',pathname:'/yokai-delivery/'};
-    assert.equal(shouldUseHD2D(loc,gate),false);assert.equal(gate.sessionKey(loc),'yokai-delivery-v1');
+    assert.equal(requestsHD2D(loc,gate),true);assert.equal(gate.sessionKey(loc),'yokai-delivery-v1');
   }
   const loc={hostname:'school.example',search:'?renderer=hd2d',port:'443',pathname:'/yokai-delivery/'};
-  assert.equal(shouldUseHD2D(loc,gate),true);assert.equal(gate.isDevMode(loc),false);assert.equal(gate.sessionKey(loc),'yokai-delivery-v1');
-  assert.equal(shouldUseHD2D(loc,{isDevMode:()=>true}),false);
+  assert.equal(requestsHD2D(loc,gate),true);assert.equal(gate.isDevMode(loc),false);assert.equal(gate.sessionKey(loc),'yokai-delivery-v1');
+  assert.equal(requestsHD2D(loc,{isDevMode:()=>true}),true);
   for(const hostname of ['127.0.0.1','192.168.50.107','school.example']){
     for(const search of ['', '?renderer=hd2d','?renderer=canvas','?renderer=hd2d&dev=1','?renderer=hd2d&renderer=hd2d']){
       const l={hostname,search,port:'8856',pathname:'/'};
-      assert.equal(gate.isPublicHD2D(l),search===''||search==='?renderer=hd2d');
-      assert.equal(shouldUseHD2D(l,gate),gate.isPublicHD2D(l));
+      assert.equal(gate.isPublicHD2D(l),!(hostname==='127.0.0.1' && search.includes('dev=1')));
+      assert.equal(requestsHD2D(l,gate),true);
     }
   }
   for(const search of ['?v=64abcfa','?renderer=hd2d&utm_source=class','?fbclid=share','?utm_source=class&renderer=hd2d']){
     const l={hostname:'school.example',search,port:'443',pathname:'/yokai-delivery/'};
-    assert.equal(shouldUseHD2D(l,gate),true);assert.equal(gate.sessionKey(l),'yokai-delivery-v1');
+    assert.equal(requestsHD2D(l,gate),true);assert.equal(gate.sessionKey(l),'yokai-delivery-v1');
   }
   const html=fs.readFileSync('index.html','utf8');
   assert.match(html,/hd2d-boot-status/);assert.match(html,/HD2D_BOOT_STATUS/);
   const renderer=fs.readFileSync('js/renderer.js','utf8');
-  assert.match(renderer,/isPublicHD2D\?\.\(window\.location\) === true/);
-  assert.match(renderer,/getContext\("2d", \{ alpha: transparentHUD \}\)/);
+  assert.doesNotMatch(renderer,/HD2D_A2|transparentHUD/);
+  assert.match(renderer,/getContext\("2d", \{ alpha: true \}\)/);
 });
 test('V0.7 rain-port gate is exact and isolated',async()=>{
- const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+ const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
  for(const hostname of ['127.0.0.1','192.168.50.107','school.example'])for(const port of ['8857','8856'])for(const search of ['?dev=1&hd2d=v07','?dev=1&hd2d=v07&x=1','?dev=1&hd2d=v07&dev=1']){
   const loc={hostname,port,search,pathname:'/'};
   const enabled=hostname!=='school.example'&&port==='8857'&&search==='?dev=1&hd2d=v07';
-  assert.equal(gate.hd2dLabVersion(loc)==='v07',enabled);assert.equal(shouldUseHD2D(loc,gate),enabled);
+  assert.equal(gate.hd2dLabVersion(loc)==='v07',enabled);assert.equal(requestsHD2D(loc,gate),true);
   assert.equal(gate.sessionKey(loc)==='yokai-hd2d-v07-rain-port-v1',enabled);
   if(enabled)assert.equal(gate.requestedStage(loc,[{id:'rain-port',type:'stage'}]),'rain-port');
  }
 });
 test('rain-port HD-2D Boss Lab accepts only explicit local comparison routes',async()=>{
- const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+ const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
  const base='?dev=1&bossLab=configure&hd2d=v07';
  for(const suffix of ['', '&harborWaveArt=grok&utm_source=chatgpt.com','&harborWaveArt=agy']){
   const loc={hostname:'127.0.0.1',port:'8857',search:base+suffix,pathname:'/'};
   assert.equal(gate.isUniversalBossLab(loc),true);
-  assert.equal(shouldUseHD2D(loc,gate),true);
+  assert.equal(requestsHD2D(loc,gate),true);
   assert.equal(gate.sessionKey(loc),'yokai-hd2d-v07-rain-port-v1');
-  assert.equal(shouldUseHD2D({...loc,port:'8856'},gate),false);
-  assert.equal(shouldUseHD2D({...loc,hostname:'school.example'},gate),false);
+  assert.equal(requestsHD2D({...loc,port:'8856'},gate),true);
+  assert.equal(requestsHD2D({...loc,hostname:'school.example'},gate),true);
  }
  for(const suffix of ['&x=1','&hd2d=v07','&harborWaveArt=bad','&bossLab=configure','&dev=1']){
-  assert.equal(shouldUseHD2D({hostname:'127.0.0.1',port:'8857',search:base+suffix},gate),false);
+  assert.equal(requestsHD2D({hostname:'127.0.0.1',port:'8857',search:base+suffix},gate),true);
  }
 });
 test('V0.8 sakura-pass gate is exact, isolated, and does not enable public HD-2D',async()=>{
- const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+ const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
  const nodes=[{id:'sakura-pass',type:'stage'},{id:'night-town',type:'stage'},{id:'rain-port',type:'stage'}];
  for(const hostname of ['127.0.0.1','192.168.50.107','school.example'])for(const port of ['8858','8857'])for(const search of ['?dev=1&hd2d=v08','?dev=1&hd2d=v08&stage=sakura-pass','?hd2d=v08','?dev=1&stage=sakura-pass']){
   const loc={hostname,port,search,pathname:'/'};
   const enabled=hostname==='127.0.0.1'&&port==='8858'&&search==='?dev=1&hd2d=v08'; // B3: plain v08 loopback-only; LAN requires sakuraLan=1
   assert.equal(gate.hd2dLabVersion(loc)==='v08',enabled);
-  assert.equal(shouldUseHD2D(loc,gate),enabled||gate.isPublicHD2D(loc));
-  assert.equal(gate.isPublicHD2D(loc),false);
+  assert.equal(requestsHD2D(loc,gate),true);
+  assert.equal(gate.isPublicHD2D(loc),!gate.isDevMode(loc));
   assert.equal(gate.sessionKey(loc)==='yokai-hd2d-v08-sakura-pass-v1',enabled);
   if(enabled){
    assert.equal(gate.requestedStage(loc,nodes),'sakura-pass');
    assert.notEqual(gate.sessionKey(loc),gate.OFFICIAL_KEY);
   }
  }
- assert.equal(shouldUseHD2D({hostname:'school.example',search:'?renderer=hd2d',port:'443',pathname:'/'},gate),true);
+ assert.equal(requestsHD2D({hostname:'school.example',search:'?renderer=hd2d',port:'443',pathname:'/'},gate),true);
  assert.equal(gate.hd2dLabVersion({hostname:'127.0.0.1',port:'8857',search:'?dev=1&hd2d=v07',pathname:'/'}),'v07');
 });
 function labelRenderer(){
@@ -169,7 +250,7 @@ test('rain-port trial art changes only the selected house IDs and preserves sign
  const {env,images,strokes}=labelRenderer(),r=env.RENDERER;
  const original={naturalWidth:160,naturalHeight:180},trial={naturalWidth:160,naturalHeight:135};
  env.getS2Buildings=()=>[{id:'building_port_teahouse',_img:original,displaySize:{width:160}}];
- env.isS2ArtProdEnabled=()=>true;r.setDepthStage('rain-port');env.VIEWPORT.setTiltScale(.60);
+ env.isS2ArtProdEnabled=()=>true;r.setDepthStage('rain-port');
  const house={x:390,y:185,bType:'port_fishmonger'};
  r.drawHouse(house,400,500);
  const first=images.at(-1);
@@ -188,7 +269,7 @@ test('rain-port spatial building body and sign keep the original candidate geome
  const {env,images,strokes}=labelRenderer(),r=env.RENDERER;
  const original={naturalWidth:160,naturalHeight:180},trial={naturalWidth:768,naturalHeight:701};
  env.getS2Buildings=()=>[{id:'building_port_teahouse',_img:original,displaySize:{width:160}}];
- env.isS2ArtProdEnabled=()=>true;r.setDepthStage('rain-port');env.VIEWPORT.setTiltScale(.60);
+ env.isS2ArtProdEnabled=()=>true;r.setDepthStage('rain-port');
  const h={x:390,y:185,bType:'port_fishmonger'},art={building_port_teahouse:trial};
  r.drawHouse(h,190,390,null,art);
  const legacy=images.at(-1),legacySign=strokes.at(-1),n=images.length,s=strokes.length;
@@ -206,7 +287,7 @@ test('rain-port spatial building body and sign keep the original candidate geome
 });
 test('HD-2D harbor boats have dedicated waterfront slots and their full artwork clears the quay',()=>{
  const {env}=labelRenderer(),r=env.RENDERER;
- env.VIEWPORT.setTiltScale(.60);
+
  const boat={naturalWidth:128,naturalHeight:90},cargo={naturalWidth:100,naturalHeight:80};
  const chunk={x:-1000,y:0,w:5000,h:1000,houses:[],decor:{port:{bounds:{minY:180,maxY:780}}}};
  env.S2_ART_PROD_CACHE={loaded:true,finished:true,tiles:{stoneVariants:[],woodVariants:[],transitions:{h:[],v:[]}}};
@@ -230,7 +311,7 @@ test('HD-2D harbor boats have dedicated waterfront slots and their full artwork 
 });
 
 test('HD-2D reef variants use distinct art, preserve slots and aspect ratio',()=>{
- const {env}=labelRenderer(),r=env.RENDERER;env.VIEWPORT.setTiltScale(.60);
+ const {env}=labelRenderer(),r=env.RENDERER;
  const original={naturalWidth:568,naturalHeight:512};
  const art=[{naturalWidth:768,naturalHeight:101},{naturalWidth:768,naturalHeight:260},{naturalWidth:768,naturalHeight:235}];
  const chunk={x:-2000,y:0,w:7000,h:1000,houses:[],decor:{port:{bounds:{minY:180,maxY:780}}}};
@@ -248,7 +329,7 @@ test('HD-2D reef variants use distinct art, preserve slots and aspect ratio',()=
  assert.deepEqual(capture(art),next);
 });
 test('HD-2D seam reefs interrupt real sea joins and remain stable off shore',()=>{
- const {env}=labelRenderer(),r=env.RENDERER;env.VIEWPORT.setTiltScale(.60);
+ const {env}=labelRenderer(),r=env.RENDERER;
  const original={naturalWidth:568,naturalHeight:512},sea={naturalWidth:512,naturalHeight:512};
  const art=[{naturalWidth:768,naturalHeight:101},{naturalWidth:768,naturalHeight:260},{naturalWidth:768,naturalHeight:235}];
  const chunk={x:-6000,y:0,w:12000,h:1000,houses:[],decor:{port:{bounds:{minY:180,maxY:780}}}};
@@ -367,7 +448,7 @@ test('route prop art is translucent only when it covers an active answer',()=>{
  main.ctx.globalAlpha=1;r.drawRouteProp(prop,null,null);assert.equal(images.at(-1)[0],1);
 });
 test('J1 HD panel mounts only in exact DEV labs; public/utm/canvas routes keep it detached',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
   const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
   const html=fs.readFileSync('index.html','utf8');
@@ -376,7 +457,7 @@ test('J1 HD panel mounts only in exact DEV labs; public/utm/canvas routes keep i
   assert.doesNotMatch(runtime,/if\(!publicMode\)document\.body\.append\(panel\)/,
     'panel must not mount merely because publicMode is false');
   // Internal configuration stays available on the detached panel in public play.
-  assert.match(runtime,/const mode=panel\.querySelector\('#hd2d-mode'\)/);
+  assert.doesNotMatch(runtime,/hd2d-mode|drawCanvas|yokai\.s4\.renderer|canvasFrames\+\+/);
   assert.match(entry,/runtime\.mjs\?v=20261215-public-panel/);
   assert.match(html,/hd2d-entry\.mjs\?v=20261215-public-panel/);
   // Public, tracking-parameter and explicit-Canvas routes: no lab version (panel
@@ -386,14 +467,14 @@ test('J1 HD panel mounts only in exact DEV labs; public/utm/canvas routes keep i
     assert.equal(gate.hd2dLabVersion(loc),null,search);
     assert.equal(gate.isPublicHD2D(loc),true,search);
   }
-  assert.equal(shouldUseHD2D({hostname:'school.example',search:'?renderer=canvas&utm_source=class',port:'443',pathname:'/'},gate),false,
-    'explicit Canvas never mounts HD runtime (hence no panel)');
+  assert.equal(requestsHD2D({hostname:'school.example',search:'?renderer=canvas&utm_source=class',port:'443',pathname:'/'},gate),true,
+    'obsolete renderer parameter still loads HD');
   // Exact DEV lab routes are the only ones that mount the visible panel.
   for(const [port,search,version] of [['8857','?dev=1&hd2d=v07','v07'],['8858','?dev=1&hd2d=v08','v08']]){
     const loc={hostname:'127.0.0.1',port,search,pathname:'/'};
     assert.equal(gate.hd2dLabVersion(loc),version);
     assert.equal(gate.isPublicHD2D(loc),false);
-    assert.equal(shouldUseHD2D(loc,gate),true);
+    assert.equal(requestsHD2D(loc,gate),true);
   }
 });
 test('static pinned Three build has isolated RNG and license, no lab imports',()=>{
@@ -411,7 +492,7 @@ test('static pinned Three build has isolated RNG and license, no lab imports',()
     assert.doesNotMatch(src,/\/hd2d-v04r\/|\/hd2d-dev\/|fixed-lab\.html|scratch\//);
   }
   const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
-  assert.match(entry,/if\(typeof window!==['"]undefined['"]&&shouldUseHD2D/);
+  assert.match(entry,/if\(typeof window!==['"]undefined['"]\)/);
   assert.match(entry,/import\('\.\/hd2d\/runtime\.mjs(?:\?v=[a-z0-9-]+)?'\)/);
 });
 test('approved derived player atlases are registered in inventory and media cache',()=>{

@@ -155,8 +155,7 @@ test("delivery repulsion clears enemy bodies on current collision tiles in both 
     g.setWeaponRank("katana",0);
     assert.ok(g.prepareOrder(),stage);
     const job=g.snapshot().job, houses=g.housesNow().filter(house=>house.word);
-    for (const tilt of [.6,1]) {
-      g.env.VIEWPORT.setTiltScale(tilt);
+    for (const tilt of [g.env.VIEWPORT.tiltScale()]) {
       for (const to of houses) {
         Object.assign(job,{to,reading:false,barrierTimer:null,readClosed:false});
         delete job.repulsion;

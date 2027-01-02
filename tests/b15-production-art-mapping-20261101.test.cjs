@@ -12,7 +12,9 @@ test('B15 the actual published S2 manifest IDs are used by production terrain pi
  for(const id of ['g_stone_01','g_wood_01','t_stone_wood_v01'])assert.ok(renderer.includes('"'+id+'"'),id);
  for(const id of ['g_stone_01','g_wood_01'])assert.ok(assets.includes("'"+id+"'"),id);
  assert.match(renderer,/if \(s2Enabled\) return null; \/\/ Approved S2 image still loading/);
- assert.match(renderer,/if \(window.isS2ArtProdEnabled\?\.\(\)\) return;/);
+ assert.doesNotMatch(renderer,/paintPortTransitionSeams\(/);
+ assert.match(renderer,/const seamImg = s2Enabled \? null :/);
+ assert.match(renderer,/else if \(!s2Enabled && seamImg\?\.naturalWidth[^{}]*\{\s*paintPortTransitionSeam\(/);
 });
 test('B15 approved S2 base images are primed in parallel before loading variants',()=>{
  const n=assets.indexOf('const baseLoaded = await Promise.all([primeBase(baseStone), primeBase(baseWood)])');

@@ -23,11 +23,11 @@ test('B16 upgrade card directions always match the latest input mode', () => {
   assert.match(game, /else if \(justPressed\(3\)\) reroll\(\)/);
 });
 
-test('B16 R3 switches camera only during play with a visual gamepad hint', () => {
-  assert.match(game, /state === "play" && justPressed\(11\)\) toggleViewMode\(\)/);
-  assert.match(game, /tiltK\(\)\) !== 1, inputMode\);/);
-  assert.match(ui, /function drawViewMedallion\(ctx,b,flat=false,inputMode="keyboard"\)/);
-  assert.match(ui, /if \(inputMode === "gamepad"\) \{[\s\S]*?strokeText\("R3"/);
+test('M7-R removes R3 camera input and its hint while retaining Start for pause', () => {
+  assert.doesNotMatch(game, /justPressed\(11\)|toggleViewMode/);
+  assert.match(game, /if \(justPressed\(9\)\)/);
+  assert.doesNotMatch(ui, /drawViewMedallion|strokeText\("R3"/);
+  assert.doesNotMatch(read('index.html'), /切換 2D／2.5D 視角/);
 });
 
 test('B16 frost copy reflects real 1-hit minion / 3-hit boss and 0.5 / 0.15 second durations', () => {

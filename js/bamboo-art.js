@@ -38,17 +38,12 @@ window.BAMBOO_ART = (() => {
     }
     return candidateCache;
   }
-  // Formal HD candidate (8857 LAN acceptance entry; public entry only
-  // after the isBambooFormalHD promotion flag flips): formal assets only
-  // and the six-building formal pool, but with the approved S4BR full look
-  // (grounding, forest, light, depth). Read live so a backend switch
-  // never leaves a stale feature set behind.
-  // Share the result within one synchronous HD collection.
-  // Mode overrides stay live. Never retain a decision across frames or errors.
+  // Use the formal six-building pool with the S4BR full look while
+  // collecting HD rows. Explicit art comparisons keep their own pool.
   let collectingFormal;
   function collectHd(collect, sink) {
     if (collectingFormal !== undefined) return collect(sink);
-    collectingFormal = formalHd();
+    collectingFormal = !candidateActive();
     try {
       return collect(sink);
     } finally {
@@ -59,8 +54,7 @@ window.BAMBOO_ART = (() => {
     if (collectingFormal !== undefined) return collectingFormal;
     try {
       return !candidateActive() &&
-        (!!window.DEV_MODE?.isBambooFormalHD?.(window.location) ||
-         !!window.DEV_MODE?.isBambooLanHd?.(window.location) ||
+        (!!window.DEV_MODE?.isBambooLanHd?.(window.location) ||
          !!window.DEV_MODE?.isHd2dLanDev?.(window.location));
     } catch { return false; }
   }

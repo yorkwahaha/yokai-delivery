@@ -1003,3 +1003,87 @@ test("R3 rush collateral stops at the actual pillar break and respects wall occl
   assert.equal(far.hp,8);
   assert.equal(behindWall.hp,8);
 });
+
+test("S3 final unseal shares the S1/S2 crowd watch; wrong answers and mini bosses do not trigger it", () => {
+  const boot = () => {
+    const game = loadGame({ seed: 7411, location: { hostname: "127.0.0.1", search: "?dev=1&stage=sakura-pass" } });
+    game.start("sakura-pass");
+    game.stopSpawns();
+    return game;
+  };
+  const placeBoss = (game, bossIndex) => {
+    game.prepareBoss();
+    const bs = game.snapshot().enemies.at(-1);
+    Object.assign(bs, { stageId: "sakura-pass", bossIndex, final: bossIndex === 3,
+      officialWaveBoss: true, trialBoss: { id: bossIndex === 3 ? "sakura-tengu" : "sakura-guardian" },
+      hp: 9999, max: 9999, speed: 0 });
+    game.moveBoss(180);
+    game.unlockBoss();
+    return bs;
+  };
+  const mob = (game, fields) => game.addMob({ hp: 5000, max: 5000, ...fields });
+
+  { // Final boss: wrong answer keeps the seal; correct unseal starts the watch.
+    const game = boot();
+    const bs = placeBoss(game, 3);
+    const snap0 = game.snapshot();
+    const ghost = mob(game, { type: "ghost", x: snap0.x + 70, y: snap0.y, speed: 120 });
+    const shooter = mob(game, { type: "shooter", x: snap0.x + 260, y: snap0.y - 40, speed: 80 });
+    const owned = { x: bs.x, y: bs.y, vx: 0, vy: 0, life: 99, bossHazard: true };
+    snap0.enemyBullets.push(owned);
+    game.addEnemyBullets(2);
+    assert.equal(game.snapshot().enemyBullets.length, 3);
+    const wrong = game.snapshot().bossQ.ans.findIndex(w => w.jp !== bs.word.jp);
+    game.answerBoss(wrong);
+    assert.equal(bs.shield, true, "wrong answer must not unseal");
+    assert.equal(ghost.oniSpectator, undefined, "wrong answer must not start the watch");
+    assert.equal(game.snapshot().enemyBullets.length, 3);
+    game.setCurseSeconds(0);
+    game.unlockBoss();
+    const right = game.snapshot().bossQ.ans.findIndex(w => w.jp === bs.word.jp);
+    game.answerBoss(right);
+    assert.equal(bs.quizzed, true);
+    assert.equal(bs.shield, false);
+    assert.ok(ghost.oniSpectator && shooter.oniSpectator, "ordinary mobs become spectators on unseal");
+    assert.ok(ghost.oniSpectator.distance >= 480 && ghost.oniSpectator.distance <= 780);
+    assert.ok(ghost.oniSpectator.playerDistance >= 270 && ghost.oniSpectator.playerDistance <= 420);
+    assert.equal(game.snapshot().enemyBullets.length, 1, "only boss-owned shots survive");
+    assert.equal(game.snapshot().enemyBullets[0], owned);
+    // Isolate ordinary mobs from the boss's own casts, then run real frames.
+    bs.x = snap0.x + 2500;
+    const oilBefore = game.snapshot().oil;
+    const dist0 = Math.hypot(ghost.x - snap0.x, ghost.y - snap0.y);
+    const count0 = game.snapshot().enemies.length;
+    game.spawnEnemy(1, 560, 0, false);
+    assert.equal(game.snapshot().enemies.length, count0, "spawn is suppressed during the watch");
+    for (let i = 0; i < 180; i++) game.update(1 / 60);
+    const snap1 = game.snapshot();
+    assert.equal(snap1.state, "play");
+    assert.ok(snap1.oil > oilBefore - 3, "spectators deal no contact or shooter damage (lamp decay only)");
+    assert.ok(Math.hypot(ghost.x - snap1.x, ghost.y - snap1.y) >= dist0 - 1,
+      "spectator ghost must not approach the player");
+    assert.equal(snap1.enemyBullets.length, 1, "spectator shooter never fires");
+    // Boss death ends the watch and restores ordinary spawning.
+    game.hurt(bs, 999999);
+    for (let i = 0; i < 30; i++) game.update(1 / 60);
+    assert.ok(bs.hp <= 0 || bs.dying);
+    const countDead = game.snapshot().enemies.length;
+    for (let a = 0; a < 8 && game.snapshot().enemies.length === countDead; a++)
+      game.spawnEnemy(1, 560, a * Math.PI / 4, false);
+    assert.ok(game.snapshot().enemies.length > countDead, "spawn resumes after boss death");
+  }
+
+  { // Mini boss (wave 2): unseal must not start the final watch.
+    const game = boot();
+    const bs = placeBoss(game, 1);
+    const snap0 = game.snapshot();
+    const ghost = mob(game, { type: "ghost", x: snap0.x + 70, y: snap0.y, speed: 120 });
+    game.addEnemyBullets(1);
+    const right = game.snapshot().bossQ.ans.findIndex(w => w.jp === bs.word.jp);
+    game.answerBoss(right);
+    assert.equal(bs.quizzed, true);
+    assert.equal(bs.shield, false);
+    assert.equal(ghost.oniSpectator, undefined, "mini-boss unseal must not tag spectators");
+    assert.equal(game.snapshot().enemyBullets.length, 1, "mini-boss unseal must not clear shots");
+  }
+});

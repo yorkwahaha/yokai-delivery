@@ -113,7 +113,7 @@
     const PORT_MAX_HOUSE_Y = 570;       // 答題墊 y+190 必須 <= belt.maxY-18 = 762
     // ------------------------------------------------------------------
     // R2 視覺淨空（visual clearance）：北側背景屋
-    //   renderer.js drawPortSceneLayers() 會在每個 chunk 的北側畫一排「背景屋」
+    //   沿用原港町每個 chunk 北側的「背景屋」預留位置
     //   （northItems：warehouse / fishmonger，腳點 = belt.minY-24 .. belt.minY+8）。
     //   背景屋跟港町屋用同一組素材、同一顆 upright 投影，所以北列屋一旦落在
     //   背景屋的 X 欄位裡，屋頂會直接壓在背景屋的立面上，畫面疊成一團（使用者回報）。

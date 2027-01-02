@@ -424,7 +424,21 @@ def inventory(entries):
  audio=json.loads((ROOT/'assets/audio/stage58-manifest.json').read_text(encoding='utf-8'))
  art_trials.update(x['path'] for x in audio['assets'])
  # M7-S3 approved 2026-12-27: formal Hanatengu atlas and five original cues.
+ selected.update(f'assets/img/stages/sakura-pass/scenery/objects/sakura-pass__petal__f{i:02}.webp' for i in range(1,5))
+ selected.update(f'assets/img/stages/sakura-pass/bosses/{boss}/{boss}__sprite__{pose}__native.webp'
+                 for boss in ('ancient-sakura-guardian','night-sakura-princess','sakura-tengu') for pose in ('idle','attack'))
  selected.update(('assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__telegraph-atlas.webp', 'assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__feather-volley.mp3', 'assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__gale-dash.mp3', 'assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__clone-split.mp3', 'assets/audio/sfx/player/player__hurt-light.mp3', 'assets/audio/sfx/player/player__hurt-heavy.mp3'))
+ selected.update(('assets/audio/sfx/player/player__hit-normal.mp3', 'assets/audio/sfx/player/player__hit-heavy.mp3', 'assets/audio/sfx/world/world__spirit-gem.mp3'))
+
+ # Classroom boss motion and cues. Only these derived files belong to the runtime.
+ for action,count in (('run',12),('idle',12),('basic-attack',10),('slam-charge',8)):
+  selected.update(f'assets/img/stages/night-town/bosses/stone-lion/{action}/key{i:02d}.webp' for i in range(count))
+ for directory in ('night-town/bosses/dual-lantern-nekomata','rain-port/bosses/tide-crab','bamboo-maze/bosses/bamboo-boar'):
+  selected.add('assets/img/stages/'+directory+'/rig-atlas.webp')
+ selected.update('assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-'+cue+'.wav'
+                 for cue in 'coil lift pierce quill dive crash draw spiral'.split())
+ selected.update('assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__'+cue+'.mp3'
+                 for cue in 'basic-swing basic-hit charge-warn charge-launch hit-player wall-stop shoots-warn shoots-impact'.split())
  items=[]
  for base in ('assets/img','assets/audio','assets/fonts'):
   for f in sorted((ROOT/base).rglob('*')):

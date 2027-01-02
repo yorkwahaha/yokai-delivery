@@ -1788,10 +1788,10 @@
     }
   ],
   "totals": {
-    "files": 2007,
+    "files": 2079,
     "by_status": {
-      "trial_pending_review": 741,
-      "canonical": 615,
+      "trial_pending_review": 739,
+      "canonical": 689,
       "legacy_unmigrated": 562,
       "legacy_review_required": 25,
       "legacy_source_pending_renderer": 38,
@@ -2874,6 +2874,54 @@
       "sha256": "e23bc610a40309d6d1862ce5270763e288e8b61056679eaf2521193b8b7f3f6b"
     },
     {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__basic-hit.mp3",
+      "status": "canonical",
+      "bytes": 2968,
+      "sha256": "57e2c12799253a6b8d8509aad29ca366d5482b43979c989802d8f70151b24df5"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__basic-swing.mp3",
+      "status": "canonical",
+      "bytes": 3804,
+      "sha256": "9ed665af6cc2a5b20a1de043c45fc79ad572cc6d8d391239ed26809453657eb4"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__charge-launch.mp3",
+      "status": "canonical",
+      "bytes": 2968,
+      "sha256": "1d89af0be106c4c0c0d8e6a754f1a5abe466829a119e598a63d838cd52fac612"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__charge-warn.mp3",
+      "status": "canonical",
+      "bytes": 5058,
+      "sha256": "4e26f0158deff62239355b72f759fd05a15e6e67522c7375823a1b32335d1ab8"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__hit-player.mp3",
+      "status": "canonical",
+      "bytes": 4412,
+      "sha256": "637fc5f2894c9f1854b0dce78e348b3f395910684b7d317fb1d2841963fa59eb"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__shoots-impact.mp3",
+      "status": "canonical",
+      "bytes": 2968,
+      "sha256": "fad5fc73eccbc35b046695876ca60d99924042500a3b5738fb9f56eeb38d3912"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__shoots-warn.mp3",
+      "status": "canonical",
+      "bytes": 3595,
+      "sha256": "2b76880a1d8d4c651493441eb5fa07d28edf1eada13895b6d66b610515044610"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/bamboo-boar/bamboo-boar__wall-stop.mp3",
+      "status": "canonical",
+      "bytes": 2550,
+      "sha256": "523f0faaab662420a72970e70390d466cc56ce674e4d816e7e5acea2e48516a7"
+    },
+    {
       "path": "assets/audio/sfx/enemies/bamboo-warden/bamboo-warden__cut-impact.mp3",
       "status": "legacy_unmigrated",
       "bytes": 15089,
@@ -3150,6 +3198,54 @@
       "sha256": "e08c1d006fee920cac8fb16c6790a840f2546f301070f80bdd3260f8b61951b7"
     },
     {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-coil.wav",
+      "status": "canonical",
+      "bytes": 84932,
+      "sha256": "895e7928f6bf970ec130ff2e90dc07fbe3fba04f5044d22af26ad815d26d91d6"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-crash.wav",
+      "status": "canonical",
+      "bytes": 181946,
+      "sha256": "4936cafd3ea74f01e5b0583c37536e53083aa62bb3059bec502916408353a3dc"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-dive.wav",
+      "status": "canonical",
+      "bytes": 61818,
+      "sha256": "d2aecb3c3197f5e53eb01a7140273901b4558e221abb73a5fb1cf4eb4ac67ba2"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-draw.wav",
+      "status": "canonical",
+      "bytes": 194222,
+      "sha256": "acf57533e2703fb7d198117099227437e9bba384c7f5c19e1ed5ac686c50352d"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-lift.wav",
+      "status": "canonical",
+      "bytes": 100226,
+      "sha256": "ce452b99e766ad8e4d7a1dbf3aec80bacea7fca0d01f731be3a67f488d737691"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-pierce.wav",
+      "status": "canonical",
+      "bytes": 42414,
+      "sha256": "410a3ebb0fa65fc86e0d62919a823d968afe9747d5930aca5c71d36b9cfba950"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-quill.wav",
+      "status": "canonical",
+      "bytes": 93570,
+      "sha256": "9cb2e8b6cf84189108408b9e22e9103881c4a17dc3d9054704bef901a48b6ced"
+    },
+    {
+      "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__rain-spiral.wav",
+      "status": "canonical",
+      "bytes": 209994,
+      "sha256": "7ad5c6ddb63a0e556f65ab547720ad7f699e35482b4a3c653580182ebac5e988"
+    },
+    {
       "path": "assets/audio/sfx/enemies/sakura-tengu/sakura-tengu__root-impact.mp3",
       "status": "trial_pending_review",
       "bytes": 16970,
@@ -3340,6 +3436,18 @@
       "status": "legacy_review_required",
       "bytes": 29362,
       "sha256": "42a56449ca89b651e97e3b326865739656f71a65d3d840474b2c1346d5bacd7b"
+    },
+    {
+      "path": "assets/audio/sfx/player/player__hit-heavy.mp3",
+      "status": "canonical",
+      "bytes": 15500,
+      "sha256": "298bd7957d071e6eb4972c77573f755f3a44c3aff6e9c0292dc66c5d2d29448e"
+    },
+    {
+      "path": "assets/audio/sfx/player/player__hit-normal.mp3",
+      "status": "canonical",
+      "bytes": 11180,
+      "sha256": "3f380c41a45a4cd172bd3105b9afc42be8df4538e334c81786af1f8511c6df98"
     },
     {
       "path": "assets/audio/sfx/player/player__hurt-heavy.mp3",
@@ -3700,6 +3808,12 @@
       "status": "canonical",
       "bytes": 13627,
       "sha256": "b76390b7dedf7e67222d5fce94c897ab18f983a66f5ca3ec0fbdf74d1f3af2f2"
+    },
+    {
+      "path": "assets/audio/sfx/world/world__spirit-gem.mp3",
+      "status": "canonical",
+      "bytes": 10028,
+      "sha256": "1ea80d91eb3acc7416632d0f1ab2a5509847c3b1b3a4fe00cf8389b760f0228c"
     },
     {
       "path": "assets/audio/sfx/world/yomi__ambience.mp3",
@@ -5598,12 +5712,6 @@
       "sha256": "ecf45de6c822788c3d66cdc9576709f92fbcb0ab9b18ec382577f04f9d7f2b56"
     },
     {
-      "path": "assets/img/other/camera_medallion.webp",
-      "status": "trial_pending_review",
-      "bytes": 15558,
-      "sha256": "ee6ba7bbd069114847edd25b928425c553c314d2106d56c623e7079bba95e5c9"
-    },
-    {
       "path": "assets/img/other/cover.jpg",
       "status": "trial_pending_review",
       "bytes": 1118670,
@@ -5686,12 +5794,6 @@
       "status": "trial_pending_review",
       "bytes": 20498,
       "sha256": "e67ee801947e73897abd0a112d7665dd2abc6d75f7fcfc0e24fb45ab0aefda21"
-    },
-    {
-      "path": "assets/img/other/view_flat_medallion.webp",
-      "status": "trial_pending_review",
-      "bytes": 15800,
-      "sha256": "dd6e1f78a64e0490bd0d359e9a4473b2187e27eef146bf0e52815eb5415838ca"
     },
     {
       "path": "assets/img/passive-icons/card_cadence.webp",
@@ -6936,6 +7038,12 @@
       "sha256": "953ce7b42676b5f869c9b12eb43940148c407308e7883ce0b8358e2fcd9752f0"
     },
     {
+      "path": "assets/img/stages/bamboo-maze/bosses/bamboo-boar/rig-atlas.webp",
+      "status": "canonical",
+      "bytes": 476754,
+      "sha256": "cd32b75d7e1cf21268edb2676b23e0f0f0d4ccd23396f6e2fa4846a286778b51"
+    },
+    {
       "path": "assets/img/stages/bamboo-maze/bosses/bamboo-warden/bamboo-warden__sprite__cut.webp",
       "status": "trial_pending_review",
       "bytes": 52742,
@@ -7926,6 +8034,12 @@
       "sha256": "614c83fbdbcafb155ac2ef399f1e07613f4a4c6ecb67123679b107adf1dbe6e8"
     },
     {
+      "path": "assets/img/stages/night-town/bosses/dual-lantern-nekomata/rig-atlas.webp",
+      "status": "canonical",
+      "bytes": 522674,
+      "sha256": "189f5db77ce18dcc456d54d6ff0a5e2af62fec3f2d04b441348e0ca484b3c346"
+    },
+    {
       "path": "assets/img/stages/night-town/bosses/lantern-monk/lantern-monk__sprite__attack.webp",
       "status": "trial_pending_review",
       "bytes": 42270,
@@ -8092,6 +8206,258 @@
       "status": "trial_pending_review",
       "bytes": 50608,
       "sha256": "8bd4e97a553e20301b18b64546d808b39168d2b922ba4e15d20895a6f53ec6f9"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key00.webp",
+      "status": "canonical",
+      "bytes": 154114,
+      "sha256": "1d737b9d137fc5349a1e327c6a45f700df37d4f84c85d04203939f7442254b51"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key01.webp",
+      "status": "canonical",
+      "bytes": 152698,
+      "sha256": "a417f95d35da0d16ea11905d500cc3f9f147371ead809e15ec51c677050b2cc1"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key02.webp",
+      "status": "canonical",
+      "bytes": 153792,
+      "sha256": "2c47d96d8d20b2e1b2e11ccf02c24b49ff17d65dae0b67ad64783aeff5d2f333"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key03.webp",
+      "status": "canonical",
+      "bytes": 153258,
+      "sha256": "978d182d40a96431facedd997f39cf2ffc5d8a161b9f3f8889cb8f5485b510dd"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key04.webp",
+      "status": "canonical",
+      "bytes": 156036,
+      "sha256": "b330da8b27b42ef35dfa3a0afe6f11c5b0466f9652087deb6411055f6ac97e5c"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key05.webp",
+      "status": "canonical",
+      "bytes": 164746,
+      "sha256": "6e1a36104ecbf9dc9fdd7c03bde8657471206879ea76bc8300534d57c96c2a7e"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key06.webp",
+      "status": "canonical",
+      "bytes": 169240,
+      "sha256": "5c4e8e93371df181ff5bd464a63096820d12b40c9430db65d6d7aa3574556f8f"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key07.webp",
+      "status": "canonical",
+      "bytes": 171034,
+      "sha256": "aeaeed7e78032f04a9246f6f3fa08fe584f6575b969fe320d4d681158f012323"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key08.webp",
+      "status": "canonical",
+      "bytes": 173734,
+      "sha256": "650b17bb27b1c584c7270264fa932d39aaacf9795be2fb35a8d9cf988817f147"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/basic-attack/key09.webp",
+      "status": "canonical",
+      "bytes": 175376,
+      "sha256": "585cb50af23e23bc448c4f18882475449606b4fcba35a6a011dcdc0d5bd25818"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key00.webp",
+      "status": "canonical",
+      "bytes": 163318,
+      "sha256": "112d1491d0a5f44e55854df5bd0b1529bee75e62820d82c422e35b621f0c7ec0"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key01.webp",
+      "status": "canonical",
+      "bytes": 161486,
+      "sha256": "bcd1f99f19e98a5e931a5e1e329b6f8e17af0bcd97fee9cc45f5ea274341202d"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key02.webp",
+      "status": "canonical",
+      "bytes": 162202,
+      "sha256": "bedb38bc5c707791e6cd10e799cb32ff84ad33e8f6dfc1134c674a1391732392"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key03.webp",
+      "status": "canonical",
+      "bytes": 164072,
+      "sha256": "0e5bdc707acde479c219d2f50476a30f13e08863b20e419569a34034b4f65bed"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key04.webp",
+      "status": "canonical",
+      "bytes": 163322,
+      "sha256": "4505b9ae52ceef25a2f2fff38460cb79647320dea9773358ca3a51be522e9ed0"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key05.webp",
+      "status": "canonical",
+      "bytes": 165026,
+      "sha256": "6e644bb7ebab6020d2da077df23a271a16ff53d797b7a08b969080d0c38e1831"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key06.webp",
+      "status": "canonical",
+      "bytes": 165768,
+      "sha256": "5d4aecb3c2b473dd76456ca0cf218789d26313cc8f536b35b7ef6ec8fa6def15"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key07.webp",
+      "status": "canonical",
+      "bytes": 169428,
+      "sha256": "8ef8a8231e5ce0d33e0be50d28000a540d6b3681714833a04cf1bb4017da1bff"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key08.webp",
+      "status": "canonical",
+      "bytes": 168080,
+      "sha256": "81c339322f9d4f60535a95d60b6d8b03cb36987009097cdf6533825d578eaa0b"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key09.webp",
+      "status": "canonical",
+      "bytes": 171010,
+      "sha256": "5eefa7cdb809047dc580d086e69f9e4d8a5d9e6c774dd3c24293581dbaa63c81"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key10.webp",
+      "status": "canonical",
+      "bytes": 170738,
+      "sha256": "0da23383c02b936ac6478f2c9d02c71f5eee6c803295782c57192293e7c2d454"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/idle/key11.webp",
+      "status": "canonical",
+      "bytes": 170648,
+      "sha256": "f4059909f80c84b116df87c22cd0a81f85552bbd08a0d252466678a8e705592b"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key00.webp",
+      "status": "canonical",
+      "bytes": 149116,
+      "sha256": "ac7fed24b64b673792fe21c53377ac7c4a928a90b4cfc7e2e218b4b2d5e138f5"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key01.webp",
+      "status": "canonical",
+      "bytes": 146986,
+      "sha256": "8219f35c2ac511a27b1e90436ac823a166a878bf4f1de85171586ee6f4ea96d8"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key02.webp",
+      "status": "canonical",
+      "bytes": 148134,
+      "sha256": "a199a6f1eec7d5bedd0662223d1598718cb5d24e73773c396f9825af95830c93"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key03.webp",
+      "status": "canonical",
+      "bytes": 148346,
+      "sha256": "a2f45990e84b00fe2486a6091ad8e8a25c0f3695c9ac654497d935115a8a8506"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key04.webp",
+      "status": "canonical",
+      "bytes": 146368,
+      "sha256": "f5ae947c41a87bf3edacc29af52f50246f8f3f7c8d79c0c0c1fdd519f79d82e5"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key05.webp",
+      "status": "canonical",
+      "bytes": 146574,
+      "sha256": "b0a5942ad8e65781277b18deec003be825dd109c41cf87580900a46af0993e98"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key06.webp",
+      "status": "canonical",
+      "bytes": 145952,
+      "sha256": "900cdaa3144f2db0489840ad954d01b18c4275454973db2f6dd34c6e1e3df3c1"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key07.webp",
+      "status": "canonical",
+      "bytes": 148928,
+      "sha256": "5a5165966d5306ec3c13e5149bf88c91d7f276c8522b3f3bfabf70f0d36182c8"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key08.webp",
+      "status": "canonical",
+      "bytes": 148620,
+      "sha256": "bfe8eb2b13b032e306d6f1a6b3e69dcd44b1d17dec4ed314eb39ea395989c4a0"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key09.webp",
+      "status": "canonical",
+      "bytes": 146920,
+      "sha256": "e3194d92dd4f2f4802c4f8b6af597d3e13104242c4263670edc9e46dbdf601ac"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key10.webp",
+      "status": "canonical",
+      "bytes": 146562,
+      "sha256": "df273cbe1982041d7566f81812eb05853c61c9dc63e4e0602152d0597b462a0f"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/run/key11.webp",
+      "status": "canonical",
+      "bytes": 145006,
+      "sha256": "30340cf928c4d0fac729f132ae8c46bac8c8818e18bee66a50b78239dec4e887"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key00.webp",
+      "status": "canonical",
+      "bytes": 163482,
+      "sha256": "6a66969502605cbea3d72c40cd02042ed9da869ff92dade59558e05d4ccb6f86"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key01.webp",
+      "status": "canonical",
+      "bytes": 157302,
+      "sha256": "7b4423c951b21c527b426b371bc42e312e3114ab2e5e37a10f06a65e56e6fdd0"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key02.webp",
+      "status": "canonical",
+      "bytes": 155774,
+      "sha256": "fa58a96d8c3f33020942db28dd30221325436fb867a89878e02fa83a1a2ebbca"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key03.webp",
+      "status": "canonical",
+      "bytes": 160092,
+      "sha256": "ed58b81187a20e17faee5a3e7e17c68666cb3b3922be5f629e0cfd58ebd12d36"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key04.webp",
+      "status": "canonical",
+      "bytes": 171534,
+      "sha256": "d9a7867ad5fd30e0c078857b71470855f09ccaa2ffa249b2a09c2b704b77488f"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key05.webp",
+      "status": "canonical",
+      "bytes": 186296,
+      "sha256": "5b01a4ce56e0d3f1b07446866e7bcc4368871e9a25bb69c8a4faf321710f75d9"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key06.webp",
+      "status": "canonical",
+      "bytes": 187436,
+      "sha256": "7769c12b759ca5859f7761e42352bd53fd21d1245458d71be0c7df7901261fa9"
+    },
+    {
+      "path": "assets/img/stages/night-town/bosses/stone-lion/slam-charge/key07.webp",
+      "status": "canonical",
+      "bytes": 187162,
+      "sha256": "1cd895c0bf98764be2d88b057dacd1ace53d8c01e89d0f1b7b2465441f69a638"
     },
     {
       "path": "assets/img/stages/night-town/bosses/stone-lion/stone-lion__sprite__attack.webp",
@@ -8682,6 +9048,12 @@
       "sha256": "c73a0cb870db29871791402c476706e7395334534195b2f76de76b28e3045f72"
     },
     {
+      "path": "assets/img/stages/rain-port/bosses/tide-crab/rig-atlas.webp",
+      "status": "canonical",
+      "bytes": 735138,
+      "sha256": "b97c2c68ac513b4045bb12f73336c45a605d0acd5f7af761b0cb7859cd21231e"
+    },
+    {
       "path": "assets/img/stages/rain-port/bosses/tide-crab/tide-crab__death__collapse00.webp",
       "status": "legacy_unmigrated",
       "bytes": 279064,
@@ -9234,10 +9606,22 @@
       "sha256": "6d17a6a8a68a42766ddd584061b24225b9e968424b17fbef695f3280f24d7ffd"
     },
     {
+      "path": "assets/img/stages/sakura-pass/bosses/ancient-sakura-guardian/ancient-sakura-guardian__sprite__attack__native.webp",
+      "status": "canonical",
+      "bytes": 790840,
+      "sha256": "586d5a22217879d0569c0d3ab22157f328f45f810c20e370f8e670fba558be79"
+    },
+    {
       "path": "assets/img/stages/sakura-pass/bosses/ancient-sakura-guardian/ancient-sakura-guardian__sprite__idle.webp",
       "status": "canonical",
       "bytes": 82826,
       "sha256": "fe17f0d616cdfdc135eb862b94e2f1940646d68230fb62fbea5df36bc186ef39"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/bosses/ancient-sakura-guardian/ancient-sakura-guardian__sprite__idle__native.webp",
+      "status": "canonical",
+      "bytes": 820280,
+      "sha256": "f3dc707860132e4c026cea81f6430ceb80d0d1a5030665430bed8a9c41cdaa41"
     },
     {
       "path": "assets/img/stages/sakura-pass/bosses/night-sakura-princess/night-sakura-princess__sprite__attack.webp",
@@ -9246,10 +9630,22 @@
       "sha256": "2c3daccdecbc3c2391820ff1813293730813d9f1934af2ba3fd20c7eacc78133"
     },
     {
+      "path": "assets/img/stages/sakura-pass/bosses/night-sakura-princess/night-sakura-princess__sprite__attack__native.webp",
+      "status": "canonical",
+      "bytes": 710184,
+      "sha256": "d456b3a0d890f5b967c2758af3868d919db73f4d569e23f2db6e6a00b42fb4ce"
+    },
+    {
       "path": "assets/img/stages/sakura-pass/bosses/night-sakura-princess/night-sakura-princess__sprite__idle.webp",
       "status": "canonical",
       "bytes": 69664,
       "sha256": "b92316d4056f9ed4ac2a26bca7ded0877c7f93acefbeba3d1072294b6fac8fce"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/bosses/night-sakura-princess/night-sakura-princess__sprite__idle__native.webp",
+      "status": "canonical",
+      "bytes": 625510,
+      "sha256": "ff011ffafbffb9bf0b1362878e94d18b7177f9106911e4d0ba0bbc28a4aa5ed0"
     },
     {
       "path": "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__sprite__attack.webp",
@@ -9258,10 +9654,22 @@
       "sha256": "e2c451f2b3933c0ec5312edfe823ca948fc1c23305d7c3af45902772861a5e79"
     },
     {
+      "path": "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__sprite__attack__native.webp",
+      "status": "canonical",
+      "bytes": 676124,
+      "sha256": "b2a12dc658c2c0968deeee84a36574baa09e932489ac0e3a6e67186b961d09a2"
+    },
+    {
       "path": "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__sprite__idle.webp",
       "status": "canonical",
       "bytes": 56518,
       "sha256": "3bd68b6484dbe96abe64cb3dcbde2b12d84f7bab09766eb40995624ca6e6aeb5"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__sprite__idle__native.webp",
+      "status": "canonical",
+      "bytes": 555234,
+      "sha256": "c8a354870ca619413548064c80704e28ab9688d6b66718b69fea41251a40710f"
     },
     {
       "path": "assets/img/stages/sakura-pass/bosses/sakura-tengu/sakura-tengu__telegraph-atlas.webp",
@@ -9394,6 +9802,30 @@
       "status": "canonical",
       "bytes": 84802,
       "sha256": "e9d35f8aec4a45c873eadfdc5ad6b8f809f5ecd7ae5accb0a9f773bbe97dfc9c"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/scenery/objects/sakura-pass__petal__f01.webp",
+      "status": "canonical",
+      "bytes": 9666,
+      "sha256": "dc033b838ce1b72f3f73b4fc6960e49a2b3f351d312601c8f89897119a566a51"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/scenery/objects/sakura-pass__petal__f02.webp",
+      "status": "canonical",
+      "bytes": 7450,
+      "sha256": "4b0d91fb191ed1045c636a4eb84617cf928947b006685f196f794f4b576924e5"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/scenery/objects/sakura-pass__petal__f03.webp",
+      "status": "canonical",
+      "bytes": 9478,
+      "sha256": "137aafeaf8cb10649f710b6365fa72fc421566b98e26e1f17674e377ea75676a"
+    },
+    {
+      "path": "assets/img/stages/sakura-pass/scenery/objects/sakura-pass__petal__f04.webp",
+      "status": "canonical",
+      "bytes": 5958,
+      "sha256": "d358a46f42d8ce021f7b173fa19698151be1ab47a7e1f747b94ac732c9b5b3e3"
     },
     {
       "path": "assets/img/stages/sakura-pass/scenery/objects/sakura-pass__stone-lantern.webp",

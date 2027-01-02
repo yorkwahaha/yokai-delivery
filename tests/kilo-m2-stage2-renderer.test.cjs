@@ -192,20 +192,9 @@ test('Phase2 腳底 pivot：footY 參數固定（ghost=19, tank=27, boss=44）�
   assert.ok(r.images.length > 0, 'tank 有繪製（內部 footY=27 固定）');
 });
 
-test('Phase2 LAMPS 燈籠光源座標：l.y+8 與 game.js syncWorld 腳點一致', () => {
-  const r = loadRenderer(900, 600);
-  const lampImg = { complete: true, naturalWidth: 1086, naturalHeight: 1448 };
-  r.env.ART.prop_lantern = lampImg;
-  r.env.ART.hud_lantern_oil = lampImg;
-  r.env.ART.hud_radar_frame = { complete: true, naturalWidth: 1254, naturalHeight: 1254 };
-
-  const LAMPS = [{ x: 400, y: 300, chunkKey: '0,0' }];
-  r.env.RENDERER.renderLighting(
-    { x: 450, y: 350 }, LAMPS, 100, 10, 600, 100, 0, { x: 0, y: 0 }
-  );
-  // renderLighting 內部 line 1285-1286: l.y + 8 作為光源中心
-  // 燈籠 sprite 在 drawWorld actor.lamp 腳點 l.y+8 (line 5003)
-  assert.ok(true, 'renderLighting 執行無誤，燈籠光源 l.y+8 內部一致');
+test('HD lanterns use the world anchors carried by the presentation', () => {
+  assert.match(require('node:fs').readFileSync('js/game.js','utf8'),/lamps:lights.map.*x:l.x,z:l.y/);
+  assert.match(require('node:fs').readFileSync('js/hd2d/world.mjs','utf8'),/lamp.position.set\(point.x,64,point.z\+10\)/);
 });
 
 console.log('M2-HF-K Phase2 輕量 VM 短測完成');

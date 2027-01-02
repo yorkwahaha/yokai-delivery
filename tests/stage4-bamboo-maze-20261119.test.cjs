@@ -320,7 +320,7 @@ test('竹林實際繪製落葉地、彎路、房屋、竹叢和敵人，預警�
   RENDERER.init(canvas());
   RENDERER.setDepthStage('bamboo-maze');
   BAMBOO_ART.load();
-  RENDERER.drawGround(0, 600, [{ x: 0, y: 0, w: 900, h: 600, decor: {} }], 'ground', 'bamboo-maze');
+  require('./helpers/hd-floor.cjs').floorProbe(env).draw('bamboo-maze',[{ x: 0, y: 0, w: 900, h: 600, decor: {} }]);
   assert.ok(drawn.some(([img]) => img.path?.endsWith('__forest-duff.webp')));
   assert.match(patterns[0].path, /__earth-track\.webp$/);
   assert.ok(trailSegments.slice(1).some(([x, y], i) =>
@@ -391,7 +391,7 @@ test('竹林實際繪製落葉地、彎路、房屋、竹叢和敵人，預警�
   assert.ok(tip[4] < 80, '命中開始只露出尖端');
   assert.ok(Math.abs(tip[6] + tip[8]) < 1e-8, '尖端從原始落點冒出');
   env.BAMBOO_COMBAT.step(boss, player, .08);
-  env.VIEWPORT.setTiltScale(.6);
+  assert.equal(env.VIEWPORT.tiltScale(),.6);
   const peak = sample(eruption, .08);
   const shoot = peak.find(([img]) => img.path.endsWith('bamboo-shoots__impact.webp'));
   assert.ok(shoot[4] > 490 && shoot[6] < tip[6], '同一張圖向上揭露至全高');
@@ -755,15 +755,15 @@ test('公開一般模式載入有限竹林與 Boss，保留一般進度和京都
   assert.ok(['ink_trail','seal_nail','shikigami','wind_hole'].every(id=>pool.includes(id)));
 });
 
-test('切換 2D／2.5D 保留竹林世界位置；八招與御守、紫藤變異走既有戰鬥入口', () => {
+test('DEV 投影測試保留竹林世界位置；八招與御守、紫藤變異走既有戰鬥入口', () => {
   const game = boot();
   game.start('bamboo-maze');
   game.stopSpawns();
   const before = game.snapshot();
   const geometry = game.worldSolids().slice();
   const tilt = game.env.VIEWPORT.tiltScale();
-  game.toggleView();
-  assert.notEqual(game.env.VIEWPORT.advanceTilt(.8), tilt);
+  assert.equal(tilt,.6);
+  assert.equal(game.env.VIEWPORT.animateTiltScale,undefined);
   assert.deepEqual(game.worldSolids(), geometry);
   assert.deepEqual([game.snapshot().x, game.snapshot().y], [before.x, before.y]);
   const combat = game.env.OMAMORI_CORE;

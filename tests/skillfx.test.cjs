@@ -299,9 +299,9 @@ test('game wires every weapon through SKILLFX and draws the ground layer before 
   for (const call of ['"katana", "swing"', '"katana", "hit"', '"barrier", "cast"', '"needle", "fire"', '"needle", "trail"', '"needle", "hit"', '"boom", "trail"', '"boom", "hit"', '"fire", "ember"', '"fire", "hit"', '"thunder", "strike"']) {
     assert.ok(game.replace(/\s/g,'').includes(`SKILLFX.play(${call}`.replace(/\s/g,'')), call);
   }
-  assert.ok(game.includes('SKILLFX.paint(ctx, "fire", WL.fire'));
-  assert.ok(game.indexOf('FX.drawGround(') < game.indexOf('const actors = renderActors;'));
-  assert.ok(game.indexOf('FX.drawGround(') > 0 && game.indexOf('FX.draw(ctx, cam, view,') > game.indexOf('renderLighting'));
+  assert.ok(game.includes('SKILLFX.paint(target,"fire",WL.fire'));
+  const ground=game.indexOf('FX.publishLayer(spatial,nearView,true)'), actors=game.indexOf('const actors = renderActors;');
+  assert.ok(ground>0 && ground<actors && actors<game.indexOf('FX.publishLayer(spatial,nearView,false)'));
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.indexOf('js/fx.js') < html.indexOf('js/skillfx.js') && html.indexOf('js/skillfx.js') < html.indexOf('js/game.js'));
 });

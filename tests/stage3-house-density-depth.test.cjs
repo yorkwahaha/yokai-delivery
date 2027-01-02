@@ -196,7 +196,7 @@ test("stage3 2.5D scales distant shrines while 2D, signs, and other stages stay 
   assert.ok(flat.texts.includes("神社"));
 
   const deep = renderBox("");
-  deep.env.VIEWPORT.setTiltScale(0.6);
+
   deep.env.RENDERER.setDepthStage("sakura-pass");
   deep.env.RENDERER.drawHouse({ x: 400, y: 300, bType: "shrine_pavilion" }, 300);
   const near = deep.images.filter(call => call[0] === deep.pavilion).at(-1);
@@ -216,13 +216,13 @@ test("stage3 2.5D scales distant shrines while 2D, signs, and other stages stay 
   assert.equal(still.blur, 0);
 
   const off = renderBox("?depth=off");
-  off.env.VIEWPORT.setTiltScale(0.6);
+
   off.env.RENDERER.setDepthStage("sakura-pass");
   off.env.RENDERER.drawHouse({ x: 400, y: 300, bType: "shrine_pavilion" }, 900);
   assert.equal(off.images.filter(call => call[0] === off.pavilion).at(-1)[3], near[3]);
 
   const town = renderBox("");
-  town.env.VIEWPORT.setTiltScale(0.6);
+
   town.env.RENDERER.setDepthStage("night-town");
   town.env.RENDERER.drawHouse({ x: 400, y: 300, bType: "house_shop" }, 900);
   assert.equal(town.images.filter(call => call[0] === town.shop).at(-1)[3], 166);
@@ -231,4 +231,35 @@ test("stage3 2.5D scales distant shrines while 2D, signs, and other stages stay 
   pub.env.location.hostname = "play.example";
   pub.env.location.search = "?depth=off";
   assert.equal(pub.env.VIEWPORT.depthMode(), "default");
+});
+
+test("S3 mirrors only the house, keeping contacts on its sloped base and the stop fixed", () => {
+  const {env} = renderBox("");
+  env.WORLD = WORLD;
+
+  for (const role of ["teaHouse","mountainHouse","worshipHall","storehouse"]) env.SAKURA_ART[role]=env.SAKURA_ART.pavilion;
+  const map = world("sakura-pass",1.2), sides = [[0,0],[0,0]], types = new Map();
+  for (let cy=-100;cy<=100;cy++) for (const h of map.getChunk(1,cy).houses) {
+    const original = structuredClone(h), shadows = [], sprites = [];
+    const sink = {shadow(...row){shadows.push(row)},sprite(...row){sprites.push(row)}};
+    const placed = env.RENDERER.publishSakuraHouse(sink,h);
+    assert.deepEqual(h,original);
+    const [owner,x,z,depth,,,opts] = sprites[0];
+    assert.equal(owner,h);
+    assert.deepEqual([x,z,depth],[h.x,h.footY,h.footY]);
+    const flip = opts.scaleX===-1;
+    assert.equal(shadows.length,3);
+    assert.equal(shadows[1][0],x);
+    assert.equal(shadows[0][0]>x,flip);
+    assert.equal(shadows[2][0]<x,flip);
+    assert.ok(shadows[0][1]<shadows[1][1] && shadows[2][1]<shadows[1][1]);
+    assert.equal(env.RENDERER.publishSakuraHouse(sink,{...h,x:h.x+360,y:h.y+80}).flip,flip);
+    assert.equal(placed.flip,flip);
+    sides[cy&1][Number(flip)]++;
+    if (!types.has(h.bType)) types.set(h.bType,new Set());
+    types.get(h.bType).add(flip);
+  }
+  assert.equal(types.size,5);
+  for (const orientations of types.values()) assert.equal(orientations.size,2);
+  for (const [a,b] of sides) assert.ok(Math.abs(a-b)<.2*(a+b));
 });

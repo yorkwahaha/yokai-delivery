@@ -14,7 +14,7 @@ const probe = `
         final:true, officialWaveBoss:true, quizzed:true, trialBoss:{id:"night-town-oni"}};
       enemies = [boss];
       beginOniDuel(boss);
-      if (oniDuel) oniDuel.oilDropSeed = seed;
+      oilDropSeed = seed;
       return boss;
     },
     enemy(type="ghost") {
@@ -35,6 +35,7 @@ const probe = `
     wavePicture(h) { return harborWavePicture(h); },
     harborDuel() { return oniDuel && {harbor:oniDuel.harbor,armor:oniDuel.armor,move:oniDuel.boss.harborMove,motion:oniDuel.boss.harborMotion}; },
     resetDrops() { oilDrops.length=0; },
+    seedOil(seed) { oilDropSeed = seed; },
     finisherReady() { finisherImage={complete:true,naturalWidth:1670,naturalHeight:942}; },
     finisherRoute(stage) { return finisherArtPath(stage); },
     loadFinisherRoute(stage) { loadFinisher(stage); return finisherImagePath; },
@@ -66,7 +67,7 @@ const setup = (hostname='127.0.0.1', stage='night-town', search='') => {
   return {game, p:game.env.r2Probe};
 };
 
-test('正式大妖鬼決戰依最後致死來源抽取燈油，仍保有既有靈玉', () => {
+test('正式大妖鬼決戰觀戰普通敵依觀戰率抽取燈油，仍保有既有靈玉', () => {
   for (const attacker of ['player','boss']) {
     const {game,p} = setup();
     p.duel(8155);
@@ -82,7 +83,7 @@ test('正式大妖鬼決戰依最後致死來源抽取燈油，仍保有既有�
       drops+=count;
       p.resetDrops();
     }
-    const expected = attacker === 'player' ? .10 : .25;
+    const expected = .08;
     assert.ok(Math.abs(drops/4000-expected)<.018,`${attacker}: ${drops}/4000`);
     assert.ok(p.status().gems>0);
   }
@@ -140,13 +141,58 @@ test("封印中大小王保持距離、普攻命中且不發特殊招式，燈�
   const {game,p}=setup();game.setInvulnerability(0);p.hitPlayer(4);const low=p.lantern();game.setInvulnerability(0);p.hitPlayer(20);const high=p.lantern();assert.ok(high.duration>=1.75&&high.duration>low.duration);
 });
 
-test('續命燈油限定大妖鬼決戰，非普通敵不掉落', () => {
+test('共通補油：決戰外普通敵低率掉落，誤配妖與特殊單位不掉落', () => {
   const {game,p}=setup();
-  for (let i=0;i<30;i++) game.hurt(p.enemy(),10,false,false,'','katana');
-  assert.equal(p.drops().length,0);
+  p.seedOil(12345);
+  let drops = 0;
+  for (let i=0;i<4000;i++) {
+    game.hurt(p.enemy(),10,false,false,'','katana');
+    drops += p.drops().length;
+    p.resetDrops();
+  }
+  assert.ok(Math.abs(drops/4000-.015)<.01,`field rate ${drops}/4000`);
   p.duel(97);
   for (let i=0;i<30;i++) p.bossKill(p.enemy('mis'));
-  assert.equal(p.drops().length,0);
+  assert.equal(p.drops().length,0, 'mis never drops');
+  for (const type of ['boss','mis']) {
+    p.seedOil(0);
+    for (let i=0;i<50;i++) {
+      const e = p.enemy(type); e.word = {jp:'test',zh:'test'}; e.w = e.word;
+      game.hurt(e,10,false,false,'','katana');
+    }
+    assert.equal(p.drops().length,0, `${type} never drops`);
+  }
+  for (const flag of ['clone','isClone','summon','isSummon']) {
+    p.seedOil(0);
+    for (let i=0;i<50;i++) {
+      const e = p.enemy(); e[flag] = true;
+      game.hurt(e,10,false,false,'','katana');
+    }
+    assert.equal(p.drops().length,0, `${flag} never drops`);
+    p.resetDrops();
+  }
+  // shiome is an ordinary shooter type outside the harbor duel too.
+  let shiomeDrops = 0;
+  for (let seed = 0; seed < 20000 && !shiomeDrops; seed++) {
+    p.seedOil(seed);
+    game.hurt(p.enemy('shiome'),10,false,false,'','katana');
+    shiomeDrops += p.drops().length;
+    p.resetDrops();
+  }
+  assert.ok(shiomeDrops > 0, 'shiome can drop');
+  // Restart clears loose cans; full oil leaves a can untouched.
+  p.seedOil(97);
+  for (let seed = 0; seed < 20000 && !p.drops().length; seed++) {
+    p.seedOil(seed);
+    game.hurt(p.enemy(),10,false,false,'','katana');
+  }
+  assert.ok(p.drops().length > 0, 'forced drop exists');
+  game.setOil(100);
+  p.step(1);
+  assert.equal(p.status().oil, 100, 'full oil does not consume');
+  assert.ok(p.drops().length > 0, 'full oil keeps the can');
+  game.start('night-town');
+  assert.equal(p.drops().length, 0, 'restart clears cans');
 });
 
 test('正式 hurt 入口的原傷 100 在完整柱、倒地與起身各扣 20、65、50', () => {

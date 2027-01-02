@@ -55,13 +55,26 @@ function loadGame(firstRun = false, tutorialSaved = firstRun ? null : '"skip"') 
   c.CONTROLS.mount = () => {};
   const audioCalls = [];
   c.AUDIO = new Proxy({}, { get: (o, name) => () => audioCalls.push(name) });
-  c.RENDERER = new Proxy({ drawHouse: h => actorCalls.push(`house:${h.id}`), drawPlayer: () => actorCalls.push('player'), drawMonster: e => actorCalls.push(`enemy:${e.id}`), getCtx: () => ctx, getDpr: () => c.devicePixelRatio || 1, getCam: () => ({ x: 900, y: 600 }), getShakeOffset: () => ({x:0,y:0}), updateEffects: () => false }, { get: (o, k) => o[k] || (() => {}) });
+  const sink = {
+    Pass: {floor:0,decal:1,warning:2,shadow:3,gem:4,actor:5,air:6},
+    drawImages(kind,pass,depth,draw){draw(ctx);},
+    paint(kind,layer,owner,x,y,depth,rect,draw){draw(ctx);},
+    ember(){},shadow(){}, tile(){}, sprite(owner,x,y,depth,image,box,options){
+      if (options?.kind==='house') actorCalls.push('house:'+owner.id);
+    },
+    bossCrop:()=>null, unsupported(){},
+  };
+  c.HD2D_V04R = {
+    visualRandom:Math.random, updateTiming(){}, idle(){}, skill(){},
+    draw(stage,k,cam,shake,view,state,collect){collect(sink);return true;}
+  };
+  c.RENDERER = new Proxy({ withPresentationContext:(target,paint)=>paint(), drawHouse: h => actorCalls.push(`house:${h.id}`), drawPlayer: () => actorCalls.push('player'), drawMonster: e => actorCalls.push(`enemy:${e.id}`), getCtx: () => ctx, getDpr: () => c.devicePixelRatio || 1, getCam: () => ({ x: 900, y: 600 }), getShakeOffset: () => ({x:0,y:0}), updateEffects: () => false }, { get: (o, k) => o[k] || (() => {}) });
   vm.runInContext(fs.readFileSync('js/ui.js','utf8'),c,{filename:require('node:path').resolve('js/ui.js')});
   const uiButtons=Object.fromEntries(Object.entries(c.UI).filter(([,v])=>typeof v!=='function'));
   c.UI = new Proxy({ ...uiButtons, codexButtons:c.UI.codexButtons, codexRows:c.UI.codexRows, pauseButtons:c.UI.pauseButtons, bossQuizLayout:c.UI.bossQuizLayout, reviewButtons:c.UI.reviewButtons, wordGallery:c.UI.wordGallery, wordGalleryViewport:c.UI.wordGalleryViewport, HINT_BTN: { x: 532, y: 20, w: 78, h: 40 }, readableFont: () => '20px sans-serif' }, { get: (o, k) => o[k] || (() => {}) });
   const source = fs.readFileSync('js/game.js', 'utf8');
   const end = source.lastIndexOf('})();');
-  const hook = `window.fixture = { start, update, frame, enterOverworld, getOverworld: () => overworld, confirmOverworld, drawWorld, drawStageWeather, makeOrder, hurt, pollGamepad, offerUp, triggerHint, resolve, spawnEnemy, weapons, answerChoices,
+  const hook = `window.fixture = { start, update, frame, enterOverworld, getOverworld: () => overworld, confirmOverworld, drawWorld:()=>renderScene(window.HD2D_V04R), drawStageWeather, makeOrder, hurt, pollGamepad, offerUp, triggerHint, resolve, spawnEnemy, weapons, answerChoices,
     notice: (message,x=900,y=550) => say(message,x,y),
     upgradeOil: () => UP.find(u=>u.id==='oil_max').f(),
     weaponChoices: () => choices.filter(c=>c.type==='weapon'),
@@ -144,37 +157,29 @@ function loadGame(firstRun = false, tutorialSaved = firstRun ? null : '"skip"') 
 }
 const pointer = (x, y, type = 'mouse') => ({ clientX: x, clientY: y, pointerId: 1, pointerType: type, button: 0, preventDefault() {} });
 const key = (code, value = '') => ({ code, key: value, preventDefault() {} });
-test('canvas view switch preserves the running game and world geometry',()=>{
+test('retired HUD and keyboard controls cannot change the projection or world geometry',()=>{
   const g=loadGame();g.start();g.frame(100);
   const vp=g.env.VIEWPORT,before=g.snapshot(),houses=g.housesNow().map(h=>[h.id,h.x,h.y]);
-  assert.equal(vp.tiltScale(),1,'VM starts in original 2D');
+  vp.setTiltScale(.6);
   const v=vp.get(),b=vp.hudBounds();
   const cx=b.right-52-1+26,cy=b.top+14+52+12+22;
   const click=()=>g.canvasEvents.pointerdown(pointer(
     (cx+v.offsetX)*v.scale,(cy+v.offsetY)*v.scale,'touch'));
   click();
   assert.equal(vp.tiltTargetScale(),.6);
-  assert.equal(vp.tiltScale(),1,'no instantaneous jump on pointer down');
+  assert.equal(vp.tiltScale(),.6);
   assert.equal(g.snapshot().state,'play');
   assert.equal(g.snapshot().elapsed,before.elapsed);
   assert.equal(g.snapshot().x,before.x);
   assert.equal(g.snapshot().y,before.y);
   assert.deepEqual(g.housesNow().map(h=>[h.id,h.x,h.y]),houses);
-  g.frame(150);
-  assert.ok(vp.tiltScale()<1&&vp.tiltScale()>.6,'intermediate tilt is rendered by game loop');
-  for(let now=200;now<=950;now+=50)g.frame(now);
-  assert.equal(vp.tiltScale(),.6);
-  click();
-  assert.equal(vp.tiltScale(),.6);
-  for(let now=1000;now<=1800;now+=50)g.frame(now);
-  assert.equal(vp.tiltScale(),1);
-  assert.equal(g.snapshot().state,'play');
   g.events.keydown(key('KeyV','v'));
+  for(let now=150;now<=1050;now+=50)g.frame(now);
   assert.equal(vp.tiltTargetScale(),.6);
-  for(let now=1850;now<=2650;now+=50)g.frame(now);
   assert.equal(vp.tiltScale(),.6);
-  g.events.keydown(key('KeyV','v'));
-  assert.equal(vp.tiltTargetScale(),1);
+  assert.equal(g.snapshot().state,'play');
+  assert.doesNotMatch(fs.readFileSync('js/game.js','utf8'),/btnView|toggleViewMode|justPressed\(11\)/);
+  assert.doesNotMatch(fs.readFileSync('js/ui.js','utf8'),/drawViewMedallion|view_flat_medallion|camera_medallion/);
 });
 
 test('experience crystals draw upright in the world tilt transform',()=>{
@@ -527,7 +532,7 @@ test('starting again cannot pick up the previous run pending order before its fi
 
 test('frame recovery removes a tutorial overlay from the aborted run',()=>{
   const g=loadGame(true);g.start();assert.ok(g.tutorialState());
-  g.env.console={error(){}};g.env.RENDERER.drawGround=()=>{throw new Error('draw failed');};
+  g.env.console={error(){}};g.env.RENDERER.publishNightFloor=()=>{throw new Error('draw failed');};
   g.frame(16);g.events.keydown(key('Enter','Enter'));
   assert.equal(g.snapshot().state,'menu');assert.equal(g.tutorialState(),null);
 });
@@ -861,11 +866,11 @@ test('misdelivery never spawns mis enemies and keeps the order active with oil p
 
 test('frame errors pause the run, show recovery text and keep the next frame scheduled',()=>{
   const g=loadGame();g.start();let scheduled=0;g.env.requestAnimationFrame=()=>scheduled++;
-  g.env.console={error(){}};g.env.RENDERER.drawGround=()=>{throw new Error('draw failed');};
+  g.env.console={error(){}};g.env.RENDERER.publishNightFloor=()=>{throw new Error('draw failed');};
   assert.doesNotThrow(()=>g.frame(16));assert.equal(scheduled,1);assert.equal(g.snapshot().state,'pause');
   assert.ok(g.drawnText.some(t=>t.includes('重新整理')));
   g.events.keydown(key('Enter','Enter'));assert.equal(g.snapshot().state,'menu');
-  g.env.RENDERER.drawGround=()=>{throw new Error('draw failed');};
+  g.env.RENDERER.publishNightFloor=()=>{throw new Error('draw failed');};
   g.setState('play');assert.doesNotThrow(()=>g.frame(32));assert.equal(g.snapshot().state,'pause');
   g.canvasEvents.pointerdown(pointer(20,20));assert.equal(g.snapshot().state,'menu');
 });

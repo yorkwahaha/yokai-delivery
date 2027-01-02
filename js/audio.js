@@ -196,7 +196,7 @@ window.AUDIO = (() => {
   let stageMusicCurrent = null, stageMusicIncoming = null, stageBlend = 0;
   let stageMusicLevel = BGM_NORMAL_VOLUME;
   let stageEndingComplete = false;
-  if ((localStageAudio || window.DEV_MODE?.isLoopback?.(window.location)) && typeof fetch === "function") {
+  if ((localStageAudio || (window.DEV_MODE?.isLoopback?.(window.location) && window.DEV_MODE?.isDevMode?.(window.location))) && typeof fetch === "function") {
     fetch("stage-audio-review/files.json")
       .then(response => response.ok ? response.json() : null)
       .then(result => {
@@ -475,7 +475,9 @@ window.AUDIO = (() => {
         gain.disconnect?.();
         options.onended?.(source);
       };
-      options.onstart?.(source,gain);source.start();
+      options.onstart?.(source,gain);
+      if (options.clipSeconds) source.start(0, options.offset || 0, options.clipSeconds);
+      else if (options.offset) source.start(0, options.offset); else source.start();
     }).catch(()=>{ if (current()) options.onerror?.(); });
     return true;
   }
@@ -1147,6 +1149,84 @@ window.AUDIO = (() => {
     osc.stop(now + 0.1);
   }
 
+  // 8861 serves this script to the Sound Lab's original-sound buttons.
+  // The existing 8872 A/B uses the same isolated DEV save for both arms.
+  const originalSfx = (window.location?.origin === "http://127.0.0.1:8861" &&
+    globalThis.document?.currentScript?.src === "http://127.0.0.1:8861/legacy/audio.js") ||
+    (window.DEV_MODE?.isGemAudioHDReview?.(window.location) &&
+      !window.DEV_MODE.spiritGemSfxTrial(window.location));
+  const HIT_NORMAL = "assets/audio/sfx/player/player__hit-normal.mp3";
+  const HIT_HEAVY = "assets/audio/sfx/player/player__hit-heavy.mp3";
+  const GEM_PATH = "assets/audio/sfx/world/world__spirit-gem.mp3";
+  // The authored clip peaks at -7.3 dBFS, but its attack is delayed.
+  // Lift the transient (+14 dB vs V3) and skip the quiet lead-in.
+  const GEM_VOLUME = 1.8;
+  const GEM_OFFSET = 0.065;
+  const GEM_COOLDOWN = 0.09;
+  // Player feedback (M7-AUDIO V3): the fixed-pitch MP3 lacks the old scale
+  // movement, so consecutive effective pickups walk a bounded major-pentatonic
+  // ladder through the playBuffer rate (same MP3, no new synth).
+  // The ladder bounces up/down (never rises forever, top stays moderate) and
+  // silence longer than GEM_SCALE_RESET restarts it at the authored base pitch.
+  const GEM_SCALE_STEPS = [0, 2, 4, 7, 9]; // major pentatonic, semitones above base
+  const GEM_SCALE_RESET = 2;               // seconds of silence before a reset
+  let gemVoice = null, lastGemAt = -Infinity;
+  let gemScaleIndex = 0, gemScaleDir = 1;
+  // gap = seconds since the previous effective trigger (read before lastGemAt updates).
+  function gemScaleStep(gap) {
+    if (!(gap < GEM_SCALE_RESET)) { gemScaleIndex = 0; gemScaleDir = 1; return GEM_SCALE_STEPS[0]; }
+    let next = gemScaleIndex + gemScaleDir;
+    if (next > GEM_SCALE_STEPS.length - 1 || next < 0) { gemScaleDir = -gemScaleDir; next = gemScaleIndex + gemScaleDir; }
+    gemScaleIndex = next;
+    return GEM_SCALE_STEPS[gemScaleIndex];
+  }
+  function playGemSynth() {
+    playSuzu(1320 + Math.random() * 200, 0.04);
+  }
+  function claimGemVoice(source, gain) {
+    if (gemVoice) {
+      try {
+        const prev = gemVoice;
+        const now = prev.gain?.context?.currentTime ?? 0;
+        if (prev.gain?.gain?.setTargetAtTime) {
+          prev.gain.gain.setTargetAtTime(0, now, 0.02);
+          prev.source.stop(now + 0.08);
+        } else prev.source.stop?.();
+      } catch {}
+    }
+    gemVoice = { source, gain };
+  }
+  function warmContactSounds() {
+    if (originalSfx || muted || suspended) return;
+    const ac = getCtx();
+    if (!ac?.decodeAudioData || typeof fetch !== "function") return;
+    for (const path of [HIT_NORMAL, HIT_HEAVY, GEM_PATH]) {
+      if (!unavailableSfx.has(path)) loadBuffer(path, ac).catch(() => unavailableSfx.add(path));
+    }
+  }
+  function playGemSample() {
+    if (muted || suspended) return;
+    const ac = getCtx();
+    if (!ac) return;
+    const now = ac.currentTime;
+    if (now >= lastGemAt && now - lastGemAt < GEM_COOLDOWN) return;
+    const gapSinceLast = now - lastGemAt;
+    lastGemAt = now;
+    if (unavailableSfx.has(GEM_PATH)) { playGemSynth(); return; }
+    const req = (sfxRequests.get("gem") || 0) + 1;
+    sfxRequests.set("gem", req);
+    const scaleSemis = gemScaleStep(gapSinceLast); // advance on this effective trigger only
+    if (playBuffer(GEM_PATH, GEM_VOLUME, {
+      offset: GEM_OFFSET,
+      rate: 2 ** (scaleSemis / 12),
+      isCurrent: () => sfxRequests.get("gem") === req,
+      onstart: (source, gain) => claimGemVoice(source, gain),
+      onended: source => { if (gemVoice?.source === source) gemVoice = null; },
+      onerror: () => { unavailableSfx.add(GEM_PATH); playGemSynth(); }
+    })) return;
+    playGemSynth();
+  }
+
   // 4. 神樂鈴 / 仙境金幣叮鈴聲 (Suzu Chime)
   function playSuzu(freq = 1760, vol = 0.08) {
     const ac = getCtx();
@@ -1168,7 +1248,74 @@ window.AUDIO = (() => {
     });
   }
 
-  // One cached contact-noise buffer; no extra media files or network requests.
+  // Temporary W4 Lab mixes. One short envelope per layer; all source files
+  // already ship. Replace the individual event rows when approved takes land.
+  let parryCharge=null, parryEpoch=0;
+  const parryPreview = {
+    charge: [[SFX_FILES.sealNailAwaken,.46,.64,0,.72]],
+    burst: [
+      ["assets/audio/sfx/enemies/kyoto-box-bellows/kyoto-box-bellows__shot.mp3",.78,1.07,0,.29],
+      [SFX_FILES.bossSlamImpact,.63,.93,.06,.32]
+    ],
+    "boss-wall": [[SFX_FILES.sealNailBurst,.54,.74,0,.36],[SFX_FILES.bossSlamImpact,.64,.79,.04,.43]],
+    fire: [
+      ["assets/audio/sfx/enemies/kyoto-box-bellows/kyoto-box-bellows__shot.mp3", .62, 1.24, 0, .13],
+      [SFX_FILES.bossSlamImpact, .40, 1.38, .075, .14]
+    ],
+    deflect: [
+      [SFX_FILES.sealNailDrop, .74, 1.18, 0, .17],
+      ["assets/audio/sfx/enemies/snow-frost-bell-guardian/snow-frost-bell-guardian__frost-bell-impact.mp3",
+        .35, 1.53, .045, .24]
+    ],
+    "boss-hit": [
+      [SFX_FILES.sealNailBurst, .48, .86, 0, .33],
+      [SFX_FILES.bossSlamImpact, .55, .91, .065, .42]
+    ],
+    "seal-cast": [
+      [SFX_FILES.sealNailAwaken, .44, .78, 0, .58],
+      [SFX_FILES.sealNailDrop, .56, .88, .18, .26]
+    ],
+    "seal-crack": [
+      [SFX_FILES.sealNailDrop, .48, .92, 0, .16],
+      [SFX_FILES.bossSlamImpact, .30, 1.48, .02, .14]
+    ],
+    unseal: [
+      [SFX_FILES.breakShield, .62, 1.06, 0, .48],
+      ["assets/audio/sfx/enemies/snow-frost-bell-guardian/snow-frost-bell-guardian__frost-bell-impact.mp3",
+        .36, 1.34, .12, .34]
+    ]
+  };
+  // Original comparison and decode fallback share one cached noise buffer.
+  function synthImpact(ac, strong) {
+    const now = ac.currentTime;
+    try {
+      const bus = output(ac);
+      const low = ac.createOscillator(), body = ac.createGain();
+      low.type = "sine";
+      low.frequency.setValueAtTime(strong ? 165 : 205, now);
+      low.frequency.exponentialRampToValueAtTime(strong ? 59 : 83, now + (strong ? 0.16 : 0.11));
+      body.gain.setValueAtTime(strong ? 0.19 : 0.12, now);
+      body.gain.exponentialRampToValueAtTime(0.001, now + (strong ? 0.17 : 0.12));
+      low.connect(body); body.connect(bus);
+      low.start(now); low.stop(now + (strong ? 0.18 : 0.13));
+
+      if (!impactNoise || impactNoise.sampleRate !== ac.sampleRate) {
+        const frames = Math.ceil(ac.sampleRate * 0.07);
+        impactNoise = ac.createBuffer(1, frames, ac.sampleRate);
+        const samples = impactNoise.getChannelData(0);
+        for (let i = 0; i < frames; i++) samples[i] = Math.random() * 2 - 1;
+      }
+      const attack = ac.createBufferSource(), filter = ac.createBiquadFilter(), bright = ac.createGain();
+      attack.buffer = impactNoise;
+      filter.type = "bandpass";
+      filter.frequency.value = tier === "crit" ? 3400 : 2050;
+      filter.Q.value = 0.9;
+      bright.gain.setValueAtTime(strong ? 0.17 : 0.11, now);
+      bright.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      attack.connect(filter); filter.connect(bright); bright.connect(bus);
+      attack.start(now); attack.stop(now + 0.065);
+    } catch (_) { /* Unsupported audio device: visual hit feedback still works. */ }
+  }
   let impactNoise = null, lastImpactAudioAt = -10;
   let portShoreVoice=null,portShoreUnavailable=false;
   function portShoreCanStart() {
@@ -1289,15 +1436,51 @@ window.AUDIO = (() => {
     activeVoiceCount() {
       return bufferSources.size + activeSfx.size;
     },
+
     preloadOptionalCue(path) {
       if(!path || muted || suspended || typeof fetch!=="function")return;
       const ac=getCtx();
       if(ac?.decodeAudioData)loadBuffer(path,ac).catch(()=>{});
     },
+    bambooParryCue(event) {
+      if (muted || suspended || (!window.M7 && !window.DEV_MODE?.isBambooBRBossLabHD2D?.(window.location))) return;
+      if (["cancel","charge","burst"].includes(event)) {
+        parryEpoch++;
+        if(parryCharge) {
+          parryCharge.stop();
+          parryCharge=null;
+        }
+        if(event==="cancel") return;
+      }
+      if (event==="warm") {
+        for(const [path] of Object.values(parryPreview).flat()) this.preloadOptionalCue(path);
+        return;
+      }
+      for (const [path,volume,rate,offset,tail] of parryPreview[event] || []) {
+        const charge=event==="charge", epoch=parryEpoch;
+        playBuffer(path,volume,{rate,offset,clipSeconds:charge ? .83 : (tail+.01)*rate,
+          isCurrent:()=>!charge || epoch===parryEpoch,
+          onended(source){ if(source===parryCharge) parryCharge=null; },
+          onstart(source,gain) {
+          const now=gain.context.currentTime;
+          if(charge) {
+            parryCharge=source;
+            source.playbackRate.setValueAtTime(rate,now);
+            source.playbackRate.exponentialRampToValueAtTime(1.62,now+.70);
+            gain.gain.setValueAtTime(.024,now);
+            gain.gain.exponentialRampToValueAtTime(volume,now+.66);
+            gain.gain.exponentialRampToValueAtTime(.0001,now+tail);
+            return;
+          }
+          gain.gain.setValueAtTime(volume,now+tail*.38);
+          gain.gain.exponentialRampToValueAtTime(.0001,now+tail);
+        }});
+      }
+    },
     playOptionalCue(name, path, volume) {
       // Public Kyoto cues use the stage audio catalog. Keep the legacy
       // optional cue hook available for loopback review only.
-      if (!path || unprovidedSfx.has(name) || !/^(shikigami|bamboo|kyoto|c3a)[A-Z_]/.test(name)) return;
+      if (!path || unprovidedSfx.has(name) || !/^(M7|shikigami|bamboo|kyoto|c3a)[A-Z_]/.test(name)) return;
       // Only approved canonical Night Town cues may play outside loopback.
       const formalOniCue = /^c3a_(c3a-v2-oni|c3a-oni-rush|c3a-oni-spin)_(warning|phase|impact)$/.exec(name);
       const formalOniPath = formalOniCue && path === `assets/audio/sfx/enemies/${formalOniCue[1]}/${formalOniCue[1]}__${formalOniCue[2]}.mp3`;
@@ -1391,6 +1574,7 @@ window.AUDIO = (() => {
     // Invoked only from player keyboard/touch/controller actions.
     // A visible game that was muted by a blur/focus transition must not
     // remain silent indefinitely; keep intentional mute and hidden-tab rules.
+    warmContactSounds,
     unlockFromInput() {
       if (typeof document !== "undefined" && document.hidden) return false;
       if (suspended) this.setSuspended(false);
@@ -1516,7 +1700,7 @@ window.AUDIO = (() => {
       osc.stop(now + 0.14);
     },
 
-    // A short crisp contact and subdued bass thump distinct from the swing.
+    // Approved spirit-blade pair. The swing keeps its own cue.
     // Limited to one voice per 90ms even if many opponents were hit together.
     impact(tier = "normal") {
       const ac = getCtx();
@@ -1524,34 +1708,13 @@ window.AUDIO = (() => {
       const now = ac.currentTime;
       if (now < lastImpactAudioAt + 0.09) return;
       lastImpactAudioAt = now;
-      try {
-        const strong = tier === "crit" || tier === "heavy";
-        const bus = output(ac);
-        const low = ac.createOscillator(), body = ac.createGain();
-        low.type = "sine";
-        low.frequency.setValueAtTime(strong ? 165 : 205, now);
-        low.frequency.exponentialRampToValueAtTime(strong ? 59 : 83, now + (strong ? 0.16 : 0.11));
-        body.gain.setValueAtTime(strong ? 0.19 : 0.12, now);
-        body.gain.exponentialRampToValueAtTime(0.001, now + (strong ? 0.17 : 0.12));
-        low.connect(body); body.connect(bus);
-        low.start(now); low.stop(now + (strong ? 0.18 : 0.13));
-
-        if (!impactNoise || impactNoise.sampleRate !== ac.sampleRate) {
-          const frames = Math.ceil(ac.sampleRate * 0.07);
-          impactNoise = ac.createBuffer(1, frames, ac.sampleRate);
-          const samples = impactNoise.getChannelData(0);
-          for (let i = 0; i < frames; i++) samples[i] = Math.random() * 2 - 1;
-        }
-        const attack = ac.createBufferSource(), filter = ac.createBiquadFilter(), bright = ac.createGain();
-        attack.buffer = impactNoise;
-        filter.type = "bandpass";
-        filter.frequency.value = tier === "crit" ? 3400 : 2050;
-        filter.Q.value = 0.9;
-        bright.gain.setValueAtTime(strong ? 0.17 : 0.11, now);
-        bright.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-        attack.connect(filter); filter.connect(bright); bright.connect(bus);
-        attack.start(now); attack.stop(now + 0.065);
-      } catch (_) { /* Unsupported audio device: visual hit feedback still works. */ }
+      const strong = tier === "crit" || tier === "heavy";
+      const path = strong ? HIT_HEAVY : HIT_NORMAL;
+      if (!originalSfx && !unavailableSfx.has(path) && playBuffer(path, 1, {
+        isCurrent: () => lastImpactAudioAt === now,
+        onerror: () => { unavailableSfx.add(path); synthImpact(ac, strong); }
+      })) return;
+      synthImpact(ac, strong);
     },
 
     // 符咒發射（既有上升音）。爆炸另走 ofudaBurst，不共用這段。
@@ -1693,7 +1856,8 @@ window.AUDIO = (() => {
 
     // 拾取靈玉 / 經驗
     gem() {
-      playSuzu(1320 + Math.random() * 200, 0.04);
+      if (!originalSfx) return playGemSample();
+      playGemSynth();
     },
 
     // 接取委託音效（輕快和紙與鈴鐺音，區別於送達大吉）
@@ -2190,6 +2354,9 @@ window.AUDIO = (() => {
   api.sakuraV4FanWarn = () => playExternalSfx("sakuraFanWarn", () => {}, [], true, true);
   api.sakuraV4ChainWarn = api.sakuraV4RushWarn;
   api.CODEX_SFX_SLOTS = Object.freeze({
+    hitNormal: Object.freeze({path: HIT_NORMAL, scope: "all-stages", provided: true}),
+    hitHeavy: Object.freeze({path: HIT_HEAVY, scope: "all-stages", provided: true}),
+    spiritGem: Object.freeze({path: GEM_PATH, scope: "all-stages", provided: true}),
     playerHurtLight: Object.freeze({path: SFX_FILES.playerHurtLight, scope: "all-stages", provided: !unprovidedSfx.has("playerHurtLight")}),
     playerHurtHeavy: Object.freeze({path: SFX_FILES.playerHurtHeavy, scope: "all-stages", provided: !unprovidedSfx.has("playerHurtHeavy")}),
     sakuraV4FeatherCast: Object.freeze({path: SFX_FILES.sakuraV4FeatherCast, scope: "s3-formal", provided: !unprovidedSfx.has("sakuraV4FeatherCast")}),

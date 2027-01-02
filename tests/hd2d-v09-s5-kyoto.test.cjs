@@ -16,11 +16,11 @@ test('V0.9 S5-S8 late-stage adapters enable hyakki-kyoto (snow in V0.10 S6, ferr
 });
 
 test('M6-NIGHT-DEVICE P1: hyakki-kyoto exact perf=1 combo keeps adapter key; wrong port/LAN/duplicate/extra params rejected',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const perf={hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&perf=1',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(perf),'v09');
   assert.equal(gate.hd2dLateStage(perf).stage,'hyakki-kyoto');
-  assert.equal(shouldUseHD2D(perf,gate),true);
+  assert.equal(requestsHD2D(perf,gate),true);
   assert.equal(gate.sessionKey(perf),'yokai-hd2d-v09-hyakki-kyoto-v1');
   assert.notEqual(gate.sessionKey(perf),gate.OFFICIAL_KEY);
   assert.notEqual(gate.sessionKey(perf),gate.DEV_KEY);
@@ -39,12 +39,12 @@ test('M6-NIGHT-DEVICE P1: hyakki-kyoto exact perf=1 combo keeps adapter key; wro
 });
 
 test('V0.9 hyakki-kyoto gate is exact loopback DEV on 8861 and never public or S1/S2 batch',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const nodes=[{id:'hyakki-kyoto',type:'stage'},{id:'snow-temple',type:'stage'},{id:'night-town',type:'stage'}];
   const enabled={hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(enabled),'v09');
   assert.equal(gate.hd2dLateStage(enabled).stage,'hyakki-kyoto');
-  assert.equal(shouldUseHD2D(enabled,gate),true);
+  assert.equal(requestsHD2D(enabled,gate),true);
   assert.equal(gate.isPublicHD2D(enabled),false);
   assert.equal(gate.sessionKey(enabled),'yokai-hd2d-v09-hyakki-kyoto-v1');
   assert.notEqual(gate.sessionKey(enabled),gate.OFFICIAL_KEY);
@@ -69,7 +69,7 @@ test('V0.9 hyakki-kyoto gate is exact loopback DEV on 8861 and never public or S
   for(const loc of negatives){
     assert.equal(gate.hd2dLabVersion(loc),null,JSON.stringify(loc));
     assert.equal(gate.hd2dLateStage(loc),null,JSON.stringify(loc));
-    assert.equal(shouldUseHD2D(loc,gate),gate.isPublicHD2D(loc),JSON.stringify(loc));
+    assert.equal(requestsHD2D(loc,gate),true,JSON.stringify(loc));
   }
   assert.equal(gate.isBatchCCandidate({hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&batchC=1'}),false);
   assert.equal(gate.isBatchBCandidate({hostname:'127.0.0.1',port:'8861',search:'?dev=1&hd2d=v09&batchB=1'}),false);
@@ -124,7 +124,7 @@ test('V0.9 kyoto floor publishes 512 tiles from kyoto art only and waits silentl
 
 test('V0.9 kyoto house and prop publishers keep foot anchors, kinds and occlusion alpha parity',()=>{
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const houseImg={naturalWidth:200,naturalHeight:300};
   let houseReady=true;
   env.KYOTO_SCENE_ART={image:role=>houseReady?houseImg:null,
@@ -177,10 +177,10 @@ test('V0.9 game and runtime wire the hyakki-kyoto branch without touching S1/S2/
   assert.match(game,/publishSakuraFloor/);
   assert.match(game,/publishPortFloor/);
   const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
-  assert.match(runtime,/kyotoReview\?stage==='hyakki-kyoto'/);
+  assert.match(runtime,/stageRenderProfile\(stage\)/);
   assert.match(runtime,/v09-s5-kyoto/);
   const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
-  assert.match(entry,/lab==='v09'/);
+  assert.match(entry,/import\(.*runtime.mjs/);
 });
 
 test('S5 R2 candidate is opt-in only: dimmer profile, house localFade, wide-frontage fade, ground warning raster',async()=>{
@@ -193,7 +193,7 @@ test('S5 R2 candidate is opt-in only: dimmer profile, house localFade, wide-fron
   assert.equal(c.visualProfile('kyoto'),kyoto,'original kyoto profile untouched');
   assert.equal(c.K,.60);
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   env.KYOTO_SCENE_ART={image:()=>({naturalWidth:200,naturalHeight:300}),terrain:()=>null,terrainStamp:()=>127};
   const sprites=[],shadows=[];
   const sink={shadow(...a){shadows.push(a);},sprite(...a){sprites.push(a);},unsupported(){}};
@@ -227,5 +227,5 @@ test('S5 R2 candidate is opt-in only: dimmer profile, house localFade, wide-fron
   const game=fs.readFileSync('js/game.js','utf8');
   assert.match(game,/publishKyotoHouse\(spatial, actor\.house, P,/);
   assert.match(game,/kyotoR2Candidate === true/);
-  assert.match(game,/isStageLabRasterHazard\(h\)\) drawBossHazard\(h,e,"ground"\)/);
+  assert.match(game,/const groundWarning = isStageLabRasterHazard\(h\) && !h\.bossMechanicsCandidate/);
 });

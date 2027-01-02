@@ -150,9 +150,7 @@ test('strike is upright at 2D, 0.8 transition, 0.60; mark never inverse-scales',
       'inverse current world tilt k='+k);
     assert.ok(sigil.a>0);
   }
-  verify(1);h.env.VIEWPORT.animateTiltScale(.6,.8);
-  h.env.VIEWPORT.advanceTilt(.4);assert.ok(Math.abs(h.env.VIEWPORT.tiltScale()-.8)<1e-6);
-  verify(.8);h.env.VIEWPORT.advanceTilt(.4);verify(.6);
+  assert.equal(h.env.VIEWPORT.tiltScale(),.6);verify(.6);
 });
 test('alpha and lifetimes fade instead of hard cutoff',()=>{
   const h=harness();for(const kind of ['cloud','mark','strike']){h.env.thunderRasterArt(kind);h.load(kind);}

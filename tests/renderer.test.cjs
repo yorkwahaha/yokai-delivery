@@ -49,8 +49,7 @@ test('a foreground roof lets the courier show through only in the overlapping fo
   c.restore=()=>{c.globalAlpha=stack.pop();};
   c.drawImage=img=>{if(img===roof)drawn.push(c.globalAlpha);};
   r.env.ART.house_shop=roof;
-  for(const tilt of [.6,1]){
-    r.env.VIEWPORT.setTiltScale(tilt);
+  {
     const house={x:200,y:300,bType:'house_shop'};
     r.env.RENDERER.drawHouse(house,292,200);
     r.env.RENDERER.drawHouse(house,292,400);
@@ -60,7 +59,7 @@ test('a foreground roof lets the courier show through only in the overlapping fo
     assert.equal(c.globalAlpha,1);
   }
 });
-test('torii and sakura stay in the same live actor pass at 2D, mid-tilt and 2.5D',()=>{
+test('torii and sakura stay in the live actor pass at fixed tilt',()=>{
   const r=loadRenderer(900,600);
   const torii={complete:true,naturalWidth:400,naturalHeight:480};
   const sakura={complete:true,naturalWidth:250,naturalHeight:450};
@@ -68,12 +67,12 @@ test('torii and sakura stay in the same live actor pass at 2D, mid-tilt and 2.5D
   const tree={x:270,y:335};
   const chunk={x:0,y:0,w:900,h:600,name:'夜行町',sub:'商街',decor:{torii:true,sakuraTrees:[tree]}};
   const actor={torii:chunk,y:336};
-  const renderAt=(tilt)=>{
-    const prev= r.images.length;
-    r.env.VIEWPORT.setTiltScale(1);
-    if(tilt===0.8){r.env.VIEWPORT.animateTiltScale(.6,.8);r.env.VIEWPORT.advanceTilt(.4);}
-    else r.env.VIEWPORT.setTiltScale(tilt);
-    r.env.RENDERER.drawGround(0,600,[chunk],'ground_dirt');
+  const renderAt=()=>{
+    const prev=r.images.length;
+    r.env.ART.ground_dirt={naturalWidth:512,naturalHeight:512,src:'ground'};
+    const probe=require('./helpers/hd-floor.cjs').floorProbe(r.env);
+    probe.draw('night-town',[chunk]);
+    assert.ok(probe.rows.every(row=>row[4]===r.env.ART.ground_dirt));
     assert.equal(r.images.slice(prev).filter(call=>call[0]===torii||call[0]===sakura).length,0,
       'no static cached torii/tree at any angle');
     const before=r.images.length;
@@ -83,12 +82,12 @@ test('torii and sakura stay in the same live actor pass at 2D, mid-tilt and 2.5D
     assert.deepEqual(calls.map(call=>call[0]),[torii,sakura],
       'both sprites have a live image pass in every view');
   };
-  for(const k of [1,.8,.6,1,.8,.6])renderAt(k);
+  renderAt();
 });
 
 test('actor shadows are world-space floor marks, never warped with upright sprites',()=>{
   const r=loadRenderer(900,600),events=[],ellipses=[];
-  r.env.VIEWPORT.setTiltScale(.6);
+
   r.main.ctx.ellipse=(...args)=>{events.push('shadow');ellipses.push(args);};
   r.main.ctx.scale=(...args)=>events.push('upright');
   r.env.ART.prop_torii={naturalWidth:350,naturalHeight:380};
@@ -332,157 +331,55 @@ test('50-enemy AoE storms bound damage-label drawing without hiding crit/status 
   assert.ok(r.texts.includes('14.4'),'critical-hit feedback remains legible');
 });
 
-test('same-size resize keeps both Canvas backings intact',()=>{
+test('same-size resize keeps the transparent HUD backing intact',()=>{
   const r = loadRenderer(900,600,2);
   const before = r.env.RENDERER.performanceStats();
   r.env.RENDERER.resize();
   const after = r.env.RENDERER.performanceStats();
   assert.equal(after.mainResets,before.mainResets);
-  assert.equal(after.lightResets,before.lightResets);
+  assert.deepEqual(Object.keys(after.stores),['main']);
   assert.equal(after.stores.main.pixels,before.stores.main.pixels);
 });
 
-test('terrain context loss allows native restoration and redraws with the original render state',()=>{
-  const r=loadRenderer(900,600);
-  const ground={complete:true,naturalWidth:512,naturalHeight:512};
-  r.env.ART.ground=ground;
-  const draw=()=>r.env.RENDERER.drawGround(0,600,[],'ground','night-town');
-  draw();
-  const terrain=r.canvases.at(-1);
-  assert.ok(terrain,'offscreen terrain registers recovery handlers');
-  const transform=terrain.transforms.at(-1);
-  const n=r.env.RENDERER.groundCacheStats().builds;
-  const loss=new Event('contextlost',{cancelable:true});
-  terrain.events.contextlost(loss);
-  assert.equal(loss.defaultPrevented,false);
-  r.images.length=0;
-  draw();
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,n,'no rebuild during native loss');
-  assert.ok(r.images.some(([image])=>image===ground),'draws real tiles from the main canvas in the meantime');
-  assert.ok(r.images.every(([image])=>image!==terrain),'never submits the lost backing');
-
-  Object.assign(terrain.ctx,{imageSmoothingEnabled:true,globalAlpha:.5,globalCompositeOperation:'copy'});
-  terrain.transforms.length=0;
-  terrain.events.contextrestored();
-  draw();
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,n+1);
-  assert.equal(r.images.at(-1)[0],terrain);
-  assert.deepEqual(terrain.transforms.at(-1),transform);
-  assert.equal(terrain.ctx.imageSmoothingEnabled,false);
-  assert.equal(terrain.ctx.globalAlpha,1);
-  assert.equal(terrain.ctx.globalCompositeOperation,'source-over');
-  draw();
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,n+1,'restored terrain stays cached');
+test('HD floor keeps one texture per tile, paints only new tiles and handles late art',()=>{
+  const r=loadRenderer(900,600), env=r.env;
+  const p=require('./helpers/hd-floor.cjs').floorProbe(env);
+  const view={left:0,top:0,right:1024,bottom:512};
+  env.WORLD={sakuraPathCenter:()=>256};
+  env.SAKURA_ART={dirt:{naturalWidth:512,naturalHeight:512,src:'dirt'}};
+  const draw=()=>p.draw('sakura-pass',[],view);
+  draw();draw();
+  assert.equal(p.terrain.size,2);
+  assert.deepEqual(p.rows.map(row=>row[6].revision),[1,1,1,1]);
+  view.left+=512;view.right+=512;draw();
+  assert.equal(p.terrain.size,3);
+  assert.equal(p.rows[1][4],p.rows[4][4]);
+  assert.equal(p.rows[4][5].u,12/536);
+  assert.equal(p.rows[4][5].uw,512/536);
+  assert.equal(p.rows[4][4].width,536);
+  assert.deepEqual(p.rows[4][4].transforms[0],[1,0,0,1,-500,12]);
+  env.SAKURA_ART.stoneLeft={naturalWidth:512,naturalHeight:512,src:'stone'};
+  draw();draw();
+  assert.deepEqual(p.rows.slice(-4).map(row=>row[6].revision),[2,2,2,2]);
 });
-
-test('terrain detects a lost cached context without a contextlost event',()=>{
-  const r=loadRenderer(900,600);
-  const draw=()=>r.env.RENDERER.drawGround(0,600,[],'ground','night-town');
-  let now=10000;
-  r.env.Date={now:()=>now};
-  draw();
-  const terrain=r.canvases.at(-1);
-  terrain.ctx.isContextLost=()=>true;
-  r.images.length=0;
-  draw();
-  assert.ok(r.images.every(([image])=>image!==terrain),'valid cache metadata does not hide context failure');
-  assert.equal(r.main.fills.length,1);
-  terrain.ctx.isContextLost=()=>false;
-  now+=1000;
-  draw();
-  assert.equal(r.images.at(-1)[0],terrain);
+test('HD rejects an incomplete floor without publishing a blank tile and retries cleanly',()=>{
+  const r=loadRenderer(900,600),p=require('./helpers/hd-floor.cjs').floorProbe(r.env);
+  p.draw('night-town');
+  assert.deepEqual(p.issues,['night-town floor loading']);
+  assert.equal(p.rows.length,0);
+  assert.throws(()=>p.sink.tile('a',0,0,512,'image',()=>{throw Error('incomplete');}),/incomplete/);
+  assert.equal(p.rows.length,0);
+  p.sink.tile('a',0,0,512,'image',()=>{});
+  assert.equal(p.rows[0][6].revision,1);
 });
-
-test('terrain retries with capped backoff and can recover on foreground without Canvas events',()=>{
+test('HUD context restoration reinitializes smoothing without allocating scene canvases',()=>{
   const r=loadRenderer(900,600);
-  const draw=()=>r.env.RENDERER.drawGround(0,600,[],'ground','night-town');
-  const create=r.env.document.createElement;
-  let now=10000, getCalls=0, unavailable=true;
-  r.env.Date={now:()=>now};
-  r.env.document.createElement=()=>{
-    const canvas=create(), get=canvas.getContext;
-    canvas.getContext=(...args)=>{getCalls++; return unavailable ? null : get(...args);};
-    return canvas;
-  };
-  for(let frame=0;frame<600;frame++){
-    draw();
-    now+=17;
-  }
-  assert.equal(r.main.fills.length,600,'fallback continues to cover the viewport');
-  assert.equal(getCalls,3,'retry attempts back off over several seconds');
-  assert.equal(r.env.RENDERER.performanceStats().terrainResets,0,'unavailable context never grows a large backing');
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,0);
-
-  unavailable=false;
-  r.env.document.hidden=false;
-  r.documentEvents.visibilitychange();
-  draw();
-  assert.equal(r.images.at(-1)[0],r.canvases.at(-1));
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,1);
+  r.main.events.contextlost();r.main.ctx.imageSmoothingQuality='low';r.main.events.contextrestored();
+  assert.equal(r.main.ctx.imageSmoothingQuality,'medium');
+  const stats=r.env.RENDERER.performanceStats();
+  assert.equal(stats.mainLosses,1);assert.equal(stats.mainRestores,1);
+  assert.deepEqual(Object.keys(stats.stores),['main']);
 });
-
-test('terrain that loses its context during backing resize falls back without publishing a blank cache',()=>{
-  const r=loadRenderer(900,600);
-  const create=r.env.document.createElement;
-  r.env.document.createElement=()=>{
-    const canvas=create(), get=canvas.getContext;
-    canvas.getContext=(...args)=>canvas.width > 300 ? null : get(...args);
-    return canvas;
-  };
-  r.env.RENDERER.drawGround(0,600,[],'ground','night-town');
-  assert.equal(r.images.length,0);
-  assert.equal(r.main.fills.length,1);
-  assert.equal(r.env.RENDERER.performanceStats().terrainFallbacks,1);
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,0);
-});
-
-test('projected terrain reduces the backing height and repaint mode avoids self copies',()=>{
-  const r=loadRenderer(900,600);
-  r.env.VIEWPORT.setTiltScale(.6);
-  const draw=()=>r.env.RENDERER.drawGround(0,600,[],'ground','night-town');
-  draw();
-  const original = r.env.RENDERER.performanceStats().stores.terrain;
-  r.env.PORT_PERF={config:{terrainCache:'repaint'}};
-  draw();
-  const projected = r.env.RENDERER.performanceStats().stores.terrain;
-  assert.equal(projected.width,original.width);
-  assert.ok(Math.abs(projected.height-original.height*.6)<=1);
-  r.env.RENDERER.setCam(160,0);
-  draw();
-  assert.equal(r.env.RENDERER.performanceStats().terrainScrollCopies,0);
-  assert.equal(r.env.RENDERER.performanceStats().terrainPaints,3);
-  r.env.PORT_PERF.config.terrainCache='original';
-  draw();
-  assert.equal(r.env.RENDERER.performanceStats().stores.terrain.height,original.height);
-});
-
-test('an undrawable terrain backing is replaced after a delay and releases the old backing',()=>{
-  const r=loadRenderer(900,600);
-  const draw=()=>r.env.RENDERER.drawGround(0,600,[],'ground','night-town');
-  let now=10000;
-  r.env.Date={now:()=>now};
-  draw();
-  const terrain=r.canvases.at(-1), drawImage=r.main.ctx.drawImage;
-  r.main.ctx.drawImage=(image,...args)=>{
-    if(image===terrain) throw new DOMException('unavailable','InvalidStateError');
-    drawImage(image,...args);
-  };
-  draw();
-  draw();
-  assert.equal(r.main.fills.length,2);
-  assert.equal(r.canvases.at(-1),terrain,'replacement does not allocate on the failing frames');
-  now+=1000;
-  draw();
-  const replacement=r.canvases.at(-1);
-  assert.notEqual(replacement,terrain);
-  assert.equal(terrain.width,1);
-  assert.equal(terrain.height,1);
-  assert.equal(r.images.at(-1)[0],replacement);
-  terrain.events.contextrestored();
-  draw();
-  assert.equal(r.env.RENDERER.groundCacheStats().builds,2,'a late event from a released canvas cannot invalidate the replacement');
-});
-
 test('reduced motion disables shake and hit stop', () => {
   const r=loadRenderer(900,600);r.env.motionChange({matches:true});
   r.env.RENDERER.triggerShake(14);r.env.RENDERER.triggerHitStop(1);
@@ -534,23 +431,16 @@ test('katana Lv1-Lv4 ranked slashes stay close to the courier instead of floatin
 
 test('Canvas backings preserve viewport mapping within bounded raster budgets', () => {
   for (const [width,height,dpr] of [[1920,1080,1],[844,390,3],[1280,800,1.25]]) {
-    const r=loadRenderer(width,height,dpr), light=r.canvases[1];
+    const r=loadRenderer(width,height,dpr);
     const density=r.env.RENDERER.getDpr(), v=r.env.VIEWPORT.get();
     assert.ok(density<=Math.min(dpr,2));assert.ok(density>=0.45);
     assert.ok(r.main.width*r.main.height<=(Math.min(width,height)<600?1280000:2073600)+5000);
     assert.deepEqual([r.main.width,r.main.height],[Math.round(width*density),Math.round(height*density)]);
-    assert.ok(light.width*light.height<=282000);
-    assert.ok(light.width<=width && light.height<=height);
-    const transform=light.transforms.at(-1);
-    assert.ok(Math.abs(transform[0]/v.scale-light.width/width)<1/width);
-    assert.equal(transform[4],v.offsetX*transform[0]);
     assert.equal(r.main.ctx.imageSmoothingQuality,'medium');
-    assert.equal(r.main.contextOptions.alpha,false);
-    assert.equal(light.contextOptions,null);
-    r.env.RENDERER.renderLighting({x:450,y:300},[],95,0,600);
-    const overlay=r.images.find(args=>args[0]===light);
-    assert.ok(overlay);
-    assert.deepEqual(overlay.slice(1),[-v.offsetX,-v.offsetY,v.width,v.height]);
+    assert.equal(r.main.contextOptions.alpha,true);
+    assert.deepEqual(Object.keys(r.env.RENDERER.performanceStats().stores),['main']);
+    assert.equal(r.env.RENDERER.renderLighting,undefined);
+    assert.equal(r.env.RENDERER.drawGround,undefined);
   }
 });
 
@@ -560,91 +450,18 @@ test('large high-DPR windows do not multiply the scene into over six million pix
   assert.ok(r.env.RENDERER.getDpr()<2);
 });
 
-test('soft lighting raster stays bounded while the final layer covers the full viewport',()=>{
-  const r=loadRenderer(1680,949,2),light=r.canvases[1],v=r.env.VIEWPORT.get();
-  assert.ok(light.width*light.height<=502000);
-  r.env.RENDERER.renderLighting({x:450,y:300},[],100,0,600);
-  assert.deepEqual(r.images.find(args=>args[0]===light).slice(1),[-v.offsetX,-v.offsetY,v.width,v.height]);
-});
-
-test('static terrain reuses one buffered canvas and refreshes for camera bounds and late assets',()=>{
-  const r=loadRenderer(900,600),count=r.canvases.length;
-  const chunks=[{x:0,y:0,w:900,h:600,cx:0,theme:'market',name:'街',sub:''}];
-  r.env.RENDERER.drawGround(0,600,chunks,'ground_dirt');
-  assert.equal(r.canvases.length,count+1);const cached=r.canvases.at(-1),fills=cached.fills.length;
-  r.env.RENDERER.setCam(40,40);r.env.RENDERER.drawGround(1,600,chunks,'ground_dirt');
-  assert.equal(cached.fills.length,fills);assert.equal(r.images.at(-1)[0],cached);
-  r.env.RENDERER.setCam(250,0);r.env.RENDERER.drawGround(2,600,chunks,'ground_dirt');
-  assert.ok(cached.fills.length>fills);const shifted=cached.fills.length;
-  r.env.ART.ground_dirt={complete:true,naturalWidth:512};r.env.RENDERER.drawGround(3,600,chunks,'ground_dirt');
-  assert.ok(cached.fills.length>shifted);const loaded=cached.fills.length;
-  r.env.RENDERER.drawGround(4,600,[{...chunks[0],theme:'mystic'}],'ground_dirt');assert.ok(cached.fills.length>loaded);
-  assert.equal(r.canvases.length,count+1);
-});
-
-test('scrolling terrain reuses the already-painted overlap and repaints only the newly exposed strip',()=>{
+test('no stale world backings or renderer selectors are allocated on resize',()=>{
   const r=loadRenderer(900,600);
-  const chunks=[{x:0,y:0,w:900,h:600,cx:0,theme:'market',name:'街',sub:''}];
-  r.env.RENDERER.drawGround(0,600,chunks,'ground_dirt');
-  const cache=r.canvases.at(-1), beforeDraws=r.images.length, beforeFills=cache.fills.length;
-  r.env.RENDERER.setCam(250,0);
-  r.env.RENDERER.drawGround(1,600,chunks,'ground_dirt');
-  const draws=r.images.slice(beforeDraws);
-  assert.ok(draws.some(args=>args[0]===cache && args.length===3),'buffer must scroll-copy the overlap, not redraw everything');
-  const fills=cache.fills.slice(beforeFills).filter(args=>args.length===4);
-  assert.ok(fills.length>0 && fills.every(args=>args[2]<500),
-    'new terrain fill should be limited to a narrow exposed strip');
-  assert.equal(r.canvases.at(-1),cache,'no extra full-size raster buffer is allocated');
+  const count=r.canvases.length;
+  r.env.innerWidth=1280;r.env.innerHeight=720;r.env.RENDERER.resize();
+  assert.equal(r.canvases.length,count);
+  assert.equal(r.env.RENDERER.performanceStats().stores.main.width,1280);
 });
-
-test('streaming unrelated offscreen chunks does not invalidate visible terrain',()=>{
-  const r=loadRenderer(900,600);
-  const near={x:0,y:0,w:900,h:600,cx:0,theme:'market',name:'街',sub:''};
-  const far={x:9000,y:9000,w:900,h:600,cx:9000,theme:'harbor',name:'港',sub:''};
-  r.env.RENDERER.drawGround(0,600,[near],'ground_dirt');
-  const cache=r.canvases.at(-1),fills=cache.fills.length;
-  r.env.RENDERER.drawGround(1,600,[near,far],'ground_dirt');
-  assert.equal(cache.fills.length,fills,'new chunks outside the terrain cache are not relevant');
-  r.env.RENDERER.drawGround(2,600,[{...near,theme:'sakura'},far],'ground_dirt');
-  assert.ok(cache.fills.length>fills,'genuinely changed visible terrain still refreshes');
-});
-
-test('courtyard paving arriving late refreshes the cached terrain only once',()=>{
-  const r=loadRenderer(900,600),chunks=[{x:0,y:0,w:900,h:600,theme:'water',name:'港',houses:[{x:210,y:175}]}];
-  r.env.RENDERER.drawGround(0,600,chunks,'ground_dirt');const cached=r.canvases.at(-1),before=cached.fills.length;
-  r.env.ART.ground={complete:true,naturalWidth:512};r.env.RENDERER.drawGround(1,600,chunks,'ground_dirt');
-  assert.ok(cached.fills.length>before);const after=cached.fills.length;
-  r.env.RENDERER.drawGround(2,600,chunks,'ground_dirt');assert.equal(cached.fills.length,after);
-});
-
-test('terrain uses the actual float32 transform for a one-to-one buffered blit',()=>{
-  const r=loadRenderer(1080,720),scale=1.2000000476837158;
-  r.main.ctx.getTransform=()=>({a:scale,d:scale});
-  r.env.RENDERER.drawGround(0,600,[]);
-  const blit=r.images.find(args=>args.length===5&&r.canvases.includes(args[0])&&args[0]!==r.main&&args[0].width>1000);
-  assert.ok(blit);assert.ok(Math.abs(blit[3]*scale-blit[0].width)<1e-8);assert.ok(Math.abs(blit[4]*scale-blit[0].height)<1e-8);
-  let boundsCalls=0;const bounds=r.env.VIEWPORT.bounds;r.env.VIEWPORT.bounds=()=>{boundsCalls++;return bounds();};
-  r.env.RENDERER.updateEffects(0.016);assert.equal(boundsCalls,1);
-});
-
 test('stone roads do not paint pale curb stripes or a dark road cross',()=>{
   const src=fs.readFileSync('js/renderer.js','utf8');
   assert.equal(src.includes('#333d52'),false);
   assert.equal(src.includes('ROAD_W'),false);
   assert.equal(src.includes('rgba(8, 10, 18, 0.28)'),false);
-});
-
-test('water districts do not paint breathing stripes and terrain still refreshes on resize',()=>{
-  const r=loadRenderer(844,390,2),waves=[],chunks=[{x:0,y:0,w:900,h:600,cx:0,theme:'water',name:'海邊',sub:''}];
-  r.main.ctx.roundRect=(x,y,w,h)=>{if(h===28)waves.push(y);};
-  r.env.RENDERER.drawGround(0,600,chunks);
-  r.env.RENDERER.drawGround(3.1,600,chunks);
-  assert.equal(waves.length,0);
-  const src=fs.readFileSync('js/renderer.js','utf8');
-  assert.equal(src.includes('rgba(100, 210, 255, 0.06)'),false);
-  const cached=r.canvases.at(-1),fills=cached.fills.length;
-  r.env.innerWidth=1280;r.env.innerHeight=720;r.env.RENDERER.resize();r.env.RENDERER.drawGround(2,600,chunks);
-  assert.ok(cached.fills.length>fills);
 });
 
 test('resize refreshes DPR and backing resolution when moving between displays', () => {
@@ -657,14 +474,12 @@ test('resize refreshes DPR and backing resolution when moving between displays',
   assert.ok(r.main.width*r.main.height<=1280000+5000);
 });
 
-test('full upgraded oil capacity keeps the same lantern radius as full base capacity',()=>{
-  const r=loadRenderer(900,600),radii=[];
-  r.canvases[1].ctx.createRadialGradient=(...args)=>{radii.push(args[5]);return {addColorStop(){}};};
-  r.env.RENDERER.renderLighting({x:450,y:300},[],100,0,600,100);
-  r.env.RENDERER.renderLighting({x:450,y:300},[],160,0,600,160);
-  assert.equal(radii[0],radii[1]);
+test('full oil is normalized before HD lighting, including upgraded lanterns',()=>{
+  const game=fs.readFileSync('js/game.js','utf8');
+  assert.match(game,/oil:clamp\(oil\/maxOil,0,1\)/);
+  const world=fs.readFileSync('js/hd2d/world.mjs','utf8');
+  assert.match(world,/courier.intensity = \(12500\+21000\*meta.oil\)\*\(1-meta.lampOut\)\*palette.lampGain/);
 });
-
 test('oil injury warnings appear as stamped paper notices rather than plain floating text',()=>{
   const r=loadRenderer(900,600);
   let strokes=0,edges=0;
@@ -715,21 +530,12 @@ test('touch renderer paints 120 gems using four cached tiny raster tiles, not ve
   assert.ok(draws.every(d=>d[3]===d[7]*2&&d[4]===d[8]*2),'retains original 2× texel scale');
 });
 
-test('night midtones stay readable and warm light stays on the lamps', () => {
-  const r = loadRenderer(900, 600), light = r.canvases[1], styles = [];
-  let fill = '';
-  Object.defineProperty(light.ctx, 'fillStyle', { configurable: true, get() { return fill; }, set(v) { fill = v; styles.push(String(v)); } });
-  let warm = 0;
-  r.main.ctx.createRadialGradient = () => { warm++; return { addColorStop() {} }; };
-  const canvases = r.canvases.length;
-  r.env.RENDERER.renderLighting({ x: 450, y: 300 }, [{ x: 520, y: 340 }], 100, 0, 600);
-  assert.equal(r.images.filter(args => args[0] === light).length, 1);
-  assert.ok(styles.some(v => v.startsWith('rgba(28, 32, 58,')));
-  assert.ok(!styles.some(v => v.startsWith('rgba(7, 10, 26,')));
-  assert.ok(warm >= 2);
-  assert.equal(r.canvases.length, canvases);
+test('HD lamps keep palette warmth and leave the HUD transparent',()=>{
+  const world=fs.readFileSync('js/hd2d/world.mjs','utf8');
+  assert.match(world,/lamp.color.setHex\(point.warm===true \? palette.courier : palette.lamp\)/);
+  assert.match(world,/lamp.intensity = point .*palette.lampGain/);
+  assert.equal(loadRenderer(900,600).main.contextOptions.alpha,true);
 });
-
 test('reduced motion drops drifting petals and fireflies', () => {
   const r = loadRenderer(900, 600);
   r.env.motionChange({matches:true});
@@ -762,37 +568,24 @@ test('phase-two houses keep separate visual widths and the original depth foot a
   }
 });
 
-test('retired 1024px ground atlas is not regenerated on each scene draw', () => {
-  const r=loadRenderer(900,600);
-  const source=new Uint8ClampedArray(1024*1024*4);
-  for(let y=0;y<1024;y++)for(let x=0;x<1024;x++){
-    const i=(y*1024+x)*4;
-    source[i]=x/4;source[i+1]=y/4;source[i+2]=(x*7+y*3)%256;source[i+3]=255;
-  }
-  let atlas;
-  const originalCreate=r.env.document.createElement;
-  r.env.document.createElement=()=>{
-    const canvas=originalCreate();
-    canvas.ctx.getImageData=()=>({data:source});
-    canvas.ctx.createImageData=(w,h)=>({data:new Uint8ClampedArray(w*h*4)});
-    canvas.ctx.putImageData=image=>{atlas=image.data;};
-    canvas.ctx.createPattern=()=>({setTransform(){}});
-    return canvas;
-  };
-  r.env.ART.ground_dirt={naturalWidth:1024,naturalHeight:1024,complete:true};
-  r.env.RENDERER.drawGround(0,600,[],'ground_dirt');
-  assert.equal(atlas,undefined,
-    'modern stage-specific terrain uses the approved WebP kit instead of the obsolete 1024px crop atlas');
+test('approved floor tile uses the original image with no redundant atlas or scroll backing',()=>{
+  const r=loadRenderer(900,600),p=require('./helpers/hd-floor.cjs').floorProbe(r.env);
+  const img=r.env.ART.ground_dirt={naturalWidth:512,naturalHeight:512,src:'floor'};
+  p.draw('night-town');p.draw('night-town');
+  assert.equal(p.surfaces.length,0);
+  assert.ok(p.rows.length>0&&p.rows.every(row=>row[4]===img));
 });
-
 test('quiet ground removes dark rectangular courtyards and wide ink-road borders', () => {
   const r=loadRenderer(900,600);
-  r.env.RENDERER.drawGround(0,600,[],'ground_dirt');
+  r.env.ART.ground_dirt={naturalWidth:768,naturalHeight:768,src:'floor'};
+  const p=require('./helpers/hd-floor.cjs').floorProbe(r.env);
+  p.draw('night-town',[],{left:0,top:0,right:512,bottom:512});
   const c=r.canvases.at(-1).ctx, rectangles=[], strokes=[];
   c.roundRect=(...args)=>rectangles.push(args);
   c.stroke=()=>strokes.push({color:c.strokeStyle,width:c.lineWidth});
   const chunks=[{x:0,y:0,w:900,h:600,theme:'market',name:'街',sub:'',houses:[{x:220,y:160}]}];
-  r.env.RENDERER.drawGround(1,600,chunks,'ground_dirt');
+  for(const tile of p.terrain.values()) tile.image=null;
+  p.draw('night-town',chunks,{left:0,top:0,right:512,bottom:512});
   assert.deepEqual(rectangles,[],'ground should not draw courtyard rectangles');
   assert.ok(strokes.every(s=>!String(s.color).includes('18,16,19')),'no near-black road borders');
   assert.ok(strokes.every(s=>s.width<=72),'no oversized stroke outlines');

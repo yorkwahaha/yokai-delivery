@@ -248,10 +248,10 @@ window.GAME_SHIKIGAMI = (() => {
       scanAt = 0;
       onEvent?.(event, ally.species);
     }
-    function reset() {
+    function reset({preserveCooldown=false}={}) {
       for (const slot of slots) {
         slot.body = slot.effect = null;
-        slot.cooldown = 0;
+        if(!preserveCooldown) slot.cooldown = 0;
         slot.roamSeed = undefined;
         slot.taunted.clear();
       }

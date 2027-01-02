@@ -40,7 +40,7 @@ function rectsOverlap(a, b) {
 
 test('Batch B candidate flag is strictly loopback DEV, limited to Stage 1-2, and never leaks to Stage 3 or public', async () => {
   const gate = require('../js/dev-mode.js');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
 
   for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
     const port = '8857';
@@ -60,7 +60,7 @@ test('Batch B candidate flag is strictly loopback DEV, limited to Stage 1-2, and
   assert.equal(gate.isBatchBCandidate(hd2dPortOn, 'rain-port'), true);
   assert.equal(gate.isUniversalBossLab(hd2dPortOn), true);
   assert.equal(gate.hd2dLabVersion(hd2dPortOn), 'v07');
-  assert.equal(shouldUseHD2D(hd2dPortOn, gate), true);
+  assert.equal(requestsHD2D(hd2dPortOn, gate), true);
 
   const oniPillarOn = { hostname: '127.0.0.1', port: '8857', search: '?dev=1&oniTest=pillar&batchB=1', pathname: '/' };
   assert.equal(gate.nightTownOniTest(oniPillarOn), 'pillar');
@@ -272,22 +272,19 @@ test('Stage 1 stone pillar grounded shadow uses shared Canvas/HD2D shadow archit
   vm.runInContext(fs.readFileSync('js/renderer.js', 'utf8'), env);
   env.RENDERER.init({ width: 0, height: 0, getContext: () => ctxMock, addEventListener() {} });
 
-  // Canvas 2D intact + broken at tilt 0.6 and 1.0
-  env.VIEWPORT.setTiltScale(0.6);
+  // Contact shadows at the shared HD projection.
   env.RENDERER.drawPillarShadow({ x: 320, y: 400, broken: false });
   assert.equal(ellipses.length, 2);
   assert.deepEqual([ellipses[0].x, ellipses[0].y, ellipses[0].rx], [320, 405, 36]);
   assert.deepEqual([ellipses[1].x, ellipses[1].y, ellipses[1].rx], [320, 405, 27]);
 
-  env.VIEWPORT.setTiltScale(1);
   ellipses.length = 0;
   env.RENDERER.drawPillarShadow({ x: 320, y: 400, broken: true });
   assert.equal(ellipses.length, 2);
-  assert.deepEqual([ellipses[0].x, ellipses[0].y, ellipses[0].rx], [320, 403, 34]);
-  assert.deepEqual([ellipses[1].x, ellipses[1].y, ellipses[1].rx], [320, 403, 26]);
+  assert.deepEqual([ellipses[0].x, ellipses[0].y, ellipses[0].rx], [320, 405, 34]);
+  assert.deepEqual([ellipses[1].x, ellipses[1].y, ellipses[1].rx], [320, 405, 26]);
 
   // HD-2D spatial.shadow path
-  env.VIEWPORT.setTiltScale(0.6);
   const spatialShadows = [];
   env.RENDERER.drawPillarShadow({ x: 500, y: 600, broken: false }, {
     shadow(x, z, rx, rz, alpha) { spatialShadows.push({ x, z, rx, rz, alpha }); }
@@ -319,5 +316,5 @@ test('Game wiring preserves default fallback and excludes Stage 3 sakura-pass', 
   assert.match(game, /else if\(isBatchBCandidate\(\) && typeof UI\.tsunamiWarningLayout==="function"\)/);
   assert.match(game, /const softSanctuaryCenter = STAGE\.id === "night-town" && isBatchBCandidate\(\);/);
   assert.match(game, /if\(actor\.oniPillar && STAGE\.id==="night-town" && isBatchBCandidate\(\)\) RENDERER\.drawPillarShadow\?\.\(e,spatial\);/);
-  assert.match(game, /if \(STAGE\.id === "night-town" && isBatchBCandidate\(\)\) RENDERER\.drawPillarShadow\?\.\(pillar\);/);
+  assert.doesNotMatch(game, /drawPillarShadow\?\.\(pillar\)/);
 });

@@ -229,7 +229,7 @@ test('S3 map entry still requires the Stage2 clear, even when local review is en
   assert.equal(env.OVERWORLD.isEnterable(node),true);
 });
 
-test('S3 local loader requests the 39 existing rasters plus the trial root warning', () => {
+test('S3 local loader requests the stage rasters, HD petals and native boss poses', () => {
   const requests=[], images=[];
   const env={console,URLSearchParams,location:loc(),DEV_MODE:DEV,
     Image:class {constructor(){images.push(this);}set src(v){this.url=v;requests.push(v);} get src(){return this.url;}},
@@ -240,9 +240,11 @@ test('S3 local loader requests the 39 existing rasters plus the trial root warni
   vm.runInContext(fs.readFileSync('js/assets.js','utf8'),env);
   env.refreshSakuraArt(); env.refreshSakuraScene();
   const stageRequests=requests.filter(p=>p.includes('/sakura-pass/') && !p.includes('/enemies/') && !p.includes('/bosses/'));
-  assert.equal(stageRequests.length,20);
+  assert.equal(stageRequests.length,24);
+  assert.equal(stageRequests.filter(p=>p.includes('__petal__')).length,4);
   const characters=requests.filter(p=>/^assets\/img\/stages\/sakura-pass\/(enemies|bosses)\//.test(p));
-  assert.equal(characters.length,16);
+  assert.equal(characters.length,22);
+  assert.equal(characters.filter(p=>p.includes('__native.webp')).length,6);
   const vfx=requests.filter(p=>p.startsWith('assets/img/vfx/enemies/sakura-tengu/'));
   assert.equal(vfx.length,4);for(const p of vfx)assert.ok(fs.existsSync(p.split('?')[0]),p);
   for(const p of characters) assert.ok(fs.existsSync(p.split('?')[0]),p);
@@ -327,7 +329,7 @@ test('S3 live projection round-trips at phone, iPad and desktop sizes without mo
     const w=WORLD.createStageWorld(CONTENT.getStage('sakura-pass'),CONTENT,{spacingScaleY:v.spacingScaleY()});
     const house=w.getChunk(1,1).houses[0], y=house.y;
     for(const tilt of [1,.6]) {
-      v.setTiltScale(tilt);
+      env.location.search='?tilt='+tilt;assert.equal(v.tiltScale(),.6);
       const p=v.worldToScreen(house.x,y,{x:900,y:600});
       const q=v.screenToWorld(p.x,p.y,{x:900,y:600});
       assert.ok(Math.abs(q.x-house.x)<1e-6 && Math.abs(q.y-y)<1e-6);
@@ -352,9 +354,9 @@ test('S3 renderer paints only candidate ground/buildings, with safe absence and 
   env.window=env;vm.createContext(env);
   for(const f of ['viewport','renderer'])vm.runInContext(fs.readFileSync(`js/${f}.js`,'utf8'),env);
   env.RENDERER.init(canvas());env.RENDERER.setDepthStage('sakura-pass');env.RENDERER.setCam(900,600);
-  env.RENDERER.drawGround(0,600,[],'ground_dirt','sakura-pass');
+  const floor=require('./helpers/hd-floor.cjs').floorProbe(env);floor.draw('sakura-pass');
   env.SAKURA_ART.dirt=dirt;env.SAKURA_ART.pavilion=pavilion;
-  env.RENDERER.drawGround(.1,600,[],'ground_dirt','sakura-pass');
+  floor.draw('sakura-pass');
   env.RENDERER.drawHouse({x:1200,y:1000,bType:'shrine_pavilion'},1080);
   assert.ok(draws.some(a=>a[0]===dirt));
   assert.ok(draws.some(a=>a[0]===pavilion));
@@ -363,9 +365,9 @@ test('S3 renderer paints only candidate ground/buildings, with safe absence and 
   ['stoneStraight','stoneLeft','stoneRight','stoneBroken'].forEach((role,i)=>{env.SAKURA_ART[role]=paths[i];});
   env.RENDERER.invalidateGroundCache();
   env.RENDERER.setCam(900,0);
-  env.RENDERER.drawGround(.2,600,[],'ground_dirt','sakura-pass');
+  floor.draw('sakura-pass');
   env.RENDERER.setCam(900,2000);
-  env.RENDERER.drawGround(.3,600,[],'ground_dirt','sakura-pass');
+  floor.draw('sakura-pass');
   const decals=draws.filter(a=>paths.includes(a[0]));
   assert.equal(new Set(decals.map(a=>a[0].src)).size,4);
   for(const a of decals) {

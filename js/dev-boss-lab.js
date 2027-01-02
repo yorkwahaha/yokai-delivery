@@ -65,7 +65,17 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const guardianWave = (stage,wave) => model.guardianMoves && stage === "sakura-pass" && [1,3].includes(wave);
     const princessWave = (stage,wave) => model.princessMoves && stage === "sakura-pass" && wave === 2;
     const tenguWave = (stage,wave) => model.tenguMoves && stage === "sakura-pass" && wave === 4;
-    const trialWave = (stage,wave) => model.trials && stage === "sakura-pass" && wave === 4;
+    const sakuraTrialWave = (stage,wave) => model.trials && stage === "sakura-pass" && wave === 4;
+    const bambooTrialWave = (stage,wave) => model.bambooParryTrial && stage === "bamboo-maze" && wave === 4;
+    const bambooTrials = model.bambooParryTrial ? {
+      bambooParry:model.bambooParryTrial,
+      bambooParryV4:"竹筍彈刀 V4・三重封技",
+      bambooParryV5:"竹筍彈刀 V5・最終封技精修",
+      bambooParryV6:"竹筍彈刀 V6・主動迎擊與全圖石碑"
+    } : null;
+    const trialWave = (stage,wave) => sakuraTrialWave(stage,wave) || bambooTrialWave(stage,wave);
+    const trialOptionsFor = (stage,wave) => bambooTrialWave(stage,wave)
+      ? bambooTrials : sakuraTrialWave(stage,wave) ? model.trials : null;
     function validate(config) {
       const record = data => !!data && typeof data === "object" && !Array.isArray(data);
       const c = config;
@@ -104,13 +114,16 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       }
       if (trial && trialWave(c.stage,c.wave)) {
         if (!record(trial)) throw new Error("請選擇有效的戰鬥機制候選。");
-        if (Object.hasOwn(model.trials,trial.id)) sanitized.trial = {id:trial.id};
+        const options = trialOptionsFor(c.stage,c.wave);
+        if (options && Object.hasOwn(options,trial.id)) sanitized.trial = {id:trial.id};
       }
       if (bossMove) {
         const mechMoves = bossMoveApplicable(c.stage,c.wave) ? bossMechanicsMoves[c.stage] : null;
         if (!mechMoves || !Object.hasOwn(mechMoves,bossMove)) throw new Error("請選擇此波 Boss 機制候選招式。");
         sanitized.bossMove = bossMove;
       }
+      if((sanitized.trial?.id==="bambooParryV4" || sanitized.trial?.id==="bambooParryV5" || sanitized.trial?.id==="bambooParryV6") && (!c.skills.katana || bossMove))
+        throw new Error("三重封技須裝備妖刀，並將候選招式留空。");
       return sanitized;
     }
     function readLocal(key,fallback) {
@@ -126,6 +139,11 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       if (saved.armorRules === undefined && saved.armor === 50) saved.armor = defaults.armor;
       current = validate(saved);
     } catch { current = defaults; }
+    if(bambooTrials && ["#v3","#v4","#v5","#v6"].includes(location.hash)) {
+      current=validate({...defaults,stage:"bamboo-maze",quiz:false,crowd:false,
+        skills:{katana:5,needle:4,barrier:3,boom:3},
+        trial:{id:location.hash==="#v6"?"bambooParryV6":location.hash==="#v5"?"bambooParryV5":location.hash==="#v4"?"bambooParryV4":"bambooParry"}});
+    }
     let summaryRows = readLocal(storageKey+":summary",[]);
     if (!Array.isArray(summaryRows)) summaryRows = [];
     const style = e("style",`
@@ -178,12 +196,19 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     const tenguMove = model.tenguMoves && select([["","輪替"],...Object.entries(model.tenguMoves)]);
     const tenguMoveLabel = tenguMove && label("花天狗招式",tenguMove);
     if (tenguMoveLabel) basic.append(tenguMoveLabel);
-    const trialPick = model.trials && select([["","舊版戰鬥（基準）"],...Object.entries(model.trials)]);
+    const trialPick = (model.trials || model.bambooParryTrial) && select([["","舊版戰鬥（基準）"],...Object.entries(model.trials || {})]);
     const trialLabels = trialPick ? [label("戰鬥機制",trialPick)] : [];
     basic.append(...trialLabels);
     const bossMove = bossMechanicsMoves && select([["","輪替"]]);
     const bossMoveLabel = bossMove && label("Boss 機制候選招式",bossMove);
     if (bossMoveLabel) basic.append(bossMoveLabel);
+    function fillTrialOptions(stageId,wave) {
+      if (!trialPick) return;
+      const keep = trialPick.value;
+      const options = trialOptionsFor(stageId,wave);
+      trialPick.replaceChildren(...select([["","舊版戰鬥（基準）"],...Object.entries(options || {})]).children);
+      trialPick.value = options && Object.hasOwn(options,keep) ? keep : "";
+    }
     function fillBossMoves(stageId,wave) {
       if (!bossMove) return;
       const keep = bossMove.value;
@@ -263,7 +288,8 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     quick("50% 三連",{hp:50,phase:2});
     quick("25% 五連",{hp:25,phase:3});
     quick("破柱快測",{pillar:2});
-    for (const [id,name] of Object.entries(model.trials ? {"":"舊版基準",...model.trials} : {})) {
+    for (const [id,name] of Object.entries(model.trials ? {"":"舊版基準",...model.trials}
+      : model.bambooParryTrial ? {"":"舊版基準",...bambooTrials} : {})) {
       const control = button("換："+name,()=>start({...current,trial:id ? {id} : undefined}));
       control.dataset.trial = id;
       buttons.append(control);
@@ -304,6 +330,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       wave.value = Math.min(next,count);
     }
     function refresh() {
+      fillTrialOptions(stage.value,+wave.value);
       const c = readFields();
       if (sakuraMoveLabel) sakuraMoveLabel.hidden = !guardianWave(c.stage,c.wave);
       if (princessMoveLabel) princessMoveLabel.hidden = !princessWave(c.stage,c.wave);
@@ -356,6 +383,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
       if (princessMove) princessMove.value=princessWave(c.stage,c.wave) ? c.sakuraMove || "" : "";
       if (tenguMove) tenguMove.value=tenguWave(c.stage,c.wave) ? c.sakuraMove || "" : "";
       if (trialPick) {
+        fillTrialOptions(c.stage,c.wave);
         trialPick.value=trialWave(c.stage,c.wave) ? c.trial?.id || "" : "";
       }
       if (bossMove) {
@@ -389,8 +417,10 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
         control.hidden=current.wave!==4||(current.stage!=="night-town"&&
           !(current.stage==="rain-port"&&control.textContent.startsWith("護甲 ")));
       for (const control of buttons.querySelectorAll("[data-trial]")) {
-        control.hidden=!trialWave(current.stage,current.wave);
-        control.disabled=control.dataset.trial===(current.trial?.id || "");
+        const trialId = control.dataset.trial;
+        control.hidden = trialId === "bambooParryV6" || trialId === "bambooParryV5" || trialId === "bambooParryV4" || trialId === "bambooParry" ? !bambooTrialWave(current.stage,current.wave)
+          : trialId === "" ? !trialWave(current.stage,current.wave) : !sakuraTrialWave(current.stage,current.wave);
+        control.disabled = trialId === (current.trial?.id || "");
       }
       dialog.close();
       battle.hidden=false;
@@ -421,6 +451,9 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
         `減傷 ${s.armor}%　石柱 ${s.pillar}${s.healing ? "・回血中" : ""}　戰鬥 ${fmt(s.seconds)} 秒　破柱 ${fmt(s.breakSeconds)} 秒`,
         s.oil != null ? `玩家剩餘油量 ${fmt(s.oil)}` : "",
         s.trial ? `借風 ${s.trial.casts} 次　封印 ${s.trial.breaks} 次　壓住 ${s.trial.holds} 次　掙脫爆 ${s.trial.escapes || 0} 次　分身 ${s.trial.clones || 0} 次${s.trial.chains ? `　連影 ${s.trial.chains} 次` : ""}${s.trial.feathersDropped ? `　掉羽 ${s.trial.feathersDropped}／拾羽 ${s.trial.feathersPicked || 0}` : ""}　散風 ${s.trial.hits} 次` : "",
+        s.parry?.version>=5 ? `V${s.parry.version} 結界・${s.parry.stones.length ? `妖刀有效 Lv${s.parry.katanaLevel ?? 1}・剩 ${s.parry.stones.length} 座（HP ${s.parry.stones.map(st=>fmt(st.hp)).join("／")}）` : "已破解・全技能恢復"}` : "",
+        s.parry?.version===4 ? `V4 結界・${s.parry.stones.length ? "剩 "+s.parry.stones.length+" 座" : "已破解"}` : "",
+        s.parry ? `彈刀 ${({launch:"擊飛",down:"倒地",rise:"起身"})[s.parry.playerPhase] || s.parry.phase}　發射 ${s.parry.round}/${s.parry.volley}　在途 ${s.parry.shots}　回擊命中 ${s.parry.returns}　末次扣血 ${fmt(s.parry.lastDamage)}　事件 ${(s.parry.events||[]).join("／")}` : "",
         s.intactArmor != null ? `完整／破柱減傷 ${s.intactArmor}%／${s.brokenArmor}%` : "",
         s.downSeconds > 0 ? `破防！傷害 ×${s.downMultiplier}　剩餘 ${fmt(s.downSeconds)} 秒` : "",
         `原始傷害 ${fmt(s.raw)}　實扣 ${fmt(s.damage)}　護甲吸收 ${fmt(s.absorbed)}　回血 ${fmt(s.healed)}`,
@@ -429,7 +462,7 @@ if (window.DEV_MODE?.isUniversalBossLab(location)) window.DEV_BOSS_LAB = (() => 
     }
     function refreshHistory() {
       const options=select([["","選擇摘要"],...summaryRows.map((row,i)=>[i,
-        `${model.stages[row.config?.stage]?.name || ""} #${row.config?.wave}${row.config?.trial ? "｜"+(model.trials?.[row.config.trial.id] || row.config.trial.id) : ""}｜${row.config?.armor}%${row.brokenArmor == null ? "" : "/"+row.brokenArmor+"%"}｜${row.result}｜${fmt(row.seconds)}s`])]);
+        `${model.stages[row.config?.stage]?.name || ""} #${row.config?.wave}${row.config?.trial ? "｜"+(model.trials?.[row.config.trial.id] || bambooTrials?.[row.config.trial.id] || row.config.trial.id) : ""}｜${row.config?.armor}%${row.brokenArmor == null ? "" : "/"+row.brokenArmor+"%"}｜${row.result}｜${fmt(row.seconds)}s`])]);
       history.replaceChildren(...options.children);
     }
     history.addEventListener("change",()=>{

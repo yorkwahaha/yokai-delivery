@@ -23,6 +23,9 @@ test('Lv5 needles recover close and middle boss damage with eight radial and two
 
 test('Lv5 return needles keep the original two-leg per-target damage budget',()=>{
   const game=loadGame();
+  // Preserve this pre-HD unit-coordinate benchmark, and check the live .60 projection too.
+  game.env.VIEWPORT.tiltScale=()=>1;
+  assert.equal(measure(loadGame(),'needle',5,'boss-100',['mut_return']).dps,12.883);
   const result=measure(game,'needle',5,'boss-100',['mut_return']);
   assert.equal(result.dps,14.563);
 });

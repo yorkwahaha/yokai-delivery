@@ -557,7 +557,7 @@ window.FX = (() => {
       const height=size*(ground&&p.sy!==1?p.sy/k:p.sy);
       sink.sprite(p,p.x,p.y,p.y,image,{
         dx:-size*p.sx/2,dy:p.foot?-size*.96:-height/2,dw:size*p.sx,dh:p.foot?size:height
-      },{pass:layer,kind:p.kind,alpha,angle:p.rot,blend:p.blend});
+      },{pass:layer,kind:p.kind,phase:p.jadeCast?"jade5":null,alpha,angle:p.rot,blend:p.blend});
     }
   }
 

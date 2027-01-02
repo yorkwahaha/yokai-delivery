@@ -20,7 +20,7 @@ const S1 = "?dev=1&deliveryTrial=1&autoplay=1&hd2d=v06&stage=night-town";
 const S2 = "?dev=1&deliveryTrial=1&autoplay=1&hd2d=v07&stage=rain-port";
 
 test("A2 HD AutoPlay gate resolves only the exact S1/S2 loopback combos", async () => {
-  const { shouldUseHD2D } = await import("../js/hd2d-entry.mjs");
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   for (const [search, stage, version] of [[S1, "night-town", "v06"], [S2, "rain-port", "v07"]]) {
     const loc = L("127.0.0.1", 8892, search);
     assert.equal(gate.isHdAutoplay(loc), stage, search);
@@ -30,7 +30,7 @@ test("A2 HD AutoPlay gate resolves only the exact S1/S2 loopback combos", async 
     assert.equal(gate.isDeliveryTrial(loc), true, search);
     assert.equal(gate.usesStandardRules(loc), true, search);
     assert.equal(gate.isPublicHD2D(loc), false, search);
-    assert.equal(shouldUseHD2D(loc, gate), true, search);
+    assert.equal(requestsHD2D(loc, gate), true, search);
     assert.equal(gate.requestedStage(loc, [{ stageId: stage }], null), stage, search);
   }
   // localhost loopback also resolves (host normalization is shared).

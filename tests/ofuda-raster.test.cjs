@@ -181,7 +181,7 @@ test('network/opaque/invalid image falls back to existing ofuda visuals',()=>{
   }
 });
 
-test('impact cancels pitch compression at 2D, 0.80 mid-transition and 0.60',()=>{
+test('impact cancels pitch compression even with a legacy 2D parameter',()=>{
   const {env,named,ready}=harness();
   env.location={search:'?tilt=1'};
   vm.runInNewContext(fs.readFileSync('js/viewport.js','utf8'),env);
@@ -198,12 +198,7 @@ test('impact cancels pitch compression at 2D, 0.80 mid-transition and 0.60',()=>
     else assert.ok(scales.some(([x,y])=>x===1&&Math.abs(y-1/k)<.000001),
       'upright compensates exact live camera tilt '+k);
   }
-  expectPitch(1);
-  env.VIEWPORT.animateTiltScale(.6,.8);
-  env.VIEWPORT.advanceTilt(.4);
-  assert.ok(Math.abs(env.VIEWPORT.tiltScale()-.8)<.00001);
-  expectPitch(.8);
-  env.VIEWPORT.advanceTilt(.4);
+  assert.equal(env.VIEWPORT.animateTiltScale,undefined);
   assert.ok(Math.abs(env.VIEWPORT.tiltScale()-.6)<.00001);
   expectPitch(.6);
 });
@@ -211,7 +206,7 @@ test('impact cancels pitch compression at 2D, 0.80 mid-transition and 0.60',()=>
 test('game projectile and impact use viewport upright, without camera overrides',()=>{
   const game=fs.readFileSync('js/game.js','utf8');
   const skill=fs.readFileSync('js/skillfx.js','utf8');
-  assert.match(game,/for \(const q of proj\) upright\(q\.x,q\.y/);
+  assert.match(game,/centered\("ofuda",pass\.air,q,q\.x,q\.y,102,\(\)=>upright\(q\.x,q\.y/);
   // R5：黏貼中的符咒改慢速自轉並以固定 life 1s 顯示（不再隨 life 淡出回程）。
   assert.match(game,/spin: elapsed \* \(q\.stuck \? 4 : 16\), age:q\.t, life:q\.stuck \? 1 : q\.life/);
   assert.match(skill,/window\.VIEWPORT\?\.upright\) window\.VIEWPORT\.upright\(ctx,p\.x,p\.y,paint\)/);

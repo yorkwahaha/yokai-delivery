@@ -9,15 +9,15 @@ const NODES = [{ id: 'bamboo-maze', type: 'stage' }];
 
 test('S4AB gate is exact loopback DEV on 8860 (Canvas s4ab=1 / HD2D hd2d=s4ab), isolated saves', async () => {
   const gate = require('../js/dev-mode.js');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   assert.equal(gate.hd2dLabVersion(HD), 's4ab');
   assert.equal(gate.isBambooABHD2D(HD), true);
   assert.equal(gate.isBambooAB(HD), true);
   assert.equal(gate.isBambooAB(CV), true);
   assert.equal(gate.bambooABCandidate(CV), true);
   assert.equal(gate.bambooABCandidate(HD), false);
-  assert.equal(shouldUseHD2D(HD, gate), true);
-  assert.equal(shouldUseHD2D(CV, gate), false);
+  assert.equal(requestsHD2D(HD, gate), true);
+  assert.equal(requestsHD2D(CV, gate), true);
   assert.equal(gate.isPublicHD2D(HD), false);
   assert.equal(gate.isPublicHD2D(CV), false);
   assert.equal(gate.sessionKey(HD), 'yokai-hd2d-s4ab-bamboo-maze-v1');
@@ -198,7 +198,7 @@ function labelRenderer() {
 
 test('S4AB HD publishers keep foot anchors, station sign names and tall-prop occlusion parity', () => {
   const { env } = labelRenderer(), r = env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const fake = (w, h, src) => ({ naturalWidth: w, naturalHeight: h, src });
   const houseImg = fake(1465, 1129, 'wagashi.webp');
   const colImg = fake(337, 962, 'column.webp');
@@ -265,11 +265,11 @@ test('S4AB wiring: game/runtime/entry/contract/server gates present; formal S4 a
   assert.match(game, /bamboo-sign:/);
   assert.match(game, /hdLab==="s4ab" \? "bamboo-maze"/);
   const runtime = fs.readFileSync('js/hd2d/runtime.mjs', 'utf8');
-  assert.match(runtime, /bambooReview\?stage==='bamboo-maze'/);
+  assert.match(runtime,/stageRenderProfile\(stage\)/);
   assert.match(runtime, /meta\.visualStyle='bamboo'/);
   assert.match(runtime, /s4ab-bamboo/);
   const entry = fs.readFileSync('js/hd2d-entry.mjs', 'utf8');
-  assert.match(entry, /lab==='s4ab'/);
+  assert.match(entry,/import\(.*runtime.mjs/);
   const c = await import('../js/hd2d/contract.mjs');
   assert.equal(c.visualStyleId('bamboo'), 'bamboo');
   assert.notDeepEqual(c.visualProfile('bamboo'), c.visualProfile('original'));

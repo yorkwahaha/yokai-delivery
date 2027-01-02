@@ -27,6 +27,7 @@ function loadRenderer(width = 1280, height = 800) {
   function canvas() {
     const fills = [];
     const ctx = new Proxy({
+      getImageData: (x,y,w,h) => ({data:new Uint8ClampedArray(w*h*4)}),
       getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
       fillRect: (...args) => fills.push(args),
       scale: (...args) => scales.push(args),
@@ -53,7 +54,7 @@ function loadRenderer(width = 1280, height = 800) {
   vm.runInContext(fs.readFileSync('js/viewport.js', 'utf8'), context);
   vm.runInContext(fs.readFileSync('js/renderer.js', 'utf8'), context);
   context.RENDERER.init(canvas());
-  context.VIEWPORT.setTiltScale(0.6);
+
   return { env: context, canvases, images, scales };
 }
 
@@ -99,64 +100,50 @@ test('runtime bytes match the approved v2 and the service worker revision', () =
   assert.match(sw, new RegExp('"' + URL + '"\\s*:\\s*"' + canonical.sha256.slice(0, 24) + '"'));
 });
 
-test('both horizontal seams crop the blend band and keep the world x phase', () => {
-  const r = loadRenderer();
-  const transition = arm(r);
-  const chunks = [shore(0), shore(900)];
-  r.env.RENDERER.setCam(0, 250);
-  r.env.RENDERER.drawGround(0, 600, chunks, 'ground_dirt', 'rain-port');
-  const draws = transitionDraws(r, transition);
-  assert.ok(draws.length > 0);
-  for (const args of draws) {
-    assert.deepEqual(args.slice(1, 5), [0, SY, 512, SH]);
-    assert.equal(args[5] % 512, 0, 'tile origin restarts inside a 512 cell');
-    assert.equal(args[7], 512);
-    assert.equal(args[8], SH);
+test('bounded HD port seam crops the approved blend band on world coordinates', () => {
+  const r=loadRenderer(), transition=arm(r);
+  const render=(top,maxY)=>r.env.RENDERER.paintPortBoundedTerrain(r.env.RENDERER.getCtx(),
+    {left:0,top,width:1330,height:512},[shore(0),shore(900)],r.env.PORT_ART.stoneVar1,{minY:0,maxY});
+  render(240,720);
+  render(512,1440);
+  const draws=transitionDraws(r,transition);
+  assert.ok(draws.length>0);
+  for(const args of draws){
+    assert.deepEqual(args.slice(1,5),[0,SY,512,SH]);
+    assert.equal(Math.abs(args[5]%512),0);
+    assert.equal(args[7],512);assert.equal(args[8],SH);
   }
-  assert.ok(draws.some(args => args[5] === 512 && args[6] === 464 - NORTH));
-  assert.ok(draws.some(args => args[6] === 720 - NORTH));
-  assert.ok(!draws.some(args => args[5] === 900));
-  assert.ok(r.scales.some(args => args[0] === 1 && args[1] === -1));
+  assert.ok(draws.some(args=>args[5]===512&&args[6]===504-NORTH));
 });
+function portFloor(r,chunks) {
+  r.env.S2_ART_PROD_CACHE={finished:true,loaded:true,tiles:{stoneVariants:[],woodVariants:[],transitions:{h:[],v:[]}}};
+  chunks[0].decor.port.bounds={minY:0,maxY:720};
+  const p=require('./helpers/hd-floor.cjs').floorProbe(r.env);
+  return {p,draw:top=>p.draw('rain-port',chunks,{left:0,top,right:510,bottom:top+500})};
+}
 
-test('a scroll strip paints the seam it crosses and a miss strip does not', () => {
-  const r = loadRenderer();
-  const transition = arm(r);
-  const chunks = [shore(0)];
-  r.env.RENDERER.setCam(0, -700);
-  r.env.RENDERER.drawGround(0, 600, chunks, 'ground_dirt', 'rain-port');
-  assert.equal(transitionDraws(r, transition).length, 0);
-  r.env.RENDERER.setCam(0, -500);
-  r.env.RENDERER.drawGround(1, 600, chunks, 'ground_dirt', 'rain-port');
-  const draws = transitionDraws(r, transition);
-  assert.ok(draws.some(args => args[6] === 464 - NORTH));
-  assert.equal(draws.some(args => args[6] === 720 - NORTH), false);
-  const cache = r.canvases.at(-1);
-  const fills = cache.fills.length;
-  const count = draws.length;
-  r.env.RENDERER.drawGround(2, 600, chunks, 'ground_dirt', 'rain-port');
-  assert.equal(cache.fills.length, fills);
-  assert.equal(transitionDraws(r, transition).length, count);
+test('scrolling publishes the seam only on intersecting tiles and reuses it',()=>{
+  const r=loadRenderer(),transition=arm(r),{p,draw}=portFloor(r,[shore(0)]);
+  draw(-512);assert.equal(transitionDraws(r,transition).length,0);
+  draw(0);const count=transitionDraws(r,transition).length;
+  assert.ok(count>0);draw(0);
+  assert.equal(transitionDraws(r,transition).length,count);
+  assert.equal(p.rows.at(-1)[6].revision,1);
 });
-
 test('late image refreshes the terrain cache once', () => {
   const r = loadRenderer();
   const transition = arm(r, false);
   const chunks = [shore(0), { x: 0, y: 720, w: 900, h: 720, decor: { port: { shore: false } } }];
-  r.env.RENDERER.setCam(0, 250);
-  r.env.RENDERER.drawGround(0, 600, chunks, 'ground_dirt', 'rain-port');
-  const cache = r.canvases.at(-1);
-  const before = cache.fills.length;
-  assert.equal(transitionDraws(r, transition).length, 0);
+  const {p,draw}=portFloor(r,chunks);
+  draw(0);
+  assert.equal(p.rows.at(-1)[6].revision,1);
+  assert.equal(transitionDraws(r,transition).length,0);
   transition.naturalWidth = 512;
   transition.naturalHeight = 512;
   transition.complete = true;
-  r.env.RENDERER.drawGround(1, 600, chunks, 'ground_dirt', 'rain-port');
-  assert.ok(cache.fills.length > before);
-  assert.ok(transitionDraws(r, transition).length > 0);
-  const once = cache.fills.length;
-  r.env.RENDERER.drawGround(2, 600, chunks, 'ground_dirt', 'rain-port');
-  assert.equal(cache.fills.length, once);
+  draw(0);assert.equal(p.rows.at(-1)[6].revision,2);
+  assert.ok(transitionDraws(r,transition).length>0);
+  draw(0);assert.equal(p.rows.at(-1)[6].revision,2);
 });
 
 test('a missing transition leaves the stone and wood hard edge', () => {
@@ -165,7 +152,7 @@ test('a missing transition leaves the stone and wood hard edge', () => {
   const stone = r.env.PORT_ART.stoneVar1;
   const wood = r.env.PORT_ART.woodVar1;
   r.env.RENDERER.setCam(0, 250);
-  r.env.RENDERER.drawGround(0, 600, [shore(0)], 'ground_dirt', 'rain-port');
+  r.env.RENDERER.paintPortBoundedTerrain(r.env.RENDERER.getCtx(),{left:0,top:240,width:900,height:480},[shore(0)],stone,{minY:0,maxY:720});
   assert.equal(transitionDraws(r, transition).length, 0);
   assert.ok(r.images.some(args => args[0] === stone));
   assert.ok(r.images.some(args => args[0] === wood));
@@ -176,7 +163,7 @@ for (const stage of ['night-town', 'sakura-pass']) {
     const r = loadRenderer();
     const transition = arm(r);
     r.env.RENDERER.setCam(0, 250);
-    r.env.RENDERER.drawGround(0, 600, [shore(0)], 'ground_dirt', stage);
+  require('./helpers/hd-floor.cjs').floorProbe(r.env).draw(stage,[shore(0)]);
     assert.equal(transitionDraws(r, transition).length, 0);
   });
 }

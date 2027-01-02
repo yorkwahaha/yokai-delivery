@@ -32,14 +32,17 @@ function isDevMode(loc) {
     (isLoopback(loc) || isHd2dLab(loc) || isSakuraPlaytest(loc) || isNightTownOniB4Lan(loc) || !!nightTownOniTest(loc));
 }
 
-// Public rendering preference only; never grants DEV permissions.
+// Keep the original 8872 comparison links. Production uses the approved samples.
+function spiritGemSfxTrial(loc) {
+  if (!isLoopback(loc) || !isDevMode(loc)) return false;
+  if (loc?.pathname && !["/", "/index.html"].includes(loc.pathname)) return false;
+  const p = searchParams(loc);
+  return p.getAll("gemSfx").length === 1 && p.get("gemSfx") === "trial";
+}
+
+// Describes the session only. URL parameters cannot select a scene backend.
 function isPublicHD2D(loc) {
-  const p=searchParams(loc);
-  // Tracking, cache-busting and ordinary share parameters cannot disable HD-2D.
-  // Reject any DEV/lab request or ambiguous/unknown renderer override.
-  const renderers=p.getAll('renderer');
-  return !isDevMode(loc) && !p.has('dev') && !p.has('hd2d') &&
-    (renderers.length===0 || (renderers.length===1 && renderers[0]==='hd2d'));
+  return !isDevMode(loc);
 }
 
 function isDeliveryTrial(loc) {
@@ -404,7 +407,7 @@ function sakuraTenguMotion(loc) {
 // S5-S8 late-stage HD-2D adapters: one exact DEV entry (version+port+own
 // storage) per stage. Only an explicitly enabled adapter may resolve; the
 // others stay frozen descriptors so a later slice cannot widen this gate by
-// accident. Public HD-2D (stage 1-2) and the v07/v08 labs are unaffected.
+// accident. Public HD-2D (stages 1–4) and the v07/v08 labs are unaffected.
 const HD2D_LATE_STAGE_ADAPTERS = Object.freeze({
   "hyakki-kyoto": Object.freeze({stage:"hyakki-kyoto",version:"v09",port:"8861",
     storageKey:"yokai-hd2d-v09-hyakki-kyoto-v1",enabled:true}),
@@ -428,6 +431,35 @@ function hd2dLateStage(loc) {
   for (const adapter of Object.values(HD2D_LATE_STAGE_ADAPTERS))
     if (adapter.enabled && adapter.version === mode && adapter.port === port) return adapter;
   return null;
+}
+// M7-HD58 isolated S5-S8 review entry on loopback 8873: exact
+// {dev:1, hd2d:v09..v12, review:A|B} plus optional exact perf=1, reusing
+// the adapters above with its own per-review storage key. The old
+// 8861-8864 gates are unchanged. A = original HD appearance, B = the
+// existing R2 candidate (the panel select still defaults from the URL
+// and may toggle in-page). The per-boss motion gates below admit this
+// entry exactly like the plain lab entries, so boss motion loads.
+function isLateReviewRequest(loc) {
+  if (String(loc?.port) !== '8873') return false;
+  const p = searchParams(loc);
+  return p.has('hd2d') && p.has('review');
+}
+function lateStageReview(loc) {
+  if (!isLoopback(loc) || String(loc?.port) !== '8873' || loc?.hash ||
+      (loc?.protocol && loc.protocol !== 'http:') ||
+      (loc?.pathname && !['/', '/index.html'].includes(loc.pathname))) return null;
+  const params = searchParams(loc);
+  if (params.getAll('dev').length !== 1 || params.get('dev') !== '1' ||
+      params.getAll('hd2d').length !== 1 ||
+      params.getAll('review').length !== 1) return null;
+  const review = params.get('review');
+  if (review !== 'A' && review !== 'B') return null;
+  if (params.size !== 3 && !(params.size === 4 && exactPerf(params))) return null;
+  const adapter = Object.values(HD2D_LATE_STAGE_ADAPTERS)
+    .find(a => a.enabled && a.version === params.get('hd2d'));
+  if (!adapter) return null;
+  return Object.freeze({ stage: adapter.stage, version: adapter.version, port: '8873', review,
+    storageKey: `yokai-hd2d-${adapter.version}-${adapter.stage}-review-${review.toLowerCase()}-v1` });
 }
 // Slice17 shipped-review route (snowBear / yomiFinalLord only): those two
 // are stage finals, so under bossMechanics=1 their HD Boss Lab attacks are
@@ -487,6 +519,8 @@ function hd2dLabVersion(loc) {
   if (isSakuraLanHd(loc)) return "v08"; // M6-16: iPad stage-3 HD acceptance entry
   if (isBambooLanHd(loc)) return "s4br"; // S4 formal-HD acceptance entry (8857)
   if (isHd2dLanDev(loc)) return "lan"; // Unified multi-stage HD-2D LAN DEV entry (8857)
+  const lateReview = lateStageReview(loc);
+  if (lateReview) return lateReview.version; // M7-HD58 isolated 8873 review entry
   const params = searchParams(loc);
   const mode = params.get('hd2d'), port = String(loc?.port);
   if ((mode==='v07' && port==='8857' || mode==='v08' && port==='8858') && params.getAll('dev').length===1 &&
@@ -499,6 +533,7 @@ function hd2dLabVersion(loc) {
   if ((params.size !== 2 && !(params.size === 3 && ((params.has("bossMechanics") && bossMechanicsParamOk(params)) ||
       (exactPerf(params) && ["v08","v09","v10","v11","v12"].includes(mode))))) ||
       params.get('dev') !== '1') return null;
+  // Keep legacy local URLs on their isolated saves. Both use the shared scene.
   if (mode === 'a2' && port === '8854') return mode;
   if (mode === 'v04r' && port === '8855') return mode;
   if (mode === 'v07' && port === '8857') return mode;
@@ -536,21 +571,23 @@ function isBambooEnabled(loc) {
   return globalThis.CONTENT?.getStage?.("bamboo-maze")?.mapReleased === true || isStageLab(loc);
 }
 
-// S4 formal HD-2D promotion gate (R1): S3–S8 must not ship HD-2D publicly
-// until real iPad acceptance. The 8857 LAN entry is the formal-asset HD
-// candidate; public bamboo-maze stays Canvas until this single flag is set
-// after player iPad acceptance. No stage-ID branching elsewhere.
-const S4_FORMAL_HD_PROMOTED = false;
-function isBambooFormalHD(loc) {
-  return S4_FORMAL_HD_PROMOTED && isPublicHD2D(loc);
-}
-
 // Unified HD-2D LAN DEV acceptance entry: single 8857 preview server,
 // private LAN or loopback, exact {dev:1, hd2d:lan} plus optional perf=1.
 // Renders the standard home screen + #dev-stage-picker (direct access to any
 // stage without sequential unlocks), isolated save key, naturally extensible
 // across S1-S8 without parallel home screens or per-stage ports.
+// Local audio A/B uses the same eight-stage renderer as LAN acceptance,
+// not its LAN host permissions or its save key.
+function isGemAudioHDReview(loc) {
+  if (!loc || !isLoopback(loc) || loc.protocol !== "http:" || loc.hash ||
+      String(loc.port) !== "8872" || (loc.pathname && !["/", "/index.html"].includes(loc.pathname))) return false;
+  const p = searchParams(loc);
+  if (p.getAll("dev").length !== 1 || p.get("dev") !== "1") return false;
+  return p.size === 1 || (p.size === 2 && p.getAll("gemSfx").length === 1 &&
+    ["trial", "synth"].includes(p.get("gemSfx")));
+}
 function isHd2dLanDev(loc) {
+  if (isGemAudioHDReview(loc)) return true;
   if (!loc || loc.protocol !== "http:" || loc.hash) return false;
   if (String(loc?.port) !== "8857") return false;
   if (loc.pathname && !["/", "/index.html"].includes(loc.pathname)) return false;
@@ -592,7 +629,7 @@ function isBambooLanHd(loc) {
   return true;
 }
 
-// S4 V0.9-AB art candidate (A 幽靜墨竹): DEV-only visual gate. Canvas entry is
+// S4 V0.9-AB art candidate (A 幽靜墨竹): DEV-only visual gate. Short entry is
 // ?dev=1&stage=bamboo-maze&s4ab=1; the HD-2D entry is the exact
 // ?dev=1&hd2d=s4ab on port 8860 with its own isolated save. Neither gate
 // grants public access, unlocks formal progress, or changes delivery/balance.
@@ -614,7 +651,7 @@ function isBambooAB(loc) {
 
 // S4 V0.9-BR/C/D/E merged candidate: same isolated DEV family on port 8860,
 // new revision so the player-tested s4ab AB entry above stays one-key
-// comparable. Canvas ?dev=1&stage=bamboo-maze&s4br=1 (never combined with
+// comparable. ?dev=1&stage=bamboo-maze&s4br=1 (never combined with
 // s4ab), HD-2D the exact ?dev=1&hd2d=s4br. Modes ab/br/brc/full are chosen
 // in bamboo-art.js (HD panel overrides without reload); default is full.
 function bambooBRCDECandidate(loc) {
@@ -742,7 +779,7 @@ function inkBambooWitchMotion(loc) {
 // boss raster every frame (M6-S5H-RESUME R3, same class as M6-S4-PERF-01).
 function kyotoCrossroadsMotion(loc) {
   if (isHd2dLanDev(loc)) return true;
-  const late = hd2dLateStage(loc);
+  const late = hd2dLateStage(loc) || lateStageReview(loc);
   if (late && late.stage === "hyakki-kyoto") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
@@ -756,7 +793,7 @@ function kyotoCrossroadsMotion(loc) {
 // kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function snowBearMotion(loc) {
   if (isHd2dLanDev(loc)) return true;
-  const late = hd2dLateStage(loc);
+  const late = hd2dLateStage(loc) || lateStageReview(loc);
   if (late && late.stage === "snow-temple") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
@@ -770,7 +807,7 @@ function snowBearMotion(loc) {
 // kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function ferryLionMotion(loc) {
   if (isHd2dLanDev(loc)) return true;
-  const late = hd2dLateStage(loc);
+  const late = hd2dLateStage(loc) || lateStageReview(loc);
   if (late && late.stage === "spirit-ferry") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
@@ -784,7 +821,7 @@ function ferryLionMotion(loc) {
 // kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function yomiLanternMotion(loc) {
   if (isHd2dLanDev(loc)) return true;
-  const late = hd2dLateStage(loc);
+  const late = hd2dLateStage(loc) || lateStageReview(loc);
   if (late && late.stage === "yomi") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
@@ -798,7 +835,7 @@ function yomiLanternMotion(loc) {
 // one); see kyotoCrossroadsMotion (M6-S5H-RESUME R3).
 function yomiFinalLordMotion(loc) {
   if (isHd2dLanDev(loc)) return true;
-  const late = hd2dLateStage(loc);
+  const late = hd2dLateStage(loc) || lateStageReview(loc);
   if (late && late.stage === "yomi") return true;
   if (!isLoopback(loc) || !isDevMode(loc)) return false;
   const p = searchParams(loc);
@@ -880,6 +917,7 @@ function sessionKey(loc) {
   if (hd2dLabVersion(loc) === 'v07') return 'yokai-hd2d-v07-rain-port-v1';
   if (isSakuraLanHd(loc)) return 'yokai-hd2d-v08-sakura-pass-lan-v1'; // M6-16: isolated LAN key, never official/dev
   if (isBambooLanHd(loc)) return 'yokai-hd2d-s4br-bamboo-maze-lan-v1'; // S4 formal-HD acceptance, isolated
+  if (isGemAudioHDReview(loc)) return DEV_KEY; // Keep existing isolated audio test progress.
   if (isHd2dLanDev(loc)) return 'yokai-hd2d-lan-dev-v1'; // Unified HD-2D LAN DEV acceptance, isolated
   if (hd2dLabVersion(loc) === 'v08') {
     const trial = sakuraBossTrial(loc);
@@ -895,11 +933,16 @@ function sessionKey(loc) {
   if (shippedReview) return shippedReview.version === "v10"
     ? 'yokai-hd2d-v10-snow-temple-shipped-review-v1'
     : 'yokai-hd2d-v12-yomi-shipped-review-v1';
+  const hd58Review = lateStageReview(loc);
+  if (hd58Review) return hd58Review.storageKey;
   const lateStage = hd2dLateStage(loc);
   if (lateStage) return lateStage.storageKey;
   if (isHd2dLab(loc)) return 'yokai-hd2d-a2-v1';
   if (c3aFullRunVersion(loc)) return "yokai-delivery-dev-c3a-full-v1";
   if (isMetaTrial(loc)) return "yokai-delivery-dev-meta-v1";
+  // Rejected review links on the dedicated preview origin must never use
+  // a classroom save. Do not change storage routing on other ports.
+  if (isLateReviewRequest(loc)) return DEV_KEY + ':hd58-invalid';
   return isDevMode(loc) ? DEV_KEY : OFFICIAL_KEY;
 }
 
@@ -930,7 +973,8 @@ function requestedStage(loc, nodes, getStage) {
   if (!isDevMode(loc)) return null;
   const version = hd2dLabVersion(loc);
   const lateStage = hd2dLateStage(loc);
-  const id = lateStage ? lateStage.stage : version === "v06" ? "night-town" : version === "v07" ? "rain-port" : version === "v08" ? "sakura-pass" :
+  const lateReview = lateStageReview(loc);
+  const id = lateReview ? lateReview.stage : lateStage ? lateStage.stage : version === "v06" ? "night-town" : version === "v07" ? "rain-port" : version === "v08" ? "sakura-pass" :
     version === "v09" ? "hyakki-kyoto" : version === "v10" ? "snow-temple" :
     version === "v11" ? "spirit-ferry" : version === "v12" ? "yomi" :
     (version === "s4ab" || version === "s4br") ? "bamboo-maze" : nightTownOniTest(loc) ? "night-town" : searchParams(loc).get("stage");
@@ -1118,6 +1162,8 @@ const api = {
   searchParams,
   isLoopback,
   isDevMode,
+  spiritGemSfxTrial,
+  isGemAudioHDReview,
   isBatchBCandidate,
   isBatchCCandidate,
   isBatchECandidate,
@@ -1127,6 +1173,7 @@ const api = {
   hd2dLabVersion,
   HD2D_LATE_STAGE_ADAPTERS,
   hd2dLateStage,
+  lateStageReview, isLateReviewRequest,
   lateStageShippedReview,
   sakuraBossTrial,
   sakuraGuardianTrial,
@@ -1163,7 +1210,6 @@ const api = {
   isFusionLab,
   isSakuraPlaytest,
   isBambooEnabled,
-  isBambooFormalHD,
   isBambooLanHd,
   isHd2dLanDev,
   bambooABCandidate,

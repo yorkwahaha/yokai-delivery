@@ -46,8 +46,8 @@ test('V0.8-B3 panel exposes four independent toggles and safe defaults',()=>{
  assert.match(runtime,/const currentSakura=\(\)=>sakuraOptions\(\{/);
  assert.match(runtime,/\.\.\.\(sakura&&\{sakura\}\),fog:fogs\[fog\.value\]/);
  assert.match(runtime,/depthProfile:sakura\?sakura\.dof\?'c-lite':'off':depth/);
- assert.match(runtime,/visualStyle:sakura&&sakura\.light\?'sakura':effects&Visual\.lantern\?'ink':'original'/);
- assert.match(runtime,/if\(name==='dof'\)depth=currentSakura\(\)\.dof\?'c-lite':'off';/);
+ assert.match(runtime,/visualStyle:sakura\?\.light\?'sakura':stageProfile\.visualStyle/);
+ assert.match(runtime,/if\(sakuraWorld&&name==='dof'\)depth=currentSakura\(\)\.dof\?'c-lite':'off';/);
  assert.match(runtime,/sakuraMotion\(\)\{return currentSakura\(\)\.motion;\}/);
 });
 
@@ -70,13 +70,16 @@ test('V0.8-B3 world applies light, mist, sway, and depth only to sakura-pass',()
  assert.doesNotMatch(world,/sakuraStage[\s\S]{0,200}portWet/);
 });
 
-test('V0.8-B3R2 petals require hand-drawn raster variants and leave legacy Canvas atmosphere intact',()=>{
+test('V0.8-B3R2 petals require hand-drawn raster variants and keep the shared atmosphere for other stages',()=>{
  const game=read('js/game.js');
- assert.match(game,/const v08Sakura = sakuraStage && \(?window\.DEV_MODE\?\.hd2dLabVersion\?\.\(location\) === "v08"(?: \|\| window\.DEV_MODE\?\.isHd2dLanDev\?\.\(location\) === true\))?;/);
+ assert.match(game,/const sakuraStage = STAGE\.id === "sakura-pass";/);
+ const assets=read('js/assets.js');
+ assert.match(assets,/assets\/img\/stages\/sakura-pass\/" \+ path/);
+ assert.match(assets,/function refreshSakuraHDArt\(\) \{\s*for \(const id of new Set/);
  assert.match(game,/const sakuraMotionOff = STAGE\.id === 'sakura-pass' && window\.HD2D_V04R\?\.sakuraMotion\?\.\(\) === false;/);
- assert.match(game,/const rasterPetals = v08Sakura && !sakuraMotionOff \? window\.sakuraRasterPetals\?\.\(\) : null;/);
- assert.match(game,/const petalScale = v08Sakura \? \(rasterPetals \? 1\.2 : 0\) : 0\.6;/);
- assert.match(game,/const fireflyScale = v08Sakura \? 0 : 0\.6;/);
+ assert.match(game,/const rasterPetals = sakuraStage && !sakuraMotionOff \? window\.sakuraRasterPetals\?\.\(\) : null;/);
+ assert.match(game,/const petalScale = sakuraStage \? \(rasterPetals \? 1\.2 : 0\) : 0\.6;/);
+ assert.match(game,/const fireflyScale = sakuraStage \? 0 : 0\.6;/);
  assert.match(game,/Math\.round\(\(STAGE_VISUAL\.petals \?\? 0\) \* petalScale \* motion \* \(sakuraMotionOff \? 0 : 1\)\)/);
  assert.match(game,/Math\.round\(\(STAGE_VISUAL\.fireflies \?\? 0\) \* fireflyScale \* motion\), rain \? rainVisualTime : null,rasterPetals/);
  const renderer=read('js/renderer.js');
@@ -114,7 +117,7 @@ test('V0.8-B3R2 native art is sampled in the actor pass and telegraphs use the f
  const {Pass,K,placeSprite}=await import('../js/hd2d/contract.mjs');
  const game=read('js/game.js'),renderer=read('js/renderer.js');
  assert.match(game,/local\("sakura-warning",pass\.warning,h,h\.x,h\.y,h\.y,RENDERER\.sakuraWarningBounds\(h\),paint,h\.phase,null,revision\)/);
- assert.match(game,/if \(v08Sakura && boss && actor\.enemy\)/);
+ assert.match(game,/if \(sakuraStage && boss && actor\.enemy\)/);
  assert.match(renderer,/image\.sakuraNativeFrame \|\| \[/);
  assert.match(renderer,/const r = h\.r \+ \(matchCollision \? 18 : 0\);/);
  const row={x:10,z:45,box:{dx:-30,dy:-30,dw:60,dh:60},scaleX:1,scaleY:1,angle:0,height:0};

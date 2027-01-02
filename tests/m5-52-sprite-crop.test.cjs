@@ -92,8 +92,8 @@ test('Shared Wave1: staticSubrectCropEligible covers static subrect sprites and 
 });
 
 test('Shared Wave1: layered pipeline is shared default, S4-only shading stays stage-scoped, meshTexture restores terrain gutter UV', () => {
-  assert.match(runtime, /let layered=true;/);
-  assert.match(runtime, /sessionStorage\.getItem\('yokai\.s4\.renderer'\)==='reference'/);
+  assert.match(runtime, /const layered=true;/);
+  assert.doesNotMatch(runtime, /yokai\.s4\.renderer/);
   assert.match(world, /if \(meta\.stage === 'bamboo-maze'\) mesh\.receiveShadow = false;/);
   assert.match(world, /const isBambooStage = meta\.stage === 'bamboo-maze';/);
   assert.match(world, /const isInstancedGrove = row => fastScenery && isBambooStage/);

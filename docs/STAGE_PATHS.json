@@ -86,7 +86,7 @@
       "canonical_buildings": "assets/img/stages/sakura-pass/scenery/houses/",
       "current_buildings": "assets/img/stages/sakura-pass/scenery/houses/",
       "building_layout_status": "CANONICAL",
-      "dev_runtime": "art/dev-runtime/img/stages/sakura-pass/",
+      "dev_runtime": null,
       "boss_roster_source_status": "INDEXED_SOURCE_MASTERS_COLOCATED",
       "buildings": "assets/img/stages/sakura-pass/scenery/houses/"
     },

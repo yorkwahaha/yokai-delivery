@@ -62,13 +62,13 @@ function loadRendererWithLocation(search, stageId = 'night-town') {
   }
   env.RENDERER.init(mainCanvas, mainCtx, 900, 600);
   env.RENDERER.setDepthStage(stageId);
-  env.VIEWPORT.setTiltScale(0.6);
+
   return { env, calls, createdCanvases, mainCanvas };
 }
 
 test('Batch C candidate flag is strictly loopback DEV, S1/S2 only, and never leaks to Stage 3 or public', async () => {
   const gate = require('../js/dev-mode.js');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
 
   for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
     const ok = { hostname: host, port: '8857', search: '?dev=1&bossLab=configure&batchC=1', pathname: '/' };
@@ -81,7 +81,7 @@ test('Batch C candidate flag is strictly loopback DEV, S1/S2 only, and never lea
     assert.equal(gate.isBatchBCandidate(both, 'rain-port'), true);
     assert.equal(gate.isBatchCCandidate(both, 'rain-port'), true);
     assert.equal(gate.hd2dLabVersion(both), 'v07');
-    assert.equal(shouldUseHD2D(both, gate), true);
+    assert.equal(requestsHD2D(both, gate), true);
 
     const off = { hostname: host, port: '8857', search: '?dev=1&bossLab=configure&batchC=0', pathname: '/' };
     assert.equal(gate.isBatchCCandidate(off, 'night-town'), false);

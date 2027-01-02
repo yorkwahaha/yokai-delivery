@@ -17,11 +17,11 @@ test('V0.10 S6 adapter enables snow-temple (ferry in V0.11 S7, yomi in V0.12 S8)
 });
 
 test('M6-NIGHT-DEVICE P1: snow-temple exact perf=1 combo keeps adapter key; wrong port/LAN/duplicate/extra params rejected',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const perf={hostname:'127.0.0.1',port:'8862',search:'?dev=1&hd2d=v10&perf=1',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(perf),'v10');
   assert.equal(gate.hd2dLateStage(perf).stage,'snow-temple');
-  assert.equal(shouldUseHD2D(perf,gate),true);
+  assert.equal(requestsHD2D(perf,gate),true);
   assert.equal(gate.sessionKey(perf),'yokai-hd2d-v10-snow-temple-v1');
   assert.notEqual(gate.sessionKey(perf),gate.OFFICIAL_KEY);
   assert.notEqual(gate.sessionKey(perf),gate.DEV_KEY);
@@ -40,12 +40,12 @@ test('M6-NIGHT-DEVICE P1: snow-temple exact perf=1 combo keeps adapter key; wron
 });
 
 test('V0.10 snow-temple gate is exact loopback DEV on 8862 and never public or S1/S2 batch',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const nodes=[{id:'snow-temple',type:'stage'},{id:'hyakki-kyoto',type:'stage'},{id:'night-town',type:'stage'}];
   const enabled={hostname:'127.0.0.1',port:'8862',search:'?dev=1&hd2d=v10',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(enabled),'v10');
   assert.equal(gate.hd2dLateStage(enabled).stage,'snow-temple');
-  assert.equal(shouldUseHD2D(enabled,gate),true);
+  assert.equal(requestsHD2D(enabled,gate),true);
   assert.equal(gate.isPublicHD2D(enabled),false);
   assert.equal(gate.sessionKey(enabled),'yokai-hd2d-v10-snow-temple-v1');
   assert.notEqual(gate.sessionKey(enabled),gate.OFFICIAL_KEY);
@@ -70,7 +70,7 @@ test('V0.10 snow-temple gate is exact loopback DEV on 8862 and never public or S
   for(const loc of negatives){
     assert.equal(gate.hd2dLabVersion(loc),null,JSON.stringify(loc));
     assert.equal(gate.hd2dLateStage(loc),null,JSON.stringify(loc));
-    assert.equal(shouldUseHD2D(loc,gate),gate.isPublicHD2D(loc),JSON.stringify(loc));
+    assert.equal(requestsHD2D(loc,gate),true,JSON.stringify(loc));
   }
   assert.equal(gate.isBatchCCandidate({hostname:'127.0.0.1',port:'8862',search:'?dev=1&hd2d=v10&batchC=1'}),false);
   assert.equal(gate.isBatchBCandidate({hostname:'127.0.0.1',port:'8862',search:'?dev=1&hd2d=v10&batchB=1'}),false);
@@ -128,7 +128,7 @@ test('V0.10 snow floor publishes 512 tiles from snow art only and waits silently
 
 test('V0.10 snow house and prop publishers keep foot anchors, kinds and occlusion alpha parity',()=>{
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const houseImg={naturalWidth:200,naturalHeight:300};
   let houseReady=true;
   env.SNOW_TEMPLE_ART={image:role=>houseReady?houseImg:null,
@@ -181,16 +181,16 @@ test('V0.10 game and runtime wire the snow-temple branch without touching S1/S2/
   assert.match(game,/STAGE\.id==='snow-temple' && actor\.routeProp/);
   assert.match(game,/snowLanterns/);
   // existing low-cost Canvas snow weather also runs in spatial mode for this stage only
-  assert.match(game,/!spatial \|\| STAGE\.id==='rain-port' \|\| STAGE\.id==='snow-temple'/);
+  assert.match(game,/STAGE\.id==='rain-port' \|\| STAGE\.id==='snow-temple'/);
   assert.match(game,/publishKyotoFloor/);
   assert.match(game,/publishSakuraFloor/);
   assert.match(game,/publishPortFloor/);
   const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
-  assert.match(runtime,/snowReview\?stage==='snow-temple'/);
+  assert.match(runtime,/stageRenderProfile\(stage\)/);
   assert.match(runtime,/v10-s6-snow/);
   assert.match(runtime,/meta\.visualStyle='snow'/);
   const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
-  assert.match(entry,/lab==='v10'/);
+  assert.match(entry,/import\(.*runtime.mjs/);
 });
 
 test('S6 R2 candidate is opt-in only: snow-r2 profile, house localFade, torii wide fade, lantern shadow, ice ground warning',async()=>{
@@ -203,7 +203,7 @@ test('S6 R2 candidate is opt-in only: snow-r2 profile, house localFade, torii wi
   assert.equal(c.visualProfile('snow'),snow,'original snow profile untouched');
   assert.equal(c.K,.60);
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   env.SNOW_TEMPLE_ART={image:()=>({naturalWidth:200,naturalHeight:300}),terrain:()=>null,terrainStamp:()=>127};
   const sprites=[],shadows=[];
   const sink={shadow(...a){shadows.push(a);},sprite(...a){sprites.push(a);},unsupported(){}};
@@ -245,5 +245,5 @@ test('S6 R2 candidate is opt-in only: snow-r2 profile, house localFade, torii wi
   const game=fs.readFileSync('js/game.js','utf8');
   assert.match(game,/publishSnowHouse\(spatial, actor\.house, P,/);
   assert.match(game,/snowR2Candidate === true/);
-  assert.match(game,/spatial\.snowR2Candidate === true && h\.kind==="snowTemple"\) drawBossHazard\(h,e,"ground"\)/);
+  assert.match(game,/const groundWarning = isStageLabRasterHazard\(h\) && !h\.bossMechanicsCandidate/);
 });

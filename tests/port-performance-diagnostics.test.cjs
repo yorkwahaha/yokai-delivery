@@ -28,8 +28,8 @@ test('diagnostics are restricted to loopback and private IPv4 hosts', () => {
 
 test('renderer comparisons are independent and resettable', () => {
   const p = createDiagnostics();
-  const comparison = {uiShadows:'off', lighting:'direct', damageText:'atlas', fxBatch:'bitmap',
-    smoothQuality:'low', gemBatch:'original', terrainCache:'projected', rainBatch:true};
+  const comparison = {uiShadows:'off', damageText:'atlas', fxBatch:'bitmap',
+    smoothQuality:'low', rainBatch:true};
   for (const [key, value] of Object.entries(comparison)) {
     p.configure({[key]:value});
     assert.equal(p.report().config[key],value);
@@ -532,7 +532,7 @@ test('panel runs one-click stress test with sustained sampling, isolations and e
   assert.equal(warmed[6][2],0.75);
   for (const patch of [{array:false}, {accents:false}, {airParticles:false},
       {fxBatch:'canvas'}, {fxBatch:'bitmap'}, {rain:false}, {deliveryBarrier:'original'}, {deliveryBarrier:'off'},
-      {terrainCache:'projected'}, {terrainCache:'repaint'}, {damageText:'off'}, {lighting:'off'}, {uiShadows:'off'}])
+      {damageText:'off'}, {uiShadows:'off'}])
     assert.ok(calls.some(call => Object.entries(patch).every(([key,value]) => call[key] === value)), JSON.stringify(patch));
   download.events.click();
   assert.ok(clicked);
@@ -1429,7 +1429,7 @@ test('S4-PERF-02 short A/B/A ranks overdraw/shader/foreground/logic against a br
   assert.equal(iso.complete,true);
   assert.equal(iso.glAttrs.playerHalfRes,true,'effective player texture scale is exported');
   assert.equal(iso.restored.config.playerTexture,'auto','post-run config restored and recorded');
-  assert.equal(iso.restored.config.terrainCache,'original');
+  for(const key of ['terrainCache','lighting','gemBatch'])assert.equal(key in iso.restored.config,false);
   assert.equal(iso.comparison.driftThresholdPct,5);
   assert.equal(fake.uploads.length,1);
   assert.match(fake.uploads[0].url,/m6s4p2-v1-iso/);
@@ -2541,7 +2541,7 @@ test('S1-S3 main acceptance entries unify on 180s overrun button while S5-S8 kee
 test('Unified HD-2D LAN DEV entry (?dev=1&hd2d=lan&perf=1) gates cleanly, isolates saves, shares STAGE_RENDER_PROFILES and 180s overrun across S1-S8', async () => {
   const devMode = require('../js/dev-mode.js');
   const cardBridge = require('../js/card-delivery-bridge.js');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   const { STAGE_RENDER_PROFILES, stageRenderProfile } = await import('../js/hd2d/contract.mjs');
   const nodes = Object.keys(STAGE_RENDER_PROFILES).map(id => ({ id, type: 'stage' }));
   assert.deepEqual(Object.keys(STAGE_RENDER_PROFILES), [
@@ -2564,7 +2564,7 @@ test('Unified HD-2D LAN DEV entry (?dev=1&hd2d=lan&perf=1) gates cleanly, isolat
     assert.equal(devMode.hd2dLabVersion(loc), 'lan', raw);
     assert.equal(devMode.isDevMode(loc), true, raw);
     assert.equal(devMode.isPublicHD2D(loc), false, raw);
-    assert.equal(shouldUseHD2D(loc, devMode), true, raw);
+    assert.equal(requestsHD2D(loc, devMode), true, raw);
     assert.equal(devMode.usesStandardRules(loc), true, raw);
     assert.equal(devMode.usesStandardSkillPool(loc), true, raw);
     assert.equal(devMode.sessionKey(loc), 'yokai-hd2d-lan-dev-v1', raw);

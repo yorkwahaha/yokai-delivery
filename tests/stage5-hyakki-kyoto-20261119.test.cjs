@@ -106,7 +106,7 @@ test('京都場景與半 Q 敵人在試玩載入，戰鬥姿勢對齊同一腳�
   const { RENDERER } = env;
   RENDERER.init(canvas());
   RENDERER.setDepthStage('hyakki-kyoto');
-  RENDERER.drawGround(0, 600, [{ x: 0, y: 0, w: 900, h: 720, decor: {} }], 'ground', 'hyakki-kyoto');
+  require('./helpers/hd-floor.cjs').floorProbe(env).draw('hyakki-kyoto',[{ x: 0, y: 0, w: 900, h: 720, decor: {} }]);
   assert.ok(drawn.some(([img, x, y, w, h]) => img.path?.endsWith('__ground-grid.webp') && w === 900 && h === 720));
   for (const [type, role] of [['grocery', 'grocery'], ['sweets_house', 'sweets-house'], ['noodle_house', 'noodle-house']]) {
     RENDERER.drawHouse({ bType: `kyoto_${type}`, x: 200, y: 100, footY: 148 });

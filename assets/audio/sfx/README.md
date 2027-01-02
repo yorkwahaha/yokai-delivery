@@ -47,7 +47,9 @@
 
 單字語音仍放在 `assets/audio/words/`，BGM 仍使用 `assets/audio/BGM.mp3`（或 `assets/audio/bgm.mp3`）。
 
-狐火、落雷、淨化靈陣可使用上表的技能音效。玩家受傷、靈玉拾取及接取委託目前使用合成音效；若要替換它們，須在 `js/audio.js` 的 `SFX_FILES` 加入對應路徑。
+狐火、落雷、淨化靈陣可使用上表的技能音效。接取委託維持合成音，玩家受傷沿用原有輕重傷錄音。
+
+2026-12-28 玩家核准 V4。普通命中與重擊採 C 組「和風靈刃」，檔案為 player/player__hit-normal.mp3 和 player/player__hit-heavy.mp3，暴擊共用重擊，增益 1，命中音最小間隔 90 ms。靈玉採 world/world__spirit-gem.mp3，增益 1.8，從 65 ms 起播，獨立節流 90 ms，五聲音階 0、2、4、7、9 半音往返，間隔 2 秒重置。進關預載，Web Audio 解碼失敗時使用原合成音。8861 原音按鈕與 8872 的隔離合成對照保留。
 
 尾王死亡錄音需命名為 `final-boss-death.mp3`，放在
 `I:\Projects\yokai-delivery\assets\audio\sfx\final-boss-death.mp3`。

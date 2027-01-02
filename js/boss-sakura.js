@@ -68,7 +68,8 @@
     const rage = enraged(e), chain = follow === 'rush' || !!e._sakuraFollowup;
     e._sakuraFollowup = false;
     const teachRoots = candidate && (e.bossIndex===0 || e.bossIndex===2 && e.gatekeeper || rage && e.bossIndex===3);
-    const pool = teachRoots ? ['sakuraBloom','sakuraRush','sakuraFan']
+    const pool = root.M7?.index === 3 ? (e.bossIndex===0 ? ['sakuraRush','sakuraFan'] : e.bossIndex===1 ? ['sakuraFan','sakuraBloom'] : e.bossIndex===2 ? ['sakuraBloom','sakuraRush'] : ['sakuraRush','sakuraBloom','sakuraFan'])
+      : teachRoots ? ['sakuraBloom','sakuraRush','sakuraFan']
       : e.bossIndex === 0 ? ['sakuraRush','sakuraFan','sakuraBloom']
       : e.bossIndex === 1 ? ['sakuraFan','sakuraBloom','sakuraRush']
       : ['sakuraRush','sakuraBloom','sakuraFan'];

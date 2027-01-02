@@ -21,7 +21,7 @@ if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D
 window.RENDERER = (() => {
   const W = 900, H = 600;
   // Avoid upscaling a 720p internal canvas on modern desktop displays.
-  const SCENE_PIXELS_DESKTOP = 2073600, SCENE_PIXELS_MOBILE = 1280000, LIGHT_PIXELS = 280000;
+  const SCENE_PIXELS_DESKTOP = 2073600, SCENE_PIXELS_MOBILE = 1280000;
   const HOUSE_NAMES = { house_shop: "夜行商店", house_tavern: "宵待酒屋", house_shrine: "稻荷社", house_machiya_small: "單層住宅", house_machiya_tall: "二層住宅" };
   let depthStageId = "";
   function currentStageId() { return depthStageId || (typeof window !== "undefined" && window.STAGE?.id) || ""; }
@@ -102,7 +102,6 @@ window.RENDERER = (() => {
       uw:box.sw/image.naturalWidth,vh:box.sh/image.naturalHeight};
   }
   let cv, ctx, dpr;
-  let lightCv, lightCtx;
   const groundAtlases = new WeakMap();
   const SCENE_TILE = 512;
   // 手繪石徑不是 seamless：四個裁切共用相同的週期邊緣，避免直線、十字接縫。
@@ -158,22 +157,9 @@ window.RENDERER = (() => {
     h=Math.imul(h^(h>>>13),1274126177);
     return ((h^(h>>>16))>>>0)%4;
   }
-  let terrainCv = null, terrainCtx = null, terrainState = null;
-  let terrainRetryAt = 0, terrainAttempts = 0, terrainNeedsReplacement = false;
-  const TERRAIN_RETRY_MS = 1000, TERRAIN_MAX_ATTEMPTS = 3;
-  const surfaceCounts = {mainResets:0,lightResets:0,terrainResets:0,terrainPaints:0,terrainScrollCopies:0,
-    mainLosses:0,mainRestores:0,lightLosses:0,lightRestores:0,terrainLosses:0,terrainRestores:0,terrainFallbacks:0};
+  const surfaceCounts = {mainResets:0,mainLosses:0,mainRestores:0};
   const hitSilhouettes = new WeakMap();
-  function dropTerrainBacking() {
-    const previous = terrainCv;
-    terrainCv = terrainCtx = terrainState = null;
-    terrainRetryAt = terrainAttempts = 0;
-    terrainNeedsReplacement = false;
-    if (previous) previous.width = previous.height = 1;
-  }
-
   function releaseWorldBackings() {
-    dropTerrainBacking();
     if (tideBank) tideBank.width = tideBank.height = 1;
     tideBank = tideBankSource = undefined;
     if (tideCrestMask) tideCrestMask.canvas.width = tideCrestMask.canvas.height = 1;
@@ -182,64 +168,6 @@ window.RENDERER = (() => {
       mask.ctx.canvas.width = mask.ctx.canvas.height = 1;
     }
     crestMasks.length = 0;
-  }
-
-  function deferTerrainRecovery(replace = false) {
-    terrainCtx = null;
-    terrainState = null;
-    terrainNeedsReplacement = replace;
-    terrainRetryAt = Date.now() + TERRAIN_RETRY_MS * 2 ** Math.min(terrainAttempts, TERRAIN_MAX_ATTEMPTS);
-  }
-
-  function watchTerrainContext(canvas) {
-    canvas.addEventListener?.("contextlost", () => {
-      if (canvas !== terrainCv) return;
-      // Leave the event uncanceled so Canvas 2D can restore its backing store.
-      deferTerrainRecovery(true);
-      surfaceCounts.terrainLosses++;
-    });
-    canvas.addEventListener?.("contextrestored", () => {
-      if (canvas !== terrainCv) return;
-      terrainCtx = null;
-      terrainState = null;
-      terrainNeedsReplacement = false;
-      terrainRetryAt = terrainAttempts = 0;
-      surfaceCounts.terrainRestores++;
-    });
-  }
-
-  function getTerrainContext() {
-    if (terrainCtx?.isContextLost?.()) deferTerrainRecovery();
-    if (terrainCtx) return terrainCtx;
-    if (terrainRetryAt && Date.now() < terrainRetryAt) return null;
-    terrainAttempts = Math.min(terrainAttempts + 1, TERRAIN_MAX_ATTEMPTS);
-    if (!terrainCv || terrainNeedsReplacement || terrainAttempts >= TERRAIN_MAX_ATTEMPTS) {
-      const previous = terrainCv;
-      terrainCv = document.createElement("canvas");
-      watchTerrainContext(terrainCv);
-      terrainNeedsReplacement = false;
-      if (previous) previous.width = previous.height = 1;
-    }
-    const next = terrainCv.getContext("2d");
-    if (!next || next.isContextLost?.()) {
-      deferTerrainRecovery();
-      return null;
-    }
-    terrainCtx = next;
-    return next;
-  }
-
-  function blitTerrain(target, x, y, width, height) {
-    try {
-      if (width === undefined) target.drawImage(terrainCv, x, y);
-      else if (target !== ctx || !window.HD2D_A2?.sink?.ground(terrainCv,x,y,width,height,groundCacheBuilds))
-        target.drawImage(terrainCv, x, y, width, height);
-      return true;
-    } catch (error) {
-      if (error.name !== "InvalidStateError") throw error;
-      deferTerrainRecovery(true);
-      return false;
-    }
   }
 
   // 鏡頭與打擊震動
@@ -278,7 +206,6 @@ window.RENDERER = (() => {
     if (c1OccludeScratch.canvas.height < ph) c1OccludeScratch.canvas.height = ph;
     return c1OccludeScratch;
   }
-  let groundCacheBuilds = 0;
   function depthMode() { return window.VIEWPORT?.depthMode?.() || "default"; }
   function sakuraDepthOn() {
     if (depthStageId !== "sakura-pass") return false;
@@ -330,47 +257,22 @@ window.RENDERER = (() => {
     }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = window.PORT_PERF?.config?.smoothQuality || "medium";
-    // 柔和遮罩以較低解析度繪製；合成時仍覆蓋相同的完整視口。
-    const lightScale = scale * Math.min(1, Math.sqrt(LIGHT_PIXELS / cssPixels));
-    const lightWidth = Math.round(v.width * lightScale), lightHeight = Math.round(v.height * lightScale);
-    if (lightCv.width !== lightWidth || lightCv.height !== lightHeight) {
-      if (lightCv.width !== lightWidth) lightCv.width = lightWidth;
-      if (lightCv.height !== lightHeight) lightCv.height = lightHeight;
-      surfaceCounts.lightResets++;
-    }
-    lightCtx.setTransform(lightScale, 0, 0, lightScale, v.offsetX * lightScale, v.offsetY * lightScale);
   }
 
   function init(canvas) {
     cv = canvas;
-    // Context alpha is immutable after its first creation. The HD-2D world
-    // is underneath this HUD canvas, including in the public opt-in mode.
-    const transparentHUD = window.DEV_MODE?.isHd2dLab?.(window.location) === true ||
-      window.DEV_MODE?.isPublicHD2D?.(window.location) === true;
-    ctx = cv.getContext("2d", { alpha: transparentHUD });
+    // The world is always below the transparent HUD.
+    ctx = cv.getContext("2d", { alpha: true });
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = W * dpr;
     cv.height = H * dpr;
 
-    lightCv = document.createElement("canvas");
-    lightCv.width = W;
-    lightCv.height = H;
-    lightCtx = lightCv.getContext("2d");
-    document.addEventListener?.("visibilitychange", () => {
-      if (document.hidden || !terrainCv) return;
-      // Returning to the page invalidates painted pixels even when there was
-      // no context event. Keep a healthy context and repaint its contents.
-      terrainState = null;
-      terrainRetryAt = terrainAttempts = 0;
-    });
     cv.addEventListener?.("contextlost", () => { surfaceCounts.mainLosses++; });
     cv.addEventListener?.("contextrestored", () => {
       surfaceCounts.mainRestores++;
       invalidateGroundCache();
       resize();
     });
-    lightCv.addEventListener?.("contextlost", () => { surfaceCounts.lightLosses++; });
-    lightCv.addEventListener?.("contextrestored", () => { surfaceCounts.lightRestores++; resize(); });
     resize();
     const area = bounds();
 
@@ -869,7 +771,7 @@ window.RENDERER = (() => {
     };
   }
   function invalidateGroundCache() {
-    if (terrainState) { terrainState = null; groundCacheBuilds += 1; }
+    window.HD2D_V04R?.invalidateFloor?.();
   }
   function resetS2GroundKitDrawCounts() { S2_GROUND_KIT_DRAW_COUNTS.clear(); }
 
@@ -902,27 +804,12 @@ window.RENDERER = (() => {
     };
   }
   window.portGroundPick = portGroundPick;
-  function paintPortShore(c, chunk, region) {
-    const bandTop = chunk.y + chunk.h - 256;
-    const left = Math.max(region.left, chunk.x);
-    const right = Math.min(region.left + region.width, chunk.x + chunk.w);
-    const top = Math.max(region.top, bandTop);
-    const bottom = Math.min(region.top + region.height, chunk.y + chunk.h);
-    if (right - left < 1 || bottom - top < 1) return;
-    const wood = portGroundPick("wood")();
-    if (!wood?.naturalWidth) return;
-    c.save();
-    c.beginPath(); c.rect(left, top, right - left, bottom - top); c.clip();
-    tileImage(c, wood, left, top, right, bottom);
-    c.restore();
-  }
-  // 核准 v2 列 0–252 對得上 stoneVar1。混合帶 253–324，冷暖色在列 271 交叉。
-  // 只貼這 72 列，列 271 放在縫上。縫 B 繞縫垂直翻轉。缺圖就留硬界。
+  // Clip the approved 72-row stone/wood transition with row 271 at the dock seam.
   const PORT_V2_ROLE = "stoneWoodV2";
   const PORT_SEAM_SY = 253;
   const PORT_SEAM_SH = 72;
   const PORT_SEAM_CENTER = 271;
-  function paintPortTransitionSeam(c, img, chunk, region, seamY, flipped) {
+  function paintPortTransitionSeam(c, img, chunk, region, seamY) {
     const isCandidate = (img === window.PORT_ART?.stoneWoodTransition);
     const seamSy = isCandidate ? 80 : PORT_SEAM_SY;
     const seamSh = isCandidate ? 340 : PORT_SEAM_SH;
@@ -930,8 +817,8 @@ window.RENDERER = (() => {
 
     const north = seamCenter - seamSy;
     const south = seamSy + seamSh - seamCenter;
-    const bandTop = flipped ? seamY - south : seamY - north;
-    const bandBottom = flipped ? seamY + north : seamY + south;
+    const bandTop = seamY - north;
+    const bandBottom = seamY + south;
     const left = Math.max(region.left, chunk.x);
     const right = Math.min(region.left + region.width, chunk.x + chunk.w);
     const top = Math.max(region.top, bandTop);
@@ -946,12 +833,6 @@ window.RENDERER = (() => {
     const e = xform.e || 0, f = xform.f || 0;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.imageSmoothingEnabled = false;
-    if (flipped) {
-      const seamDev = seamY * sy + f;
-      c.translate(0, seamDev);
-      c.scale(1, -1);
-      c.translate(0, -seamDev);
-    }
     const destTop = seamY - north;
     const destBottom = seamY + south;
     const tw = img.naturalWidth;
@@ -965,20 +846,6 @@ window.RENDERER = (() => {
     }
     c.restore();
   }
-  function paintPortTransitionSeams(c, chunks, region) {
-    if (window.isS2ArtProdEnabled?.()) return; // B15: never mix old seams into approved ground.
-    const img = window.PORT_ART?.[PORT_V2_ROLE];
-    if (!img?.naturalWidth || !img?.naturalHeight) return;
-    const pad = PORT_SEAM_SH;
-    for (const chunk of chunks) {
-      if (!chunk.decor?.port?.shore) continue;
-      if (chunk.x >= region.left + region.width || chunk.x + chunk.w <= region.left) continue;
-      if (chunk.y - pad >= region.top + region.height || chunk.y + chunk.h + pad <= region.top) continue;
-      paintPortTransitionSeam(c, img, chunk, region, chunk.y + chunk.h - 256, false);
-      paintPortTransitionSeam(c, img, chunk, region, chunk.y + chunk.h, true);
-    }
-  }
-
   function getPortBounds(chunks) {
     if (Array.isArray(chunks)) {
       const boundedChunk = chunks.find(c => c?.decor?.port?.bounds && typeof c.decor.port.bounds.minY === "number" && typeof c.decor.port.bounds.maxY === "number");
@@ -1414,7 +1281,7 @@ window.RENDERER = (() => {
         }
       }
     } else if (!s2Enabled && seamImg?.naturalWidth && dockSeamY >= top - 200 && dockSeamY <= top + height + 200) {
-      paintPortTransitionSeam(c, seamImg, { x: left - 120, w: width + 240 }, region, dockSeamY, false);
+      paintPortTransitionSeam(c, seamImg, { x: left - 120, w: width + 240 }, region, dockSeamY);
     }
   }
 
@@ -1537,203 +1404,6 @@ window.RENDERER = (() => {
     }
   }
 
-  function drawPortSceneLayers(elapsed, chunks, portBounds, world) {
-    if (!portBounds || !Array.isArray(chunks)) return;
-    const { minY, maxY } = portBounds;
-    const area = window.VIEWPORT?.worldBoundsAtZoom?.(Math.min(1, window.VIEWPORT?.worldZoom?.() ?? 1)) || worldBounds();
-    const left = camX + area.left - 240;
-    const right = camX + area.left + area.width + 240;
-    const motion = allowsMotion();
-    const s2Enabled = typeof window.isS2ArtProdEnabled === "function" ? window.isS2ArtProdEnabled() : !!window.S2_ART_PROD_ENABLED;
-
-    // If S2 production art is enabled, render S2 buildings and props instead of legacy hardcoded items
-    if (s2Enabled) {
-      drawS2BuildingsAndProps(ctx, chunks, left, right, minY, maxY, elapsed, motion, world);
-      return;
-    }
-
-    const pads=portAnswerPads(chunks);
-    // DEV kit gate (dev=1 & stage=rain-port & s2ground=kit): a real RGBA cliff rock with wave
-    // foam stands on the north shoreline. Sparse (one per chunk), drawn behind the north props,
-    // never a repeating floor and never inside the walkable belt (minY <= y <= maxY).
-    const kitCoast = s2CoastArt();
-    if (kitCoast.kitOn && kitCoast.rock?.naturalWidth) {
-      const rockImg = kitCoast.rock;
-      const rw = 300;
-      const rh = Math.round(rw * rockImg.naturalHeight / rockImg.naturalWidth);
-      for (const chunk of chunks) {
-        if (chunk.x + chunk.w < left || chunk.x > right) continue;
-        const rx = chunk.x + 700;
-        const ry = minY + 12;
-        const paintRock = () => {
-          ctx.drawImage(rockImg, rx - rw / 2, ry - rh, rw, rh);
-          coastNoteDraw(rockImg);
-        };
-        if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx, rx, ry, paintRock);
-        else paintRock();
-      }
-    }
-
-    for (const chunk of chunks) {
-      if (chunk.x + chunk.w < left || chunk.x > right) continue;
-
-      // A. 北側阻擋背景層：沿現核准 A/B 與既有港景錯落遠近疏密，消掉整排一字排開與單調重複
-      const chunkIdx = Math.floor(chunk.x / 1024);
-      const isAltChunk = (chunkIdx % 2 !== 0);
-      const northItems = isAltChunk ? [
-        { kind: "fishmonger", offset: 120, w: 201, footY: minY + 6 },
-        { kind: "crate", offset: 260, w: 60, footY: minY + 2 },
-        { kind: "anchor", offset: 315, w: 44, footY: minY },
-        { kind: "crate", offset: 460, w: 68, footY: minY - 10 },
-        { kind: "warehouse", offset: 640, w: 187, footY: minY - 24 },
-        { kind: "crate", offset: 790, w: 56, footY: minY + 2 },
-        { kind: "anchor", offset: 870, w: 46, footY: minY + 4 }
-      ] : [
-        { kind: "warehouse", offset: 130, w: 187, footY: minY - 22 },
-        { kind: "crate", offset: 270, w: 64, footY: minY - 6 },
-        { kind: "crate", offset: 420, w: 54, footY: minY + 2 },
-        { kind: "fishmonger", offset: 590, w: 201, footY: minY + 8 },
-        { kind: "anchor", offset: 740, w: 45, footY: minY + 4 },
-        { kind: "crate", offset: 850, w: 66, footY: minY + 2 }
-      ];
-
-      for (const item of northItems) {
-        const itemX = chunk.x + item.offset;
-        if (itemX < left - 120 || itemX > right + 120) continue;
-        let img = window.PORT_ART?.[item.kind];
-        if (item.kind === "warehouse" && window.PORT_ART?.weatheredWarehouse?.naturalWidth) {
-          img = window.PORT_ART.weatheredWarehouse;
-        } else if (item.kind === "fishmonger" && window.PORT_ART?.fishWorkshop?.naturalWidth) {
-          img = window.PORT_ART.fishWorkshop;
-        }
-
-        ctx.save();
-        ctx.fillStyle = "rgba(12, 16, 22, 0.44)";
-        ctx.beginPath();
-        const wide = item.kind === "warehouse" || item.kind === "fishmonger";
-        ctx.ellipse(itemX, item.footY, wide ? 72 : 22, wide ? 15 : 8, 0, 0, 6.283);
-        ctx.fill();
-        ctx.restore();
-
-        const paintNorthItem = () => {
-          if (img?.naturalWidth) {
-            const candidateSourceRect = (img === window.PORT_ART?.weatheredWarehouse)
-              ? { sx: 13, sy: 130, sw: 1227, sh: 1019 }
-              : (img === window.PORT_ART?.fishWorkshop)
-              ? { sx: 17, sy: 181, sw: 1221, sh: 923 }
-              : null;
-            const aspect = candidateSourceRect
-              ? (candidateSourceRect.sh / candidateSourceRect.sw)
-              : (img.naturalHeight / img.naturalWidth);
-            const tilt = tiltK() || 1;
-            const tiltFactor = clamp((1 - tilt) / 0.4, 0, 1);
-            const bh = Math.round(item.w * aspect * (1 + tiltFactor * 0.06));
-            if (candidateSourceRect) {
-              ctx.drawImage(img, candidateSourceRect.sx, candidateSourceRect.sy, candidateSourceRect.sw, candidateSourceRect.sh,
-                itemX - item.w / 2, item.footY - bh, item.w, bh);
-            } else {
-              ctx.drawImage(img, itemX - item.w / 2, item.footY - bh, item.w, bh);
-            }
-          }
-          if (item.glow) {
-            ctx.save();
-            const beaconGrad = ctx.createRadialGradient(itemX, item.footY - 50, 4, itemX, item.footY - 50, 56);
-            beaconGrad.addColorStop(0, "rgba(255, 190, 90, 0.30)");
-            beaconGrad.addColorStop(0.5, "rgba(255, 160, 60, 0.12)");
-            beaconGrad.addColorStop(1, "rgba(255, 140, 40, 0)");
-            ctx.fillStyle = beaconGrad;
-            ctx.beginPath();
-            ctx.arc(itemX, item.footY - 50, 56, 0, 6.283);
-            ctx.fill();
-            ctx.restore();
-          }
-        };
-
-        if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx, itemX, item.footY, paintNorthItem);
-        else paintNorthItem();
-      }
-
-      // B. 南側碼頭護欄、繫船柱與海灣船隻 (y >= maxY)
-      // B. 南側碼頭繫船柱、箱網錨具與海灣船隻 (y >= maxY)
-      // 使用現有 PORT_ART 真圖（mooring, crate, anchor, boat, ripple），不繪製幾何護欄線條
-      const southProps = [
-        { kind: "mooring", offset: 70, w: 34, y: maxY },
-        { kind: "mooring", offset: 220, w: 34, y: maxY },
-        { kind: "crate", offset: 370, w: 68, y: maxY },
-        { kind: "mooring", offset: 520, w: 34, y: maxY },
-        { kind: "anchor", offset: 670, w: 48, y: maxY },
-        { kind: "mooring", offset: 820, w: 34, y: maxY }
-      ];
-
-      for (const sp of southProps) {
-        const px = chunk.x + sp.offset;
-        if (px < left - 40 || px > right + 40) continue;
-        const img = window.PORT_ART?.[sp.kind];
-        if(img?.naturalWidth && coversAnswerPads(pads,px,sp.y,sp.w,sp.w*img.naturalHeight/img.naturalWidth))continue;
-
-        ctx.save();
-        ctx.fillStyle = "rgba(10, 14, 18, 0.45)";
-        ctx.beginPath();
-        ctx.ellipse(px, sp.y + 2, sp.w * 0.4, 5, 0, 0, 6.283);
-        ctx.fill();
-        ctx.restore();
-
-        const paintSouthProp = () => {
-          if (img?.naturalWidth) {
-            const ph = sp.w * img.naturalHeight / img.naturalWidth;
-            ctx.drawImage(img, px - sp.w / 2, sp.y - ph + 4, sp.w, ph);
-          }
-        };
-        if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx, px, sp.y, paintSouthProp);
-        else paintSouthProp();
-      }
-
-      const boatImg = window.PORT_ART?.boat;
-      const bx = chunk.x + 300;
-      const by = maxY + 85;
-      if (bx >= left - 120 && bx <= right + 120 && boatImg?.naturalWidth) {
-        const bobY = motion ? Math.sin(elapsed * 1.5 + chunk.x * 0.01) * 3.5 : 0;
-        const bobRot = motion ? Math.sin(elapsed * 1.2 + chunk.x * 0.01) * 0.025 : 0;
-
-        // 水中船隻柔邊接觸陰影
-        ctx.save();
-        ctx.fillStyle = "rgba(4, 10, 16, 0.55)";
-        ctx.beginPath();
-        ctx.ellipse(bx, by + 12 + bobY, 62, 16, 0, 0, 6.283);
-        ctx.fill();
-        ctx.restore();
-
-        const paintBoat = () => {
-          ctx.save();
-          ctx.translate(bx, by + bobY);
-          ctx.rotate(bobRot);
-          const bw = 126;
-          const bh = bw * boatImg.naturalHeight / boatImg.naturalWidth;
-          ctx.drawImage(boatImg, -bw / 2, -bh * 0.8, bw, bh);
-          ctx.restore();
-        };
-        if (window.VIEWPORT?.upright) window.VIEWPORT.upright(ctx, bx, by, paintBoat);
-        else paintBoat();
-      }
-
-      const rippleImg = window.PORT_ART?.ripple;
-      if (rippleImg?.naturalWidth && motion) {
-        const rippleMaxAlpha = isBatchCStage12() ? 0.22 : 0.40;
-        ctx.save();
-        // 海面特有漣漪（嚴格僅 y > maxY 海面，不侵入陸地石板或碼頭）
-        for (let r = 0; r < 4; r++) {
-          const rx = chunk.x + 110 + r * 220;
-          const ry = maxY + 35 + ((r * 37) % 85);
-          const rPhase = ((elapsed * 0.65 + r * 0.28 + chunk.x * 0.003) % 1);
-          const rSize = 20 + rPhase * 32;
-          ctx.globalAlpha = (1 - rPhase) * rippleMaxAlpha;
-          ctx.drawImage(rippleImg, rx - rSize / 2, ry - rSize * 0.24, rSize, rSize * 0.48);
-        }
-        ctx.restore();
-      }
-    }
-  }
-
   function paintBambooTrails(c, region, chunks, texture) {
     const layout = window.STAGE_ROUTE_LAYOUTS?.["bamboo-maze"];
     const pattern = texture && c.createPattern(texture, "repeat");
@@ -1832,7 +1502,7 @@ window.RENDERER = (() => {
     c.restore();
   }
 
-  function paintTerrainRegion(c,region,chunks,groundKey,groundImg,toriiImg,toriiReady,sakuraImg,sakuraReady,stageId,bambooPath,portSeamless=false,portCliffsSeparate=false){
+  function paintTerrainRegion(c,region,chunks,groundImg,stageId,bambooPath,portBounds,portCliffsSeparate=false){
     const {left,top,width,height}=region;
     c.save();c.beginPath();c.rect(left,top,width,height);c.clip();
     // 1024 原稿仍建對齊用 atlas（驗收讀 putImageData）。畫面上只貼原圖，不抽 512 變體。
@@ -1870,28 +1540,7 @@ window.RENDERER = (() => {
     if (bambooPath) paintBambooTrails(c, region, chunks, bambooPath);
     if (stageId === "rain-port") {
       const stoneTile = portGroundPick("stone")();
-      const portBounds = getPortBounds(chunks);
-      if (portBounds) {
-        paintPortBoundedTerrain(c, region, chunks, stoneTile, portBounds, portSeamless,portCliffsSeparate);
-      } else {
-        c.fillStyle = "#080c1a";
-        c.fillRect(left, top, width, height);
-        for (const chunk of chunks) {
-          if (chunk.x > left+width || chunk.x+chunk.w < left || chunk.y > top+height || chunk.y+chunk.h < top) continue;
-          if (stoneTile?.naturalWidth) {
-            const roadBottom = chunk.decor?.port?.shore ? chunk.y + chunk.h - 256 : chunk.y + chunk.h;
-            const rl = Math.max(left, chunk.x), rr = Math.min(left + width, chunk.x + chunk.w);
-            const rt = Math.max(top, chunk.y), rb = Math.min(top + height, roadBottom);
-            if (rr - rl > 1 && rb - rt > 1) {
-              c.save(); c.beginPath(); c.rect(rl, rt, rr - rl, rb - rt); c.clip();
-              tileImage(c, stoneTile, rl, rt, rr, rb);
-              c.restore();
-            }
-          }
-          if (chunk.decor?.port?.shore) paintPortShore(c, chunk, region);
-        }
-        paintPortTransitionSeams(c, chunks, region);
-      }
+      paintPortBoundedTerrain(c, region, chunks, stoneTile, portBounds, true, portCliffsSeparate);
     }
     if (stageId === "sakura-pass") {
       paintSakuraPathDecals(c, left, top, left + width, top + height);
@@ -1905,186 +1554,6 @@ window.RENDERER = (() => {
     c.restore();
   }
 
-  function drawGroundBase(chunks, groundKey, stageId = "") {
-    const v = window.VIEWPORT?.get() || {scale:1};
-    const area = window.VIEWPORT?.worldBoundsAtZoom?.(Math.min(1, window.VIEWPORT?.worldZoom?.() ?? 1)) || worldBounds();
-    const pixelScale = Math.fround((v.scale || 1) * (dpr || 1)), x = camX + area.left, y = camY + area.top;
-    const cacheMode = window.PORT_PERF?.config?.terrainCache || "original";
-    const tilt = tiltK();
-    const projected = cacheMode !== "original" && tilt === (window.VIEWPORT?.tiltTargetScale?.() ?? tilt);
-    const scaleY = projected ? Math.fround(pixelScale * tilt) : pixelScale;
-    const bambooArt = stageId === "bamboo-maze" ? window.BAMBOO_ART : null;
-    const kyotoGround = stageId === "hyakki-kyoto" ? window.KYOTO_SCENE_ART?.image("ground-grid") : null;
-    const groundImg = kyotoGround || bambooArt?.image("forest-duff") || window.ART?.[groundKey];
-    const bambooPath = bambooArt?.image("earth-track");
-    const courtImg = window.ART?.ground;
-    const toriiImg = window.ART && window.ART.prop_torii;
-    const sakuraImg = window.ART && window.ART.prop_sakura;
-    const toriiReady = !!(toriiImg && toriiImg.complete && toriiImg.naturalWidth);
-    const sakuraReady = !!(sakuraImg && sakuraImg.complete && sakuraImg.naturalWidth);
-    const routeStamp = stageId === "hyakki-kyoto" ? window.KYOTO_SCENE_ART?.terrainStamp()
-      : stageId === "snow-temple" ? window.SNOW_TEMPLE_ART?.terrainStamp() : window.LATE_STAGE_ART?.forStage(stageId)?.terrainStamp();
-    const baseColor = stageId === "snow-temple" ? "#c4c3c5" :
-      stageId === "night-town" || !stageId ? "#0e111a" : "#111420";
-    const paintFallback = () => {
-      surfaceCounts.terrainFallbacks++;
-      ctx.save();
-      try {
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = "source-over";
-        ctx.fillStyle = baseColor;
-        ctx.fillRect(x,y,area.width,area.height);
-        paintTerrainRegion(ctx,{left:x,top:y,width:area.width,height:area.height},
-          chunks,groundKey,groundImg,toriiImg,toriiReady,sakuraImg,sakuraReady,stageId,bambooPath);
-      } finally {
-        ctx.restore();
-      }
-    };
-    if (cacheMode === "direct") {
-      if (terrainCv) dropTerrainBacking();
-      return paintFallback();
-    }
-    let c = getTerrainContext();
-    if (!c) return paintFallback();
-    const cached = terrainState;
-    // Streaming adds/removes entire 900x600 chunks far outside the painted cache.
-    // Do not invalidate visible ground for those offscreen bookkeeping changes.
-    const chunksInRegion = (list,left,top,width,height) =>
-      list.filter(chunk => chunk.x < left + width && chunk.x + chunk.w > left &&
-        chunk.y < top + height && chunk.y + chunk.h > top);
-    const currentLocalChunks = cached
-      ? chunksInRegion(chunks,cached.left,cached.top,cached.width,cached.height) : [];
-    const portBounds = stageId === "rain-port" ? getPortBounds(chunks) : null;
-    const boundsStamp = portBounds ? `${portBounds.minY},${portBounds.maxY}` : "";
-    const surfaceCand = typeof window.isPortSurfaceCandidateEnabled === "function"
-      ? window.isPortSurfaceCandidateEnabled()
-      : !!window.PORT_SURFACE_CANDIDATE_ENABLED;
-    const portCandidateRoles = surfaceCand
-      ? ["stoneV3", "harborSea", "stoneWoodTransition", "stoneReflection", "northCliff"]
-      : [];
-    // Coast kit images arrive async: keep them in the cache signature so the port terrain
-    // rebuilds as soon as the real sea / cliff artwork exists (no stale dark bands).
-    const kitCoastRoles = window.isS2GroundKitEnabled?.() ? ["coastSea", "coastCliff"] : [];
-    const portRoles = ["stone", "dock", "stoneVar1", "woodVar1", "stoneWoodV2", ...portCandidateRoles, ...kitCoastRoles];
-    // Async S2 assets arrive after the first ground frame; include their image readiness
-    // in the terrain-cache signature so we never keep showing legacy tiles indefinitely.
-    const s2Tiles = window.S2_ART_PROD_CACHE?.tiles;
-    // S2 ground kit readiness (dev gate): the terrain cache must rebuild once the async kit
-    // candidates exist, otherwise the page would keep showing the legacy fallback tiles.
-    const kitStamp = window.isS2GroundKitEnabled?.() ? [
-      window.S2_GROUND_KIT_CACHE?.loaded ? "loaded" : "pending",
-      ...(window.S2_GROUND_KIT_CACHE?.items || []).map(t => `${t?.id}:${t?._img?.currentSrc || t?._img?.src || ""}:${t?._img?.naturalWidth || 0}`)
-    ].join("|") : "";
-    const s2Stamp = window.isS2ArtProdEnabled?.() ? [
-      window.S2_ART_PROD_CACHE?.loaded ? "loaded" : "pending",
-      ...(s2Tiles?.stoneVariants || []),
-      ...(s2Tiles?.woodVariants || []),
-      ...(s2Tiles?.transitions?.h || []),
-      ...(s2Tiles?.transitions?.v || [])
-    ].map(t => typeof t === "string" ? t : `${t?.id}:${t?._img?.currentSrc || t?._img?.src || ""}:${t?._img?.naturalWidth || 0}`).join("|") : "";
-    const portStamp = stageId === "rain-port"
-      ? `cand:${surfaceCand ? 1 : 0}|` + portRoles.map(role => {
-          const img = window.PORT_ART?.[role];
-          return `${role}:${img?.currentSrc || img?.src || ""}:${img?.naturalWidth || 0}x${img?.naturalHeight || 0}`;
-        }).join("|") + `|bounds:${boundsStamp}|s2:${s2Stamp}|kit:${kitStamp}`
-      : "";
-    const sakuraStamp = stageId === "sakura-pass"
-      ? ["dirt", ...SAKURA_PATH_ROLES, "forestLeft", "forestRight"].map(role => {
-          const img = window.SAKURA_ART?.[role];
-          return `${img?.currentSrc || img?.src || ""}:${img?.naturalWidth || 0}`;
-        }).join("|")
-      : "";
-    const bambooMode = stageId === "bamboo-maze" ? (window.BAMBOO_ART?.mode?.() || "") : "";
-    const assetsChanged = !cached || cached.key !== groundKey || cached.stageId !== stageId || cached.portStamp !== portStamp || cached.sakuraStamp !== sakuraStamp || cached.routeStamp !== routeStamp || cached.bambooMode !== bambooMode || cached.image !== groundImg || cached.imageWidth !== (groundImg?.naturalWidth || 0) || cached.courtImage !== courtImg || cached.bambooPath !== bambooPath ||
-      cached.pixelScale !== pixelScale || cached.scaleY !== scaleY ||
-      // Camera transition varies visible world height on every frame.
-      // Cache coverage below, not viewport height equality, governs rebuilds.
-      cached.chunks.length !== currentLocalChunks.length ||
-      currentLocalChunks.some((chunk,i)=>chunk!==cached.chunks[i]);
-    const movedBeyondCache = !assetsChanged && (x < cached.left || y < cached.top ||
-      x + area.width > cached.left + cached.width || y + area.height > cached.top + cached.height);
-    if (assetsChanged || movedBeyondCache) {
-      // Snap origins to physical pixels so the blit and newly painted strips share texel boundaries.
-      const left = Math.floor((x - 120) * pixelScale) / pixelScale;
-      const top = Math.floor((y - 120) * scaleY) / scaleY;
-      const pw = Math.ceil((area.width + 240) * pixelScale);
-      const ph = Math.ceil((area.height + 240) * scaleY);
-      const resized = terrainCv.width !== pw || terrainCv.height !== ph;
-      if (resized) {
-        surfaceCounts.terrainResets++;
-        if (terrainCv.width !== pw) terrainCv.width = pw;
-        if (terrainCv.height !== ph) terrainCv.height = ph;
-        c = terrainCv.getContext("2d");
-        if (!c || c.isContextLost?.()) {
-          deferTerrainRecovery(true);
-          return paintFallback();
-        }
-        terrainCtx = c;
-      }
-      window.PORT_PERF?.instrument?.(c,"terrain");
-      c.setTransform(1,0,0,1,0,0);
-      c.globalAlpha = 1;
-      c.globalCompositeOperation = "source-over";
-      const dx = cached ? Math.round((cached.left - left) * pixelScale) : 0;
-      const dy = cached ? Math.round((cached.top - top) * scaleY) : 0;
-      const scrollReuse = cacheMode !== "repaint" && movedBeyondCache && !assetsChanged && !resized &&
-        Math.abs(dx) < pw && Math.abs(dy) < ph;
-      if (scrollReuse) {
-        // Same-canvas drawImage uses the pre-operation bitmap; retain painted overlap on a scroll.
-        if (!blitTerrain(c, dx, dy)) return paintFallback();
-        surfaceCounts.terrainScrollCopies++;
-      } else {
-        c.clearRect(0,0,pw,ph);
-      }
-      c.setTransform(pixelScale,0,0,scaleY,-left*pixelScale,-top*scaleY);
-      c.imageSmoothingEnabled = false;
-      const right=left+pw/pixelScale, bottom=top+ph/scaleY;
-      const paint=(rl,rt,rr,rb)=>{
-        if(rr-rl<=0.00001 || rb-rt<=0.00001)return;
-        c.fillStyle = baseColor;
-        c.fillRect(rl, rt, rr - rl, rb - rt);
-        paintTerrainRegion(c,{left:rl,top:rt,width:rr-rl,height:rb-rt},
-          chunks,groundKey,groundImg,toriiImg,toriiReady,sakuraImg,sakuraReady,stageId,bambooPath);
-      };
-      if (scrollReuse) {
-        const oldRight=cached.left+cached.width, oldBottom=cached.top+cached.height;
-        // Scroll reuse may round its copied canvas edge by one device pixel.
-        // Repaint a tiny shared strip across OLD and NEW cache territory, so
-        // no 1px black vertical/horizontal hairline survives at the boundary.
-        const seamBleed = 2 / Math.max(0.01, Math.min(pixelScale,scaleY));
-        if(left<cached.left)paint(left,top,Math.min(right,cached.left+seamBleed),bottom);
-        if(right>oldRight)paint(Math.max(left,oldRight-seamBleed),top,right,bottom);
-        const overlapLeft=Math.max(left,cached.left), overlapRight=Math.min(right,oldRight);
-        if(top<cached.top)paint(overlapLeft,top,overlapRight,Math.min(bottom,cached.top+seamBleed));
-        if(bottom>oldBottom)paint(overlapLeft,Math.max(top,oldBottom-seamBleed),overlapRight,bottom);
-      } else {
-        paint(left,top,right,bottom);
-      }
-      if (c.isContextLost?.()) {
-        deferTerrainRecovery();
-        return paintFallback();
-      }
-      groundCacheBuilds++;
-      surfaceCounts.terrainPaints++;
-      terrainState = {left,top,width:pw/pixelScale,height:ph/scaleY,key:groundKey,stageId,portStamp,sakuraStamp,routeStamp,bambooMode,image:groundImg,
-        imageWidth:groundImg?.naturalWidth || 0, courtImage:courtImg,bambooPath,pixelScale,scaleY,viewW:area.width,viewH:area.height,
-        chunks:chunksInRegion(chunks,left,top,pw/pixelScale,ph/scaleY)};
-    }
-    const t = terrainState;
-    if (!blitTerrain(ctx,t.left,t.top,t.width,t.height)) return paintFallback();
-    if (terrainAttempts) terrainRetryAt = terrainAttempts = 0;
-  }
-
-  // 海邊與池塘不再鋪會上下游動的水帶。那幾條會蓋在鳥居上，看起來像燈光在呼吸。
-  function drawGround(elapsed, dawnTime, chunks = [], groundKey = "ground", stageId = "", world) {
-    drawGroundBase(chunks, groundKey, stageId);
-    if (stageId === "rain-port") {
-      const portBounds = getPortBounds(chunks);
-      if (portBounds) {
-        drawPortSceneLayers(elapsed, chunks, portBounds, world);
-      }
-    }
-  }
   function publishNightFloor(sink, view, groundKey, chunks) {
     const image = window.ART?.[groundKey];
     if (!image?.naturalWidth) return sink.unsupported("night-town floor loading");
@@ -2099,8 +1568,7 @@ window.RENDERER = (() => {
           {pass:sink.Pass.floor,key,kind:"terrain"});
         else sink.tile(key,x,z,size,image,c=>{
           c.fillStyle="#0e111a";c.fillRect(x,z,size,size);
-          paintTerrainRegion(c,{left:x,top:z,width:size,height:size},chunks,groundKey,image,
-            null,false,null,false,"night-town",null);
+          paintTerrainRegion(c,{left:x,top:z,width:size,height:size},chunks,image,"night-town");
         });
       }
     }
@@ -2168,7 +1636,7 @@ window.RENDERER = (() => {
     const tiles=cache.tiles;
     const images=[...tiles.stoneVariants,...tiles.woodVariants,...tiles.transitions.h,...tiles.transitions.v,...(cache.environment||[])];
     const stamp=[bounds.minY,bounds.maxY,...images.map(t=>`${t.id}:${t._img?.currentSrc||t._img?.src}:${t._img?.naturalWidth||0}`),
-      ...['harborSea','northCliff','stone','dock'].map(key=>`${window.PORT_ART?.[key]?.src}:${window.PORT_ART?.[key]?.naturalWidth||0}`)].join('|');
+      ...['harborSea','northCliff','stone','dock',PORT_V2_ROLE].map(key=>`${window.PORT_ART?.[key]?.src}:${window.PORT_ART?.[key]?.naturalWidth||0}`)].join('|');
     const size=512,pad=12,water=sink.portWater===true;
     const night=sink.portNight===true;
     const buildings=night?(window.getS2Buildings?.()||[]):[];
@@ -2187,7 +1655,7 @@ window.RENDERER = (() => {
       const revision='seam-v4|'+(water?'water|':'static|')+stamp+'|'+localChunks.map(c=>`${c.x},${c.y}`).join(';')+
         localLights.map(({x,foot,width,sourceX})=>`|light:${x},${foot},${width},${sourceX}`).join('');
       sink.tile(`port-floor:${x},${z}`,x,z,size,revision,c=>{
-        paintTerrainRegion(c,region,chunks,groundKey,null,null,false,null,false,'rain-port',null,true,water);
+        paintTerrainRegion(c,region,chunks,null,'rain-port',null,bounds,water);
         if(localLights.length)paintPortHouseLight(c,region,bounds,localLights);
       },pad);
     }
@@ -2226,7 +1694,7 @@ window.RENDERER = (() => {
       return;
     }
     const size = 512, pad = 12;
-    const stamp = ["dirt", ...SAKURA_PATH_ROLES].map(role => {
+    const stamp = ["dirt", "forestLeft", "forestRight", ...SAKURA_PATH_ROLES].map(role => {
       const img = window.SAKURA_ART?.[role];
       return `${img?.currentSrc || img?.src || ""}:${img?.naturalWidth || 0}`;
     }).join("|");
@@ -2236,7 +1704,7 @@ window.RENDERER = (() => {
         sink.tile(`sakura-floor:${x},${z}`, x, z, size, `sakura-floor|${stamp}|${x},${z}`, c => {
           c.fillStyle = "#111420";
           c.fillRect(region.left, region.top, region.width, region.height);
-          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "sakura-pass", null);
+          paintTerrainRegion(c, region, chunks, null, "sakura-pass", null);
         }, pad);
       }
     }
@@ -2257,7 +1725,7 @@ window.RENDERER = (() => {
         sink.tile(`kyoto-floor:${x},${z}`, x, z, size, `kyoto-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
           c.fillStyle = "#111420";
           c.fillRect(region.left, region.top, region.width, region.height);
-          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "hyakki-kyoto", null);
+          paintTerrainRegion(c, region, chunks, null, "hyakki-kyoto", null);
         }, pad);
       }
     }
@@ -2277,7 +1745,7 @@ window.RENDERER = (() => {
         sink.tile(`snow-floor:${x},${z}`, x, z, size, `snow-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
           c.fillStyle = "#c4c3c5";
           c.fillRect(region.left, region.top, region.width, region.height);
-          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "snow-temple", null);
+          paintTerrainRegion(c, region, chunks, null, "snow-temple", null);
         }, pad);
       }
     }
@@ -2300,7 +1768,7 @@ window.RENDERER = (() => {
         sink.tile(`ferry-floor:${x},${z}`, x, z, size, `ferry-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
           c.fillStyle = "#24302c";
           c.fillRect(region.left, region.top, region.width, region.height);
-          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "spirit-ferry", null);
+          paintTerrainRegion(c, region, chunks, null, "spirit-ferry", null);
         }, pad);
       }
     }
@@ -2322,7 +1790,7 @@ window.RENDERER = (() => {
         sink.tile(`yomi-floor:${x},${z}`, x, z, size, `yomi-floor|${stamp}|${chunkStamp}|${x},${z}`, c => {
           c.fillStyle = "#15161d";
           c.fillRect(region.left, region.top, region.width, region.height);
-          paintTerrainRegion(c, region, chunks, groundKey, null, null, false, null, false, "yomi", null);
+          paintTerrainRegion(c, region, chunks, null, "yomi", null);
         }, pad);
       }
     }
@@ -2353,17 +1821,53 @@ window.RENDERER = (() => {
     const bh = bw * aspect * (1 + tiltFactor * 0.06);
     return {bw, bh};
   }
-  function publishSakuraHouse(sink, h) {
+  // Measured opaque base at 20%, centre and 80% of each text-free WebP.
+  // Heights are upright pixels above the bottom at width 166, tilt .60.
+  const SAKURA_BASE = Object.freeze({
+    pavilion: [7, 3, 17], teaHouse: [7, 2, 17], mountainHouse: [12, 4, 11],
+    storehouse: [19, 2, 13], worshipHall: [11, 3, 13]
+  });
+  function sakuraHouseLayout(h) {
     const [role, title] = SAKURA_HOUSE_VARIANTS[h.bType] || SAKURA_HOUSE_VARIANTS.shrine_pavilion;
-    const img = window.SAKURA_ART?.[role]?.naturalWidth ? window.SAKURA_ART[role] : window.SAKURA_ART?.pavilion;
-    if (!img?.naturalWidth) return {title, pending: true};
-    const {bw, bh} = sakuraHouseMetrics(img);
-    const foot = h.y + 48;
-    sink.shadow(h.x, foot, Math.round(bw * 0.42), 12, .38);
+    const art = window.SAKURA_ART;
+    const loaded = art?.[role]?.naturalWidth ? role : "pavilion";
+    const img = art?.[loaded];
+    if (!img?.naturalWidth) return {title, pending:true};
+    // The chunk part of the stop ID is stable across spacing, streaming and
+    // reloads. Never use road side (cy parity), mutable coordinates or RNG.
+    const chunk = h.chunkKey && window.WORLD?.parseChunkKey?.(h.chunkKey);
+    const base = SAKURA_BASE[loaded];
+    const flip = !!(base && chunk && window.WORLD.hashCoords(chunk.cx, chunk.cy, 0x5398) >>> 31);
+    return {title, img, base, flip, foot:h.y + 48, ...sakuraHouseMetrics(img)};
+  }
+  function sakuraHouseShadow(h, layout, sink) {
+    const {base, bw, foot, flip} = layout;
+    if (!base) return;
+    // The silhouette is billboarded, the contact patches lie on the floor.
+    // Undo the camera compression once, with no change to depth or collision.
+    const k = tiltK(), unit = bw / 166 / k;
+    for (let i = 0; i < 3; i++) {
+      const x = h.x + (i - 1) * bw * (flip ? -.30 : .30);
+      const z = foot - base[i] * unit;
+      const rx = bw * (i === 1 ? .30 : .21), rz = (i === 1 ? 9 : 10) * unit;
+      if (sink) sink.shadow(x, z, rx, rz, .44);
+      else {
+        ctx.save();
+        ctx.fillStyle = "rgba(12,15,21,.36)";
+        ctx.beginPath(); ctx.ellipse(x, z, rx, rz, 0, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+  function publishSakuraHouse(sink, h) {
+    const layout = sakuraHouseLayout(h);
+    if (layout.pending) return layout;
+    const {img, foot, bw, bh, flip} = layout;
+    sakuraHouseShadow(h, layout, sink);
     sink.sprite(h, h.x, foot, foot, img, sakuraImageBox(img, bw, bh), {
-      kind: "sakura-house", key: `${h.bType}:${h.x},${h.y}`
+      kind: "sakura-house", key: `${h.bType}:${h.x},${h.y}`, scaleX: flip ? -1 : undefined
     });
-    return {title, foot, bw, bh};
+    return layout;
   }
   function publishSakuraScenery(sink, actor, pads) {
     if (actor.forest) {
@@ -2690,7 +2194,7 @@ window.RENDERER = (() => {
         sink.tile(`bamboo-floor:${x},${z}`, x, z, size, `bamboo-floor|${stamp}|${x},${z}`, c => {
           c.fillStyle = "#16211a";
           c.fillRect(region.left, region.top, region.width, region.height);
-          paintTerrainRegion(c, region, chunks, groundKey, ground, null, false, null, false, "bamboo-maze", track);
+          paintTerrainRegion(c, region, chunks, ground, "bamboo-maze", track);
         }, pad);
       }
     }
@@ -2829,7 +2333,6 @@ window.RENDERER = (() => {
   function drawLampShadow(l) {
     // 雨港無石燈籠/提燈/灯籠，直接返回
     if (currentStageId() === "rain-port") return;
-    if (window.HD2D_A2?.sink?.shadow(l.x,l.y+8,16,6,17,14,17,.42)) return;
     ctx.save();ctx.fillStyle="rgba(17,14,17,0.42)";
     ctx.beginPath();ctx.ellipse(l.x,l.y+8,16,6,0,0,6.28);ctx.fill();
     ctx.restore();
@@ -2840,7 +2343,6 @@ window.RENDERER = (() => {
       spatial.shadow(x, footZ, coreRx, coreRy, .44);
       return;
     }
-    if (window.HD2D_A2?.sink?.shadow(x, footZ, wideRx, wideRy, 14, 13, 18, .34)) return;
     ctx.save();
     ctx.fillStyle = "rgba(14, 13, 18, 0.28)";
     ctx.beginPath();
@@ -2853,6 +2355,9 @@ window.RENDERER = (() => {
     ctx.restore();
   }
   function drawHouseShadow(h) {
+    if (Object.hasOwn(SAKURA_HOUSE_VARIANTS, h.bType)) {
+      return sakuraHouseShadow(h, sakuraHouseLayout(h), null);
+    }
     // Subtle contact shadow only - no large floating ellipse.
     // Keep material's baked-in shadows; add only a thin grounding line at building base.
     const bw = h.bType === "port_fishmonger" ? 201 : h.bType === "port_warehouse" ? 187 : h.bType === "house_tavern" ? 175 : h.bType === "house_machiya_tall" ? 175 : h.bType === "house_shrine" ? 158 : h.bType === "house_shop" || h.bType === "house_machiya_small" ? 166 : 0;
@@ -2862,7 +2367,6 @@ window.RENDERER = (() => {
     }
     const rx = Math.round(bw * 0.42);
     const ry = 12;
-    if (window.HD2D_A2?.sink?.shadow(h.x,h.y+48,rx,ry,12,15,21,.38)) return;
     ctx.save();
     ctx.fillStyle = "rgba(12, 15, 21, 0.38)";
     ctx.beginPath();
@@ -2891,8 +2395,6 @@ window.RENDERER = (() => {
       return drawB3ContactShadow(P.x, footZ, spritecook ? 24 : 28 * size, spritecook ? 8.5 : 11 * size,
         spritecook ? 17 : 20 * size, spritecook ? 5 : 6.5 * size);
     }
-    if (window.HD2D_A2?.sink?.shadow(P.x,P.y+(spritecook?2:22),spritecook?22:28*size,
-        spritecook?7:11*size,0,0,0,spritecook?.32:.39)) return;
     ctx.save();ctx.fillStyle=spritecook ? "rgba(0,0,0,0.32)" : "rgba(0,0,0,0.39)";
     ctx.beginPath();ctx.ellipse(P.x,P.y+(spritecook?2:22),spritecook?22:28*size,spritecook?7:11*size,0,0,6.28);ctx.fill();
     ctx.restore();
@@ -2910,7 +2412,6 @@ window.RENDERER = (() => {
     if (isBatchCStage12()) {
       return drawB3ContactShadow(e.x, e.y + foot, radius * 1.06, radius * 0.40, radius * 0.72, radius * 0.24);
     }
-    if (window.HD2D_A2?.sink?.shadow(e.x,e.y+foot,radius,radius*.4,32,26,31,.33)) return;
     ctx.save();ctx.fillStyle="rgba(32,26,31,0.33)";
     ctx.beginPath();ctx.ellipse(e.x,e.y+foot,radius,radius*0.4,0,0,6.28);ctx.fill();
     ctx.restore();
@@ -2941,19 +2442,43 @@ window.RENDERER = (() => {
     ctx.drawImage(image, x - width / 2, y - height * anchorY, width, height);
   }
 
+  function stageLabZone(zone) {
+    const vertical = zone.ry > zone.rx;
+    return {
+      along: vertical ? zone.ry : zone.rx,
+      across: vertical ? zone.rx : zone.ry,
+      angle: zone.angle ?? (vertical ? Math.PI / 2 : 0)
+    };
+  }
+
+  // Bound only the current beat, including every simultaneous image. Use
+  // the painter's axes and rotation before projecting the sheet to ground.
+  function stageLabWarningBounds(h) {
+    const lane = h.lanes?.[h.index];
+    if (!lane) return null;
+    let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
+    for (const zone of lane.zones || [lane]) {
+      const {along, across, angle} = stageLabZone(zone);
+      const c=Math.abs(Math.cos(angle)), s=Math.abs(Math.sin(angle));
+      const dx=c*along+s*across, dy=s*along+c*across;
+      left=Math.min(left,zone.x-dx); right=Math.max(right,zone.x+dx);
+      top=Math.min(top,zone.y-dy); bottom=Math.max(bottom,zone.y+dy);
+    }
+    if (!(right>left && bottom>top)) return null;
+    const pad=8; // ferry contrast stroke and linear filtering
+    return [left-h.x-pad, top-h.y-pad, right-left+2*pad, bottom-top+2*pad];
+  }
+
   function drawStageLabHazard(hazard, image) {
     const lane = hazard.lanes[hazard.index];
     if (!lane) return;
     const subZones = lane.zones || [lane];
     const highContrastFerry = hazard.phase === "telegraph" && (hazard.art === "oar-sweep" || hazard.art === "spirit-tide");
     for (const zone of subZones) {
-      const vertical = zone.ry > zone.rx;
-      const along = vertical ? zone.ry : zone.rx;
-      const across = vertical ? zone.rx : zone.ry;
+      const {along, across, angle} = stageLabZone(zone);
       ctx.save();
       ctx.globalAlpha *= hazard.phase === "recovery" ? Math.max(0, hazard.remaining) * .52 : .96;
       ctx.translate(zone.x, zone.y);
-      const angle = zone.angle ?? (vertical ? Math.PI / 2 : 0);
       if (angle) ctx.rotate(angle);
       if (zone.inner) {
         ctx.beginPath();
@@ -3091,16 +2616,8 @@ window.RENDERER = (() => {
     }
     ctx.save();
     if (h.bType === "shrine_pavilion" || h.bType?.startsWith("s3_")) {
-      const variants = {
-        shrine_pavilion: ["pavilion", "神社"],
-        s3_tea_house: ["teaHouse", "山道茶屋"],
-        s3_mountain_house: ["mountainHouse", "山宿"],
-        s3_storehouse: ["storehouse", "山倉"],
-        s3_worship_hall: ["worshipHall", "拜殿"]
-      };
-      const [role, title] = variants[h.bType] || variants.shrine_pavilion;
-      const img = window.SAKURA_ART?.[role]?.naturalWidth
-        ? window.SAKURA_ART[role] : window.SAKURA_ART?.pavilion;
+      const layout = sakuraHouseLayout(h);
+      const {title, img, flip} = layout;
       const signY = h.y + 36;
       if (img?.naturalWidth) {
         if (portPresentation === "sign") {
@@ -3109,17 +2626,11 @@ window.RENDERER = (() => {
           return;
         }
         const depth = sceneryDepth(h.y, viewerY);
-        const rect = img.sakuraSourceRect;
-        const aspect = rect ? rect.sh / rect.sw : img.naturalHeight / img.naturalWidth;
-        // Night-town shop width 166; its tallest ordinary house is about 175.
-        // Fit tall mountain houses too, keeping each illustration's proportions.
-        const bw0 = Math.min(166, 175 / aspect);
-        const tiltFactor = clamp((1 - tiltK()) / 0.4, 0, 1);
-        const bh0 = bw0 * aspect * (1 + tiltFactor * 0.06);
-        const bw = bw0 * depth.scale;
-        const bh = bh0 * depth.scale;
-        const top = (h.y + 48) - bh;
-        drawStyledSceneryImage(ctx, img, h.x - bw / 2, top, bw, bh, 1, h.bType, depth.blur, img.sakuraSourceRect);
+        const bw = layout.bw * depth.scale, bh = layout.bh * depth.scale;
+        ctx.save();
+        if (flip) { ctx.translate(2*h.x, 0); ctx.scale(-1, 1); }
+        drawStyledSceneryImage(ctx, img, h.x - bw / 2, layout.foot - bh, bw, bh, 1, h.bType, depth.blur, img.sakuraSourceRect);
+        ctx.restore();
         paintHouseSign(title,h.x,signY+23);
       } else {
         paintHouseSign(title + "（候選圖待匯入）",h.x,signY+23,180);
@@ -3402,6 +2913,13 @@ window.RENDERER = (() => {
     const v3Pick = !spriteAtlasReady || useV3 ? v3Candidate : null;
     if (v3Pick) { walkBob = 0; squash = 1; stretch = 1; leanAng = 0; shearX = 0; }
 
+    const flight=P.knockQueue?.[0];
+    if(flight?.lift){
+      const t=flight.age/flight.duration, height=4*flight.lift*t*(1-t);
+      walkBob+=height;
+      const log=window.M7_BOAR.impacts.at(-1);
+      if(log){log.height=Math.max(log.height||0,height);log.travel=Math.hypot(P.x-log.x,P.y-log.y);}
+    }
     // 只採用核准 V2 主角；動作尚未載入時使用同角色待機／步行圖。
     let pKey = window.ART.player_idle_v2 ? "player_idle_v2" : window.ART.player_walk_left_v2 ? "player_walk_left_v2" : "player_walk_right_v2";
     let pImg = window.ART[pKey];
@@ -3429,8 +2947,8 @@ window.RENDERER = (() => {
           dy:-poseHeight+frame.footPad*poseHeight/640,dw:poseHeight,dh:poseHeight}
         : v3Pick ? v3Pick.box
         : frameBox(image,pKey,0,0,20,poseHeight);
-      present.sprite(P,P.x,P.y-walkBob/tiltK(),P.y,image,spriteUV(image,box),{
-        kind:"player",phase:v3Pick && !frame ? `player-v3-${v3Pick.action}` : atlasKind || pKey,alpha:inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
+      present.sprite(P,P.x,P.y-walkBob/tiltK(),P.y+(flight?.lift?walkBob/tiltK():0),image,spriteUV(image,box),{
+        kind:"player",phase:v3Pick && !frame ? `player-v3-${v3Pick.action}` : atlasKind || pKey,alpha:!flight?.lift && inv>0 && Math.floor(elapsed*24)%2===0?.4:1,
         scaleX:flipX*squash,scaleY:stretch,angle:leanAng
       });
       if (frame && atlasKind==="attack") present.drawImages("player-blade",present.Pass.actor,P.y,target=>{
@@ -3444,7 +2962,7 @@ window.RENDERER = (() => {
 
     // Foot contact shadow belongs to drawPlayerShadow(), in ground space.
     // 衝刺時加入殘影
-    if (isDashing && motion && !v3Pick && (window.HD2D_V04R?.visualRandom || window.HD2D_A2?.visualRandom || Math.random)() < 0.45 && pImg) {
+    if (isDashing && motion && !v3Pick && (window.HD2D_V04R?.visualRandom || Math.random)() < 0.45 && pImg) {
       addGhostTrail(pImg, P.x, P.y - walkBob, flipX, 1.0, 0.45, pKey, poseHeight);
     }
 
@@ -3910,15 +3428,23 @@ window.RENDERER = (() => {
       }
     }
 
-    // DEV Boss Lab trial pose: lean and squash about the sole, never a new sprite upload.
-    if (isBoss && e.trialPose && motion) { tilt += e.trialPose.lean * scaleX; sY *= e.trialPose.squash; }
+    // DEV Boss Lab trial pose: lean, squash, stretch and visual tremor about the sole (zero new uploads).
+    let poseShakeX = 0, poseShakeY = 0;
+    if (isBoss && e.trialPose && motion) {
+      tilt += (e.trialPose.lean || 0) * scaleX;
+      sY *= (e.trialPose.squash ?? 1);
+      if (e.trialPose.stretchX) sX *= e.trialPose.stretchX;
+      if (e.trialPose.shakeX) poseShakeX = e.trialPose.shakeX;
+      if (e.trialPose.shakeY) poseShakeY = e.trialPose.shakeY;
+    }
 
     // Enemy contact shadow is rendered separately in world floor space.
     // Visual-only recoil without moving collisions or world-space sort points.
     const recoilPhase = motion ? Math.max(0, Math.min(1, (e.hitReactT || 0) / 0.14)) : 0;
     const recoilX = isBoss ? 0 : (e.hitReactDir || 1) * 9 * Math.sin(Math.PI * recoilPhase);
     if (!present) {
-      ctx.translate(e.x + recoilX, e.y + (motionFrame ? 0 : bob));
+      if (e.rainAlpha != null) ctx.globalAlpha *= clamp(e.rainAlpha, 0, 1);
+      ctx.translate(e.x + recoilX + poseShakeX, e.y + (motionFrame ? 0 : bob) + poseShakeY - (e.rainLift || 0));
       ctx.scale(scaleX * (motionFrame ? 1 : sX), motionFrame ? 1 : sY);
       if (tilt !== 0) ctx.rotate(tilt);
     }
@@ -4041,17 +3567,23 @@ window.RENDERER = (() => {
       if (sakuraPose) artIndex = sakuraPose.index;
       if (present) {
         if (!sprite.naturalWidth) return present.unsupported("enemy art loading");
+        const rainLift = e.rainLift > 0 ? e.rainLift : 0;
+        const rainAlpha = e.rainAlpha != null ? clamp(e.rainAlpha, 0, 1) : (e.vanish == null ? 1 : clamp(e.vanish, 0, 1));
+        if (rainAlpha <= 0.01 && e.hazard?.kind === "v4FeatherRain") return true;
         if (sakuraBox) {
           const groundFoot = e.y+footY/tiltK();
           present.sprite(e,e.x+shakeX,groundFoot,groundFoot,sprite,
             spriteUV(sprite,{...sakuraBox,dy:sakuraBox.dy-footY}),{
-              kind:"boss",phase:e.trialPose ? e.hazard?.phase : sakuraPose.clip.move,scaleX,scaleY:sY,angle:tilt,alpha:e.vanish??1,white:e.flash>0?.7:0
+              kind:"boss",phase:e.trialPose ? e.hazard?.phase : sakuraPose.clip.move,
+              height: rainLift / 0.8,
+              pass: rainLift > 48 ? present.Pass.air : present.Pass.actor,
+              scaleX: scaleX * sX, scaleY: sY, angle: tilt, alpha: rainAlpha, white: e.flash>0?.7:0
             });
           return true;
         }
         const box = frameBox(sprite,artKey,artIndex,0,footY,actualH);
         if (isBoss && rosterSprite) {
-          present.sprite(e,e.x,e.y+bob/tiltK(),e.y+footY,sprite,spriteUV(sprite,box),{
+          present.sprite(e,e.x+poseShakeX,e.y+(bob+poseShakeY)/tiltK(),e.y+footY,sprite,spriteUV(sprite,box),{
             kind:"boss",phase:e.hazard?.phase||"idle",alpha:e.vanish??1,
             scaleX:scaleX*sX,scaleY:sY,angle:tilt,white:e.flash>0?.7:0
           });
@@ -4059,17 +3591,17 @@ window.RENDERER = (() => {
         }
         // The formal painter places the visible sole below its entity origin.
         // Anchor the GPU plane there before applying the pose about that origin.
-        present.sprite(e,e.x+shakeX+recoilX-Math.sin(tilt)*footY*scaleX*sX,
-          e.y+(bob+Math.cos(tilt)*footY*sY)/tiltK(),e.y+footY,sprite,
+        present.sprite(e,e.x+shakeX+recoilX+poseShakeX-Math.sin(tilt)*footY*scaleX*sX,
+          e.y+(bob+poseShakeY+Math.cos(tilt)*footY*sY)/tiltK(),e.y+footY,sprite,
           spriteUV(sprite,{...box,dy:box.dy-footY}),{
           kind:sakuraBoss?"boss":"enemy",phase:useAttack?"attack":e.walking?"walk":"idle",
-          alpha:e.vanish==null?1:clamp(e.vanish,0,1),scaleX:scaleX*sX,scaleY:sY,angle:tilt,
-          white:e.flash>0?.7:0
+          height: rainLift / 0.8,
+          pass: rainLift > 48 ? present.Pass.air : present.Pass.actor,
+          alpha: rainAlpha, scaleX: scaleX*sX, scaleY: sY, angle: tilt,
+          white: e.flash>0?.7:0
         });
         return sakuraBoss || undefined;
       }
-      const raster = window.HD2D_A2?.sink;
-      if (raster) raster.kind = 2;
       if (sakuraBox)
         ctx.drawImage(sprite,sakuraBox.sx,sakuraBox.sy,sakuraBox.sw,sakuraBox.sh,
           sakuraBox.dx,sakuraBox.dy,sakuraBox.dw,sakuraBox.dh);
@@ -4093,7 +3625,6 @@ window.RENDERER = (() => {
         ctx.globalAlpha *= 0.7;
         ctx.drawImage(mask,box.dx,box.dy,box.dw,box.dh);
       }
-      if (raster) raster.kind = 0;
     } else {
       if (present) return present.unsupported("enemy art loading");
       ctx.fillStyle = e.flash > 0 ? "#ffffff" : isBoss ? "#8a2434" : isMis ? "#68399e" : "#80c4ff";
@@ -4224,24 +3755,6 @@ window.RENDERER = (() => {
     ctx.restore();
   }
 
-  function drawSpiritGems(gems, elapsed, nearView) {
-    if (!useGemTiles && !window.HD2D_A2?.sink) return false;
-    if (!gems.length) return true;
-    const small = gemTile(false), large = gemTile(true);
-    if (!small || !large) return false;
-    const tilt = tiltK(), motion = allowsMotion(), alpha = ctx.globalAlpha;
-    for (const g of gems) {
-      if (!nearView(g.x,g.y,40)) continue;
-      const tile = g.v > 2 ? large : small;
-      drawGemTile(tile.shadow,g.x,g.y,-12,2,24,13);
-      const rise = motion ? Math.sin(elapsed*4+g.x*.07)*1.7 : 0;
-      const gleam = motion ? .78+.22*Math.sin(elapsed*3.5+g.x*.035) : .9;
-      ctx.globalAlpha = alpha*(.92+.08*gleam);
-      ctx.drawImage(tile.body,10,14,76,68,g.x-19,g.y-(rise+17)/tilt,38,34/tilt);
-      ctx.globalAlpha = alpha;
-    }
-    return true;
-  }
   function publishSpiritGems(sink,gems,elapsed,nearView) {
     const small=gemTile(false), large=gemTile(true), motion=allowsMotion();
     for (const g of gems) {
@@ -4253,128 +3766,6 @@ window.RENDERER = (() => {
         {pass:sink.Pass.shadow,kind:"gem-shadow"});
       sink.sprite(g,g.x,g.y,g.y,tile.body,{u:10/96,v:14/96,uw:76/96,vh:68/96,dx:-19,dy:-17-rise,dw:38,dh:34},
         {pass:sink.Pass.gem,kind:"gem",alpha:.92+.08*gleam});
-    }
-  }
-
-  // 繪製立體多光源動態光影（柔和三次樣條光暈 + 街燈光暈池）
-  const lightCamObj = { x: 0, y: 0 };
-  const LAMP_LIGHT_LIFT = 22; // 與 game.js 的新石燈火袋光心相同
-  function renderLighting(P, LAMPS, oil, elapsed, dawnTime, maxOil = 100, lampOut = 0, offset = {x:0,y:0}) {
-    window.PORT_PERF?.instrument?.(lightCtx,"light");
-    const progress = clamp(elapsed / dawnTime, 0, 1);
-    const area = bounds();
-    // 夜色中間調：罩上一層靛色，町屋與路面仍讀得出來，再隨黎明退掉。
-    const nightR = Math.round(28 + 62 * progress);
-    const nightG = Math.round(32 + 40 * progress);
-    const nightB = Math.round(58 + 18 * progress);
-    const s2NightLift = (currentStageId() === "rain-port" && window.isS2ArtProdEnabled?.()) ? 0.5 : 1; // S2 dev：夜色遮罩減半，建築不被壓成剪影
-    const nightAlpha = 0.72 * s2NightLift * Math.pow(1 - progress, 1.05) * (1 - lampOut) + 0.97 * lampOut; // 燈滅時整個夜色壓到近乎全黑
-
-    // 1. 主角提燈核心光照
-    const k = tiltK();
-    const z = window.VIEWPORT?.worldZoom?.() || 1;
-    lightCamObj.x = camX; lightCamObj.y = camY;
-    const playerScreen = window.VIEWPORT?.worldToScreen
-      ? window.VIEWPORT.worldToScreen(P.x, P.y, lightCamObj, offset)
-      : { x: P.x - camX + offset.x, y: (P.y - camY + offset.y) * k };
-    const screenPx = playerScreen.x;
-    const screenPy = playerScreen.y;
-    const flicker = allowsMotion() ? Math.sin(elapsed * 16) * 3 : 0;
-    const baseRadius = Math.max(16, (150 + clamp(oil / Math.max(1, maxOil), 0, 1) * 170 + flicker) * (1 - lampOut)) * z;
-    const rainPort = currentStageId() === "rain-port";
-    if (rainPort && baseRadius > 15 && window.PORT_PERF?.config?.lighting === "direct") {
-      ctx.save();
-      ctx.translate(screenPx,screenPy);
-      ctx.scale(1,k);
-      const night = ctx.createRadialGradient(0,0,15,0,0,baseRadius);
-      for (const [position, opacity] of [[0,0],[.4,.15],[.8,.65],[1,1]]) {
-        night.addColorStop(position,`rgba(${nightR}, ${nightG}, ${nightB}, ${nightAlpha*opacity})`);
-      }
-      ctx.fillStyle = night;
-      ctx.fillRect(area.left-screenPx,(area.top-screenPy)/k,area.width,area.height/k);
-      ctx.restore();
-      if (lampOut < 1) paintWarmPool(screenPx,screenPy,baseRadius*.62);
-      return;
-    }
-
-    lightCtx.globalCompositeOperation = "source-over";
-    lightCtx.clearRect(area.left, area.top, area.width, area.height);
-    lightCtx.fillStyle = `rgba(${nightR}, ${nightG}, ${nightB}, ${nightAlpha})`;
-    lightCtx.fillRect(area.left, area.top, area.width, area.height);
-    lightCtx.globalCompositeOperation = "destination-out";
-
-    const playerGlow = lightCtx.createRadialGradient(screenPx, screenPy, 15, screenPx, screenPy, baseRadius);
-    playerGlow.addColorStop(0, "rgba(0,0,0,1)");
-    playerGlow.addColorStop(0.4, "rgba(0,0,0,0.85)");
-    playerGlow.addColorStop(0.8, "rgba(0,0,0,0.35)");
-    playerGlow.addColorStop(1, "rgba(0,0,0,0)");
-
-    lightCtx.save();
-    if(k!==1){lightCtx.translate(screenPx,screenPy);lightCtx.scale(1,k);lightCtx.translate(-screenPx,-screenPy);}
-    lightCtx.fillStyle = playerGlow;
-    lightCtx.beginPath();
-    lightCtx.arc(screenPx, screenPy, baseRadius, 0, 6.28);
-    lightCtx.fill();
-    lightCtx.restore();
-
-    // 2. 街角提燈 (LAMPS) 暖光池（燈滅時一併退去；雨港不使用第一關提燈）
-    if (!rainPort) {
-      lightCtx.globalAlpha = 1 - lampOut;
-      const lampRadius = 125 * z;
-      for (let i = 0; i < LAMPS.length; i++) {
-        const l = LAMPS[i];
-        const lampScreen = window.VIEWPORT?.worldToScreen
-          ? window.VIEWPORT.worldToScreen(l.x, l.y + 8, lightCamObj, offset)
-          : { x: l.x - camX + offset.x, y: (l.y + 8 - camY + offset.y) * k };
-        const lx = lampScreen.x;
-        const ly = lampScreen.y - 30 * z;
-        if (lx < area.left - lampRadius || lx > area.right + lampRadius || ly < area.top - lampRadius || ly > area.bottom + lampRadius) continue;
-        const g = lightCtx.createRadialGradient(lx, ly, 10, lx, ly, lampRadius);
-        g.addColorStop(0, "rgba(0,0,0,0.95)");
-        g.addColorStop(0.5, "rgba(0,0,0,0.5)");
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        lightCtx.save();
-        if(k!==1){lightCtx.translate(lx,ly);lightCtx.scale(1,k);lightCtx.translate(-lx,-ly);}
-        lightCtx.fillStyle = g;
-        lightCtx.beginPath();
-        lightCtx.arc(lx, ly, lampRadius, 0, 6.28);
-        lightCtx.fill();
-        lightCtx.restore();
-      }
-      lightCtx.globalAlpha = 1;
-    }
-
-    // 夜色遮罩只合成一次。暖光是燈暈上的少數徑向漸層，不再鋪第二張全螢幕。
-    ctx.drawImage(lightCv, area.left, area.top, area.width, area.height);
-    if (lampOut < 1) paintWarmPool(screenPx, screenPy, baseRadius * 0.62);
-    if (lampOut < 1 && !rainPort) {
-      const warmRadius = 76 * z;
-      for (let i = 0; i < LAMPS.length; i++) {
-        const l = LAMPS[i];
-        const lampScreen = window.VIEWPORT?.worldToScreen
-          ? window.VIEWPORT.worldToScreen(l.x, l.y + 8, lightCamObj, offset)
-          : { x: l.x - camX + offset.x, y: (l.y + 8 - camY + offset.y) * k };
-        const lx = lampScreen.x;
-        const ly = lampScreen.y - 30 * z;
-        if (lx < area.left - warmRadius || lx > area.right + warmRadius || ly < area.top - warmRadius || ly > area.bottom + warmRadius) continue;
-        paintWarmPool(lx, ly, warmRadius);
-      }
-    }
-
-    function paintWarmPool(x, y, radius) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      ctx.globalAlpha = 1 - lampOut;
-      if(k!==1){ctx.translate(x,y);ctx.scale(1,k);ctx.translate(-x,-y);}
-      const warm = ctx.createRadialGradient(x, y, radius * 0.05, x, y, radius);
-      warm.addColorStop(0, "rgba(255, 186, 96, 0.20)");
-      warm.addColorStop(0.55, "rgba(255, 140, 64, 0.07)");
-      warm.addColorStop(1, "rgba(255, 120, 40, 0)");
-      ctx.fillStyle = warm;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, 6.28);
-      ctx.fill();
-      ctx.restore();
     }
   }
 
@@ -4660,65 +4051,6 @@ window.RENDERER = (() => {
       };
       if (present) present(s,paint,!!katanaVfxArt(Math.min(5,Math.max(1,s.tier||3))));
       else paint();
-    }
-    ctx.restore();
-  }
-
-    // 水墨雲影：低透明平塗墨團，不使用現代柔光徑向漸層。
-  function drawGroundParallax(elapsed, dawnTime, cam = { x: camX, y: camY }) {
-    if (!allowsMotion()) return;
-    const area = worldBounds();
-    ctx.save();
-    const cloudSpeed = elapsed * 15;
-    const cloudParallax = sakuraDepthOn() ? (depthMode() === "enhanced" ? 0.55 : 0.42) : 0.20;
-    const cx0 = cam.x * (1 - cloudParallax) + cloudSpeed;
-    const cy0 = cam.y * (1 - cloudParallax) + cloudSpeed * 0.4;
-    const worldLeft = cam.x + area.left - 100;
-    const worldTop = cam.y + area.top - 100;
-    const worldW = area.width + 200;
-    const worldH = area.height + 200;
-
-    for (let c = 0; c < 3; c++) {
-      const seed = c * 520;
-      const px = worldLeft + ((cx0 + seed) % (worldW + 500)) - 250;
-      const py = worldTop + ((cy0 + seed * 0.7) % (worldH + 400)) - 200;
-      ctx.fillStyle = c%2 ? "rgba(22, 23, 31, 0.055)" : "rgba(18, 20, 28, 0.075)";
-      ctx.beginPath();ctx.ellipse(px,py,270,150,0.2,0,6.28);ctx.fill();
-      ctx.fillStyle = "rgba(13, 15, 22, 0.04)";
-      ctx.beginPath();ctx.ellipse(px+70,py-18,185,82,-0.08,0,6.28);ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  // 中景夜霧改為薄墨刷痕：以兩層低透明橢圓代替高斯體積霧。
-  function drawMistParallax(elapsed, dawnTime, cam = { x: camX, y: camY }) {
-    if (!allowsMotion()) return;
-    const area = bounds();
-    ctx.save();
-    const layered = sakuraDepthOn();
-    const enhanced = depthMode() === "enhanced";
-    const mistYBase = [area.top + area.height * 0.26, area.top + area.height * 0.68];
-    for (let m = 0; m < 2; m++) {
-      const mSpeed = (m === 0 ? 12 : -9) * elapsed;
-      const basePhase = m * 3.1 + elapsed * 0.4;
-      const puffs = 4;
-      const step = (area.width + 500) / puffs;
-      const follow = layered && m === 0 ? (enhanced ? 0.12 : 0.18) : 0.45;
-      for (let i = 0; i < puffs; i++) {
-        const seed = i * 197 + m * 431;
-        const driftX = ((cam.x * follow + mSpeed + i * step) % (area.width + 500)) - 250;
-        const px = area.left + driftX;
-        const py = mistYBase[m] + Math.sin(basePhase + i * 1.4) * 20 + ((cam.y * 0.15) % 40);
-        const rx = 180 + (seed % 60);
-        const ry = 46 + (seed % 20);
-
-        const farAlpha = layered ? (enhanced ? 0.06 : 0.048) : 0.018;
-        const nearAlpha = layered ? 0.02 : 0.016;
-        ctx.fillStyle = m===0 ? `rgba(132, 145, 166, ${farAlpha})` : `rgba(154, 148, 151, ${nearAlpha})`;
-        ctx.beginPath();ctx.ellipse(px,py,rx,ry,Math.sin(basePhase+i)*0.04,0,6.28);ctx.fill();
-        ctx.fillStyle = "rgba(210, 202, 183, 0.010)";
-        ctx.beginPath();ctx.ellipse(px-35,py+7,rx*.72,ry*.48,-0.05,0,6.28);ctx.fill();
-      }
     }
     ctx.restore();
   }
@@ -5041,21 +4373,21 @@ window.RENDERER = (() => {
     const half = (h.safeWidth > 0 ? h.safeWidth : 130) / 2; // 65
     const safeLeft = offset - half;
     const safeRight = offset + half;
-    
+
     // 兩側危險帶（世界座標 lateral 軸）
     const strips = [
       [lateral[0], Math.min(lateral[1], safeLeft)],   // 左危險帶
       [Math.max(lateral[0], safeRight), lateral[1]]   // 右危險帶
     ];
     if (!strips.some(([lo, hi]) => hi > lo)) return -1;
-    
+
     const bank = getTideBank(art.image);
     c.translate(h.x, h.y);
     c.rotate(angle);
-    
+
     let n = 0;
     const waveHeight = 120; // 真實命中波前仍是 ±60
-    
+
     for (const [lo, hi] of strips) {
       if (!(hi > lo)) continue;
       const isRightBank = lo >= safeRight;
@@ -5285,30 +4617,30 @@ window.RENDERER = (() => {
     const centerY = h.y;
     const coreR = h.r > 0 ? h.r : 225;
     const reach = coreR + 30;
-    
+
     // Fan angle remains 120 degrees; its safe rear arc must remain intact.
     const startAngle = Number.isFinite(h.startAngle) ? h.startAngle : (h.angle || 0) - Math.PI / 3;
     const endAngle = Number.isFinite(h.endAngle) ? h.endAngle : (h.angle || 0) + Math.PI / 3;
     const fanSpan = endAngle - startAngle; // 應為 2*PI/3
-    
+
     // 源圖錨點：apex 在 (617, 1117)，圖片中心約 (627, 627)
     // 繪製時以 apex 為旋轉中心，向外扇展
     const apexX = 617 - bbox[0]; // 相對 bbox 左上角
     const apexY = 1117 - bbox[1];
     const srcCenterX = sw / 2;
     const srcCenterY = sh / 2;
-    
+
     // 源圖內建中心線角度（apex 指向圖片中心）：用於對齊到判定扇區中心線
     const thetaSrc = Math.atan2(srcCenterY - apexY, srcCenterX - apexX);
     // 判定扇區中心線在 startAngle 旋轉後的座標系中的角度
     const hitboxCenterAngle = fanSpan / 2;
     // 對齊旋轉角：讓源圖中心線落在判定扇區中心線
     const alignAngle = hitboxCenterAngle - thetaSrc;
-    
+
     let baseAlpha = motion ? 0.5 + 0.16 * Math.sin((Number(elapsed) || 0) * 7) : 0.66;
     let hotAlpha = baseAlpha;
     let sweepAngle = null;
-    
+
     if (phase === "active") {
       const dur = h.duration > 0 ? h.duration : 0.15;
       const u = Math.min(1, Math.max(0, (Number(h.t) || 0) / dur));
@@ -5322,9 +4654,9 @@ window.RENDERER = (() => {
       hotAlpha = baseAlpha;
     }
     if (!(baseAlpha > 0.02)) return 0;
-    
+
     let n = 0;
-    
+
     // 繪製扇面：將源圖按判定角度裁切並縮放到 reach
     // 關鍵：源圖方向固定（rotate startAngle + alignAngle），裁切區域在 aligned 座標系中變化
     // aligned 座標系 = 世界座標系旋轉 -(startAngle + alignAngle)
@@ -5343,7 +4675,7 @@ window.RENDERER = (() => {
       c.arc(0, 0, reach, localStart, localEnd);
       c.closePath();
       c.clip();
-      
+
       // 繪製源圖：以 apex 對齊原點，縮放使 reach 對應源圖 reach (971px)
       const scale = reach / 971; // 源圖 reach 971px -> 世界 reach
       const drawW = sw * scale;
@@ -5351,14 +4683,14 @@ window.RENDERER = (() => {
       // apex 在源圖中的位置，繪製時對齊到 (0,0)
       const dx = -apexX * scale;
       const dy = -apexY * scale;
-      
+
       c.globalAlpha = alpha;
       if (bright) c.globalCompositeOperation = "screen";
       c.drawImage(img, bbox[0], bbox[1], sw, sh, dx, dy, drawW, drawH);
       c.restore();
       n++;
     };
-    
+
     // 基礎扇面：完整 hitbox 範圍 [startAngle, endAngle]
     drawSector(startAngle, endAngle, baseAlpha);
     // Active 階段：高亮掃過弧，裁切到 sweep 範圍與 hitbox 的交集
@@ -5404,7 +4736,7 @@ window.RENDERER = (() => {
     const bbox = art.bbox || [37, 39, 1226, 1227];
     const sw = bbox[2] - bbox[0];
     const sh = bbox[3] - bbox[1];
-    
+
     const list = Array.isArray(h.vortexes) && h.vortexes.length
       ? h.vortexes
       : [{ x: h.x, y: h.y, r: h.r || 32 }];
@@ -5414,14 +4746,14 @@ window.RENDERER = (() => {
     if (phase === "active") alpha = 1;
     else if (phase === "recovery") alpha = 0.36 * Math.max(0, 1 - u);
     if (!(alpha > 0.02)) return 0;
-    
+
     // 源圖分層估算：下半部(地面漩渦)約佔 45%，上半部(水柱)約佔 55%
     // 此為近似切分，無保證語義邊界；Clip 外仍有洩漏 → TECH_LIMITATIONS
     const GROUND_SY = Math.floor(sh * 0.55);
     const GROUND_SH = sh - GROUND_SY;
     const COLUMN_SY = 0;
     const COLUMN_SH = GROUND_SY;
-    
+
     let n = 0;
     for (let i = 0; i < list.length; i++) {
       const v = list[i];
@@ -5431,10 +4763,10 @@ window.RENDERER = (() => {
       if (phase === "active" && fall >= 1) continue;
       const erupting = phase === "active" && fall > 0;
       const visualR = hitR * 1.2;
-      
+
       c.save();
       c.translate(v.x, v.y);
-      
+
       // === 層 1：地面漩渦足跡 (世界 tilt 由主渲染循環統一處理，此處不再重複 scale) ===
       if (GROUND_SH > 0) {
         c.save();
@@ -5451,7 +4783,7 @@ window.RENDERER = (() => {
         c.restore();
         n++;
       }
-      
+
       // === 層 2：水柱 (billboard 直立，反世界 tilt 保持垂直) ===
       if (COLUMN_SH > 0 && erupting) {
         c.save();
@@ -5493,7 +4825,7 @@ window.RENDERER = (() => {
         c.restore();
         n++;
       }
-      
+
       // === Telegraph/Active/Recovery 視覺回饋：邊緣高亮圓環 ===
       c.save();
       c.globalAlpha = erupting ? 1 : Math.min(0.8, alpha);
@@ -5504,7 +4836,7 @@ window.RENDERER = (() => {
       else c.arc(0, 0, hitR, 0, Math.PI * 2);
       c.stroke();
       c.restore();
-      
+
       c.restore();
       n++;
     }
@@ -6237,7 +5569,7 @@ window.RENDERER = (() => {
     c.save();
     c.globalCompositeOperation = 'source-over';
     c.shadowBlur = 0;
-    c.fillStyle = 'rgba(187,57,73,.73)';
+    c.fillStyle = window.M7?.index === 3 ? 'rgba(232,196,178,.66)' : 'rgba(187,57,73,.73)';
     c.beginPath();
     if (h.kind !== 'sakuraBloom') {
       for (const {angle,length} of sakuraWarningLanes(h)) lane(angle,length);
@@ -6249,6 +5581,7 @@ window.RENDERER = (() => {
       }
     }
     c.fill();
+    if (window.M7?.index === 3) { c.strokeStyle = 'rgba(38,35,31,.85)'; c.lineWidth = 3; c.stroke(); }
     c.restore();
   }
 
@@ -6284,7 +5617,7 @@ window.RENDERER = (() => {
       traceGuardianShape(c,s);
       if (warning) {
         // The clipping edge doubles as the safety fallback when the raster is unavailable.
-        c.fillStyle = "rgba(171,48,58,.76)";
+        c.fillStyle = window.M7?.index === 3 ? "rgba(232,196,178,.66)" : "rgba(171,48,58,.76)";
         c.fill();
       }
       c.save();
@@ -6370,7 +5703,7 @@ window.RENDERER = (() => {
         c.save();
         traceGuardianShape(c,lane);
         // The capsule is the ground hit boundary, including when the borrowed art is loading.
-        c.fillStyle = returning ? "rgba(61,83,147,.72)" : "rgba(155,46,86,.69)";
+        c.fillStyle = window.M7?.index === 3 ? (returning ? "rgba(205,224,242,.55)" : "rgba(238,214,196,.62)") : (returning ? "rgba(61,83,147,.72)" : "rgba(155,46,86,.69)");
         c.fill();
         c.clip();
         const count = Math.max(2,Math.ceil(lane.length/66));
@@ -6417,7 +5750,7 @@ window.RENDERER = (() => {
     return true;
   }
 
-  function drawSakuraBossHazard(c, h, owner, pass) {
+  function drawSakuraBossHazard(c, h, owner, pass, groundWarning) {
     if (h.guardian) return drawGuardianHazard(c,h,pass);
     if (h.princess) return drawPrincessHazard(c,h,pass);
     if (h.tengu) return drawTenguHazard(c,h,pass);
@@ -6440,7 +5773,6 @@ window.RENDERER = (() => {
       c.restore();
     };
     if (paintWarning) {
-      const groundWarning = window.DEV_MODE?.hd2dLabVersion?.(window.location) === "v08";
       const warningArt = window.SAKURA_ART?.rootWarning;
       if (groundWarning) fillSakuraWarningAreas(c,h,true);
       if (h.kind === 'sakuraBloom' && warningArt?.naturalWidth) {
@@ -6757,7 +6089,7 @@ window.RENDERER = (() => {
     return drew;
   }
 
-  function drawPortBossHazard(targetCtx, h, elapsed = 0, owner = null, pass) {
+  function drawPortBossHazard(targetCtx, h, elapsed = 0, owner = null, pass, groundWarning = false) {
     if (!h || !Number.isFinite(h.x) || !Number.isFinite(h.y)) {
       bossHazardPass = "UNHANDLED";
       return false;
@@ -6776,7 +6108,7 @@ window.RENDERER = (() => {
     // TECH_SAFETY_ONLY collision warning, never player skill/Stage1 art.
     if (currentStageId() === "sakura-pass") {
       bossHazardPass = "TECH_SAFETY_ONLY";
-      return drawSakuraBossHazard(c,h,owner,pass);
+      return drawSakuraBossHazard(c,h,owner,pass,groundWarning);
     }
 
     // 舊版 slam/charge/ring 重用了玩家狐火、火球及妖刀素材。
@@ -8731,15 +8063,10 @@ window.RENDERER = (() => {
     triggerShieldHit,
     addSlashArc,
     updateEffects,
-    drawGround,
-    drawGroundParallax,
-    drawMistParallax,
     setDepthStage(id) { depthStageId = id || ""; },
-    groundCacheStats: () => ({ builds: groundCacheBuilds, pixelScale: terrainState?.pixelScale || 0, width: terrainCv?.width || 0, height: terrainCv?.height || 0 }),
     performanceStats: () => ({
       ...surfaceCounts, dpr,
-      stores:Object.fromEntries([["main",cv],["light",lightCv],["terrain",terrainCv]].map(([key,canvas]) =>
-        [key,{width:canvas?.width || 0,height:canvas?.height || 0,pixels:(canvas?.width || 0)*(canvas?.height || 0)}])),
+      stores:{main:{width:cv.width,height:cv.height,pixels:cv.width*cv.height}},
       damageLabels:dmgNumbers.length, slashArcs:slashArcs.length, ghostTrails:ghostTrails.length
     }),
     invalidateGroundCache,
@@ -8749,7 +8076,7 @@ window.RENDERER = (() => {
     resetS2GroundKitDrawCounts,
     sceneryDepth,
     drawHouse,
-    drawHouseShadow, drawPillarShadow, drawB3ContactShadow, publishPortShoreSplash, drawRouteProp, routePropImage, drawStageLabHazard,
+    drawHouseShadow, drawPillarShadow, drawB3ContactShadow, publishPortShoreSplash, drawRouteProp, routePropImage, drawStageLabHazard, stageLabWarningBounds,
     drawLampShadow,
     drawPlayerShadow,
     drawBossSeal, drawMonsterShadow,
@@ -8759,7 +8086,6 @@ window.RENDERER = (() => {
     drawPortProp,
     getPortBounds,
     paintPortBoundedTerrain,
-    drawPortSceneLayers,
     drawScenerySprite,
     drawPlayer,
     drawFrame,
@@ -8789,9 +8115,7 @@ window.RENDERER = (() => {
     drawFusionFx,
     drawGemShadow,
     drawSpiritGem,
-    drawSpiritGems,
     allowsMotion,
-    renderLighting,
     drawDamageNumbers,
     startDamageAudit(){
       damageAudit={atlasDraws:0,originalDraws:0,fallbacks:0,hits:0,builds:0,evictions:0,peakEntries:damageTiles.size};

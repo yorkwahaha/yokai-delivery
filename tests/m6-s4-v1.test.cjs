@@ -45,6 +45,8 @@ test('S4 default is independent of the DEV override and reuses the 3-layer hide 
   assert.match(game, /function start\(stageId = STAGE\.id\)[\s\S]{0,450}if \(bambooLanStorageKey\) window\.HD2D_V04R\?\.setV1MistOff\?\.\(null\)/);
   assert.match(game, /start\(STAGE\.id\);[\s\S]{0,160}if \(compareMist\) hd\.setV1MistOff\?\.\(false\)/);
   assert.match(world, /layer\.visible = isoCase==='mist' \? false : sakuraStage \? sakuraMist && meta\.fog > 0 : meta\.fog > 0;/);
+  assert.match(runtime, /movingMist:false/);
+  assert.match(world, /const mist=movingMist \? environment\(scene,\{\},null\) : null/);
   assert.match(world, /if \(v1MistOff\) layer\.visible = false;/);
   assert.match(world, /setV1MistOff\(on\)/);
   assert.match(world, /oracleV1Mist\(\)/);

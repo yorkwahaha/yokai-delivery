@@ -43,6 +43,8 @@ window.BAMBOO_COMBAT = (() => {
     return { aim: rush.point, speed: Math.min(speed * 2.35, 190), rush: true };
   }
 
+  const kitCBoar = e => globalThis.M7?.index === 4 && globalThis.M7_BOAR?.kit === "C" && e?.trialBoss?.id === "bamboo-boar" &&
+    (e.bossIndex === 0 || (e.bossIndex === 2 && e.gatekeeper));
   const SHOOTS_STRIKES = 5;
   const shootsTiming = Object.freeze({ telegraph: .34, active: .22 });
   const cutTiming = Object.freeze({ telegraph: 1.05, active: .28, recovery: .72 });
@@ -131,7 +133,7 @@ window.BAMBOO_COMBAT = (() => {
   function boarCharge(e,p,options) {
     const distance=Math.hypot(p.x-e.x,p.y-e.y);
     const h={kind:"bambooCharge",c3aArt:"c3a-bamboo-charge",x:e.x,y:e.y,
-      angle:Math.atan2(p.y-e.y,p.x-e.x),r:32,length:Math.min(360,distance+64),travelled:0,hit:false};
+      angle:Math.atan2(p.y-e.y,p.x-e.x),r:32,length:globalThis.M7_BOAR?.r4 && kitCBoar(e) ? distance+64 : Math.min(360,distance+64),travelled:0,hit:false};
     if (!window.BOSS_AI.lockCandidateLane(h,p,options,boarBodyRadius,.86,1.16)) return null;
     h.phase="telegraph"; h.remaining=h.warningDuration=h.duration;
     // The existing bamboo renderer can show its native centerline until the
@@ -141,25 +143,104 @@ window.BAMBOO_COMBAT = (() => {
     return h;
   }
 
+  function wrapAng(a) {
+    while (a > Math.PI) a -= 2 * Math.PI;
+    while (a < -Math.PI) a += 2 * Math.PI;
+    return a;
+  }
+  function driveBoar(e,h,p,dt,options) {
+  const blocked=options.escapeBlocked, r=boarBodyRadius;
+  const scale=e.speed>0 && Number.isFinite(options.speed) ? Math.min(1,Math.max(.2,options.speed/e.speed)) : 1;
+  const distance=520*scale*dt, n=Math.ceil(distance/4), step=distance/n;
+  const px=h.px,py=h.py,vx=(p.x-px)/n,vy=(p.y-py)/n;
+  h.px=p.x; h.py=p.y;
+  let contact=false;
+  for(let i=0;i<n;i++){
+    const x=px+i*vx-e.x,y=py+i*vy-e.y;
+    if(!h.locked){
+      const a=Math.atan2(y,x)-h.angle, diff=Math.atan2(Math.sin(a),Math.cos(a));
+      if(Math.hypot(x,y)<=96 || Math.abs(diff)>=Math.PI/2) h.locked=true;
+      else {
+        const cap=h.turnRate*dt/n;
+        h.turn=Math.max(-h.maxTurn,Math.min(h.maxTurn,h.turn+Math.min(cap,Math.max(-cap,diff))));
+        h.angle=h.startAngle+h.turn;
+      }
+    }
+    e.faceAng=h.angle;
+    const dx=Math.cos(h.angle),dy=Math.sin(h.angle);
+    const wall=d=>blocked(e.x+d*dx,e.y+d*dy,r,e.x,e.y);
+    let d=step;
+    if(wall(step)){
+      let hi=step; d=0;
+      for(let j=0;j<10;j++){
+        const m=(hi+d)/2;
+        if(wall(m)) hi=m; else d=m;
+      }
+      h.remaining=0; h.wallStopped=true;
+    }
+    // Sweep the two moving disks in relative space, truncated at time of impact with terrain.
+    if(!contact && !h.hit){
+      const rx=vx-step*dx,ry=vy-step*dy;
+      const t=Math.max(0,Math.min(d/step,-(x*rx+y*ry)/(rx*rx+ry*ry || 1)));
+      if(Math.hypot(x+t*rx,y+t*ry)<=h.r+playerRadius){
+        h.impact={dx,dy,at:h.travelled+t*step}; contact=h.locked=true;
+      }
+    }
+    e.x+=dx*d; e.y+=dy*d; h.travelled+=d;
+    if(!h.remaining) break;
+  }
+  return contact;
+}
   function moveCharge(e,h,p,dt,options) {
+    if(h.r4) return driveBoar(e,h,p,dt,options);
     const speedScale=Number.isFinite(options.speed) && e.speed>0
       ? Math.max(0,Math.min(1,options.speed/e.speed)) : 1;
+    if (h.kitC) {
+      if (!Number.isFinite(h.startAngle)) h.startAngle = h.angle;
+      const rate = h.turnRate || (52 * Math.PI / 180), cap = h.maxTurn || (35 * Math.PI / 180);
+      const want = Math.atan2(p.y - e.y, p.x - e.x);
+      let stepAng = wrapAng(want - h.angle);
+      const maxStep = rate * Math.max(0, dt);
+      if (stepAng > maxStep) stepAng = maxStep;
+      if (stepAng < -maxStep) stepAng = -maxStep;
+      let next = wrapAng(h.angle + stepAng - h.startAngle);
+      if (next > cap) next = cap;
+      if (next < -cap) next = -cap;
+      h.turn = next; h.angle = wrapAng(h.startAngle + next);
+    }
     const dx=Math.cos(h.angle),dy=Math.sin(h.angle);
     const start=h.travelled, limit=Math.min(h.length,start+520*speedScale*dt);
     while (h.travelled<limit) {
       const next=Math.min(limit,h.travelled+8);
-      const x=h.x+dx*next, y=h.y+dy*next;
+      const step=next-h.travelled;
+      const x=h.kitC ? e.x+dx*step : h.x+dx*next, y=h.kitC ? e.y+dy*step : h.y+dy*next;
       if (!options.escapeBlocked || options.escapeBlocked(x,y,boarBodyRadius,e.x,e.y)) { h.remaining=0; break; }
       e.x=x; e.y=y; h.travelled=next;
     }
     e.faceAng=h.angle;
     if (h.travelled>=h.length) h.remaining=0;
+    if (h.kitC) return Math.hypot(p.x - e.x, p.y - e.y) <= h.r + playerRadius;
     const along=Math.max(start,Math.min(h.travelled,(p.x-h.x)*dx+(p.y-h.y)*dy));
     return Math.hypot(p.x-h.x-along*dx,p.y-h.y-along*dy)<=h.r+playerRadius;
   }
 
   function start(e, player, options = {}) {
     const step = e.bambooAttack || 0;
+    if (kitCBoar(e) && !e.final && !e.isClone && !e.clone && !e.isSummon && !e.summon) {
+      const gap = Math.hypot(player.x - e.x, player.y - e.y);
+      if (step % 2 === 0 && gap >= 80) {
+        const charge = boarCharge(e, player, options);
+        if (charge) {
+          charge.kitC = true;
+          if(globalThis.M7_BOAR?.r4) { charge.r4=true; delete e.bambooRush; e.faceAng=charge.angle; } charge.startAngle = charge.angle;
+          charge.turnRate = 52 * Math.PI / 180; charge.maxTurn = 35 * Math.PI / 180; charge.turn = 0;
+          e.bambooAttack = step + 1; return e.hazard = charge;
+        }
+      }
+      const hazard = { kind: "bambooShoots", c3a: false, kitC: true, x: player.x, y: player.y };
+      hazard.strike = 0; hazard.radius = 50; markShoots(hazard, player, options);
+      e.hazard = hazard; e.bambooAttack = step + 1; return e.hazard;
+    }
     const boar = options.c3aCandidate === true && window.BOSS_AI?.officialCandidate(e,options,"bamboo-maze") &&
       !e.final && (e.bossIndex===0 || e.bossIndex===2 && e.gatekeeper);
     if (boar && e.bossIndex===0 && step%3===0) {
@@ -254,14 +335,16 @@ window.BAMBOO_COMBAT = (() => {
       if (result.started) gate?.record(options,e,'telegraph');
       return result;
     }
-    const phaseStep=Math.min(dt,Math.max(0,h.remaining));
-    h.remaining -= dt;
+    const driving=h.r4 && h.phase==="active";
+    const phaseStep=driving ? dt : Math.min(dt,Math.max(0,h.remaining));
+    if(!driving) h.remaining-=dt;
     if (h.phase === "telegraph") {
       if (h.remaining <= 0) {
         if (gate && !gate.ready(options,e,'active')) {h.remaining=0;return result;}
         gate?.record(options,e,'active');
         if (h.kind==="bambooCharge") delete e.bambooRush;
-        h.phase = "active"; h.remaining = h.kind === "bambooCharge" ? h.length/520 :
+        if(h.r4){ h.px=player.x; h.py=player.y; }
+        h.phase = "active"; h.remaining = h.r4 ? 1 : h.kind === "bambooCharge" ? h.length/520 :
           h.kind === "bambooShoots" ? shootsTiming.active : cutTiming.active;
       }
     } else if (h.phase === "active" || h.phase === "gap") {
@@ -274,7 +357,7 @@ window.BAMBOO_COMBAT = (() => {
         result.hit = { kind: h.kind, damage: h.kind === "bambooCut" ? 16 : 18, x: player.x, y: player.y };
       }
       if (h.remaining <= 0) {
-        if (h.kind === "bambooShoots" && h.strike < SHOOTS_STRIKES) {
+        if (h.kind === "bambooShoots" && h.strike < (h.kitC ? 3 : SHOOTS_STRIKES)) {
           if (gate && !gate.ready(options,e,'telegraph')) {
             h.staggerNextShoot=true; h.phase='recovery'; h.remaining=0; return result;
           }
@@ -298,7 +381,7 @@ window.BAMBOO_COMBAT = (() => {
         } else h.remaining = .60;
         return result;
       }
-      if (h.boarCut) {
+      if (h.boarCut && !kitCBoar(e)) {
         if (gate && !gate.ready(options,e,'telegraph')) {h.remaining=0;return result;}
         const charge=boarCharge(e,player,options);
         if (charge) {

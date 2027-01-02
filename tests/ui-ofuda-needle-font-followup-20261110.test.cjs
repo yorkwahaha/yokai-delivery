@@ -24,7 +24,7 @@ test('ofuda luminous impacts render before the single floating damage-number pas
   const src=fs.readFileSync('js/game.js','utf8');
   const draw=src.indexOf('RENDERER.drawDamageNumbers();');
   assert.ok(draw>src.indexOf('SKILLFX.drawArtFx?.(ctx, false)'));
-  const particles=src.indexOf('FX.draw(ctx, cam, view,');
+  const particles=src.indexOf('FX.publishLayer(spatial,nearView,false)');
   assert.ok(particles>=0&&draw>particles);
   assert.equal(src.match(/RENDERER\.drawDamageNumbers\(\);/g)?.length,1);
   assert.ok(src.slice(draw-180,draw).includes('tiltWorld(cam,shakeOffset)'));

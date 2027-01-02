@@ -367,7 +367,6 @@ const FIXTURE = `window.fixture = {
   hitUpgradeCard: p => hitLevelUpCard(p),
   hitUpgradeReroll: p => hitLevelUpReroll(p),
   pollGamepad: () => pollGamepad(),
-  toggleView: () => toggleViewMode(),
   companion: () => typeof shikigami === 'undefined' ? null : shikigami?.snapshot() ?? null,
   expansionEffects: () => typeof expansionSkills === 'undefined' ? [] : expansionSkills?.visuals(P) || [],
   addMob: fields => {
@@ -742,9 +741,24 @@ const c = vm.createContext(env);
     }
   });
 
+  if (!revision) {
+    c.ART ??= {};
+    c.fetch ??= async()=>({ok:false,status:404});
+    const sink = {
+      Pass:{floor:0,decal:1,warning:2,shadow:3,gem:4,actor:5,air:6},
+      drawImages(kind,pass,depth,paint){paint(ctx);},
+      paint(kind,layer,owner,x,y,depth,rect,paint){paint(ctx);},
+      ember(){},shadow(){},sprite(){},tile(){},bossCrop:()=>null,unsupported(){},
+    };
+    c.HD2D_V04R = {
+      visualRandom:()=>.5, updateTiming(){}, idle(){}, skill(){}, decode(){}, notePaint(){},
+      pillarSampleTime:()=>0,pillarRevision:()=>null,
+      draw(stage,k,cam,shake,view,state,collect){collect(sink);return true;}
+    };
+  }
   const slashLog = [];
   c.RENDERER = new Proxy({
-    getCtx: () => ctx, getDpr: () => 1, getCam: () => ({ x: 900, y: 600 }),
+    withPresentationContext:(target,paint)=>paint(), getCtx: () => ctx, getDpr: () => 1, getCam: () => ({ x: 900, y: 600 }),
     getShakeOffset: () => ({ x: 0, y: 0 }), updateEffects: () => false,
     triggerShake() {},
     addSlashArc: (x, y, reach, ang, width, tier) => { slashLog.push({ x, y, reach, ang, width, tier }); },

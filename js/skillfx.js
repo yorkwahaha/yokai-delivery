@@ -9,7 +9,7 @@ window.SKILLFX = (() => {
   const skills = {}, burning = [], artFx = [];
   const count = n => FX.count(n), rnd = (a,b) => FX.rnd(a,b);
   const motion = () => FX.allowsMotion();
-  const emit = (kind,color,o) => FX.emit(kind,color,{blend:'source-over',...o,
+  let jadeCast=false; const emit = (kind,color,o) => FX.emit(kind,color,{jadeCast,blend:'source-over',...o,
     ...(!motion() ? {vx:0,vy:0,vr:0,delay:0,s0:o.ground||kind==='rock'?o.s1:o.s0,s1:o.ground||kind==='rock'?o.s1:o.s0,life:Math.min(o.life,0.3)} : {})});
   const art = key => {
     const img = window.ART?.[key];
@@ -343,7 +343,7 @@ window.SKILLFX = (() => {
         life:.12,s0:4,s1:1,a:.36,vy:-12});
       return;
     }
-    if(id==='barrier'&&event==='cast'&&rank===5){earthCast(params);accent(id,event,rank,params);return;}
+    if(id==='barrier'&&event==='cast'&&rank===5){jadeCast=true;try{earthCast(params);accent(id,event,rank,params);}finally{jadeCast=false;}return;}
     if(id==='boom'&&event==='hit'){
       const kind=rank===5?'max':'hit';
       if(window.ofudaRasterArt?.(kind)){
@@ -511,7 +511,7 @@ window.SKILLFX = (() => {
 
   function earthCast({x,y,r}){
     if(window.barrierCoreArt?.(5)){
-      pushArt('barrier_core_main',{x,y,r,rank:5,barrierRaster:true,
+      pushArt('barrier_core_main',{x,y,r,rank:5,barrierRaster:true,baseBarrier:true,
         ground:true,life:.88});
       emit('glow','#65d3ce',{x,y,life:.3,s0:r*.6,s1:r*1.3,
         a:.2,ground:true,sy:1,blend:'source-over'});

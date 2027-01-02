@@ -17,11 +17,11 @@ test('V0.12 S8 adapter enables yomi alongside S5/S6/S7 with distinct version/por
 });
 
 test('M6-NIGHT-DEVICE P1: yomi exact perf=1 combo keeps adapter key; wrong port/LAN/duplicate/extra params rejected',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const perf={hostname:'127.0.0.1',port:'8864',search:'?dev=1&hd2d=v12&perf=1',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(perf),'v12');
   assert.equal(gate.hd2dLateStage(perf).stage,'yomi');
-  assert.equal(shouldUseHD2D(perf,gate),true);
+  assert.equal(requestsHD2D(perf,gate),true);
   assert.equal(gate.sessionKey(perf),'yokai-hd2d-v12-yomi-v1');
   assert.notEqual(gate.sessionKey(perf),gate.OFFICIAL_KEY);
   assert.notEqual(gate.sessionKey(perf),gate.DEV_KEY);
@@ -40,12 +40,12 @@ test('M6-NIGHT-DEVICE P1: yomi exact perf=1 combo keeps adapter key; wrong port/
 });
 
 test('V0.12 yomi gate is exact loopback DEV on 8864 and never public or S1/S2 batch',async()=>{
-  const gate=require('../js/dev-mode.js'),{shouldUseHD2D}=await import('../js/hd2d-entry.mjs');
+  const gate=require('../js/dev-mode.js'),{requestsHD2D}=require('./helpers/hd2d-entry.cjs');
   const nodes=[{id:'yomi',type:'stage'},{id:'spirit-ferry',type:'stage'},{id:'night-town',type:'stage'}];
   const enabled={hostname:'127.0.0.1',port:'8864',search:'?dev=1&hd2d=v12',pathname:'/'};
   assert.equal(gate.hd2dLabVersion(enabled),'v12');
   assert.equal(gate.hd2dLateStage(enabled).stage,'yomi');
-  assert.equal(shouldUseHD2D(enabled,gate),true);
+  assert.equal(requestsHD2D(enabled,gate),true);
   assert.equal(gate.isPublicHD2D(enabled),false);
   assert.equal(gate.sessionKey(enabled),'yokai-hd2d-v12-yomi-v1');
   assert.notEqual(gate.sessionKey(enabled),gate.OFFICIAL_KEY);
@@ -72,7 +72,7 @@ test('V0.12 yomi gate is exact loopback DEV on 8864 and never public or S1/S2 ba
   for(const loc of negatives){
     assert.equal(gate.hd2dLabVersion(loc),null,JSON.stringify(loc));
     assert.equal(gate.hd2dLateStage(loc),null,JSON.stringify(loc));
-    assert.equal(shouldUseHD2D(loc,gate),gate.isPublicHD2D(loc),JSON.stringify(loc));
+    assert.equal(requestsHD2D(loc,gate),true,JSON.stringify(loc));
   }
   assert.equal(gate.isBatchCCandidate({hostname:'127.0.0.1',port:'8864',search:'?dev=1&hd2d=v12&batchC=1'}),false);
   assert.equal(gate.isBatchBCandidate({hostname:'127.0.0.1',port:'8864',search:'?dev=1&hd2d=v12&batchB=1'}),false);
@@ -147,7 +147,7 @@ test('V0.12 yomi floor publishes 512 tiles from LATE_STAGE_ART only and waits si
 
 test('V0.12 yomi house and prop publishers keep foot anchors, kinds, occlusion alpha and blood-moon parity',()=>{
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const {art}=yomiArt(env);
   const houseImg={naturalWidth:200,naturalHeight:300};
   let houseReady=true;
@@ -217,7 +217,8 @@ test('V0.12 game and runtime wire the yomi branch without touching S1/S2/S3/S5/S
   assert.match(game,/STAGE\.id==='yomi' && actor\.routeProp/);
   assert.match(game,/yomiLanterns/);
   // blood moon: spatial yomi publishes it as an actor; Canvas keeps the direct draw
-  assert.match(game,/prop\.kind === "yomi-moon" && !\(spatial && STAGE\.id==='yomi'\)\) RENDERER\.drawRouteProp/);
+  assert.match(game,/actor\.routeProp\.kind === "yomi-moon" \? 1 - victoryDawn\(\) : 1/);
+  assert.doesNotMatch(game,/if \(prop\.kind === "yomi-moon".*RENDERER\.drawRouteProp/);
   assert.match(game,/1 - victoryDawn\(\)/);
   // prior late-stage branches intact
   assert.match(game,/publishFerryFloor/);
@@ -226,13 +227,13 @@ test('V0.12 game and runtime wire the yomi branch without touching S1/S2/S3/S5/S
   assert.match(game,/publishSakuraFloor/);
   assert.match(game,/publishPortFloor/);
   // danger hints keep the shared spatial warning publication (no yomi special case)
-  assert.match(game,/drawBossHazard\(h,e,h\.kind==="slam"\?"spatial-ground":undefined\)/);
+  assert.match(game,/drawBossHazard\(h,e,groundWarning \? "ground" : h.kind==="slam"\?"spatial-ground":undefined\)/);
   const runtime=fs.readFileSync('js/hd2d/runtime.mjs','utf8');
-  assert.match(runtime,/yomiReview\?stage==='yomi'/);
+  assert.match(runtime,/stageRenderProfile\(stage\)/);
   assert.match(runtime,/v12-s8-yomi/);
   assert.match(runtime,/meta\.visualStyle='yomi'/);
   const entry=fs.readFileSync('js/hd2d-entry.mjs','utf8');
-  assert.match(entry,/lab==='v12'/);
+  assert.match(entry,/import\(.*runtime.mjs/);
 });
 
 test('S8 R2 opt-in candidate: yomi-r2 cold/warm profile, default parity, house localFade, moon compensation, warning wiring',async()=>{
@@ -250,7 +251,7 @@ test('S8 R2 opt-in candidate: yomi-r2 cold/warm profile, default parity, house l
   assert.ok(r2.actorBase[0]>yomi.actorBase[0]&&r2.actorBase[2]>=yomi.actorBase[2],'r2 actor base brighter for silhouette on dark ground');
   assert.equal(c.K,.60);
   const {env}=labelRenderer(),r=env.RENDERER;
-  env.VIEWPORT.setTiltScale(.60);
+
   const {art}=yomiArt(env);
   const houseImg={naturalWidth:200,naturalHeight:300};
   art.image=()=>houseImg;
@@ -286,8 +287,8 @@ test('S8 R2 opt-in candidate: yomi-r2 cold/warm profile, default parity, house l
   assert.match(runtime,/meta\.visualStyle='yomi';/);
   const game=fs.readFileSync('js/game.js','utf8');
   assert.match(game,/yomiR2Candidate === true/);
-  assert.match(game,/spatial\.yomiR2Candidate === true && h\.kind==="lateStage"\) drawBossHazard\(h,e,"ground"\)/);
-  assert.match(game,/drawBossHazard\(h,e,h\.kind==="slam"\?"spatial-ground":undefined\)/);
+  assert.match(game,/const groundWarning = isStageLabRasterHazard\(h\) && !h\.bossMechanicsCandidate/);
+  assert.match(game,/drawBossHazard\(h,e,groundWarning \? "ground" : h.kind==="slam"\?"spatial-ground":undefined\)/);
   assert.match(game,/publishYomiHouse\(spatial, actor\.house, P,/);
   // R3 per-lamp candidate: only yomi braziers flagged warm, only under the
   // R2 candidate; world lamps take the warm courier hue for flagged points

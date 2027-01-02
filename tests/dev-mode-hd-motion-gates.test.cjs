@@ -14,7 +14,7 @@ const { loadGame } = require('./helpers/game-runtime.cjs');
 const L = (hostname, port, search) => ({ hostname, port: String(port), search, pathname: '/' });
 
 test('V06 LAN export recognizes one private origin/query and grants only standard gameplay', async () => {
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   const url = new URL('http://192.168.1.2:8857/?v06Export=1');
   assert.equal(gate.isV06LanExport(url), true);
   assert.equal(gate.isV06LanExport(new URL('/index.html?v06Export=1', url)), true);
@@ -42,12 +42,12 @@ test('V06 LAN export recognizes one private origin/query and grants only standar
     assert.equal(gate.isV06LanExport(loc), true, combined);
     assert.equal(gate.sessionKey(loc), 'yokai-delivery-v06-lan-export-v1', combined);
     assert.equal(gate.isDevMode(loc), false, combined);
-    assert.equal(shouldUseHD2D(loc, gate), true, combined);
+    assert.equal(requestsHD2D(loc, gate), true, combined);
     assert.equal(gate.isPublicHD2D(loc), true, combined);
     assert.equal(gate.usesStandardSkillPool(loc), true, combined);
   }
   assert.equal(gate.sessionKey(url), 'yokai-delivery-v06-lan-export-v1');
-  assert.equal(shouldUseHD2D(url, gate), true);
+  assert.equal(requestsHD2D(url, gate), true);
   assert.equal(gate.usesStandardRules(url), true);
   assert.equal(gate.usesStandardSkillPool(url), true);
   for (const name of ['isDevMode','isHd2dLab','isUniversalBossLab','isStageLab','isDeliveryTrial','isMetaTrial','omamoriB12'])
@@ -248,19 +248,19 @@ test('V06 LAN button downloads only the current formal-HD run and counts Canvas 
 
 test('M1 S1 HD review uses the shipped boss fixture with an isolated save and exact local gate', async () => {
   const loc = L('127.0.0.1', 8961, '?dev=1&oniTest=boss&hd2d=v06');
-  const { shouldUseHD2D } = await import('../js/hd2d-entry.mjs');
+  const { requestsHD2D } = require('./helpers/hd2d-entry.cjs');
   assert.equal(gate.hd2dLabVersion(loc), 'v06');
   assert.equal(gate.nightTownOniTest(loc), 'boss');
   assert.equal(gate.isDevMode(loc), true);
   assert.equal(gate.isPublicHD2D(loc), false);
   assert.equal(gate.sessionKey(loc), 'yokai-hd2d-v06-oni-review-v1');
-  assert.equal(shouldUseHD2D(loc, gate), true);
+  assert.equal(requestsHD2D(loc, gate), true);
   const configure = {...loc, search:'?dev=1&bossLab=configure&hd2d=v06'};
   assert.equal(gate.hd2dLabVersion(configure), 'v06');
   assert.equal(gate.isUniversalBossLab(configure), true);
   assert.equal(gate.nightTownOniTest(configure), null);
   assert.equal(gate.sessionKey(configure), gate.sessionKey(loc));
-  assert.equal(shouldUseHD2D(configure, gate), true);
+  assert.equal(requestsHD2D(configure, gate), true);
   assert.equal(gate.isUniversalBossLab({...configure,search:configure.search+'&foo=1'}),false);
   for (const bad of [
     L('192.168.1.2', 8961, loc.search),
@@ -273,22 +273,22 @@ test('M1 S1 HD review uses the shipped boss fixture with an isolated save and ex
   ]) {
     assert.equal(gate.hd2dLabVersion(bad), null);
     assert.equal(gate.nightTownOniTest(bad), null);
-    assert.equal(shouldUseHD2D(bad, gate), false);
+    assert.equal(requestsHD2D(bad, gate), true);
   }
   assert.equal(gate.isPublicHD2D(L('127.0.0.1', 8961, '')), true);
   assert.equal(gate.nightTownOniTest(L('127.0.0.1', 8961, '?dev=1&oniTest=boss')), 'boss');
 });
 test('R3/S normal player review has an exact loopback HD route and isolated progress', async () => {
-  const {shouldUseHD2D} = await import('../js/hd2d-entry.mjs');
+  const {requestsHD2D} = require('./helpers/hd2d-entry.cjs');
   const loc = L('127.0.0.1',8961,'?dev=1&playerV3=1&hd2d=v06');
   assert.equal(gate.hd2dLabVersion(loc),'v06');
-  assert.equal(shouldUseHD2D(loc,gate),true);
+  assert.equal(requestsHD2D(loc,gate),true);
   assert.equal(gate.isUniversalBossLab(loc),false);
   assert.equal(gate.sessionKey(loc),'yokai-delivery-dev-playerv3-hd-v1');
   assert.equal(gate.usesStandardRules(loc),true);
   for (const bad of [{...loc,hostname:'example.org'},{...loc,hostname:'192.168.1.2'},{...loc,search:loc.search+'&foo=1'},{...loc,search:loc.search+'&playerV3=1'},{...loc,pathname:'/fixed-lab.html'}]) {
     assert.equal(gate.hd2dLabVersion(bad),null);
-    assert.equal(shouldUseHD2D(bad,gate),false);
+    assert.equal(requestsHD2D(bad,gate),true);
   }
 });
 const combos = [

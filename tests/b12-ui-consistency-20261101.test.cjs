@@ -50,15 +50,16 @@ test('B12 carried charms represent levels as beads and halo, no xN text',()=>{
  assert.match(fn,/const level=Math\.max\(1,Math\.min\(3,item\.level\|\|1\)\)/);
  assert.doesNotMatch(fn,/strokeText\('×'|fillText\('×'/);
 });
-test('B12 camera/pause UI has real fixed raster icons and same interactive controls',()=>{
- for(const id of ['pause_medallion','camera_medallion','view_flat_medallion']){
-  const f=fs.readFileSync(path.join(root,'assets/img/other',id+'.webp'));
-  assert.equal(f.toString('ascii',8,12),'WEBP');
+test('M7-R keeps the pause raster and retires both interactive camera icons',()=>{
+ const f=fs.readFileSync(path.join(root,'assets/img/other/pause_medallion.webp'));
+ assert.equal(f.toString('ascii',8,12),'WEBP');
+ for(const id of ['camera_medallion','view_flat_medallion']){
+  assert.equal(fs.existsSync(path.join(root,'assets/img/other',id+'.webp')),false);
+  assert.ok(!ui.includes(id));
  }
- assert.match(game,/UI\.drawViewMedallion\(ctx, btnView/);
- assert.match(game,/hitButton\(p, btnView\)/);
+ assert.doesNotMatch(game,/btnView|drawViewMedallion/);
  assert.match(game,/hitButton\(p, btnPause\)/);
- assert.match(ui,/drawViewMedallion,/);
+ assert.doesNotMatch(ui,/drawViewMedallion/);
  assert.match(ui,/ctx\.drawImage\(pauseIcon/);
 });
 test('pause and abandon fallback use the shared illustrated board and runtime buttons',()=>{

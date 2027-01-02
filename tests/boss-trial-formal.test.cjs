@@ -118,7 +118,7 @@ test("game wiring: formal generic-basic scoped to the nine ids, imports lazy-for
   for (const [, id] of NINE) assert.ok(game.includes(`"${id}"`), `FORMAL_TRIAL_BASIC_IDS contains ${id}`);
   assert.match(game, /formalTrialBasicGate && FORMAL_TRIAL_BASIC_IDS\.has\(e\.trialBoss\?\.\id\)/);
   assert.match(game, /genericBasicEligible[\s\S]{0,700}!sealedBoss[\s\S]{0,500}!guardianBoss[\s\S]{0,300}!princessBoss[\s\S]{0,300}!tenguBoss/);
-  assert.match(game, /bossTrialFormalMotion\?\.\(window\.location\) === true\) \{\s*\n\s*import\("\.\/boss-tide-crab-motion\.js/);
+  assert.match(game, /bossTrialFormalMotion\?\.\(window\.location\) === true\) \{\s*\n\s*const crabMotion = import\("\.\/boss-tide-crab-motion\.js/);
   // Formal import branch must not eagerly load frames (lazy via frame()).
   assert.match(game, /window\.DEV_MODE\?\.\w+Motion\?\.\(window\.location\) \? window\.SNOW_BEAR_MOTION\.load\(\) : 0/);
   const STAGE_BY_ID = { "tide-crab": "rain-port", "shipwreck-princess": "rain-port", "bamboo-boar": "bamboo-maze",

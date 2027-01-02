@@ -4,13 +4,10 @@
   const HISTORY_LIMIT = 246;
   const comparisons = {
     uiShadows: ["HUD 陰影","cached","original","off"],
-    lighting: ["光照","original","direct","off"],
     damageText: ["傷害數字","original","atlas","off"],
     elapsedStart: ["elapsed 起點",0,300],
     fxBatch: ["粒子來源","original","canvas","image","bitmap"],
     smoothQuality: ["圖片取樣","medium","low","high"],
-    gemBatch: ["靈玉繪製","ordered","original"],
-    terrainCache: ["地形快取（僅 Canvas）","original","projected","repaint","direct"],
     rainBatch: ["雨絲描線",false,true],
     bossRaster: ["雨港 Boss 貼圖",false,true],
     sanctuaryPulse: ["靈陣地面脈衝","original","single"],
@@ -724,10 +721,7 @@
     {id:"no-rain", label:"隔離雨絲", patch:{rain:false}},
     {id:"player-full", label:"主角全解析度", patch:{playerTexture:"full"}},
     {id:"player-half", label:"主角半解析度", patch:{playerTexture:"half"}},
-    {id:"terrain-projected", label:"地形投影高度候選（僅 Canvas）", patch:{terrainCache:"projected"}},
-    {id:"terrain-repaint", label:"地形移動重畫候選（僅 Canvas）", patch:{terrainCache:"repaint"}},
     {id:"no-damage-text", label:"隔離傷害數字", patch:{damageText:"off"}},
-    {id:"no-lighting", label:"隔離光照", patch:{lighting:"off"}},
     {id:"no-ui-shadows", label:"隔離 HUD 陰影", patch:{uiShadows:"off"}},
     {id:"resolution-full-a", label:"Resolution 100% A", patch:{resolution:1}},
     {id:"resolution-75", label:"Resolution 75%", patch:{resolution:0.75}},
@@ -788,12 +782,6 @@
     if (expectPlayerCache && texture && Number.isFinite(texture.playerReuploadBytesDelta) && rows.length > 0 &&
         texture.playerReuploadBytesDelta/rows.length > 98304) reasons.push("player-reupload-high");
     const deduped = [...new Set(reasons)];
-    // terrainCache is consumed only by the Canvas 2D ground path; in HD-2D
-    // the floor is published per stage, so the isolation measures nothing.
-    // Keep the run (counters are real) but say so in the exported JSON.
-    const notApplicable = patch?.terrainCache && hdBackend === "HD-2D"
-      ? "terrainCache only affects the Canvas 2D ground path (renderer.drawGroundBase); HD-2D uses the per-stage publish*Floor path"
-      : null;
     return {id, label, patch:patch || {}, samples:frame.samples || 0, backend:hdBackend ?? null,
       fps:frame.fps ?? null, p95IntervalMs:frame.intervalMs?.p95 ?? null,
       portWorldMsP95:frame.worldMs?.p95 ?? null, hdRows:rows.length,
@@ -812,7 +800,6 @@
         levels:load.levels ?? null, skillCasts:load.skillCasts ?? null,
         skillFxEvents:load.skillFxEvents ?? null, skillObjects:load.skillObjects ?? null} : null,
       skillLedger, texture,
-      ...(notApplicable && {notApplicable}),
       valid:deduped.length === 0, invalidReasons:deduped};
   }
 
